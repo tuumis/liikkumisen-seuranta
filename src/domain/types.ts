@@ -180,6 +180,8 @@ export type SkipReason = 'sick' | 'injured' | 'cancelled' | 'holiday' | 'other_c
 
 export interface PlannedSession extends SyncFields {
   id: UUID;
+  /** Pelipäivän pikakirjaus merkitty valmiiksi tänä päivänä (28.11.2026); synkronoituu laitteille. */
+  quickDoneDate?: ISODate;
   profileId: UUID;
   activityTypeId: UUID;
   date: ISODate;
@@ -207,6 +209,8 @@ export interface PlannedSession extends SyncFields {
 // ---------- kerros 3: toteuma ----------
 export interface Session extends SyncFields {
   id: UUID;
+  /** Pelipäivän pikakirjaus merkitty valmiiksi tänä päivänä (28.11.2026); synkronoituu laitteille. */
+  quickDoneDate?: ISODate;
   profileId: UUID;
   activityTypeId: UUID;
   date: ISODate;

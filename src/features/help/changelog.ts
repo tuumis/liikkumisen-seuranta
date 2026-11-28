@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.126',
+    date: '28.11.2026',
+    items: ['Pikakirjauksen Valmis siirtyy synkronoinnissa: yhdellä laitteella valmiiksi merkitty kortti piiloutuu myös muilla.'],
+  },
+  {
     version: '1.1.125',
     date: '28.11.2026',
     items: ['Usean pelin harjoituspelin tuloskuvan otsikon (oletuksena Pelitälli) voi vaihtaa: kenttä Otsikko kuvaan jakoikkunassa. Otsikko tallentuu pelille.'],

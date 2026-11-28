@@ -108,3 +108,26 @@ describe('harjoituspelin pikakirjaus (24.11.2026)', () => {
     expect((await repo.getFootballDetails(c.sessionId))!.gamesCount).toBe(2);
   });
 });
+
+describe('pikakirjauksen Valmis synkronoituu (28.11.2026)', () => {
+  it('merkitään suunnitelmaan tai kertaan, luetaan päivältä ja poistetaan', async () => {
+    const e = await repo.createFixture('p1', { kind: 'game', date: DAY, startTime: '10:00', durationMin: 60, opponent: 'HJK' });
+    expect(await repo.quickDoneKeys('p1', DAY)).toEqual([]);
+    await repo.setQuickRecordDone(e.plan.id, DAY);
+    expect((await db.plannedSessions.get(e.plan.id))!.quickDoneDate).toBe(DAY);
+    expect(await repo.quickDoneKeys('p1', DAY)).toEqual([e.plan.id]);
+    expect(await repo.quickDoneKeys('p1', '2026-11-15')).toEqual([]);
+
+    // Kerta ilman suunnitelmaa: merkintä kertaan.
+    const a = await repo.recordFriendlyDay({ planId: (await repo.createFixture('p1', { kind: 'friendly', date: DAY, startTime: '17:00', durationMin: 60, games: [] })).plan.id }, { gamesCount: 1, games: [] }, DAY);
+    const plain = (await db.sessions.get(a.sessionId))!;
+    await db.sessions.put({ ...plain, plannedSessionId: undefined });
+    await repo.setQuickRecordDone(a.sessionId, DAY);
+    expect((await db.sessions.get(a.sessionId))!.quickDoneDate).toBe(DAY);
+    expect((await repo.quickDoneKeys('p1', DAY)).sort()).toEqual([e.plan.id, a.sessionId].sort());
+
+    await repo.setQuickRecordDone(e.plan.id, null);
+    expect((await db.plannedSessions.get(e.plan.id))!.quickDoneDate).toBeUndefined();
+    expect(await repo.quickDoneKeys('p1', DAY)).toEqual([a.sessionId]);
+  });
+});

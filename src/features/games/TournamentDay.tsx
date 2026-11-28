@@ -88,37 +88,23 @@ function useTodayGames(profileId: UUID, today: ISODate): Entry[] | undefined {
 
 const hasResult = (g: GameResult) => g.goalsFor !== undefined && g.goalsAgainst !== undefined;
 
-const DONE_KEY = 'gameDayDone';
-
-function readDone(today: ISODate): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(DONE_KEY) ?? 'null') as { date?: string; keys?: unknown } | null;
-    return v?.date === today && Array.isArray(v.keys) ? v.keys.filter((k): k is string => typeof k === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Valmiiksi merkityt kortit (laitekohtainen, vain tämä päivä; 28.11.2026). */
-function useDoneCards(today: ISODate) {
-  const [keys, setKeys] = useState<string[]>(() => readDone(today));
-  useEffect(() => setKeys(readDone(today)), [today]);
-  const update = (next: string[]) => {
-    setKeys(next);
-    try {
-      localStorage.setItem(DONE_KEY, JSON.stringify({ date: today, keys: next }));
-    } catch {
-      /* ei muistia */
-    }
+/**
+ * Valmiiksi merkityt kortit (28.11.2026): tallentuvat kalenterin tapahtumaan tai kertaan (`quickDoneDate`), joten
+ * PC:llä merkitty valmis piilottaa kortin myös puhelimella. Vain tämä päivä.
+ */
+function useDoneCards(profileId: UUID, today: ISODate) {
+  const keys = useLiveQuery(() => repo.quickDoneKeys(profileId, today), [profileId, today]) ?? [];
+  const set = (key: string, done: boolean) => {
+    void repo.setQuickRecordDone(key, done ? today : null).catch(() => undefined);
   };
-  return { keys, update };
+  return { keys, set };
 }
 
 export function GameDayCard({ profile, today }: { profile: Profile; today: ISODate }) {
   const entries = useTodayGames(profile.id, today);
   const friendlies = useTodayFriendlies(profile.id, today);
   const toast = useToast();
-  const done = useDoneCards(today);
+  const done = useDoneCards(profile.id, today);
   // Ilmoituksen pyytämä peli näkyy, vaikka kortti olisi piilotettu (myös kirjattu yksittäinen peli).
   const [revealed, setRevealed] = useState<string[]>([]);
   const latest = useRef(done);
@@ -128,7 +114,7 @@ export function GameDayCard({ profile, today }: { profile: Profile; today: ISODa
       watchGameRequests((planId) => {
         setRevealed((r) => (r.includes(planId) ? r : [...r, planId]));
         const d = latest.current;
-        if (d.keys.includes(planId)) d.update(d.keys.filter((k) => k !== planId));
+        if (d.keys.includes(planId)) d.set(planId, false);
       }),
     [],
   );
@@ -137,10 +123,9 @@ export function GameDayCard({ profile, today }: { profile: Profile; today: ISODa
   const shownFriendlies = friendlies?.filter((e) => !hidden(e.key));
   if (!shownGames?.length && !shownFriendlies?.length) return null;
   const finish = (key: string, name: string) => {
-    const before = done.keys;
-    done.update([...before.filter((k) => k !== key), key]);
+    done.set(key, true);
     setRevealed((r) => r.filter((k) => k !== key));
-    toast(`${name}: pikakirjaus valmis`, { label: 'Kumoa', run: () => done.update(before) }, 'success');
+    toast(`${name}: pikakirjaus valmis`, { label: 'Kumoa', run: () => done.set(key, false) }, 'success');
   };
   return (
     <>

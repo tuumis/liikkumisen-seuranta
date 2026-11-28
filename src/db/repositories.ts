@@ -1729,6 +1729,44 @@ export function createRepositories(db: AppDB = defaultDb) {
     });
   }
 
+  /**
+   * Pelipäivän pikakirjauksen Valmis (28.11.2026, käyttäjän palaute: PC:llä kuitattu näkyi puhelimella). Merkitään
+   * kalenterin tapahtumaan (avain = suunnitelman id) tai kirjattuun kertaan (avain = kerran id), jolloin se
+   * synkronoituu. `date` null poistaa merkinnän.
+   */
+  async function setQuickRecordDone(key: UUID, date: ISODate | null): Promise<void> {
+    noteLocalChange();
+    await db.transaction('rw', [db.plannedSessions, db.sessions, db.meta], async () => {
+      const apply = <R extends { quickDoneDate?: ISODate }>(row: R): R | undefined => {
+        if ((row.quickDoneDate ?? null) === date) return undefined;
+        const next = { ...row };
+        delete next.quickDoneDate;
+        if (date) next.quickDoneDate = date;
+        return next;
+      };
+      const plan = await db.plannedSessions.get(key);
+      if (plan && !plan.deletedAt) {
+        const next = apply(plan);
+        if (next) await db.plannedSessions.put(await stamp(next));
+        return;
+      }
+      const session = await db.sessions.get(key);
+      if (session && !session.deletedAt) {
+        const next = apply(session);
+        if (next) await db.sessions.put(await stamp(next));
+      }
+    });
+  }
+
+  /** Tämän päivän valmiiksi merkityt pikakirjaukset: suunnitelmien ja kertojen id:t. */
+  async function quickDoneKeys(profileId: UUID, date: ISODate): Promise<string[]> {
+    const [plans, sessions] = await Promise.all([
+      db.plannedSessions.where('[profileId+date]').equals([profileId, date]).toArray(),
+      db.sessions.where('[profileId+date]').equals([profileId, date]).toArray(),
+    ]);
+    return [...plans, ...sessions].filter((r) => !r.deletedAt && r.quickDoneDate === date).map((r) => r.id);
+  }
+
   /** Harjoituspelin tuloskuvan otsikko (28.11.2026): kuten kommentti, enintään 40 merkkiä; tyhjä palauttaa "Pelitälli". */
   async function setResultTitle(sessionId: UUID, text: string): Promise<void> {
     noteLocalChange();
@@ -2936,6 +2974,8 @@ export function createRepositories(db: AppDB = defaultDb) {
     setPreviewNote,
     setResultNote,
     setResultTitle,
+    setQuickRecordDone,
+    quickDoneKeys,
     getTrainingSelf,
     setTrainingSelf,
     trainingsWithoutSelf,
