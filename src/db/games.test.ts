@@ -411,8 +411,8 @@ describe('harjoituspelit (17.11.2026)', () => {
       games: [{ opponent: 'HJK · Musta', goalsFor: 3, goalsAgainst: 1, playerGoals: 2, played: 'part', playedMin: 30 }, { opponent: 'PK-35' }],
     });
     const fd = (await repo.getFootballDetails(r.session.id))!;
-    // Pelasiko säilyy (28.11.2026); minuutit lasketaan pelin pituudesta.
-    expect(fd.games).toEqual([{ opponent: 'HJK · Musta', goalsFor: 3, goalsAgainst: 1, playerGoals: 2, played: 'part' }, { opponent: 'PK-35' }]);
+    // Pelasiko ja tarkat minuutit säilyvät (28.11.2026).
+    expect(fd.games).toEqual([{ opponent: 'HJK · Musta', goalsFor: 3, goalsAgainst: 1, playerGoals: 2, played: 'part', playedMin: 30 }, { opponent: 'PK-35' }]);
     expect(fd.playerGoals).toBe(2);
 
     const types = new Map(BUILT_IN_ACTIVITY_TYPES.map((t) => [t.id, t]));
@@ -479,6 +479,24 @@ describe('harjoituspeli tilastoihin (28.11.2026)', () => {
     const off = (await repo.getFootballDetails(r.session.id))!;
     expect(off.inStats).toBeUndefined();
     expect(statsRows(sessions, new Map([[off.sessionId, off]]), types)).toEqual([]);
+  });
+
+  it('tarkat pelatut minuutit säilyvät ja menevät peliaikaan', async () => {
+    const { repo, db } = await device('friendlymins');
+    const e = await repo.createFixture('p1', { kind: 'friendly', date: TODAY, startTime: '17:00', durationMin: 60, games: [{ opponent: 'HJK' }, { opponent: 'PK-35' }], inStats: true });
+    const a = await repo.recordFriendlyDay(
+      { planId: e.plan.id },
+      { gamesCount: 2, gameLengthMin: 25, warmupMin: 10, games: [{ opponent: 'HJK', goalsFor: 1, goalsAgainst: 0, playedMin: 17 }, { opponent: 'PK-35', goalsFor: 0, goalsAgainst: 0, playedMin: 999 }] },
+      TODAY,
+    );
+    const fd = (await repo.getFootballDetails(a.sessionId))!;
+    expect(fd.games!.map((g) => g.playedMin)).toEqual([17, 240]);
+    const types = new Map(BUILT_IN_ACTIVITY_TYPES.map((t) => [t.id, t]));
+    const rows = friendlyRows([(await db.sessions.get(a.sessionId))!], new Map([[fd.sessionId, fd]]), types);
+    expect(rows.map((r) => [r.playedMin, r.playedEstimate, r.gameMin])).toEqual([
+      [17, undefined, 25],
+      [240, undefined, 25],
+    ]);
   });
 
   it('pikakirjaus tallentaa valinnan', async () => {

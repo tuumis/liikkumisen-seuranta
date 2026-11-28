@@ -48,6 +48,34 @@ export function PlayedChips({ value, onChange, label, shareText }: { value: Play
   );
 }
 
+/**
+ * Tarkat pelatut minuutit (28.11.2026): vaihtoehto Pelasiko-valinnoille, kun ne eivät osu. Tyhjä = ei kirjattu.
+ */
+export function ExactMinutes({ value, onChange, label, gameMin }: { value: string; onChange: (v: string) => void; label: string; gameMin?: number }) {
+  const n = value.trim() === '' ? undefined : Number(value);
+  const bad = n !== undefined && !(Number.isInteger(n) && n >= 0 && n <= 240);
+  const over = !bad && n !== undefined && gameMin !== undefined && n > gameMin;
+  return (
+    <div>
+      <div className="mb-1 text-xs font-medium text-slate-600">tai tarkat pelatut minuutit</div>
+      <div className="flex items-center gap-2">
+        <input
+          className={`${inputClass} w-24 text-center`}
+          inputMode="numeric"
+          value={value}
+          placeholder="min"
+          aria-label={label}
+          aria-invalid={bad || undefined}
+          onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))}
+        />
+        <span className="text-sm text-slate-600">min{gameMin ? ` (peli ${gameMin} min)` : ''}</span>
+      </div>
+      {bad && <p className="mt-1 text-xs text-red-700">Anna minuutit numerona 0–240.</p>}
+      {over && <p className="mt-1 text-xs text-amber-800">Enemmän kuin pelin pituus – tarkista.</p>}
+    </div>
+  );
+}
+
 /** Oman lapsen maalit: nopea − / + -valitsin (tyhjä = ei kirjattu). */
 export function GoalStepper({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   const n = value === '' ? undefined : Number(value);
@@ -530,9 +558,14 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
                 />
                 <PlayedChips
                   value={g.played}
-                  onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, played: v } : x)))}
+                  onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, played: v, playedMin: v ? '' : x.playedMin } : x)))}
                   label={`Vastustaja ${i + 1}: pelasiko`}
                   shareText={shareText}
+                />
+                <ExactMinutes
+                  value={g.playedMin}
+                  label={`Vastustaja ${i + 1}: tarkat pelatut minuutit`}
+                  onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, playedMin: v, played: v ? '' : x.played } : x)))}
                 />
                 <div className="flex items-center gap-2">
                   {(['goalsFor', 'goalsAgainst'] as const).map((k, idx) => (

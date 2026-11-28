@@ -1632,6 +1632,9 @@ export function createRepositories(db: AppDB = defaultDb) {
           if (num(g.goalsAgainst) !== undefined) r.goalsAgainst = g.goalsAgainst;
           if (num(g.playerGoals) !== undefined) r.playerGoals = g.playerGoals;
           if (g.played) r.played = g.played;
+          // Tarkat pelatut minuutit (28.11.2026, käyttäjän toive: valmiit vaihtoehdot eivät aina osu).
+          const pm = num(g.playedMin);
+          if (pm !== undefined && Number.isFinite(pm) && pm >= 0) r.playedMin = Math.min(240, Math.round(pm));
           if (g.note?.trim()) r.note = g.note.trim().slice(0, 500);
           return r;
         });

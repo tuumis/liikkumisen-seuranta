@@ -13,7 +13,7 @@ import { Button, inputClass } from '../../ui/components';
 import { ToggleChip } from '../../ui/controls';
 import { InfoLink } from '../../ui/InfoLink';
 import { useToast } from '../../ui/Toast';
-import { GoalStepper, PlayedChips } from '../football/FootballPanel';
+import { ExactMinutes, GoalStepper, PlayedChips } from '../football/FootballPanel';
 import { InStatsCheck } from './InStatsCheck';
 import { DEFAULT_PLAY_SHARE } from '../../domain/intensity';
 import { DoneButton } from './DoneButton';
@@ -200,6 +200,7 @@ export function FriendlyEntry({ entry, profile, today, onDone }: { entry: Friend
                   <div className="mt-0.5 text-base font-semibold tabular-nums text-slate-900">
                     {g.goalsFor}–{g.goalsAgainst}
                     {g.playerGoals ? <span className="ml-2 text-xs font-normal text-slate-600">{profile.name} ⚽ {g.playerGoals}</span> : null}
+                    {g.playedMin !== undefined ? <span className="ml-2 text-xs font-normal text-slate-600">pelasi {g.playedMin} min</span> : null}
                   </div>
                 )}
               </div>
@@ -218,6 +219,7 @@ export function FriendlyEntry({ entry, profile, today, onDone }: { entry: Friend
                 busy={busy}
                 onCancel={() => setOpen(null)}
                 shareText={share}
+                gameMin={timed ? length : undefined}
                 onSave={(r) => void save(games.map((x, j) => (j === i ? r : x)), `Peli ${i + 1} tallennettu`)}
               />
             )}
@@ -239,9 +241,12 @@ export function FriendlyEntry({ entry, profile, today, onDone }: { entry: Friend
   );
 }
 
-function FriendlyGameForm({ game, opponents, profile, busy, shareText, onSave, onCancel }: { game: GameResult; opponents: string[]; profile: Profile; busy: boolean; shareText: string; onSave: (r: GameResult) => void; onCancel: () => void }) {
+function FriendlyGameForm({ game, opponents, profile, busy, shareText, gameMin, onSave, onCancel }: { game: GameResult; opponents: string[]; profile: Profile; busy: boolean; shareText: string; gameMin?: number; onSave: (r: GameResult) => void; onCancel: () => void }) {
   const [opponent, setOpponent] = useState(game.opponent ?? '');
   const [played, setPlayed] = useState<PlayedState | ''>(game.played ?? '');
+  // Tarkat minuutit (28.11.2026): joko Pelasiko-valinta tai minuutit.
+  const [mins, setMins] = useState(str(game.playedMin));
+  const minsBad = mins !== '' && !(Number(mins) >= 0 && Number(mins) <= 240);
   const [gf, setGf] = useState(str(game.goalsFor));
   const [ga, setGa] = useState(str(game.goalsAgainst));
   const [pg, setPg] = useState(str(game.playerGoals));
@@ -284,13 +289,38 @@ function FriendlyGameForm({ game, opponents, profile, busy, shareText, onSave, o
       </div>
       <div>
         <div className="mb-1 text-xs font-semibold text-slate-600">Pelasiko</div>
-        <PlayedChips value={played} onChange={setPlayed} label="Pelasiko" shareText={shareText} />
+        <PlayedChips
+          value={played}
+          onChange={(v) => {
+            setPlayed(v);
+            if (v) setMins('');
+          }}
+          label="Pelasiko"
+          shareText={shareText}
+        />
       </div>
+      <ExactMinutes
+        value={mins}
+        gameMin={gameMin}
+        label="Tarkat pelatut minuutit"
+        onChange={(v) => {
+          setMins(v);
+          if (v) setPlayed('');
+        }}
+      />
       <div className="flex flex-wrap gap-2">
         <Button
-          disabled={busy || gf === '' || ga === ''}
+          disabled={busy || gf === '' || ga === '' || minsBad}
           onClick={() =>
-            onSave({ ...game, opponent: opponent.trim() || undefined, goalsFor: num(gf), goalsAgainst: num(ga), playerGoals: num(pg), played: played || undefined })
+            onSave({
+              ...game,
+              opponent: opponent.trim() || undefined,
+              goalsFor: num(gf),
+              goalsAgainst: num(ga),
+              playerGoals: num(pg),
+              played: mins === '' ? played || undefined : undefined,
+              playedMin: mins === '' ? undefined : num(mins),
+            })
           }
         >
           Tallenna tulos
