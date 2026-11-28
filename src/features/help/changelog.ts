@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.124',
+    date: '28.11.2026',
+    items: ['Jalkapallon kausikortin Viimeiset-merkit pysyvät PC:llä laatikon sisällä: kapeassa laatikossa näkyy kolme viimeisintä peliä, leveämmässä viisi.'],
+  },
+  {
     version: '1.1.123',
     date: '28.11.2026',
     items: ['Harjoituspeliin voi kirjata tarkat pelatut minuutit, kun Ei pelannut / Osan / Koko pelin ei osu: kenttä "tai tarkat pelatut minuutit" pikakirjauksessa ja kerran lisätiedoissa.'],

@@ -325,18 +325,20 @@ export function FootballHero({ profile, onOpen, onAdd }: { profile: Profile; onO
             <Stat label="V–T–H" value={`${stats.g.wins}–${stats.g.draws}–${stats.g.losses}`} i={2} />
             <Stat label="Maalit" value={`${stats.g.goalsFor}–${stats.g.goalsAgainst}`} i={3} />
             <Stat label="Treenit" value={num(stats.trainings)} i={4} />
+            {/* Viimeiset (PC): pallot mitoitetaan laatikon omasta leveydestä (28.11.2026); kapeassa laatikossa (sisältö < 6,5rem)
+                vain kolme viimeisintä, jotta merkit eivät mene laatikon yli. */}
             <Stat
-              className="hidden"
+              className="hidden @container/vf"
               label="Viimeiset"
               i={5}
               value={
                 stats.form.length ? (
-                  <span className="flex justify-center gap-1 pt-0.5 @min-[30rem]/st:gap-1.5" aria-label={`Viimeiset pelit: ${stats.form.map((r) => OUTCOME_WORD[r.outcome]).join(', ')}`}>
-                    {stats.form.map((r) => (
+                  <span className="flex max-w-full justify-center gap-[clamp(2px,2cqi,6px)] pt-0.5" aria-label={`Viimeiset pelit: ${stats.form.map((r) => OUTCOME_WORD[r.outcome]).join(', ')}`}>
+                    {stats.form.map((r, k) => (
                       <span
                         key={`${r.sessionId}-${r.index ?? 0}`}
                         title={`${dayLabel(r.date)}${r.opponent ? ` vs ${r.opponent}` : ''} ${r.goalsFor}–${r.goalsAgainst}`}
-                        className={`flex size-[1.35rem] items-center justify-center rounded-full text-[11px] font-bold not-italic @min-[22rem]/st:size-[1.6rem] @min-[22rem]/st:text-[12px] @min-[30rem]/st:size-[1.9rem] @min-[30rem]/st:text-[13px] ${
+                        className={`${k < stats.form.length - 3 ? 'hidden @min-[6.5rem]/vf:flex' : 'flex'} size-[clamp(1rem,calc((100cqi-1.5rem)/3),1.6rem)] shrink-0 items-center justify-center rounded-full text-[clamp(9px,calc((100cqi-1.5rem)/7),12px)] font-bold not-italic @min-[6.5rem]/vf:size-[clamp(1rem,calc((100cqi-1.75rem)/5),1.9rem)] @min-[6.5rem]/vf:text-[clamp(9px,calc((100cqi-1.75rem)/12),13px)] ${
                           r.outcome === 'W' ? 'bg-[var(--hero-accent)] text-[var(--hero-accent-ink)]' : r.outcome === 'D' ? 'hero-glass-strong' : 'ring-1 ring-inset ring-[var(--hero-line)]'
                         }`}
                         aria-hidden
