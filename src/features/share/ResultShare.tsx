@@ -3,7 +3,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { gameRows } from '../../domain/football';
+import { friendlyRows, gameRows } from '../../domain/football';
+import { isResultList } from '../../domain/resultCard';
 import { resultCard, withoutInternal } from '../../domain/resultCard';
 import type { UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
@@ -52,14 +53,16 @@ export function useResultCard(sessionId: UUID | null) {
       repo.listActivityTypes({ includeArchived: true }),
       db.profiles.get(session.profileId),
     ]);
-    const card = resultCard(gameRows([session], details, new Map(types.map((t) => [t.id, t]))));
+    const typeMap = new Map(types.map((t) => [t.id, t]));
+    // Harjoituspeli mukana (28.11.2026); rivit yhdeltä kerralta, joten mukana on vain yksi laji.
+    const card = resultCard([...gameRows([session], details, typeMap), ...friendlyRows([session], details, typeMap)]);
     if (!card) return null;
     const team = await findOwnTeam(session.profileId, details.get(session.id)?.teamId, card.team);
     // Kalenterin tapahtuma, josta kerta kuitattiin: pelin alku ja paikka kuvan alalaatikoihin.
     const plan = (await db.plannedSessions.where('[profileId+date]').equals([session.profileId, session.date]).toArray()).find((x) => x.sessionId === session.id && !x.deletedAt);
     const fixture = plan ? await db.fixtures.get(plan.id) : undefined;
     const location = fixture && !fixture.deletedAt ? fixture.location?.replace(/\s+/g, ' ').trim() : undefined;
-    const kickoff = card.kind === 'game' ? (session.startTime ?? plan?.startTime) : undefined;
+    const kickoff = !isResultList(card) ? (session.startTime ?? plan?.startTime) : undefined;
     const comment = details.get(session.id)?.shareNote;
     return { card: { ...card, ...(kickoff ? { kickoff } : {}), ...(location ? { location } : {}), ...(comment ? { comment } : {}) }, profileName: profile?.name ?? '', teamPhoto: team?.photo };
   }, [sessionId]);
@@ -135,7 +138,7 @@ export function ResultShareSheet({ sessionId, onClose }: { sessionId: UUID | nul
       }
     : undefined;
 
-  const base = card?.kind === 'tournament' ? (card.eventName ?? 'turnaus') : 'ottelu';
+  const base = card?.kind === 'tournament' ? (card.eventName ?? 'turnaus') : card?.kind === 'friendly' ? 'harjoituspeli' : 'ottelu';
   const fileName = `${base.toLocaleLowerCase('fi').replace(/[^\p{L}\p{N}]+/gu, '-')}-${card?.date ?? ''}.png`;
   const opponentsMissing = card ? card.games.filter((g) => g.opponent && (!logoFor(logos, g.opponent) || !originOf(clubs, g.opponent))).length : 0;
 

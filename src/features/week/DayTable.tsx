@@ -14,7 +14,7 @@ import { isEstimateConfirmation } from '../../domain/hours';
 import { earlyYearsDay, isVigorousDay } from '../../domain/aggregate';
 import { DAY_TARGET, dayGoalMet } from '../../domain/dayTarget';
 import type { ActivityType, CalendarNote, Category, DayFlag, DayTotals, FootballDetails, ISODate, PlannedSession, RecommendationGroup, Session, UUID } from '../../domain/types';
-import { noteTimeText } from '../../domain/calendarNotes';
+import { noteTimeText, repeatText } from '../../domain/calendarNotes';
 import { dayLabel } from '../../ui/format';
 import { IconBolt, IconBone, IconCalendarClock, IconCheck, IconComment, IconLeaf, IconPlus, IconSun } from '../../ui/icons';
 import { useToast } from '../../ui/Toast';
@@ -408,7 +408,7 @@ export function DayTable({
                           type="button"
                           onClick={() => onNoteOpen?.(n)}
                           className={`${chip} text-slate-500 hover:bg-[var(--surface-sunk)]`}
-                          title={`Kalenterimerkintä: ${n.title}${n.startTime ? ` ${noteTimeText(n)}` : ''}${n.location ? `, ${n.location}` : ''}${n.profileId ? '' : ' (koko perhe)'}${n.memo ? `\n${n.memo}` : ''}`}
+                          title={`Kalenterimerkintä: ${n.title}${n.startTime ? ` ${noteTimeText(n)}` : ''}${n.location ? `, ${n.location}` : ''}${repeatText(n) ? `, ${repeatText(n)}` : ''}${n.profileId ? '' : ' (koko perhe)'}${n.memo ? `\n${n.memo}` : ''}`}
                         >
                           <IconCalendarClock size="0.9rem" />
                           <span className="truncate font-medium">{n.title}</span>

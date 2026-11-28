@@ -21,6 +21,7 @@ import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 import { TeamNameFields, useTeamNameSuggestions } from '../games/TeamNameFields';
 import { openResultShare } from '../share/ResultShare';
+import { InStatsCheck } from '../games/InStatsCheck';
 import { IconPlus } from '../../ui/icons';
 import { TrainingTeamField } from './TrainingTeam';
 import { isOwnClub } from '../../domain/opponent';
@@ -90,6 +91,8 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
   const [opponent, setOpponent] = useState('');
   const [gf, setGf] = useState('');
   const [ga, setGa] = useState('');
+  // Harjoituspeli tilastoihin (28.11.2026).
+  const [inStats, setInStats] = useState(false);
   const [played, setPlayed] = useState('');
   const [gamePlayed, setGamePlayed] = useState<PlayedState | ''>('');
   const [eventName, setEventName] = useState('');
@@ -139,6 +142,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
     setLink(d?.link ?? '');
     setSeries(d?.series ?? '');
     setHomeAway(d?.homeAway ?? '');
+    setInStats(!!d?.inStats);
     setGamesCount(str(d?.games?.length ? undefined : d?.gamesCount));
     // Harjoituspeli: rivit pelien määrään asti (pikakirjauksen tyhjät pelit, 24.11.2026).
     const friendlyPad = type?.footballKind === 'friendly' ? Math.max(0, (d?.gamesCount ?? 0) - (d?.games?.length ?? 0)) : 0;
@@ -245,6 +249,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
       playerGoals: nums.own,
       format: format || undefined,
       positions,
+      inStats: kind === 'friendly' ? inStats : undefined,
     };
     setSaving(true);
     try {
@@ -255,7 +260,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
         await repo.setTrainingSelf(session!.id, { before: sb, after: sa });
       }
       const scored = (a?: number, b?: number) => a !== undefined && b !== undefined;
-      const hasResult = kind === 'game' ? scored(nums.gf, nums.ga) : kind === 'tournament' && rows.some((r) => scored(r.goalsFor, r.goalsAgainst));
+      const hasResult = kind === 'game' ? scored(nums.gf, nums.ga) : (kind === 'tournament' || kind === 'friendly') && rows.some((r) => scored(r.goalsFor, r.goalsAgainst));
       const id = session!.id;
       toast('Lisätiedot tallennettu', hasResult ? { label: 'Jaa tulos', run: () => openResultShare(id) } : undefined, 'success');
       onClose();
@@ -523,6 +528,12 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
                   label={`Vastustaja ${i + 1}`}
                   onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, opponent: v } : x)))}
                 />
+                <PlayedChips
+                  value={g.played}
+                  onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, played: v } : x)))}
+                  label={`Vastustaja ${i + 1}: pelasiko`}
+                  shareText={shareText}
+                />
                 <div className="flex items-center gap-2">
                   {(['goalsFor', 'goalsAgainst'] as const).map((k, idx) => (
                     <span key={k} className="contents">
@@ -564,7 +575,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
                 <GoalStepper value={playerGoals} onChange={setPlayerGoals} label={goals} />
               </div>
             )}
-            <p className="text-xs text-slate-500">Harjoituspelin tulos ei tule V–T–H-tilastoon eikä otteluiden määrään; se näkyy päiväkirjassa ja Tulokset-kohdan harjoituspeleissä.</p>
+            <InStatsCheck value={inStats} onChange={setInStats} />
           </>
         )}
 

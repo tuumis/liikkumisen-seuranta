@@ -2,7 +2,7 @@
 // kanssa (tulokset, oman pelaajan maalit ja kommentit) joukkuekirjaston tiedoista.
 
 import { useMemo } from 'react';
-import { gameRows, OUTCOME_LABEL, type GameOutcome, type GameRow } from '../../domain/football';
+import { OUTCOME_LABEL, statsRows, type GameOutcome, type GameRow } from '../../domain/football';
 import { displayTeamName, parseTeamName, squadLabel } from '../../domain/opponent';
 import { opponentHistory, type OpponentHistory } from '../../domain/opponentLibrary';
 import type { Profile, UUID } from '../../domain/types';
@@ -25,7 +25,7 @@ export function useGameRows(profileId: UUID | undefined): GameRow[] | undefined 
   return useMemo(
     () =>
       data &&
-      gameRows(data.sessions, data.details, data.types)
+      statsRows(data.sessions, data.details, data.types)
         // Seuran sisäiset pelit (25.11.2026) eivät ole vastustajahistoriaa.
         .filter((r) => !r.internal)
         .map((r) => (r.index || r.note ? r : { ...r, note: data.details.get(r.sessionId)?.ratingNote })),

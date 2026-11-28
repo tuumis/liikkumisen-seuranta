@@ -54,7 +54,7 @@ import type {
   Weekday, SessionPart, HomeAway } from '../domain/types';
 import { cleanSeries, isClubFootball, isClubTraining, isGameFormat, isHomeAway, labelKey, LEVEL_EFFORT, POSITIONS, selfMin, trainingSelfLabel, trainingSelfStart } from '../domain/football';
 import { BUILT_IN_ACTIVITY_TYPES, BUILT_IN_RENAMES, ESTIMATE_DEFAULT_TYPE_KEY } from '../seed/activityTypes';
-import { compareNotes, noteError, type CalendarNoteInput } from '../domain/calendarNotes';
+import { compareNotes, noteError, repeatDates, type CalendarNoteInput } from '../domain/calendarNotes';
 import { nowTimestamp } from './clock';
 import { createPlanner } from './ensurePlanned';
 import { noteLocalChange } from './localChange';
@@ -160,6 +160,8 @@ export interface FootballDetailsInput {
   positions?: FieldPosition[];
   /** Peli: pelasiko (ei / osan / koko pelin). */
   played?: PlayedState;
+  /** Harjoituspeli tilastoihin (28.11.2026); undefined = ennallaan. */
+  inStats?: boolean;
 }
 
 /** Tulevan pelin, turnauksen tai harjoituspelin tiedot (pelikalenteri). */
@@ -196,6 +198,8 @@ export interface FixtureInput {
   series?: string;
   /** Ottelu: koti- vai vieraspeli. */
   homeAway?: HomeAway;
+  /** Harjoituspeli mukana tilastoissa (28.11.2026). */
+  inStats?: boolean;
 }
 
 /** Kalenterin treeni: kirjattu kerta (done) tai suunniteltu / viikkopohjasta johdettu. */
@@ -1273,6 +1277,7 @@ export function createRepositories(db: AppDB = defaultDb) {
           const series = fixture.series ?? (fixtureTeam && !fixtureTeam.deletedAt ? fixtureTeam.series : undefined);
           if (series) fd.series = series;
           if (fixture.homeAway && (type.footballKind === 'game' || type.footballKind === 'friendly')) fd.homeAway = fixture.homeAway;
+          if (fixture.inStats && type.footballKind === 'friendly') fd.inStats = true;
           if (fixture.gamesCount) fd.gamesCount = fixture.gamesCount;
           // Otteluohjelmasta valmiit pelirivit: tulos ja kommentti kirjataan pelien jälkeen.
           if (fixture.games?.length) {
@@ -1402,7 +1407,7 @@ export function createRepositories(db: AppDB = defaultDb) {
    */
   async function recordFriendlyDay(
     target: { planId: UUID } | { sessionId: UUID },
-    input: { gamesCount: number; gameLengthMin?: number; warmupMin?: number; games: GameResult[] },
+    input: { gamesCount: number; gameLengthMin?: number; warmupMin?: number; games: GameResult[]; inStats?: boolean },
     today: ISODate,
   ): Promise<{ sessionId: UUID; created: boolean; durationMin: number }> {
     noteLocalChange();
@@ -1440,6 +1445,7 @@ export function createRepositories(db: AppDB = defaultDb) {
       homeAway: fd?.homeAway,
       games: input.games.slice(0, n),
       gamesCount: n,
+      inStats: input.inStats,
     });
     const saved = await db.footballDetails.get(sessionId);
     if (!timed) return { sessionId, created, durationMin: session.durationMin };
@@ -1489,13 +1495,19 @@ export function createRepositories(db: AppDB = defaultDb) {
    * Yksittäisen suunnitellun kerran muutos (kesto, kellonaika). Vain avoimelle kerralle;
    * merkitään overridden, jotta viikkopohjan myöhempi muokkaus ei palauta alkuperäistä.
    */
-  async function updatePlannedOccurrence(planId: UUID, changes: { durationMin: number; startTime?: HHmm }): Promise<PlannedSession> {
+  async function updatePlannedOccurrence(planId: UUID, changes: { durationMin: number; startTime?: HHmm; label?: string }): Promise<PlannedSession> {
     const plan = await db.plannedSessions.get(planId);
     if (!plan || plan.deletedAt) throw new Error('Suunnitelmaa ei löydy');
     if (plan.status !== 'open') throw new Error('Vain avointa suunnitelmaa voi muuttaa');
     const next = await stamp({ ...plan, durationMin: changes.durationMin, overridden: true });
     delete next.startTime;
     if (changes.startTime) next.startTime = changes.startTime;
+    // Tarkenne tälle kerralle (28.11.2026): undefined = ennallaan, tyhjä poistaa.
+    if (changes.label !== undefined) {
+      const label = changes.label.trim().slice(0, 40);
+      delete next.label;
+      if (label) next.label = label;
+    }
     await db.plannedSessions.put(next);
     return next;
   }
@@ -1572,6 +1584,8 @@ export function createRepositories(db: AppDB = defaultDb) {
       if (prev && !prev.deletedAt && prev.warmupMin !== undefined) d.warmupMin = prev.warmupMin;
       // Tuloskuvan kommentti muokataan jakopaneelista (setResultNote); lomake ei koske siihen.
       if (prev && !prev.deletedAt && prev.shareNote) d.shareNote = prev.shareNote;
+      // Harjoituspeli tilastoihin (28.11.2026): undefined = ennallaan (esim. pikakirjaus ilman valintaa).
+      if (type.footballKind === 'friendly' && (input.inStats ?? (prev && !prev.deletedAt && prev.inStats))) d.inStats = true;
       const set = <K extends keyof FootballDetails>(k: K, v: FootballDetails[K] | undefined) => {
         if (v !== undefined) d[k] = v;
       };
@@ -1608,7 +1622,8 @@ export function createRepositories(db: AppDB = defaultDb) {
         set('playerGoals', num(input.playerGoals));
         if (input.played) d.played = input.played;
       }
-      // Harjoituspeli (17.11.2026): vastustajat ja valinnaiset tulokset; ei peliaikalaskentaa eikä V–T–H-tilastoa.
+      // Harjoituspeli (17.11.2026): vastustajat, valinnaiset tulokset ja peliaika (28.11.2026); kesto ei muutu, ja
+      // tilastoihin vain valinnalla inStats.
       if (type.footballKind === 'friendly') {
         const games = (input.games ?? []).map((g) => {
           const r: GameResult = {};
@@ -1616,6 +1631,7 @@ export function createRepositories(db: AppDB = defaultDb) {
           if (num(g.goalsFor) !== undefined) r.goalsFor = g.goalsFor;
           if (num(g.goalsAgainst) !== undefined) r.goalsAgainst = g.goalsAgainst;
           if (num(g.playerGoals) !== undefined) r.playerGoals = g.playerGoals;
+          if (g.played) r.played = g.played;
           if (g.note?.trim()) r.note = g.note.trim().slice(0, 500);
           return r;
         });
@@ -2162,6 +2178,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (series) f.series = series;
     // Ottelu ja harjoituspeli (18.11.2026): koko tapahtuman koti/vieras; turnauksessa rivikohtainen.
     if ((input.kind === 'game' || input.kind === 'friendly') && isHomeAway(input.homeAway)) f.homeAway = input.homeAway;
+    if (input.kind === 'friendly' && input.inStats) f.inStats = true;
     return f;
   }
 
@@ -2284,8 +2301,12 @@ export function createRepositories(db: AppDB = defaultDb) {
     return rows.filter((n) => !n.profileId || n.profileId === profileId).sort(compareNotes);
   }
 
-  /** Uusi merkintä tai muokkaus (id). Tyhjä kellonaika poistaa ajan. */
-  async function saveCalendarNote(input: CalendarNoteInput, id?: UUID): Promise<CalendarNote> {
+  /**
+   * Uusi merkintä tai muokkaus (id). Tyhjä kellonaika poistaa ajan. Toistuva (28.11.2026): uusi merkintä toistolla
+   * luo sarjan (jokainen kerta oma merkintänsä); `scope` 'following' korvaa sarjan tämän ja tulevat kerrat uusilla
+   * (aiemmat säilyvät), 'one' muuttaa vain tämän kerran. Palauttaa ensimmäisen kerran.
+   */
+  async function saveCalendarNote(input: CalendarNoteInput, id?: UUID, scope: 'one' | 'following' = 'one'): Promise<CalendarNote> {
     const err = noteError(input);
     if (err) throw new Error(err);
     const fields = {
@@ -2297,19 +2318,32 @@ export function createRepositories(db: AppDB = defaultDb) {
       ...(input.location?.trim() ? { location: input.location.trim() } : {}),
       ...(input.memo?.trim() ? { memo: input.memo.trim() } : {}),
     };
+    const createSeries = async (seriesId?: UUID): Promise<CalendarNote> => {
+      const dates = input.repeat ? repeatDates(input.date, input.repeat) : [input.date];
+      const ts = nowTimestamp();
+      const by = await deviceId();
+      const series = dates.length > 1 && input.repeat ? { seriesId: seriesId ?? newId(), repeatEvery: input.repeat.every, repeatUntil: input.repeat.until } : {};
+      const notes: CalendarNote[] = dates.map((date) => ({ id: newId(), ...fields, date, ...series, createdAt: ts, updatedAt: ts, updatedBy: by }));
+      await db.calendarNotes.bulkAdd(notes);
+      return notes[0];
+    };
     return db.transaction('rw', db.calendarNotes, db.meta, async () => {
       if (id) {
         const current = await db.calendarNotes.get(id);
         if (!current || current.deletedAt) throw new Error('Merkintää ei löydy');
+        // Tämä ja tulevat; myös yksittäisestä merkinnästä toistuva (sarja alkaa siitä).
+        if (scope === 'following' && (current.seriesId || input.repeat)) {
+          const from = input.date < current.date ? input.date : current.date;
+          const series = current.seriesId ? live(await db.calendarNotes.filter((n) => n.seriesId === current.seriesId).toArray()) : [current];
+          for (const n of series) if (n.date >= from) await softDelete(db.calendarNotes, n.id);
+          return createSeries(current.seriesId);
+        }
         const { profileId: _p, startTime: _s, endTime: _e, location: _l, memo: _m, ...rest } = current;
         const next = await stamp({ ...rest, ...fields });
         await db.calendarNotes.put(next);
         return next;
       }
-      const ts = nowTimestamp();
-      const note: CalendarNote = { id: newId(), ...fields, createdAt: ts, updatedAt: ts, updatedBy: await deviceId() };
-      await db.calendarNotes.add(note);
-      return note;
+      return createSeries();
     });
   }
 
@@ -2318,6 +2352,25 @@ export function createRepositories(db: AppDB = defaultDb) {
     const n = await db.calendarNotes.get(id);
     if (!n || n.deletedAt) return;
     await softDelete(db.calendarNotes, id);
+  }
+
+  /**
+   * Toistuvan merkinnän poisto (28.11.2026): 'following' = tämä ja tulevat kerrat, 'all' = koko sarja. Palauttaa
+   * poistettujen tunnukset (Kumoa: restoreCalendarNotes). Ei sarjaa = vain tämä merkintä.
+   */
+  async function deleteCalendarNotes(id: UUID, scope: 'following' | 'all'): Promise<UUID[]> {
+    return db.transaction('rw', db.calendarNotes, db.meta, async () => {
+      const n = await db.calendarNotes.get(id);
+      if (!n || n.deletedAt) return [];
+      const rows = n.seriesId ? live(await db.calendarNotes.filter((x) => x.seriesId === n.seriesId).toArray()) : [n];
+      const ids = rows.filter((x) => scope === 'all' || x.date >= n.date).map((x) => x.id);
+      for (const x of ids) await softDelete(db.calendarNotes, x);
+      return ids;
+    });
+  }
+
+  async function restoreCalendarNotes(ids: UUID[]): Promise<void> {
+    for (const id of ids) await restoreCalendarNote(id);
   }
 
   async function restoreCalendarNote(id: UUID): Promise<void> {
@@ -2827,6 +2880,8 @@ export function createRepositories(db: AppDB = defaultDb) {
     saveCalendarNote,
     deleteCalendarNote,
     restoreCalendarNote,
+    deleteCalendarNotes,
+    restoreCalendarNotes,
     getMeta,
     setMeta,
     listStopwatches,

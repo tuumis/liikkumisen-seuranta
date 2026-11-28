@@ -41,7 +41,7 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
   const [opponent, setOpponent] = useState(ALL);
 
   const all = useMemo(() => (data ? gameRows(data.sessions, data.details, data.types) : []), [data]);
-  // Harjoituspelit (17.11.2026): omana listanaan, eivät V–T–H-tilastossa eivätkä pelien määrässä.
+  // Harjoituspelit (17.11.2026): omana listanaan; tilastoissa (V–T–H, pelien määrä, peliaika) vain valittuina (28.11.2026).
   const allFriendly = useMemo(() => (data ? friendlyRows(data.sessions, data.details, data.types) : []), [data]);
   const options = useMemo(() => {
     const uniq = (xs: (string | undefined)[]): [string, string][] => {
@@ -64,7 +64,7 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
       (team === ALL || normalizeName(r.team) === team) &&
       (opponent === ALL || normalizeName(r.opponent) === opponent),
   );
-  const total = summarizeGames(rows);
+  const listed = summarizeGames(rows);
   const friendlies = allFriendly.filter(
     (r) =>
       (season === ALL || seasonKey(r.date) === season) &&
@@ -79,17 +79,20 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
     else friendlyGroups.push({ key: r.sessionId, rows: [r] });
   }
   for (const g of friendlyGroups) g.rows.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-  const byTeam = summarizeBy(rows, (r) => r.team);
-  const byOpponent = summarizeBy(rows, (r) => r.opponent);
+  // Tilastot: pelit ja tilastoihin valitut harjoituspelit (28.11.2026).
+  const statRows = [...rows, ...friendlies.filter((r) => r.inStats)];
+  const total = summarizeGames(statRows);
+  const byTeam = summarizeBy(statRows, (r) => r.team);
+  const byOpponent = summarizeBy(statRows, (r) => r.opponent);
   const byEvent = summarizeBy(
     rows.filter((r) => r.kind === 'tournament'),
     (r) => r.eventName ?? 'Nimetön turnaus',
   );
-  const bySeason = summarizeBy(rows, (r) => seasonKey(r.date));
-  const byLevel = summarizeBy(rows, (r) => (r.level ? LEVEL_LABEL[r.level] : undefined));
-  const byYear = summarizeBy(rows, (r) => r.date.slice(0, 4));
-  const byFormat = summarizeBy(rows, (r) => r.format).sort((a, b) => parseInt(a.label) - parseInt(b.label));
-  const byPosition = summarizeByPosition(rows);
+  const bySeason = summarizeBy(statRows, (r) => seasonKey(r.date));
+  const byLevel = summarizeBy(statRows, (r) => (r.level ? LEVEL_LABEL[r.level] : undefined));
+  const byYear = summarizeBy(statRows, (r) => r.date.slice(0, 4));
+  const byFormat = summarizeBy(statRows, (r) => r.format).sort((a, b) => parseInt(a.label) - parseInt(b.label));
+  const byPosition = summarizeByPosition(statRows);
 
   function exportCsv() {
     const blob = new Blob([gamesCsv(rows)], { type: 'text/csv;charset=utf-8' });
@@ -150,14 +153,14 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
       <Card title="Kokonaisuus">
         <SummaryBlock s={total} name={profile.name} />
       </Card>
-      <PlayCard rows={rows} />
+      <PlayCard rows={statRows} />
       {byLevel.length > 0 && <GroupCard title="Taso (Elite · Kilpa · Haaste)" groups={byLevel} />}
       {byFormat.length > 0 && <GroupCard title="Pelimuoto" groups={byFormat} />}
       {byPosition.length > 0 && <GroupCard title="Tulokset pelipaikoittain" groups={byPosition} />}
       </div>
 
       <div className="space-y-4 lg:col-span-7 @4xl:col-span-8">
-      <Card title={`Pelit (${total.games})`} action={rows.length > 0 ? <Button variant="ghost" onClick={exportCsv}>Vie CSV</Button> : undefined}>
+      <Card title={`Pelit (${listed.games})`} action={rows.length > 0 ? <Button variant="ghost" onClick={exportCsv}>Vie CSV</Button> : undefined}>
         {data && groups.length === 0 && (
           <EmptyState art="ball" title="Ei pelejä valinnoilla" compact>
             Pelatut pelit ja turnaukset näkyvät tässä tuloksineen.
@@ -186,12 +189,14 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
 
       {friendlyGroups.length > 0 && (
         <Card title={`Harjoituspelit (${friendlyGroups.length})`}>
-          <p className="-mt-1 mb-2 text-xs text-slate-500">Harjoituspelien tulokset eivät ole mukana V–T–H-tilastossa eivätkä pelien määrässä.</p>
+          <p className="-mt-1 mb-2 text-xs text-slate-500">Harjoituspeli on tilastoissa (pelien määrä, V–T–H, maalit ja peliaika) vain, jos sille on valittu Mukaan tilastoihin.</p>
           <ul className="space-y-2">
             {friendlyGroups.map((g) => (
               <li key={g.key}>
                 <div className="mb-1 flex items-center gap-2">
                   <span className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">🤝 Harjoituspeli · {dayLabel(g.rows[0].date)}</span>
+                  {g.rows[0].inStats && <span className="rounded-full bg-[var(--surface-sunk)] px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">Tilastoissa</span>}
+                  {g.rows.some((r) => r.outcome) && <ShareButton sessionId={g.key} />}
                   {g.rows[0].link && <InfoLink href={g.rows[0].link} compact />}
                 </div>
                 <ul className="border-l-2 border-slate-200 pl-2">

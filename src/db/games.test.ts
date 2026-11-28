@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AppDB } from './schema';
 import { createRepositories, type Repositories } from './repositories';
 import { buildSyncFile, mergeSyncFile, purgeProfile, toJson } from './backup';
-import { footballEnabled, footballPeriodSummary, friendlyRows, gameRows, isClubFootball, summarizeBy, summarizeByPosition, summarizeGames, LEVEL_LABEL } from '../domain/football';
+import { footballEnabled, footballPeriodSummary, friendlyRows, gameRows, isClubFootball, statsRows, summarizeBy, summarizeByPosition, summarizeGames, LEVEL_LABEL } from '../domain/football';
+import { defaultGameLength } from '../domain/tournamentTime';
 import { BUILT_IN_ACTIVITY_TYPES } from '../seed/activityTypes';
 
 let n = 0;
@@ -410,7 +411,8 @@ describe('harjoituspelit (17.11.2026)', () => {
       games: [{ opponent: 'HJK · Musta', goalsFor: 3, goalsAgainst: 1, playerGoals: 2, played: 'part', playedMin: 30 }, { opponent: 'PK-35' }],
     });
     const fd = (await repo.getFootballDetails(r.session.id))!;
-    expect(fd.games).toEqual([{ opponent: 'HJK · Musta', goalsFor: 3, goalsAgainst: 1, playerGoals: 2 }, { opponent: 'PK-35' }]);
+    // Pelasiko säilyy (28.11.2026); minuutit lasketaan pelin pituudesta.
+    expect(fd.games).toEqual([{ opponent: 'HJK · Musta', goalsFor: 3, goalsAgainst: 1, playerGoals: 2, played: 'part' }, { opponent: 'PK-35' }]);
     expect(fd.playerGoals).toBe(2);
 
     const types = new Map(BUILT_IN_ACTIVITY_TYPES.map((t) => [t.id, t]));
@@ -426,6 +428,67 @@ describe('harjoituspelit (17.11.2026)', () => {
     const sum = footballPeriodSummary({ sessions, details, types, planned: [], today: TODAY }, { start: '2026-11-01', end: '2026-11-30' } as never);
     expect(sum.games.games).toBe(0);
     expect(sum.friendlies).toEqual({ count: 1, minutes: 90 });
+  });
+});
+
+describe('harjoituspeli tilastoihin (28.11.2026)', () => {
+  it('valinta kalenterista kuittaukseen, säilyy tallennuksessa ja tuo pelit, V–T–H:n ja peliajan tilastoihin', async () => {
+    const { repo, db } = await device('friendlystats');
+    const e = await repo.createFixture('p1', {
+      kind: 'friendly',
+      date: '2026-11-10',
+      startTime: '17:00',
+      durationMin: 90,
+      games: [{ opponent: 'HJK' }, { opponent: 'PK-35' }],
+      inStats: true,
+    });
+    expect(e.fixture!.inStats).toBe(true);
+    const r = await repo.confirmPlanned(e.plan.id, TODAY);
+    expect((await repo.getFootballDetails(r.session.id))!.inStats).toBe(true);
+
+    // Tallennus ilman valintaa ei poista sitä.
+    await repo.saveFootballDetails(r.session.id, {
+      attendance: 'full',
+      focusTags: [],
+      games: [{ opponent: 'HJK', goalsFor: 2, goalsAgainst: 1, played: 'full' }, { opponent: 'PK-35', goalsFor: 0, goalsAgainst: 0, played: 'part' }],
+    });
+    const fd = (await repo.getFootballDetails(r.session.id))!;
+    expect(fd.inStats).toBe(true);
+
+    const types = new Map(BUILT_IN_ACTIVITY_TYPES.map((t) => [t.id, t]));
+    const sessions = [(await db.sessions.get(r.session.id))!];
+    const details = new Map([[fd.sessionId, fd]]);
+    const len = defaultGameLength();
+    const fr = friendlyRows(sessions, details, types);
+    expect(fr.map((x) => [x.inStats, x.played, x.playedEstimate, x.gameMin])).toEqual([
+      [true, 'full', undefined, len],
+      [true, 'part', true, len],
+    ]);
+    expect(fr[0].playedMin).toBe(len);
+    expect(fr[1].playedMin).toBeGreaterThan(0);
+    expect(fr[1].playedMin).toBeLessThan(len);
+    const rows = statsRows(sessions, details, types);
+    expect(rows).toHaveLength(2);
+    expect(summarizeGames(rows)).toMatchObject({ games: 2, wins: 1, draws: 1, losses: 0, goalsFor: 2, goalsAgainst: 1 });
+    const sum = footballPeriodSummary({ sessions, details, types, planned: [], today: TODAY }, { start: '2026-11-01', end: '2026-11-30' } as never);
+    expect(sum.games.games).toBe(2);
+    expect(sum.friendlies).toEqual({ count: 0, minutes: 0 });
+
+    // Valinnan poisto: harjoituspeli palaa omaksi listakseen.
+    await repo.saveFootballDetails(r.session.id, { attendance: 'full', focusTags: [], games: fd.games, inStats: false });
+    const off = (await repo.getFootballDetails(r.session.id))!;
+    expect(off.inStats).toBeUndefined();
+    expect(statsRows(sessions, new Map([[off.sessionId, off]]), types)).toEqual([]);
+  });
+
+  it('pikakirjaus tallentaa valinnan', async () => {
+    const { repo } = await device('friendlyquick');
+    const e = await repo.createFixture('p1', { kind: 'friendly', date: TODAY, startTime: '17:00', durationMin: 60, games: [{ opponent: 'HJK' }] });
+    expect(e.fixture!.inStats).toBeUndefined();
+    const a = await repo.recordFriendlyDay({ planId: e.plan.id }, { gamesCount: 1, games: [{ opponent: 'HJK', goalsFor: 1, goalsAgainst: 0 }], inStats: true }, TODAY);
+    expect((await repo.getFootballDetails(a.sessionId))!.inStats).toBe(true);
+    await repo.recordFriendlyDay({ sessionId: a.sessionId }, { gamesCount: 1, games: [{ opponent: 'HJK', goalsFor: 1, goalsAgainst: 0 }], inStats: false }, TODAY);
+    expect((await repo.getFootballDetails(a.sessionId))!.inStats).toBeUndefined();
   });
 });
 

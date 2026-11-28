@@ -9,6 +9,7 @@ import { GAME_FORMATS, LEVEL_LABEL } from '../../domain/football';
 import { ARRIVAL_LEAD_MIN, DEFAULT_COOLDOWN_MIN, DEFAULT_WARMUP_MIN, defaultGameLength, firstGameMin, gameDaySchedule, sortGamesByTime, tournamentDuration, tournamentEndMin, tournamentStart } from '../../domain/tournamentTime';
 import type { GameFormat, GameLevel, HHmm, HomeAway, ISODate, Profile } from '../../domain/types';
 import { HomeAwayChips, HomeAwaySelect } from './HomeAway';
+import { InStatsCheck } from './InStatsCheck';
 import { repo, type FixtureEntry, type FixtureInput } from '../../db/repositories';
 import { Button, Field, inputClass } from '../../ui/components';
 import { normalizeLink } from '../../domain/link';
@@ -84,6 +85,7 @@ export function FixtureSheet({
   const [series, setSeries] = useState('');
   const [seriesTouched, setSeriesTouched] = useState(false);
   const [homeAway, setHomeAway] = useState<HomeAway | ''>('');
+  const [inStats, setInStats] = useState(false);
   const [schedule, setSchedule] = useState<ScheduleRow[]>([]);
   // Turnauksen kesto otteluohjelmasta (aktiivinen aika): pelit × (lämmittely + pelin pituus) + loppuverryttely.
   const [auto, setAuto] = useState(true);
@@ -118,6 +120,7 @@ export function FixtureSheet({
     setSeries(f?.series ?? '');
     setSeriesTouched(false);
     setHomeAway(f?.homeAway ?? '');
+    setInStats(!!f?.inStats);
     setSchedule(
       sortGamesByTime(f?.games ?? []).map((g) => ({
         time: g.time ?? '',
@@ -224,6 +227,7 @@ export function FixtureSheet({
       link: cleanLink,
       series,
       homeAway: kind === 'game' || kind === 'friendly' ? homeAway || undefined : undefined,
+      inStats: kind === 'friendly' ? inStats : undefined,
     };
     try {
       if (draft!.entry) await repo.updateFixture(draft!.entry.plan.id, input);
@@ -368,7 +372,8 @@ export function FixtureSheet({
             <Button variant="ghost" onClick={() => setOpponents((cur) => [...cur, ''])}>
               <IconPlus size="1rem" /> vastustaja
             </Button>
-            <p className="text-xs text-slate-500">Esim. pelitälli kahta joukkuetta vastaan. Tulokset kirjataan halutessa pelin jälkeen; ne eivät tule V–T–H-tilastoon.</p>
+            <p className="text-xs text-slate-500">Esim. pelitälli kahta joukkuetta vastaan. Tulokset kirjataan halutessa pelin jälkeen.</p>
+            <InStatsCheck value={inStats} onChange={setInStats} />
           </div>
         ) : kind === 'game' ? (
           <div>

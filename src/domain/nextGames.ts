@@ -92,7 +92,7 @@ export const FIXTURE_KIND_LABEL: Readonly<Record<PreviewCard['kind'], string>> =
 /** Viimeisimmät tulokset vanhimmasta uusimpaan (ei harjoituspelejä, seuran sisäisiä eikä tuloksettomia). */
 export function recentForm(rows: readonly GameRow[], n: number = RECENT_FORM_COUNT): (GameRow & { outcome: GameOutcome })[] {
   return rows
-    .filter((r): r is GameRow & { outcome: GameOutcome } => r.kind !== 'friendly' && !r.internal && !!r.outcome)
+    .filter((r): r is GameRow & { outcome: GameOutcome } => (r.kind !== 'friendly' || !!r.inStats) && !r.internal && !!r.outcome)
     .slice()
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || (a.index ?? 0) - (b.index ?? 0))
     .slice(-n);

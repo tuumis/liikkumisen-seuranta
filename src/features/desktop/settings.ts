@@ -181,6 +181,19 @@ export function subscribeGameEntry(accept: (planId: string) => boolean, cb: (ind
   return () => window.removeEventListener(GAME_EVENT, run);
 }
 
+/**
+ * Pyyntöjen seuraaja kuluttamatta niitä (28.11.2026): Valmis-painikkeella piilotettu pikakirjauskortti tulee
+ * takaisin, kun ilmoitus pyytää sen peliä, ja kortti ottaa pyynnön sitten vastaan tavalliseen tapaan.
+ */
+export function watchGameRequests(cb: (planId: string) => void): () => void {
+  const run = () => {
+    if (pendingGame) cb(pendingGame.planId);
+  };
+  run();
+  window.addEventListener(GAME_EVENT, run);
+  return () => window.removeEventListener(GAME_EVENT, run);
+}
+
 /** Viikko-näkymän kuuntelija; käsittelee myös ennen kiinnitystä tulleen pyynnön. */
 export function subscribeWeekRequest(cb: (review: boolean, focusPlanId?: string) => void): () => void {
   const run = () => {

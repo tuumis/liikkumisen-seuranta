@@ -3,7 +3,7 @@
 
 import { HOME_AWAY_LABEL, type GameOutcome } from '../../domain/football';
 import type { HomeAway } from '../../domain/types';
-import { initials, OUTCOME_WORD, playedCount, type ResultCard } from '../../domain/resultCard';
+import { initials, isResultList, OUTCOME_WORD, playedCount, resultKindLabel, resultListTitle, type ResultCard } from '../../domain/resultCard';
 import { formatDate } from '../../ui/format';
 import { drawFlag } from '../../ui/flags';
 import { alpha, isLightColor, mix, resolveShareColor, type ShareColor } from './shareColors';
@@ -527,13 +527,14 @@ export function drawResultCard(card: ResultCard, opts: DrawOptions): HTMLCanvasE
   mark('kicker');
   ctx.font = `700 ${story ? 32 : 28}px ${p.sans}`;
   ctx.fillStyle = p.accent;
-  ctx.fillText(spaced(card.kind === 'tournament' ? 'Turnaus' : 'Ottelu'), PAD, y);
+  ctx.fillText(spaced(resultKindLabel(card)), PAD, y);
   y += story ? 34 : 26;
 
-  if (card.kind === 'tournament') {
+  // Lista: turnaus tai usean pelin harjoituspeli (28.11.2026).
+  if (isResultList(card)) {
     const titlePx = story ? 104 : 84;
     ctx.font = `${heavyOf(opts.style)} ${titlePx}px ${p.display}`;
-    const lines = wrap(ctx, card.eventName ?? 'Turnaus', maxW, 2);
+    const lines = wrap(ctx, resultListTitle(card), maxW, 2);
     mark('title');
     ctx.fillStyle = p.ink;
     lines.forEach((l) => {

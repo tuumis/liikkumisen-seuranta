@@ -1,6 +1,6 @@
 // Kalenterimerkinnät (27.11.2026): arjen muut tapahtumat liikunnan rinnalla. Eivät vaikuta mihinkään lukuun.
 
-import { isISODate } from './dates';
+import { addDays, diffDays, isISODate, parseISODate } from './dates';
 import type { CalendarNote, ISODate, UUID } from './types';
 
 export const NOTE_TITLE_MAX = 80;
@@ -17,6 +17,44 @@ export interface CalendarNoteInput {
   endTime?: string;
   location?: string;
   memo?: string;
+  /** Toisto (28.11.2026): uusi sarja tai "tämä ja tulevat" -muutos. */
+  repeat?: NoteRepeat;
+}
+
+export interface NoteRepeat {
+  /** 1 = joka viikko, 2 = joka toinen viikko. */
+  every: 1 | 2;
+  /** Viimeinen mahdollinen päivä (mukaan lukien). */
+  until: ISODate;
+}
+
+/** Toisto enintään vuoden päähän (noin 53 kertaa). */
+export const REPEAT_MAX_DAYS = 366;
+
+/**
+ * Toiston oletusloppu (28.11.2026): kevätkauden loppu 31.5., kesällä heinäkuun loppu, syksyllä 20.12.
+ * (joulun jälkeen seuraavan kevään loppu).
+ */
+export function defaultRepeatUntil(date: ISODate): ISODate {
+  const { year, month } = parseISODate(date);
+  if (month <= 5) return `${year}-05-31`;
+  if (month <= 7) return `${year}-07-31`;
+  return date <= `${year}-12-20` ? `${year}-12-20` : `${year + 1}-05-31`;
+}
+
+/** Sarjan päivät alkupäivästä toiston mukaan (alkupäivä aina mukana). */
+export function repeatDates(date: ISODate, repeat: NoteRepeat): ISODate[] {
+  const cap = addDays(date, REPEAT_MAX_DAYS);
+  const last = repeat.until < cap ? repeat.until : cap;
+  const out: ISODate[] = [];
+  for (let d = date; d <= last; d = addDays(d, 7 * repeat.every)) out.push(d);
+  return out.length ? out : [date];
+}
+
+/** "joka viikko" / "joka toinen viikko"; ei toistuva = tyhjä. */
+export function repeatText(n: Pick<CalendarNote, 'seriesId' | 'repeatEvery'>): string {
+  if (!n.seriesId || !n.repeatEvery) return '';
+  return n.repeatEvery === 2 ? 'joka toinen viikko' : 'joka viikko';
 }
 
 /** Tarkistus ennen tallennusta: virheilmoitus tai undefined. */
@@ -31,6 +69,11 @@ export function noteError(input: CalendarNoteInput): string | undefined {
   if (input.endTime && !CLOCK.test(input.endTime)) return 'Tarkista päättymisaika';
   if (input.endTime && !input.startTime) return 'Anna myös alkamisaika';
   if (input.startTime && input.endTime && input.endTime <= input.startTime) return 'Päättymisajan pitää olla alkamisajan jälkeen';
+  if (input.repeat) {
+    if (!isISODate(input.repeat.until)) return 'Tarkista viimeisen kerran päivä';
+    if (input.repeat.until < input.date) return 'Viimeinen kerta ei voi olla ennen ensimmäistä';
+    if (diffDays(input.date, input.repeat.until) > REPEAT_MAX_DAYS) return 'Toisto voi kestää enintään vuoden';
+  }
   return undefined;
 }
 

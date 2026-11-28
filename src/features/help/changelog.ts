@@ -9,6 +9,32 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.122',
+    date: '28.11.2026',
+    items: [
+      'Harjoituspelin voi ottaa mukaan tilastoihin: valinta Mukaan tilastoihin tuo sen pelit pelien määrään, V–T–H-tilastoon, maaleihin ja peliaikaan. Ilman valintaa harjoituspeli näkyy kuten ennenkin omana listanaan.',
+      'Harjoituspeleihin kirjataan myös peliaika (Pelasiko: koko pelin, osan tai ei pelannut).',
+      'Harjoituspeleille tuloskuvat: yksittäisestä pelistä kuten ottelusta, usean pelin tällistä kuva kaikista peleistä.',
+    ],
+  },
+  {
+    version: '1.1.121',
+    date: '28.11.2026',
+    items: [
+      'Toistuva Muu merkintä: esimerkiksi pianotunti joka tiistai klo 18.30. Valitse Toistuu joka viikko tai joka toinen viikko ja viimeinen kerta (oletuksena kevään tai syksyn loppu).',
+      'Toistuvan merkinnän kerran voi muuttaa yksin tai yhdessä tulevien kanssa, ja poistaa vain sen, sen ja tulevat tai koko sarjan.',
+    ],
+  },
+  {
+    version: '1.1.120',
+    date: '28.11.2026',
+    items: [
+      'Muuta tätä suunnitelmaa: keston ja kellonajan lisäksi voi muuttaa tarkenteen (esim. Talenttitreeni) vain tälle kerralle.',
+      'Jalkapallo: tulevien pelien listassa (+ 3 tulevaa ja PC:n Tulevat-sarake) on Tiedot-painike, jos pelille on lisätty linkki.',
+      'Pelipäivän pikakirjauksessa on Valmis-painike, joka piilottaa kortin siltä päivältä (myös harjoituspelissä). Yksittäisen pelin kortti piiloutuu itsestään, kun tulos on kirjattu.',
+    ],
+  },
+  {
     version: '1.1.119',
     date: '27.11.2026',
     items: ['Alkusivun yläpalkissa on vaalean ja tumman teeman vaihto (kuu / aurinko). Valinta säilyy myös sovelluksessa.'],

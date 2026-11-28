@@ -133,8 +133,13 @@ export const isGameFormat = (s: unknown): s is GameFormat => typeof s === 'strin
 export interface GameRow {
   sessionId: UUID;
   date: ISODate;
-  /** 'friendly' = harjoituspeli: vain friendlyRows tuottaa, eikä summarizeGames laske niitä (17.11.2026). */
+  /**
+   * 'friendly' = harjoituspeli: vain friendlyRows tuottaa (17.11.2026); summarizeGames laskee ne vain, kun
+   * harjoituspeli on valittu tilastoihin (inStats, 28.11.2026).
+   */
   kind: 'game' | 'tournament' | 'friendly';
+  /** Harjoituspeli mukana tilastoissa (28.11.2026). */
+  inStats?: true;
   /** Turnauksen nimi. */
   eventName?: string;
   /** Pelin järjestysnumero turnauksessa (1…); puuttuu yksittäiseltä peliltä. */
@@ -302,8 +307,9 @@ export function gameRows(sessions: Session[], details: Map<UUID, FootballDetails
 }
 
 /**
- * Harjoituspelit (17.11.2026): yksi rivi per vastustaja (tai yksi rivi ilman vastustajia). Tulos on
- * valinnainen eikä tule V–T–H-tilastoon (summarizeGames ohittaa nämä rivit).
+ * Harjoituspelit (17.11.2026): yksi rivi per vastustaja (tai yksi rivi ilman vastustajia). Tulos on valinnainen;
+ * V–T–H-tilastoon vain, kun harjoituspeli on valittu tilastoihin (inStats, 28.11.2026). Peliaika (28.11.2026) pelin
+ * pituudesta (pikakirjaus tai pelimuodon oletus) samoin kuin turnauksessa.
  */
 export function friendlyRows(sessions: Session[], details: Map<UUID, FootballDetails>, types: Map<UUID, ActivityType>): GameRow[] {
   const rows: GameRow[] = [];
@@ -323,9 +329,11 @@ export function friendlyRows(sessions: Session[], details: Map<UUID, FootballDet
       ...(fd?.teamId ? { teamId: fd.teamId } : {}),
       ...(fd?.format ? { format: fd.format } : {}),
       ...(fd?.positions?.length ? { positions: fd.positions } : {}),
+      ...(fd?.inStats ? { inStats: true as const } : {}),
       games: 1,
     };
     const games = fd?.games ?? [];
+    const len = fd?.gameLengthMin ?? defaultGameLength(fd?.format);
     if (!games.length) {
       rows.push({ ...base, ...(fd?.playerGoals !== undefined ? { playerGoals: fd.playerGoals } : {}) });
       continue;
@@ -340,6 +348,10 @@ export function friendlyRows(sessions: Session[], details: Map<UUID, FootballDet
         outcome: outcomeOf(g.goalsFor, g.goalsAgainst),
         ...(g.note ? { note: g.note } : {}),
         ...(g.playerGoals !== undefined ? { playerGoals: g.playerGoals } : {}),
+        ...(g.played ? { played: g.played } : {}),
+        ...((g.playedMin ?? playedMinOf(g.played, len, s.playShare)) !== undefined ? { playedMin: g.playedMin ?? playedMinOf(g.played, len, s.playShare) } : {}),
+        ...(g.playedMin === undefined && g.played === 'part' ? { playedEstimate: true as const } : {}),
+        ...(g.played || g.playedMin !== undefined ? { gameMin: len } : {}),
       }),
     );
   }
@@ -347,8 +359,18 @@ export function friendlyRows(sessions: Session[], details: Map<UUID, FootballDet
 }
 
 /**
- * V–T–H ja maalit vain peleistä, joissa molemmat maalimäärät on kirjattu (SPEC 8). Harjoituspelit ja seuran
- * sisäiset pelit (25.11.2026) eivät ole mukana.
+ * Tilastojen pelirivit (28.11.2026): pelit ja turnaukset sekä tilastoihin valitut harjoituspelit. Käytetään kaikissa
+ * pelien määrissä, V–T–H:ssa, maaleissa ja peliajassa; pelilistat näyttävät harjoituspelit edelleen omanaan.
+ */
+export function statsRows(sessions: Session[], details: Map<UUID, FootballDetails>, types: Map<UUID, ActivityType>): GameRow[] {
+  return [...gameRows(sessions, details, types), ...friendlyRows(sessions, details, types).filter((r) => r.inStats)].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.sessionId.localeCompare(b.sessionId) || (a.index ?? 0) - (b.index ?? 0),
+  );
+}
+
+/**
+ * V–T–H ja maalit vain peleistä, joissa molemmat maalimäärät on kirjattu (SPEC 8). Seuran sisäiset pelit (25.11.2026)
+ * eivät ole mukana, harjoituspelit vain tilastoihin valittuina (28.11.2026).
  */
 export function summarizeGames(rows: GameRow[]): GameSummary {
   let games = 0;
@@ -363,7 +385,7 @@ export function summarizeGames(rows: GameRow[]): GameSummary {
   let pg = 0;
   let pgGames = 0;
   for (const r of rows) {
-    if (r.kind === 'friendly' || r.internal) continue;
+    if ((r.kind === 'friendly' && !r.inStats) || r.internal) continue;
     games += r.games;
     if (r.playerGoals !== undefined && r.playerGoals !== null) {
       pg += r.playerGoals;
@@ -501,9 +523,9 @@ export function seasonKey(d: ISODate): string {
 export interface FootballPeriodSummary {
   /** Treenien määrä ja minuutit. */
   training: { count: number; minutes: number };
-  /** Pelit ja peliaika (turnaukset mukana, harjoituspelit eivät). */
+  /** Pelit ja peliaika (turnaukset ja tilastoihin valitut harjoituspelit mukana). */
   games: GameSummary;
-  /** Harjoituspelit omana rivinään (17.11.2026): kerrat ja minuutit, ei tuloksia. */
+  /** Tilastojen ulkopuoliset harjoituspelit omana rivinään (17.11.2026): kerrat ja minuutit, ei tuloksia. */
   friendlies: { count: number; minutes: number };
   /** Osallistumisaste suunnitelmista: tehdyt / (tehdyt + väliin jääneet), perutut pois. */
   participation: AdherenceSummary;
@@ -560,8 +582,11 @@ export function footballPeriodSummary(input: FootballInput, period: Period): Foo
 
   return {
     training: { count: training.length, minutes: training.reduce((a, s) => a + s.durationMin, 0) },
-    games: summarizeGames(gameRows(sessions, input.details, input.types)),
-    friendlies: { count: friendlies.length, minutes: friendlies.reduce((a, s) => a + s.durationMin, 0) },
+    games: summarizeGames(statsRows(sessions, input.details, input.types)),
+    friendlies: (() => {
+      const off = friendlies.filter((s) => !det(s)?.inStats);
+      return { count: off.length, minutes: off.reduce((a, s) => a + s.durationMin, 0) };
+    })(),
     participation: planAdherence(plans, sessions, input.today),
     attendance,
     tags: { tagged, counts },

@@ -20,6 +20,7 @@ import { durationSchema } from './sessionForm';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { newStopwatch } from '../../domain/stopwatch';
 import { IconClock } from '../../ui/icons';
+import { LabelField } from './LabelField';
 
 /** Kestovaihtoehdot kuittaukseen: suunniteltu ja sitä lyhyemmät/pidemmät yleiset kestot. */
 function durationChoices(planned: number): number[] {
@@ -70,6 +71,7 @@ export function PlanSheet({
   const [custom, setCustom] = useState('');
   const [editDuration, setEditDuration] = useState('');
   const [editTime, setEditTime] = useState('');
+  const [editLabel, setEditLabel] = useState('');
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
   const [error, setError] = useState<string>();
@@ -81,6 +83,7 @@ export function PlanSheet({
     setCustom('');
     setEditDuration(plan ? String(plan.durationMin) : '');
     setEditTime(plan?.startTime ?? '');
+    setEditLabel(plan?.label ?? '');
     setEditing(false);
     setDetails(false);
     setError(undefined);
@@ -110,7 +113,7 @@ export function PlanSheet({
     const d = durationSchema.safeParse(editDuration);
     if (!d.success) return setError(d.error.issues[0].message);
     try {
-      await repo.updatePlannedOccurrence(plan!.id, { durationMin: d.data, startTime: editTime || undefined });
+      await repo.updatePlannedOccurrence(plan!.id, { durationMin: d.data, startTime: editTime || undefined, label: editLabel });
       toast(`Suunnitelma muutettu: ${dayLabel(plan!.date)} ${d.data} min`, undefined, 'success');
       onClose();
     } catch (e) {
@@ -252,7 +255,7 @@ export function PlanSheet({
           <div className="card-sunk p-3">
             {!editing ? (
               <button type="button" className="w-full text-left text-sm font-medium text-green-800" onClick={() => setEditing(true)}>
-                Muuta tätä suunnitelmaa (kesto, kellonaika)
+                Muuta tätä suunnitelmaa (kesto, kellonaika, tarkenne)
               </button>
             ) : (
               <form
@@ -270,6 +273,7 @@ export function PlanSheet({
                     <TimeField label="Kellonaika" value={editTime} onChange={setEditTime} />
                   </Field>
                 </div>
+                <LabelField profileId={plan.profileId} activityTypeId={plan.activityTypeId} value={editLabel} onChange={setEditLabel} />
                 <p className="text-xs text-slate-500">
                   Muutos koskee vain tätä kertaa{plan.templateItemId ? '; viikkorytmi ja muut viikot pysyvät ennallaan' : ''}.
                 </p>

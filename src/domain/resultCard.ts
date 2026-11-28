@@ -19,7 +19,8 @@ export interface ResultCardGame {
 }
 
 export interface ResultCard {
-  kind: 'game' | 'tournament';
+  /** 'friendly' = harjoituspeli (28.11.2026): yksi peli kuten ottelu, useampi lista kuten turnaus. */
+  kind: 'game' | 'tournament' | 'friendly';
   date: ISODate;
   eventName?: string;
   level?: string;
@@ -49,8 +50,8 @@ export interface ResultCard {
  * ei ole tulosta: tuloskuvassa ei olisi mitään jaettavaa.
  */
 export function resultCard(rows: GameRow[]): ResultCard | undefined {
-  // Harjoituspelit eivät ole tuloskuvan pelejä (17.11.2026).
-  const sorted = rows.filter((r): r is GameRow & { kind: 'game' | 'tournament' } => r.kind !== 'friendly').sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  // Harjoituspelit tuloskuvaan (28.11.2026; aiemmin ei): rivit yhdeltä kerralta, joten lajit eivät sekoitu.
+  const sorted = [...rows].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
   if (!sorted.some((r) => r.outcome)) return undefined;
   const first = sorted[0];
   const games: ResultCardGame[] = sorted.map((r) => ({
@@ -93,9 +94,18 @@ export function withoutInternal<T extends { games: { internal?: true }[] }>(card
 
 export const OUTCOME_WORD: Record<GameOutcome, string> = { W: 'Voitto', D: 'Tasapeli', L: 'Tappio' };
 
+/** Tuloskuva listana (turnaus tai usean pelin harjoituspeli, 28.11.2026); muuten yhden ottelun asettelu. */
+export const isResultList = (card: Pick<ResultCard, 'kind' | 'games'>): boolean => card.kind === 'tournament' || (card.kind === 'friendly' && card.games.length > 1);
+
+/** Kuvan tunniste: Turnaus, Harjoituspeli tai Ottelu. */
+export const resultKindLabel = (card: Pick<ResultCard, 'kind'>): string => (card.kind === 'tournament' ? 'Turnaus' : card.kind === 'friendly' ? 'Harjoituspeli' : 'Ottelu');
+
+/** Listan otsikko: turnauksen nimi tai harjoituspelissä Pelitälli (sama kuin ennakossa). */
+export const resultListTitle = (card: Pick<ResultCard, 'kind' | 'eventName'>): string => (card.kind === 'friendly' ? 'Pelitälli' : (card.eventName ?? 'Turnaus'));
+
 /** Kuvan yläotsikon tiedot: "Turnaus · Elite · 5v5". */
 export function resultKicker(card: ResultCard): string {
-  return [card.kind === 'tournament' ? 'Turnaus' : 'Ottelu', card.series, card.level, card.format].filter(Boolean).join(' · ');
+  return [resultKindLabel(card), card.series, card.level, card.format].filter(Boolean).join(' · ');
 }
 
 /** Seuran nimikirjaimet logon puuttuessa: "FC Lahti 2018" → "FL", "HJK · Valkoinen · 2016" → "HJK". */

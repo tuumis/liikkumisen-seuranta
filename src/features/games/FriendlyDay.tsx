@@ -6,14 +6,17 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { defaultGameLength } from '../../domain/tournamentTime';
-import type { GameResult, ISODate, Profile, UUID } from '../../domain/types';
+import type { GameResult, ISODate, PlayedState, Profile, UUID } from '../../domain/types';
 import { displayTeamName } from '../../domain/opponent';
 import { repo } from '../../db/repositories';
 import { Button, inputClass } from '../../ui/components';
 import { ToggleChip } from '../../ui/controls';
 import { InfoLink } from '../../ui/InfoLink';
 import { useToast } from '../../ui/Toast';
-import { GoalStepper } from '../football/FootballPanel';
+import { GoalStepper, PlayedChips } from '../football/FootballPanel';
+import { InStatsCheck } from './InStatsCheck';
+import { DEFAULT_PLAY_SHARE } from '../../domain/intensity';
+import { DoneButton } from './DoneButton';
 
 export interface FriendlyEntryData {
   key: string;
@@ -28,6 +31,10 @@ export interface FriendlyEntryData {
   defaultLength: number;
   durationMin: number;
   link?: string;
+  /** Mukana tilastoissa (28.11.2026): kerralta tai kalenterin tapahtumalta. */
+  inStats: boolean;
+  /** Peliaika-arvio (osuus) "Osan"-valintaan. */
+  playShare?: number;
 }
 
 const FRIENDLY = 't:football_friendly';
@@ -57,12 +64,14 @@ export function useTodayFriendlies(profileId: UUID, today: ISODate): FriendlyEnt
         defaultLength: defaultGameLength(fd?.format ?? fx?.format),
         durationMin: s.durationMin,
         link: fd?.link,
+        inStats: !!fd?.inStats,
+        playShare: s.playShare,
       };
     });
     for (const { plan, fixture } of fixtures) {
       if (plan.activityTypeId !== FRIENDLY || plan.status !== 'open') continue;
       const opponents = uniq((fixture?.games ?? []).map((g) => g.opponent));
-      out.push({ key: plan.id, target: { planId: plan.id }, opponents, games: [], defaultLength: defaultGameLength(fixture?.format), durationMin: plan.durationMin, link: fixture?.link });
+      out.push({ key: plan.id, target: { planId: plan.id }, opponents, games: [], defaultLength: defaultGameLength(fixture?.format), durationMin: plan.durationMin, link: fixture?.link, inStats: !!fixture?.inStats });
     }
     return out;
   }, [profileId, today]);
@@ -94,7 +103,7 @@ function NumStepper({ value, onChange, min, max, step = 1, label, unit }: { valu
   );
 }
 
-export function FriendlyEntry({ entry, profile, today }: { entry: FriendlyEntryData; profile: Profile; today: ISODate }) {
+export function FriendlyEntry({ entry, profile, today, onDone }: { entry: FriendlyEntryData; profile: Profile; today: ISODate; onDone: () => void }) {
   const toast = useToast();
   const opps = entry.opponents;
   const [count, setCount] = useState(entry.gamesCount ?? Math.max(entry.games.length, opps.length, 1));
@@ -104,6 +113,9 @@ export function FriendlyEntry({ entry, profile, today }: { entry: FriendlyEntryD
   const [timed, setTimed] = useState(entry.gameLengthMin !== undefined);
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [inStats, setInStats] = useState(entry.inStats);
+  useEffect(() => setInStats(entry.inStats), [entry.inStats]);
+  const share = `~${Math.round((entry.playShare ?? DEFAULT_PLAY_SHARE) * 100)} %`;
   // Tallennetut arvot (myös toiselta laitteelta) päivittävät valinnat.
   useEffect(() => {
     if (entry.gamesCount !== undefined) setCount(entry.gamesCount);
@@ -127,10 +139,10 @@ export function FriendlyEntry({ entry, profile, today }: { entry: FriendlyEntryD
     setTimed(true);
   };
 
-  async function save(rows: GameResult[], msg: string) {
+  async function save(rows: GameResult[], msg: string, stats = inStats) {
     setBusy(true);
     try {
-      const r = await repo.recordFriendlyDay(entry.target, { gamesCount: count, ...(timed ? { gameLengthMin: length, warmupMin: warmup } : {}), games: rows }, today);
+      const r = await repo.recordFriendlyDay(entry.target, { gamesCount: count, ...(timed ? { gameLengthMin: length, warmupMin: warmup } : {}), games: rows, inStats: stats }, today);
       setOpen(null);
       if (r.created) toast(`Harjoituspeli kirjattu · ${msg}`, { label: 'Kumoa', run: () => repo.undoConfirm([r.sessionId]) }, 'success');
       else toast(msg, undefined, 'success');
@@ -205,18 +217,31 @@ export function FriendlyEntry({ entry, profile, today }: { entry: FriendlyEntryD
                 profile={profile}
                 busy={busy}
                 onCancel={() => setOpen(null)}
+                shareText={share}
                 onSave={(r) => void save(games.map((x, j) => (j === i ? r : x)), `Peli ${i + 1} tallennettu`)}
               />
             )}
           </li>
         ))}
       </ol>
+      {/* Tilastovalinta (28.11.2026): kirjatulla kerralla tallentuu heti, muuten ensimmäisen tallennuksen mukana. */}
+      <div className="mt-3">
+        <InStatsCheck
+          value={inStats}
+          onChange={(v) => {
+            setInStats(v);
+            if ('sessionId' in entry.target) void save(games, v ? 'Harjoituspeli mukana tilastoissa' : 'Harjoituspeli pois tilastoista', v);
+          }}
+        />
+      </div>
+      <DoneButton onDone={onDone} />
     </section>
   );
 }
 
-function FriendlyGameForm({ game, opponents, profile, busy, onSave, onCancel }: { game: GameResult; opponents: string[]; profile: Profile; busy: boolean; onSave: (r: GameResult) => void; onCancel: () => void }) {
+function FriendlyGameForm({ game, opponents, profile, busy, shareText, onSave, onCancel }: { game: GameResult; opponents: string[]; profile: Profile; busy: boolean; shareText: string; onSave: (r: GameResult) => void; onCancel: () => void }) {
   const [opponent, setOpponent] = useState(game.opponent ?? '');
+  const [played, setPlayed] = useState<PlayedState | ''>(game.played ?? '');
   const [gf, setGf] = useState(str(game.goalsFor));
   const [ga, setGa] = useState(str(game.goalsAgainst));
   const [pg, setPg] = useState(str(game.playerGoals));
@@ -257,11 +282,15 @@ function FriendlyGameForm({ game, opponents, profile, busy, onSave, onCancel }: 
         <div className="mb-1 text-xs font-semibold text-slate-600">{profile.name}: maalit</div>
         <GoalStepper value={pg} onChange={setPg} label={`${profile.name}: maalit`} />
       </div>
+      <div>
+        <div className="mb-1 text-xs font-semibold text-slate-600">Pelasiko</div>
+        <PlayedChips value={played} onChange={setPlayed} label="Pelasiko" shareText={shareText} />
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button
           disabled={busy || gf === '' || ga === ''}
           onClick={() =>
-            onSave({ ...game, opponent: opponent.trim() || undefined, goalsFor: num(gf), goalsAgainst: num(ga), playerGoals: num(pg) })
+            onSave({ ...game, opponent: opponent.trim() || undefined, goalsFor: num(gf), goalsAgainst: num(ga), playerGoals: num(pg), played: played || undefined })
           }
         >
           Tallenna tulos

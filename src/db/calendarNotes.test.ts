@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AppDB } from './schema';
 import { createRepositories, type Repositories } from './repositories';
 import { buildBackup, buildSyncFile, mergeSyncFile, purgeProfile, toJson } from './backup';
-import { noteError, noteTimeText } from '../domain/calendarNotes';
+import { defaultRepeatUntil, noteError, noteTimeText, repeatDates, repeatText } from '../domain/calendarNotes';
 import { calendarNoteSchema } from '../domain/schemas';
 
 let n = 0;
@@ -99,5 +99,84 @@ describe('kalenterimerkinnät', () => {
     expect(calendarNoteSchema.safeParse(base).success).toBe(true);
     expect(calendarNoteSchema.safeParse({ id: 'n1', updatedAt: 't', updatedBy: 'd', deletedAt: 't' }).success).toBe(true);
     expect(calendarNoteSchema.safeParse({ ...base, startTime: '9:00' }).success).toBe(false);
+  });
+});
+
+describe('toistuvat merkinnät (28.11.2026)', () => {
+  it('päivät, oletusloppu ja tarkistukset', () => {
+    expect(repeatDates('2026-12-01', { every: 1, until: '2026-12-20' })).toEqual(['2026-12-01', '2026-12-08', '2026-12-15']);
+    expect(repeatDates('2026-12-01', { every: 2, until: '2026-12-29' })).toEqual(['2026-12-01', '2026-12-15', '2026-12-29']);
+    expect(repeatDates('2026-12-01', { every: 1, until: '2028-01-01' })).toHaveLength(53);
+    expect(defaultRepeatUntil('2026-12-01')).toBe('2026-12-20');
+    expect(defaultRepeatUntil('2026-12-22')).toBe('2027-05-31');
+    expect(defaultRepeatUntil('2027-02-02')).toBe('2027-05-31');
+    expect(defaultRepeatUntil('2027-06-10')).toBe('2027-07-31');
+    expect(defaultRepeatUntil('2027-08-10')).toBe('2027-12-20');
+    const base = { date: '2026-12-01', title: 'Pianotunti' };
+    expect(noteError({ ...base, repeat: { every: 1, until: '2026-11-30' } })).toBe('Viimeinen kerta ei voi olla ennen ensimmäistä');
+    expect(noteError({ ...base, repeat: { every: 1, until: '2028-01-01' } })).toBe('Toisto voi kestää enintään vuoden');
+    expect(noteError({ ...base, repeat: { every: 2, until: '2027-05-31' } })).toBeUndefined();
+  });
+
+  it('sarja: luonti, yksi kerta, tämä ja tulevat sekä poistot ja palautus', async () => {
+    const { repo } = await device();
+    const a = await repo.createProfile(child);
+    const first = await repo.saveCalendarNote({ profileId: a.id, date: '2026-12-01', title: 'Pianotunti', startTime: '18:30', repeat: { every: 1, until: '2026-12-29' } });
+    expect(first).toMatchObject({ date: '2026-12-01', repeatEvery: 1, repeatUntil: '2026-12-29' });
+    expect(repeatText(first)).toBe('joka viikko');
+    const all = () => repo.listCalendarNotes(a.id, '2026-11-01', '2027-12-31');
+    let notes = await all();
+    expect(notes.map((n) => n.date)).toEqual(['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29']);
+    expect(new Set(notes.map((n) => n.seriesId)).size).toBe(1);
+
+    // Vain tämä kerta: muut ennallaan, sarjatunnus säilyy.
+    await repo.saveCalendarNote({ profileId: a.id, date: '2026-12-08', title: 'Pianotunti', startTime: '17:00' }, notes[1].id);
+    notes = await all();
+    expect(notes.map((n) => n.startTime)).toEqual(['18:30', '17:00', '18:30', '18:30', '18:30']);
+    expect(notes[1].seriesId).toBe(first.seriesId);
+
+    // Tämä ja tulevat: 15.12. alkaen joka toinen viikko klo 19, aiemmat säilyvät.
+    await repo.saveCalendarNote({ profileId: a.id, date: '2026-12-15', title: 'Piano', startTime: '19:00', repeat: { every: 2, until: '2027-01-31' } }, notes[2].id, 'following');
+    notes = await all();
+    expect(notes.map((n) => `${n.date} ${n.title} ${n.startTime}`)).toEqual([
+      '2026-12-01 Pianotunti 18:30',
+      '2026-12-08 Pianotunti 17:00',
+      '2026-12-15 Piano 19:00',
+      '2026-12-29 Piano 19:00',
+      '2027-01-12 Piano 19:00',
+      '2027-01-26 Piano 19:00',
+    ]);
+    expect(new Set(notes.map((n) => n.seriesId)).size).toBe(1);
+
+    // Tämä ja tulevat pois, Kumoa palauttaa.
+    const gone = await repo.deleteCalendarNotes(notes[3].id, 'following');
+    expect(gone).toHaveLength(3);
+    expect((await all()).map((n) => n.date)).toEqual(['2026-12-01', '2026-12-08', '2026-12-15']);
+    await repo.restoreCalendarNotes(gone);
+    expect(await all()).toHaveLength(6);
+
+    // Koko sarja pois; muu merkintä säilyy.
+    await repo.saveCalendarNote({ profileId: a.id, date: '2026-12-02', title: 'Hammaslääkäri' });
+    expect(await repo.deleteCalendarNotes(notes[4].id, 'all')).toHaveLength(6);
+    expect((await all()).map((n) => n.title)).toEqual(['Hammaslääkäri']);
+  });
+
+  it('yksittäisestä merkinnästä toistuva: sarja alkaa siitä', async () => {
+    const { repo } = await device();
+    const one = await repo.saveCalendarNote({ date: '2026-12-01', title: 'Uinti' });
+    await repo.saveCalendarNote({ date: '2026-12-01', title: 'Uinti', repeat: { every: 2, until: '2026-12-31' } }, one.id, 'following');
+    const a = await repo.createProfile(child);
+    const notes = await repo.listCalendarNotes(a.id, '2026-11-01', '2027-01-31');
+    expect(notes.map((n) => n.date)).toEqual(['2026-12-01', '2026-12-15', '2026-12-29']);
+    expect(notes.every((n) => n.seriesId && n.seriesId === notes[0].seriesId && n.id !== one.id)).toBe(true);
+  });
+
+  it('toisto ilman uusia kertoja ei luo sarjaa; skeema hyväksyy sarjan kentät', async () => {
+    const { repo } = await device();
+    const one = await repo.saveCalendarNote({ date: '2026-12-01', title: 'Kerran', repeat: { every: 1, until: '2026-12-05' } });
+    expect(one.seriesId).toBeUndefined();
+    const base = { id: 'n1', date: '2026-12-01', title: 'Piano', createdAt: 't', updatedAt: 't', updatedBy: 'd' };
+    expect(calendarNoteSchema.safeParse({ ...base, seriesId: 's1', repeatEvery: 2, repeatUntil: '2027-05-31' }).success).toBe(true);
+    expect(calendarNoteSchema.safeParse({ ...base, repeatEvery: 3 }).success).toBe(false);
   });
 });

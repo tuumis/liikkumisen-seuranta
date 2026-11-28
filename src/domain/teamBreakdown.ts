@@ -2,7 +2,7 @@
 // Treenit tulevat kerran joukkueesta (Session.teamId), pelit pelin lisätiedoista (joukkue tai sen nimi).
 // Joukkueet ja treeniryhmät pidetään erillään. Puhtaita funktioita.
 
-import { gameRows, isClubTraining, isTrainingSelf, normalizeName, summarizeGames, type FootballInput, type GameRow, type GameSummary } from './football';
+import { isClubTraining, statsRows, isTrainingSelf, normalizeName, summarizeGames, type FootballInput, type GameRow, type GameSummary } from './football';
 import { parseTeamName, clubKey, displayTeamName } from './opponent';
 import type { Period, Team, UUID } from './types';
 
@@ -57,7 +57,7 @@ export function teamBreakdown(input: FootballInput, period: Period, teams: Team[
     trainingBy.set(key, t);
   }
   const rowsBy = new Map<UUID | '', GameRow[]>();
-  for (const r of gameRows(sessions, input.details, input.types)) {
+  for (const r of statsRows(sessions, input.details, input.types)) {
     const key = gameTeamId(r, teams) ?? '';
     rowsBy.set(key, [...(rowsBy.get(key) ?? []), r]);
   }

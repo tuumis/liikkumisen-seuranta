@@ -37,6 +37,15 @@ describe('suunnitelman muutos tälle kerralle', () => {
     await expect(repo.updatePlannedOccurrence(sat, { durationMin: 30 })).rejects.toThrow();
   });
 
+  it('tarkenne tälle kerralle: asetus, ennallaan ja poisto (28.11.2026)', async () => {
+    const item = await repo.createTemplateItem('p1', { activityTypeId: TRAINING, weekdays: [6], durationMin: 90, validFrom: '2026-11-01' }, '2026-11-12');
+    const sat = plannedSessionId(item.id, '2026-11-14');
+    expect(await repo.updatePlannedOccurrence(sat, { durationMin: 90, label: '  Talenttitreeni ' })).toMatchObject({ label: 'Talenttitreeni' });
+    expect(await repo.updatePlannedOccurrence(sat, { durationMin: 75 })).toMatchObject({ label: 'Talenttitreeni', durationMin: 75 });
+    expect((await repo.updatePlannedOccurrence(sat, { durationMin: 75, label: '' })).label).toBeUndefined();
+    expect((await db.plannedSessions.get(plannedSessionId(item.id, '2026-11-21')))!.label).toBeUndefined();
+  });
+
   it('kuittaus muulla kestolla säilyttää suunnitelman kestot vertailua varten', async () => {
     const item = await repo.createTemplateItem('p1', { activityTypeId: TRAINING, weekdays: [6], durationMin: 120, validFrom: '2026-11-01' }, '2026-11-12');
     const sat = plannedSessionId(item.id, '2026-11-14');

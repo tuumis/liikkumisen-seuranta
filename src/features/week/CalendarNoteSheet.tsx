@@ -1,9 +1,12 @@
 // Kalenterimerkintä (27.11.2026): arjen muu tapahtuma (nimi, päivä, valinnainen aika, profiili tai koko perhe).
 // Ei vaikuta liikuntamääriin. Uusi merkintä avautuu lisäysvalikoista, olemassa oleva päivän rivistä.
+// Toistuva merkintä (28.11.2026): joka viikko tai joka toinen viikko viimeiseen päivään asti; sarjan kerran
+// muutos koskee vain sitä tai sitä ja tulevia, poisto myös koko sarjaa.
 
 import { useState } from 'react';
 import type { CalendarNote, ISODate, Profile } from '../../domain/types';
-import { NOTE_MEMO_MAX, NOTE_PLACE_MAX, NOTE_TITLE_MAX, noteError } from '../../domain/calendarNotes';
+import { defaultRepeatUntil, NOTE_MEMO_MAX, NOTE_PLACE_MAX, NOTE_TITLE_MAX, noteError, repeatDates, repeatText, type NoteRepeat } from '../../domain/calendarNotes';
+import { IconRepeat } from '../../ui/icons';
 import { repo } from '../../db/repositories';
 import { Button, Field, inputClass } from '../../ui/components';
 import { ToggleChip } from '../../ui/controls';
@@ -36,15 +39,27 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
   const [family, setFamily] = useState(note ? !note.profileId : false);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const series = !!note?.seriesId;
+  // Sarjan kerta: muutos vain tälle tai tälle ja tuleville (toisto muutettavissa vain jälkimmäisessä).
+  const [scope, setScope] = useState<'one' | 'following'>('one');
+  const [every, setEvery] = useState<0 | 1 | 2>(note?.repeatEvery ?? 0);
+  // Loppu seuraa päivää, kunnes sitä muutetaan itse.
+  const [untilPick, setUntilPick] = useState<ISODate | undefined>(note?.repeatUntil);
+  const until = untilPick ?? defaultRepeatUntil(date);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const showRepeat = !series || scope === 'following';
+  const repeat: NoteRepeat | undefined = showRepeat && every ? { every, until } : undefined;
+  const dates = repeat && !noteError({ date, title: 'x', repeat }) ? repeatDates(date, repeat) : undefined;
 
   async function save() {
-    const input = { profileId: family ? undefined : profile.id, date, title, startTime: start || undefined, endTime: end || undefined, location: place, memo };
+    const input = { profileId: family ? undefined : profile.id, date, title, startTime: start || undefined, endTime: end || undefined, location: place, memo, repeat };
     const err = noteError(input);
     if (err) return setError(err);
     setSaving(true);
     try {
-      await repo.saveCalendarNote(input, note?.id);
-      toast(note ? 'Merkintä tallennettu' : `Merkintä lisätty: ${dayLabel(date)}`, undefined, 'success');
+      await repo.saveCalendarNote(input, note?.id, series ? scope : repeat ? 'following' : 'one');
+      const many = dates && dates.length > 1 ? `${dates.length} kertaa ${every === 2 ? 'joka toinen viikko' : 'joka viikko'}` : '';
+      toast(note ? (many ? `Merkintä tallennettu: ${many}` : 'Merkintä tallennettu') : many ? `Toistuva merkintä lisätty: ${many}` : `Merkintä lisätty: ${dayLabel(date)}`, undefined, 'success');
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -60,6 +75,12 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
     toast(`Poistettu: ${note!.title}`, { label: 'Kumoa', run: () => repo.restoreCalendarNote(id) });
   }
 
+  async function removeSeries(which: 'following' | 'all') {
+    const ids = await repo.deleteCalendarNotes(note!.id, which);
+    onClose();
+    toast(`Poistettu: ${note!.title} (${ids.length} ${ids.length === 1 ? 'kerta' : 'kertaa'})`, { label: 'Kumoa', run: () => repo.restoreCalendarNotes(ids) });
+  }
+
   return (
     <form
       className="space-y-4"
@@ -70,6 +91,23 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
       }}
     >
       <p className="text-sm text-slate-600">Arjen muu tapahtuma kalenteriin, esim. lääkäri tai kyläily. Se ei vaikuta liikuntamääriin.</p>
+      {series && (
+        <div className="space-y-2 rounded-2xl bg-[var(--surface-sunk)] p-3">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+            <IconRepeat size="1rem" /> Toistuva merkintä: {repeatText(note!)}
+            {note!.repeatUntil ? `, viimeinen kerta enintään ${dayLabel(note!.repeatUntil)}` : ''}
+          </p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Muutos koskee">
+            <ToggleChip on={scope === 'one'} onChange={() => setScope('one')}>
+              Vain tätä kertaa
+            </ToggleChip>
+            <ToggleChip on={scope === 'following'} onChange={() => setScope('following')}>
+              Tätä ja tulevia
+            </ToggleChip>
+          </div>
+          {scope === 'following' && <p className="text-xs text-slate-500">Tämän ja tulevien kertojen tilalle tulevat uudet kerrat alla olevilla tiedoilla. Aiemmat kerrat säilyvät.</p>}
+        </div>
+      )}
       <Field label="Mikä">
         <input
           className={inputClass}
@@ -81,7 +119,7 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
           autoFocus={!note}
         />
       </Field>
-      <Field label="Päivä">
+      <Field label={repeat ? 'Ensimmäinen kerta' : 'Päivä'}>
         <DateInput className={inputClass} value={date} onChange={setDate} aria-label="Merkinnän päivä" />
       </Field>
       {/* Alku ja loppu rinnakkain (27.11.2026); molemmat valinnaisia, loppu vain alun kanssa. */}
@@ -93,6 +131,36 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
           <TimeField label="Päättyy" value={end} onChange={setEnd} />
         </Field>
       </div>
+      {showRepeat && (
+        <div>
+          <div className="mb-1.5 text-[13px] font-semibold text-slate-700">Toistuu</div>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Toistuu">
+            {(
+              [
+                [0, 'Ei toistu'],
+                [1, 'Joka viikko'],
+                [2, 'Joka toinen viikko'],
+              ] as const
+            ).map(([v, label]) => (
+              <ToggleChip key={v} on={every === v} onChange={() => setEvery(v)}>
+                {label}
+              </ToggleChip>
+            ))}
+          </div>
+          {every > 0 && (
+            <div className="mt-3">
+              <Field label="Viimeinen kerta enintään">
+                <DateInput className={inputClass} value={until} onChange={setUntilPick} aria-label="Toiston viimeinen päivä" />
+              </Field>
+              <p className="mt-1.5 text-xs text-slate-500">
+                {dates
+                  ? `${dates.length} ${dates.length === 1 ? 'kerta' : 'kertaa'} (viimeinen ${dayLabel(dates[dates.length - 1])}). Yksittäisen kerran voi myöhemmin muuttaa tai poistaa.`
+                  : 'Viimeinen kerta enintään vuoden päähän ensimmäisestä.'}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
       <Field label="Paikka (valinnainen)">
         <input className={inputClass} value={place} onChange={(e) => setPlace(e.target.value)} maxLength={NOTE_PLACE_MAX} placeholder="esim. Terveyskeskus" autoComplete="off" />
       </Field>
@@ -131,14 +199,40 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
           Peruuta
         </Button>
       </div>
-      {note && (
+      {note && !confirmDelete && (
         <button
           type="button"
-          onClick={() => void remove()}
+          onClick={() => (series ? setConfirmDelete(true) : void remove())}
           className="press min-h-11 w-full rounded-xl bg-[var(--surface-raised)] px-4 text-sm font-semibold text-red-700 shadow-xs ring-1 ring-red-200 hover:bg-red-50"
         >
           Poista merkintä
         </button>
+      )}
+      {note && confirmDelete && (
+        <div className="space-y-2 rounded-2xl p-3 ring-1 ring-red-200">
+          <div className="text-sm font-semibold text-slate-800">Mitkä kerrat poistetaan?</div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {(
+              [
+                ['Vain tämä kerta', () => void remove()],
+                ['Tämä ja tulevat', () => void removeSeries('following')],
+                ['Koko sarja', () => void removeSeries('all')],
+              ] as const
+            ).map(([label, run]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={run}
+                className="press min-h-11 rounded-xl bg-[var(--surface-raised)] px-3 text-sm font-semibold text-red-700 shadow-xs ring-1 ring-red-200 hover:bg-red-50"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <Button variant="ghost" className="w-full" onClick={() => setConfirmDelete(false)}>
+            Peruuta
+          </Button>
+        </div>
       )}
     </form>
   );

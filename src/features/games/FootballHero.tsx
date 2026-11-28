@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { seasonPeriod } from '../../domain/dates';
-import { HOME_AWAY_LABEL, footballKindOf, gameRows, seasonKey, summarizeGames } from '../../domain/football';
+import { HOME_AWAY_LABEL, footballKindOf, seasonKey, statsRows, summarizeGames } from '../../domain/football';
 import {
   FIXTURE_KIND_LABEL,
   countdownOf,
@@ -119,7 +119,7 @@ function Chip({ children }: { children: ReactNode }) {
   return <span className="hero-glass whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold">{children}</span>;
 }
 
-/** Tulevan pelin rivi (tulevat-sarake ja "+n tulevaa" -lista). */
+/** Tulevan pelin rivi (tulevat-sarake ja "+n tulevaa" -lista); Tiedot-linkki rivin oikeassa reunassa, jos lisätty (28.11.2026). */
 function UpcomingRow({ e, today, onOpen }: { e: FixtureEntry; today: ISODate; onOpen?: (e: FixtureEntry) => void }) {
   const card = previewCard(e.plan, e.fixture);
   const home = card.kind === 'game' ? card.games[0]?.homeAway : undefined;
@@ -129,14 +129,26 @@ function UpcomingRow({ e, today, onOpen }: { e: FixtureEntry; today: ISODate; on
     card.kind === 'tournament' ? `${card.games.length || e.fixture?.gamesCount || ''} ${card.games.length === 1 ? 'peli' : 'peliä'}`.trim() : home ? HOME_AWAY_LABEL[home] : undefined,
   ].filter(Boolean);
   return (
-    <li>
-      <button type="button" onClick={() => onOpen?.(e)} className="press hero-glass flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left hover:brightness-110">
+    <li className="hero-glass flex items-center gap-1 rounded-xl pr-1">
+      <button type="button" onClick={() => onOpen?.(e)} className="press flex min-w-0 flex-1 items-center gap-2 rounded-xl py-1.5 pl-2.5 pr-1.5 text-left hover:brightness-110">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-semibold">{fixtureTitle(card)}</span>
           <span className="block truncate text-[11.5px] text-[var(--hero-ink-soft)]">{meta.join(' · ')}</span>
         </span>
         <span className="shrink-0 text-[11.5px] font-semibold text-[var(--hero-ink-soft)]">{daysUntilLabel(e.plan.date, today)}</span>
       </button>
+      {e.fixture?.link && (
+        <a
+          href={e.fixture.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Avaa ${linkHost(e.fixture.link)}`}
+          aria-label={`Tiedot: ${fixtureTitle(card)}, ${linkHost(e.fixture.link)} (uusi välilehti)`}
+          className="press hit hero-glass-strong inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold hover:brightness-110"
+        >
+          <IconExternal size="0.8rem" /> Tiedot
+        </a>
+      )}
     </li>
   );
 }
@@ -160,7 +172,7 @@ export function FootballHero({ profile, onOpen, onAdd }: { profile: Profile; onO
   const stats = useMemo(() => {
     if (!data) return null;
     const trainings = data.sessions.filter((s) => !s.deletedAt && footballKindOf(s, data.types) === 'training' && !s.linkedTo).length;
-    const rows = gameRows(data.sessions, data.details, data.types);
+    const rows = statsRows(data.sessions, data.details, data.types);
     return { trainings, g: summarizeGames(rows), form: recentForm(rows) };
   }, [data]);
 

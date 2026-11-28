@@ -5,7 +5,7 @@
 
 import { HOME_AWAY_LABEL, type GameOutcome } from '../../domain/football';
 import { previewKicker, previewTimeBoxes, type PreviewBox, type PreviewCard } from '../../domain/previewCard';
-import { OUTCOME_WORD, playedCount, type ResultCard } from '../../domain/resultCard';
+import { isResultList, OUTCOME_WORD, playedCount, resultKindLabel, resultListTitle, type ResultCard } from '../../domain/resultCard';
 import { drawFlag } from '../../ui/flags';
 import { formatDate } from '../../ui/format';
 import { commentLayout, dateLabelOf, drawComment, drawLogo, PAD, rr, setup, spaced, W, wrap, type DrawOptions, type Origin, type Palette } from './drawResult';
@@ -320,7 +320,7 @@ export function drawBrandResult(card: ResultCard, opts: DrawOptions): HTMLCanvas
   const mark = (name: string) => opts.mark?.(name, ctx);
   const origins = opts.origins;
   const bottom = H - (story ? 120 : 72);
-  const kick = [card.kind === 'tournament' ? 'Turnaus' : 'Ottelu', card.series, card.level, card.format].filter(Boolean).join(' · ');
+  const kick = [resultKindLabel(card), card.series, card.level, card.format].filter(Boolean).join(' · ');
 
   let y = story ? 150 : 100;
   mark('kicker');
@@ -329,7 +329,7 @@ export function drawBrandResult(card: ResultCard, opts: DrawOptions): HTMLCanvas
   // Alaosa: lapsen maalit (valinnainen) ja turnauksessa yhteenveto; kommentti niiden yläpuolelle.
   const player = opts.player && card.playerGoals > 0 ? opts.player : undefined;
   let lowTop = bottom;
-  if (card.kind === 'tournament') {
+  if (isResultList(card)) {
     const stats = [
       { label: 'Pelit', value: String(playedCount(card)) },
       { label: 'V – T – H', value: `${card.wins}–${card.draws}–${card.losses}`, accent: true },
@@ -339,7 +339,7 @@ export function drawBrandResult(card: ResultCard, opts: DrawOptions): HTMLCanvas
   }
   if (player) {
     mark('player');
-    lowTop = drawPlayerLine(ctx, player, card.playerGoals, lowTop, k, p, card.kind === 'tournament');
+    lowTop = drawPlayerLine(ctx, player, card.playerGoals, lowTop, k, p, isResultList(card));
   }
   const comment = commentLayout(ctx, card.comment, story, p, opts.commentPanel !== false);
   const commentGap = Math.round(36 * k);
@@ -347,9 +347,9 @@ export function drawBrandResult(card: ResultCard, opts: DrawOptions): HTMLCanvas
   mark('comment');
   if (comment.h) drawComment(ctx, comment, lowTop - commentGap - comment.h, p);
 
-  if (card.kind === 'tournament') {
+  if (isResultList(card)) {
     mark('title');
-    y = title(ctx, card.eventName ?? 'Turnaus', y + Math.round(52 * k), Math.round(150 * k), p);
+    y = title(ctx, resultListTitle(card), y + Math.round(52 * k), Math.round(150 * k), p);
     bar(ctx, y + Math.round(30 * k), p);
     mark('date');
     y += Math.round(84 * k);

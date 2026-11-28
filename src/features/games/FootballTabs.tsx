@@ -5,7 +5,7 @@
 import { useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Profile } from '../../domain/types';
-import { gameRows, summarizeGames } from '../../domain/football';
+import { statsRows, summarizeGames } from '../../domain/football';
 import { nextFixtures } from '../../domain/nextGames';
 import { repo } from '../../db/repositories';
 import { today as todayFn } from '../../ui/today';
@@ -23,7 +23,7 @@ function useTabCounts(profile: Profile) {
     () => ({
       diary: data?.sessions.filter((s) => !s.deletedAt && !s.linkedTo).length,
       calendar: fixtures ? nextFixtures(fixtures, today, Number.POSITIVE_INFINITY).length : undefined,
-      results: data ? summarizeGames(gameRows(data.sessions, data.details, data.types)).games : undefined,
+      results: data ? summarizeGames(statsRows(data.sessions, data.details, data.types)).games : undefined,
     }),
     [data, fixtures, today],
   );

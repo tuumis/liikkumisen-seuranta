@@ -2,7 +2,8 @@
 // kortti, jolla pelin tulos, oman pelaajan maalit ja peliaika kirjataan isoilla painikkeilla heti pelin
 // jälkeen. Turnauksessa ensimmäinen tulos kuittaa turnauksen ja myöhemmät päivittävät saman kirjauksen
 // pelirivin; yksittäinen peli (24.11.2026) kuitataan tuloksen tallennuksella. PC:n ilmoitus pelin
-// päättymisestä avaa pelin lomakkeen suoraan (requestGameEntry).
+// päättymisestä avaa pelin lomakkeen suoraan (requestGameEntry). Valmis-painike (28.11.2026) piilottaa kortin
+// siltä päivältä tällä laitteella; yksittäisen pelin kortti piiloutuu itsestään, kun tulos on kirjattu.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -17,10 +18,11 @@ import { InfoLink } from '../../ui/InfoLink';
 import { useToast } from '../../ui/Toast';
 import { logoFor, TeamLogo, useClubLogos } from '../../ui/TeamLogo';
 import { GoalStepper, PlayedChips } from '../football/FootballPanel';
-import { subscribeGameEntry } from '../desktop/settings';
+import { subscribeGameEntry, watchGameRequests } from '../desktop/settings';
 import { FriendlyEntry, useTodayFriendlies } from './FriendlyDay';
 import { historyLine, useGameRows } from './OpponentHistory';
 import { IconPlus } from '../../ui/icons';
+import { DoneButton } from './DoneButton';
 
 const TOURNAMENT = 't:football_tournament';
 const GAME = 't:football_game';
@@ -86,23 +88,73 @@ function useTodayGames(profileId: UUID, today: ISODate): Entry[] | undefined {
 
 const hasResult = (g: GameResult) => g.goalsFor !== undefined && g.goalsAgainst !== undefined;
 
+const DONE_KEY = 'gameDayDone';
+
+function readDone(today: ISODate): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(DONE_KEY) ?? 'null') as { date?: string; keys?: unknown } | null;
+    return v?.date === today && Array.isArray(v.keys) ? v.keys.filter((k): k is string => typeof k === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Valmiiksi merkityt kortit (laitekohtainen, vain tämä päivä; 28.11.2026). */
+function useDoneCards(today: ISODate) {
+  const [keys, setKeys] = useState<string[]>(() => readDone(today));
+  useEffect(() => setKeys(readDone(today)), [today]);
+  const update = (next: string[]) => {
+    setKeys(next);
+    try {
+      localStorage.setItem(DONE_KEY, JSON.stringify({ date: today, keys: next }));
+    } catch {
+      /* ei muistia */
+    }
+  };
+  return { keys, update };
+}
+
 export function GameDayCard({ profile, today }: { profile: Profile; today: ISODate }) {
   const entries = useTodayGames(profile.id, today);
   const friendlies = useTodayFriendlies(profile.id, today);
-  if (!entries?.length && !friendlies?.length) return null;
+  const toast = useToast();
+  const done = useDoneCards(today);
+  // Ilmoituksen pyytämä peli näkyy, vaikka kortti olisi piilotettu (myös kirjattu yksittäinen peli).
+  const [revealed, setRevealed] = useState<string[]>([]);
+  const latest = useRef(done);
+  latest.current = done;
+  useEffect(
+    () =>
+      watchGameRequests((planId) => {
+        setRevealed((r) => (r.includes(planId) ? r : [...r, planId]));
+        const d = latest.current;
+        if (d.keys.includes(planId)) d.update(d.keys.filter((k) => k !== planId));
+      }),
+    [],
+  );
+  const hidden = (key: string, auto = false) => !revealed.includes(key) && (auto || done.keys.includes(key));
+  const shownGames = entries?.filter((e) => !hidden(e.key, e.kind === 'game' && hasResult(e.games[0])));
+  const shownFriendlies = friendlies?.filter((e) => !hidden(e.key));
+  if (!shownGames?.length && !shownFriendlies?.length) return null;
+  const finish = (key: string, name: string) => {
+    const before = done.keys;
+    done.update([...before.filter((k) => k !== key), key]);
+    setRevealed((r) => r.filter((k) => k !== key));
+    toast(`${name}: pikakirjaus valmis`, { label: 'Kumoa', run: () => done.update(before) }, 'success');
+  };
   return (
     <>
-      {entries?.map((e) => (
-        <TournamentEntry key={e.key} entry={e} profile={profile} today={today} />
+      {shownGames?.map((e) => (
+        <TournamentEntry key={e.key} entry={e} profile={profile} today={today} onDone={() => finish(e.key, e.name)} />
       ))}
-      {friendlies?.map((e) => (
-        <FriendlyEntry key={e.key} entry={e} profile={profile} today={today} />
+      {shownFriendlies?.map((e) => (
+        <FriendlyEntry key={e.key} entry={e} profile={profile} today={today} onDone={() => finish(e.key, 'Harjoituspeli')} />
       ))}
     </>
   );
 }
 
-function TournamentEntry({ entry, profile, today }: { entry: Entry; profile: Profile; today: ISODate }) {
+function TournamentEntry({ entry, profile, today, onDone }: { entry: Entry; profile: Profile; today: ISODate; onDone: () => void }) {
   const toast = useToast();
   const rows = useGameRows(profile.id);
   const logos = useClubLogos();
@@ -176,14 +228,16 @@ function TournamentEntry({ entry, profile, today }: { entry: Entry; profile: Pro
           );
         })}
       </ol>
-      {!single && (
-        <button type="button" onClick={() => {
-          setExtra((x) => x + 1);
-          setOpen(games.length);
-        }} className="inline-flex items-center gap-1 mt-2 min-h-10 rounded-xl px-2 text-sm font-semibold text-green-800 hover:bg-green-50">
-          <IconPlus size="1rem" /> Lisää peli
-        </button>
-      )}
+      <DoneButton onDone={onDone}>
+        {!single && (
+          <button type="button" onClick={() => {
+            setExtra((x) => x + 1);
+            setOpen(games.length);
+          }} className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-green-800 hover:bg-green-50">
+            <IconPlus size="1rem" /> Lisää peli
+          </button>
+        )}
+      </DoneButton>
     </section>
   );
 }

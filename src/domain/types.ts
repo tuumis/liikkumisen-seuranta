@@ -101,7 +101,10 @@ export interface Profile extends SyncFields {
 }
 
 // ---------- liikkumismuoto ----------
-/** 'friendly' = harjoituspeli (17.11.2026): tulos valinnainen, ei mukana V–T–H-tilastossa. */
+/**
+ * 'friendly' = harjoituspeli (17.11.2026): tulos valinnainen; tilastoihin (pelien määrä, V–T–H, maalit, peliaika) vain
+ * pelikohtaisella valinnalla Mukaan tilastoihin (28.11.2026).
+ */
 export type FootballKind = 'training' | 'game' | 'tournament' | 'friendly';
 /** Sarja- tai turnaustaso: Elite = kovatempoinen, Kilpa = reipas, Haaste = kevyempi. */
 export type GameLevel = 'elite' | 'kilpa' | 'haaste';
@@ -353,6 +356,8 @@ export interface FootballDetails extends SyncFields {
   shareNote?: string;
   /** Linkki pelin tai turnauksen tietoihin (17.11.2026), esim. otteluohjelma tai tulospalvelu; https-osoite. */
   link?: string;
+  /** Harjoituspeli mukana tilastoissa (28.11.2026): pelien määrä, V–T–H, maalit ja peliaika. Puuttuu = ei. */
+  inStats?: boolean;
 }
 
 // ---------- joukkueet ja pelikalenteri (skeema v2) ----------
@@ -419,6 +424,8 @@ export interface Fixture extends SyncFields {
   homeAway?: HomeAway;
   /** Linkki pelin tai turnauksen tietoihin (17.11.2026), esim. otteluohjelma tai tulospalvelu; https-osoite. */
   link?: string;
+  /** Harjoituspeli mukana tilastoissa (28.11.2026); siirtyy kuittauksessa kerran lisätietoihin. */
+  inStats?: boolean;
 }
 
 /** Seuralle tallennettu ryhmä ja ikäluokka (17.11.2026): valittavissa nimeä kirjoitettaessa. */
@@ -468,6 +475,13 @@ export interface CalendarNote extends SyncFields {
   location?: string;
   /** Muistiinpanot, esim. mitä pitää muistaa (valinnainen, 27.11.2026). */
   memo?: string;
+  /**
+   * Toistuva merkintä (28.11.2026): saman sarjan kerrat ovat omia merkintöjään yhteisellä sarjatunnuksella,
+   * joten yksittäisen kerran voi muuttaa tai poistaa. Toisto (1 = joka viikko, 2 = joka toinen) ja viimeinen päivä.
+   */
+  seriesId?: UUID;
+  repeatEvery?: 1 | 2;
+  repeatUntil?: ISODate;
   createdAt: Timestamp;
 }
 
