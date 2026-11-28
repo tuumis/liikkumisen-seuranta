@@ -92,6 +92,11 @@ describe('tuloskuvan kommentti', () => {
     await repo.saveFootballDetails(session.id, { attendance: 'full', focusTags: [], opponent: 'PK-35', goalsFor: 1, goalsAgainst: 0 });
     expect((await repo.getFootballDetails(session.id))!.shareNote).toBe('Hieno peli!');
     await repo.setResultNote(session.id, '');
+    // Harjoituspelin otsikko (28.11.2026) tallentuu ja tyhjä poistaa.
+    await repo.setResultTitle(session.id, '  Syysleiri   2026  ');
+    expect((await repo.getFootballDetails(session.id))!.shareTitle).toBe('Syysleiri 2026');
+    await repo.setResultTitle(session.id, '');
+    expect((await repo.getFootballDetails(session.id))!.shareTitle).toBeUndefined();
     expect((await repo.getFootballDetails(session.id))!.shareNote).toBeUndefined();
   });
 });

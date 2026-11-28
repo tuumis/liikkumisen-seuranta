@@ -354,6 +354,8 @@ export interface FootballDetails extends SyncFields {
   homeAway?: HomeAway;
   /** Tuloskuvan valinnainen kommentti (18.11.2026), enintään 140 merkkiä. */
   shareNote?: string;
+  /** Harjoituspelin tuloskuvan otsikko (28.11.2026), enintään 40 merkkiä; ilman sitä "Pelitälli". */
+  shareTitle?: string;
   /** Linkki pelin tai turnauksen tietoihin (17.11.2026), esim. otteluohjelma tai tulospalvelu; https-osoite. */
   link?: string;
   /** Harjoituspeli mukana tilastoissa (28.11.2026): pelien määrä, V–T–H, maalit ja peliaika. Puuttuu = ei. */

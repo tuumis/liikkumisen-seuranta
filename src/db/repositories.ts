@@ -1584,6 +1584,7 @@ export function createRepositories(db: AppDB = defaultDb) {
       if (prev && !prev.deletedAt && prev.warmupMin !== undefined) d.warmupMin = prev.warmupMin;
       // Tuloskuvan kommentti muokataan jakopaneelista (setResultNote); lomake ei koske siihen.
       if (prev && !prev.deletedAt && prev.shareNote) d.shareNote = prev.shareNote;
+      if (prev && !prev.deletedAt && prev.shareTitle) d.shareTitle = prev.shareTitle;
       // Harjoituspeli tilastoihin (28.11.2026): undefined = ennallaan (esim. pikakirjaus ilman valintaa).
       if (type.footballKind === 'friendly' && (input.inStats ?? (prev && !prev.deletedAt && prev.inStats))) d.inStats = true;
       const set = <K extends keyof FootballDetails>(k: K, v: FootballDetails[K] | undefined) => {
@@ -1724,6 +1725,23 @@ export function createRepositories(db: AppDB = defaultDb) {
       const next = await stamp({ ...cur });
       delete next.shareNote;
       if (note) next.shareNote = note;
+      await db.footballDetails.put(next);
+    });
+  }
+
+  /** Harjoituspelin tuloskuvan otsikko (28.11.2026): kuten kommentti, enintään 40 merkkiä; tyhjä palauttaa "Pelitälli". */
+  async function setResultTitle(sessionId: UUID, text: string): Promise<void> {
+    noteLocalChange();
+    await db.transaction('rw', [db.footballDetails, db.sessions, db.meta], async () => {
+      const session = await db.sessions.get(sessionId);
+      if (!session || session.deletedAt) throw new Error('Kertaa ei löydy');
+      const cur = await db.footballDetails.get(sessionId);
+      if (!cur || cur.deletedAt) throw new Error('Pelin tietoja ei löydy');
+      const title = text.replace(/\s+/g, ' ').trim().slice(0, 40);
+      if ((cur.shareTitle ?? '') === title) return;
+      const next = await stamp({ ...cur });
+      delete next.shareTitle;
+      if (title) next.shareTitle = title;
       await db.footballDetails.put(next);
     });
   }
@@ -2917,6 +2935,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     undoDelete,
     setPreviewNote,
     setResultNote,
+    setResultTitle,
     getTrainingSelf,
     setTrainingSelf,
     trainingsWithoutSelf,

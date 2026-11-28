@@ -32,6 +32,7 @@ describe('tuloskortti', () => {
     expect(two.games.map((g) => g.opponent)).toEqual(['HJK', 'PK-35']);
     expect(isResultList(two)).toBe(true);
     expect(resultListTitle(two)).toBe('Pelitälli');
+    expect(resultListTitle({ ...two, title: 'Syysleiri' })).toBe('Syysleiri');
     expect(two).toMatchObject({ wins: 1, draws: 1, goalsFor: 2, goalsAgainst: 1 });
   });
 

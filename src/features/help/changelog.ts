@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.125',
+    date: '28.11.2026',
+    items: ['Usean pelin harjoituspelin tuloskuvan otsikon (oletuksena Pelitälli) voi vaihtaa: kenttä Otsikko kuvaan jakoikkunassa. Otsikko tallentuu pelille.'],
+  },
+  {
     version: '1.1.124',
     date: '28.11.2026',
     items: ['Jalkapallon kausikortin Viimeiset-merkit pysyvät PC:llä laatikon sisällä: kapeassa laatikossa näkyy kolme viimeisintä peliä, leveämmässä viisi.'],

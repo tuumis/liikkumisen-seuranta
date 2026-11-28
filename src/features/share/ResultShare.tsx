@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { friendlyRows, gameRows } from '../../domain/football';
-import { isResultList } from '../../domain/resultCard';
+import { isResultList, resultListTitle } from '../../domain/resultCard';
 import { resultCard, withoutInternal } from '../../domain/resultCard';
 import type { UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
@@ -64,7 +64,8 @@ export function useResultCard(sessionId: UUID | null) {
     const location = fixture && !fixture.deletedAt ? fixture.location?.replace(/\s+/g, ' ').trim() : undefined;
     const kickoff = !isResultList(card) ? (session.startTime ?? plan?.startTime) : undefined;
     const comment = details.get(session.id)?.shareNote;
-    return { card: { ...card, ...(kickoff ? { kickoff } : {}), ...(location ? { location } : {}), ...(comment ? { comment } : {}) }, profileName: profile?.name ?? '', teamPhoto: team?.photo };
+    const title = card.kind === 'friendly' ? details.get(session.id)?.shareTitle : undefined;
+    return { card: { ...card, ...(kickoff ? { kickoff } : {}), ...(location ? { location } : {}), ...(comment ? { comment } : {}), ...(title ? { title } : {}) }, profileName: profile?.name ?? '', teamPhoto: team?.photo };
   }, [sessionId]);
 }
 
@@ -98,8 +99,22 @@ export function ResultShareSheet({ sessionId, onClose }: { sessionId: UUID | nul
     }, 600);
   };
   useEffect(() => () => window.clearTimeout(saveTimer.current), []);
+  // Harjoituspelin otsikko (28.11.2026): sama luonnos + viivästetty tallennus kuin kommentilla.
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  useEffect(() => setTitleDraft(null), [sessionId]);
+  const titleTimer = useRef<number | undefined>(undefined);
+  const editTitle = (text: string) => {
+    setTitleDraft(text);
+    const id = sessionId;
+    window.clearTimeout(titleTimer.current);
+    titleTimer.current = window.setTimeout(() => {
+      if (id) repo.setResultTitle(id, text).catch((e: unknown) => toast(e instanceof Error ? e.message : String(e)));
+    }, 600);
+  };
+  useEffect(() => () => window.clearTimeout(titleTimer.current), []);
   const stored = data?.card;
   const comment = draft ?? stored?.comment ?? '';
+  const title = titleDraft ?? stored?.title ?? '';
   // Seuran sisäiset pelit (25.11.2026): oletuksena pois kuvasta; valinta muistetaan laitteella.
   const [showInternal, setShowInternal] = useStoredFlag('shareInternal', false);
   const hasInternal = !!stored?.games.some((g) => g.internal);
@@ -109,8 +124,11 @@ export function ResultShareSheet({ sessionId, onClose }: { sessionId: UUID | nul
     const t = comment.replace(/\s+/g, ' ').trim().slice(0, 140);
     if (t) c.comment = t;
     else delete c.comment;
+    const h = title.replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (h) c.title = h;
+    else delete c.title;
     return c;
-  }, [stored, comment, showInternal]);
+  }, [stored, comment, title, showInternal]);
   // Ryhmä ja ikäluokka kuvassa (17.11.2026): logot ja seuran tiedot haetaan alkuperäisillä nimillä.
   const [details, setDetails] = useTeamDetailPrefs();
   const drawn = useMemo(() => (card ? applyTeamDetails(card, details) : card), [card, details]);
@@ -138,7 +156,8 @@ export function ResultShareSheet({ sessionId, onClose }: { sessionId: UUID | nul
       }
     : undefined;
 
-  const base = card?.kind === 'tournament' ? (card.eventName ?? 'turnaus') : card?.kind === 'friendly' ? 'harjoituspeli' : 'ottelu';
+  const base = card?.kind === 'tournament' ? (card.eventName ?? 'turnaus') : card?.kind === 'friendly' ? (card.title ?? 'harjoituspeli') : 'ottelu';
+  const listTitle = card?.kind === 'friendly' && isResultList(card);
   const fileName = `${base.toLocaleLowerCase('fi').replace(/[^\p{L}\p{N}]+/gu, '-')}-${card?.date ?? ''}.png`;
   const opponentsMissing = card ? card.games.filter((g) => g.opponent && (!logoFor(logos, g.opponent) || !originOf(clubs, g.opponent))).length : 0;
 
@@ -156,6 +175,13 @@ export function ResultShareSheet({ sessionId, onClose }: { sessionId: UUID | nul
       styles={ALL_SHARE_STYLES}
     >
       {data === null && <p className="text-sm text-slate-600">Tälle kerralle ei ole vielä kirjattu tulosta.</p>}
+      {card && listTitle && (
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">Otsikko kuvaan</span>
+          <input className={inputClass} value={title} maxLength={40} onChange={(e) => editTitle(e.target.value)} placeholder={resultListTitle({ kind: 'friendly' })} aria-label="Otsikko kuvaan" />
+          <span className="mt-1 block text-xs text-slate-500">Tallentuu tälle harjoituspelille. Tyhjänä otsikko on Pelitälli. {title.length}/40</span>
+        </label>
+      )}
       {card && <TeamDetailChips team={card.team} opponents={card.games.map((g) => g.opponent)} prefs={details} onChange={setDetails} />}
       {card && (
         <label className="block">

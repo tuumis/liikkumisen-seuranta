@@ -23,6 +23,8 @@ export interface ResultCard {
   kind: 'game' | 'tournament' | 'friendly';
   date: ISODate;
   eventName?: string;
+  /** Harjoituspelin listan oma otsikko (28.11.2026, FootballDetails.shareTitle). */
+  title?: string;
   level?: string;
   format?: GameFormat;
   /** Sarja, esim. P9 (18.11.2026). */
@@ -101,7 +103,8 @@ export const isResultList = (card: Pick<ResultCard, 'kind' | 'games'>): boolean 
 export const resultKindLabel = (card: Pick<ResultCard, 'kind'>): string => (card.kind === 'tournament' ? 'Turnaus' : card.kind === 'friendly' ? 'Harjoituspeli' : 'Ottelu');
 
 /** Listan otsikko: turnauksen nimi tai harjoituspelissä Pelitälli (sama kuin ennakossa). */
-export const resultListTitle = (card: Pick<ResultCard, 'kind' | 'eventName'>): string => (card.kind === 'friendly' ? 'Pelitälli' : (card.eventName ?? 'Turnaus'));
+export const resultListTitle = (card: Pick<ResultCard, 'kind' | 'eventName' | 'title'>): string =>
+  card.kind === 'friendly' ? card.title?.trim() || 'Pelitälli' : (card.eventName ?? 'Turnaus');
 
 /** Kuvan yläotsikon tiedot: "Turnaus · Elite · 5v5". */
 export function resultKicker(card: ResultCard): string {

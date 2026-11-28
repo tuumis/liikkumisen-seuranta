@@ -161,6 +161,7 @@ export const footballDetailsSchema = either(
     series: z.string().max(40).optional(),
     homeAway: homeAway.optional(),
     shareNote: z.string().max(200).optional(),
+    shareTitle: z.string().max(80).optional(),
     ...sync,
   }),
   'sessionId',
