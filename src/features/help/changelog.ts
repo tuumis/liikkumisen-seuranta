@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.127',
+    date: '29.11.2026',
+    items: [
+      'Harjoituspelien tuloksissa näkyy V, T tai H kuten muissa peleissä.',
+      'Puhelimella turnauksen ja harjoituspelin otsikko ei enää mene painikkeiden alle: painikkeet siirtyvät tarvittaessa otsikon alle.',
+    ],
+  },
+  {
     version: '1.1.126',
     date: '28.11.2026',
     items: ['Pikakirjauksen Valmis siirtyy synkronoinnissa: yhdellä laitteella valmiiksi merkitty kortti piiloutuu myös muilla.'],

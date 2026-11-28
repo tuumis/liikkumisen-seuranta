@@ -170,8 +170,9 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
           {groups.map((g) => (
             <li key={g.key}>
               {g.title && (
-                <div className="mb-1 flex items-center gap-2">
-                  <span className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">🏆 {g.title}</span>
+                // Painikkeet rivittyvät otsikon alle kapealla näytöllä (29.11.2026): aiemmin teksti meni niiden alle.
+                <div className="mb-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                  <span className="min-w-[min(100%,14rem)] flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">🏆 {g.title}</span>
                   {g.rows[0].link && <InfoLink href={g.rows[0].link} compact />}
                   {g.rows.some((r) => r.outcome) && <ShareButton sessionId={g.rows[0].sessionId} />}
                 </div>
@@ -193,8 +194,8 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
           <ul className="space-y-2">
             {friendlyGroups.map((g) => (
               <li key={g.key}>
-                <div className="mb-1 flex items-center gap-2">
-                  <span className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">🤝 Harjoituspeli · {dayLabel(g.rows[0].date)}</span>
+                <div className="mb-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                  <span className="min-w-[min(100%,14rem)] flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">🤝 Harjoituspeli · {dayLabel(g.rows[0].date)}</span>
                   {g.rows[0].inStats && <span className="rounded-full bg-[var(--surface-sunk)] px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">Tilastoissa</span>}
                   {g.rows.some((r) => r.outcome) && <ShareButton sessionId={g.key} />}
                   {g.rows[0].link && <InfoLink href={g.rows[0].link} compact />}
@@ -261,7 +262,7 @@ function GameLine({ r, showDate }: { r: GameRow; showDate: boolean }) {
         {r.note && <span className="block text-xs italic text-slate-600">“{r.note}”</span>}
       </span>
       <span className={`shrink-0 text-sm tabular-nums ${r.outcome ? 'font-semibold text-slate-900' : 'text-slate-500'}`}>{res}</span>
-      {r.outcome && !friendly && <span className="w-6 shrink-0 rounded bg-slate-100 text-center text-xs font-semibold text-slate-700">{OUTCOME_LABEL[r.outcome]}</span>}
+      {r.outcome && <span className="w-6 shrink-0 rounded bg-slate-100 text-center text-xs font-semibold text-slate-700">{OUTCOME_LABEL[r.outcome]}</span>}
       </div>
       {/* Toiminnot omalla rivillään (24.11.2026): tekstipainikkeet eivät mahtuneet tuloksen viereen. */}
       {showDate && (r.link || (r.outcome && !friendly)) && (
