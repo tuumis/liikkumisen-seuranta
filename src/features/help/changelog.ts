@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.138',
+    date: '1.12.2026',
+    items: ['Ulkoasun Näkymä-valinta (Kattava / Yksinkertainen) on poistettu: Viikko-sivun kortit valitaan Muokkaa näkymää -painikkeesta. Jos yksinkertainen näkymä oli käytössä, Viikko-sivulla näkyvät edelleen samat kortit (viikon tilanne ja päivät).'],
+  },
+  {
     version: '1.1.137',
     date: '1.12.2026',
     items: ['Synkronointi varoittaa, jos toisen laitteen kello on yli 10 minuuttia edellä. Synkronoinnin jälkeen tehty muokkaus voittaa aina aiemman version, vaikka laitteiden kellot eroaisivat.'],

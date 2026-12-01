@@ -34,7 +34,6 @@ import { DayTable, fmtUnit, type MinuteUnit } from './DayTable';
 import { WeekDetails, WeekHero } from './WeekSummary';
 import { DailyChart, RecentCard, RhythmCard, UpcomingCard } from './Dashboard';
 import { useScrolling } from '../../ui/motion';
-import { useViewMode } from '../../ui/theme';
 import { IconCalendarClock, IconChevronLeft, IconChevronRight, IconPlus, IconSettings } from '../../ui/icons';
 import { useMediaQuery } from '../../ui/cardLayout';
 import { EditLayoutSheet } from '../../ui/EditLayoutSheet';
@@ -258,8 +257,6 @@ export function WeekView({
 
   // Päiväkoosteet korvausperiaatteella (kirjaukset + perusarviot) ja suositusvertailu.
   const report = useReport(profile, period);
-  const [viewMode] = useViewMode();
-  const simple = viewMode === 'simple';
   // +-painike väistyy vierityksen ajaksi ja palaa, kun vieritys pysähtyy.
   const scrolling = useScrolling();
   // +-painike väistyy myös, kun se peittäisi valitun päivän kortin painikkeita (19.11.2026);
@@ -307,7 +304,7 @@ export function WeekView({
   }, []);
   // Liikuntamäärän luokat (7 h = 60 min/pv) koskevat kouluikäisiä.
   const showGauge = report?.group.group === 'school_age';
-  // Muokattava näkymä (Kattava); yksinkertaisessa vain tilanne ja päivät.
+  // Muokattava näkymä (Muokkaa näkymää).
   const layoutApi = useWeekLayout();
   const [editingLayout, setEditingLayout] = useState(false);
   const isLg = useMediaQuery('(min-width: 1024px)');
@@ -317,8 +314,8 @@ export function WeekView({
     ...(group && group !== 'school_age' ? { gauge: 'Ei käytössä: luokittelu koskee kouluikäisiä' } : {}),
     ...(group === 'early_years' ? { rhythm: 'Ei käytössä: alle kouluikäisen suositus on päivittäinen (3 h, josta 1 h vauhdikasta), ei rasittavia eikä vahvistavia päiviä' } : {}),
   };
-  const cardIds: WeekCardId[] = (simple ? (['hero', 'days'] as WeekCardId[]) : layoutApi.visible).filter((id) => !unavailable[id]);
-  const sideIds: WeekCardId[] = isLg && !simple ? cardIds.filter((id) => layoutApi.layout.side.includes(id)) : [];
+  const cardIds: WeekCardId[] = layoutApi.visible.filter((id) => !unavailable[id]);
+  const sideIds: WeekCardId[] = isLg ? cardIds.filter((id) => layoutApi.layout.side.includes(id)) : [];
   // Päivät kahdessa sarakkeessa, kun pääpalsta on PC:llä koko levyinen.
   const wideDays = sideIds.length === 0;
   const [daysView, setDaysViewState] = useState<'cards' | 'table'>(() => {
@@ -489,11 +486,11 @@ export function WeekView({
         </Button>
       )}
       {profile && (
-        <span className={`ml-auto shrink-0 ${simple ? '' : 'sm:ml-0 lg:ml-auto'}`}>
+        <span className="ml-auto shrink-0 sm:ml-0 lg:ml-auto">
           <WeekReportButton profile={profile} weekStart={weekStart} fullOnly compact />
         </span>
       )}
-      {profile && !simple && (
+      {profile && (
         <Button variant="secondary" onClick={() => setEditingLayout(true)} aria-label="Muokkaa näkymää" className="shrink-0">
           <IconSettings size="1.1rem" />
           {/* Puhelimella lyhyt teksti: pelkkä kuvake omalla rivillään oli epäselvä (18.11.2026). */}
@@ -502,7 +499,7 @@ export function WeekView({
         </Button>
       )}
       {profile && (
-        <span className={`hidden lg:block ${simple ? 'ml-auto' : ''}`}>
+        <span className="hidden lg:block">
           <Button onClick={() => setQuickAdd({})}>
             <IconPlus size="1.1rem" /> Lisää kerta
           </Button>
@@ -837,11 +834,6 @@ export function WeekView({
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
             <div className={`min-w-0 space-y-5 ${sideIds.length ? 'lg:col-span-7 @4xl:col-span-8' : 'lg:col-span-12'}`}>
               {render(mainIds, true)}
-              {simple && (
-                <p className="text-center text-xs text-slate-500">
-                  Yksinkertainen näkymä. Kaaviot ja tarkemmat luvut saat näkyviin kohdasta Asetukset → Ulkoasu → Näkymä.
-                </p>
-              )}
             </div>
             {sideIds.length > 0 && (
               <aside className="min-w-0 space-y-5 lg:col-span-5 @4xl:col-span-4" aria-label="Viikon yhteenveto">

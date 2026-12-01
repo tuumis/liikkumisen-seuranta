@@ -29,4 +29,34 @@ export const WEEK_DEFAULT_LAYOUT: CardLayout<WeekCardId> = {
   side: ['hours', 'daily', 'rhythm', 'gauge', 'hoursDetail', 'upcoming', 'recent', 'details'],
 };
 
+/**
+ * Poistetun "Yksinkertainen"-näkymän (Asetukset → Ulkoasu → Näkymä, poistettu 1.12.2026) valinta korttiasetteluksi:
+ * näkyviin vain viikon tilanne ja päivät, järjestys ja palstat ennallaan. `stored` = tallennettu weekLayout (JSON).
+ */
+export function simpleViewLayout(stored: string | null, legacy: boolean): CardLayout<WeekCardId> {
+  let v: Partial<CardLayout<WeekCardId>> | null = null;
+  try {
+    v = JSON.parse(stored ?? 'null') as Partial<CardLayout<WeekCardId>> | null;
+  } catch {
+    v = null;
+  }
+  const base = legacy ? { order: WEEK_CARDS.map((c) => c.id), side: WEEK_CARDS.filter((c) => c.side).map((c) => c.id) } : WEEK_DEFAULT_LAYOUT;
+  return {
+    order: Array.isArray(v?.order) ? v.order : base.order,
+    hidden: WEEK_CARDS.map((c) => c.id).filter((id) => id !== 'hero' && id !== 'days'),
+    side: Array.isArray(v?.side) ? v.side : base.side,
+  };
+}
+
+/** Kerran käynnistyksessä: vanha viewMode-valinta siirretään korttiasetteluun ja poistetaan. */
+function migrateSimpleView(): void {
+  try {
+    if (localStorage.getItem('viewMode') === 'simple') localStorage.setItem('weekLayout', JSON.stringify(simpleViewLayout(localStorage.getItem('weekLayout'), legacyDefaults())));
+    localStorage.removeItem('viewMode');
+  } catch {
+    // ei tallennusta
+  }
+}
+migrateSimpleView();
+
 export const useWeekLayout = () => useCardLayout('weekLayout', WEEK_CARDS, ['hoursDetail'], legacyDefaults() ? undefined : WEEK_DEFAULT_LAYOUT);
