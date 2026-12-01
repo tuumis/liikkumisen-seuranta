@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.139',
+    date: '1.12.2026',
+    items: ['Jos profiilille ei ole valittu jalkapalloa, omatoiminen jalkapallo näkyy nimellä "Jalkapallo" (⚽). Laji on sama, joten kerrat säilyvät, ja jos jalkapallo otetaan myöhemmin käyttöön, ne lasketaan omatoimisina jalkapallotreeneinä.'],
+  },
+  {
     version: '1.1.138',
     date: '1.12.2026',
     items: ['Ulkoasun Näkymä-valinta (Kattava / Yksinkertainen) on poistettu: Viikko-sivun kortit valitaan Muokkaa näkymää -painikkeesta. Jos yksinkertainen näkymä oli käytössä, Viikko-sivulla näkyvät edelleen samat kortit (viikon tilanne ja päivät).'],

@@ -16,7 +16,7 @@ import { LabelField } from './LabelField';
 import { saveStrengthDefault, StrengthFields } from './StrengthFields';
 import { favoritesFirst, typeOptionLabel, useHiddenTypes } from './useLoggableTypes';
 import { useFootballEnabledById } from '../football/useFootballEnabled';
-import { isClubFootball, isClubTraining } from '../../domain/football';
+import { isClubFootball, isClubTraining, typesForFootball } from '../../domain/football';
 import { parseSelfMin, TrainingSelfFields } from '../football/TrainingSelf';
 import { useToast } from '../../ui/Toast';
 import { today as todayFn } from '../../ui/today';
@@ -36,9 +36,10 @@ export function SessionEditor({
 }) {
   const today = todayFn();
   const toast = useToast();
-  const types = useLiveQuery(() => repo.listActivityTypes({ includeArchived: true }), []);
+  const allTypes = useLiveQuery(() => repo.listActivityTypes({ includeArchived: true }), []);
   const hidden = useHiddenTypes(session?.profileId);
   const footballOn = useFootballEnabledById(session?.profileId);
+  const types = useMemo(() => typesForFootball(allTypes, footballOn), [allTypes, footballOn]);
 
   const [typeId, setTypeId] = useState('');
   const [date, setDate] = useState('');

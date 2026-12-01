@@ -53,7 +53,7 @@ import { FamilyWeek } from './FamilyWeek';
 import type { MonthItem } from '../../domain/monthView';
 import { FAMILY_WEEK_MAX } from '../../domain/familyLimit';
 import { useFamilyShown } from '../../ui/FamilyPicker';
-import { useFootballEnabled } from '../football/useFootballEnabled';
+import { useFootballEnabled, useTypesFor } from '../football/useFootballEnabled';
 import { GameDayCard } from '../games/TournamentDay';
 import { FixtureSheet, fixtureKindOf, type FixtureDraft } from '../games/FixtureSheet';
 import type { SettingsSectionId } from '../settings/SettingsView';
@@ -145,7 +145,7 @@ export function WeekView({
   const day: ISODate =
     selDay >= period.start && selDay <= period.end ? selDay : isCurrent ? today : addDays(period.start, isoWeekday(selDay) - 1);
 
-  const types = useLiveQuery(() => repo.listActivityTypes({ includeArchived: true }), []);
+  const types = useTypesFor(useLiveQuery(() => repo.listActivityTypes({ includeArchived: true }), []), profile);
   const typeMap = useMemo(() => new Map<string, ActivityType>((types ?? []).map((t) => [t.id, t])), [types]);
   const sessions = useLiveQuery(
     () => (profile ? repo.sessionsInRange(profile.id, period.start, period.end) : Promise.resolve([] as Session[])),

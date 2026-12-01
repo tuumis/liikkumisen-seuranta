@@ -14,6 +14,7 @@ import type { ActivityType, ISODate, Profile, RecommendationGroup } from '../../
 import { weekReport, type WeekReport as WeekReportData, type WeekReportDay } from '../../domain/weekReport';
 import { repo } from '../../db/repositories';
 import { useFootballEnabled } from '../football/useFootballEnabled';
+import { typesForFootball } from '../../domain/football';
 import { FLAG_LABEL } from '../week/DaySheet';
 import { formatDate } from '../../ui/format';
 import { Button } from '../../ui/components';
@@ -37,7 +38,7 @@ function useWeekReport(profile: Profile, weekStart: ISODate): { data: WeekReport
       repo.dayFlagsInRange(profile.id, period.start, period.end),
       repo.listActivityTypes({ includeArchived: true }),
     ]);
-    const types = new Map<string, ActivityType>(typesList.map((t) => [t.id, t]));
+    const types = new Map<string, ActivityType>((typesForFootball(typesList, footballOn) ?? []).map((t) => [t.id, t]));
     const live = sessions.filter((s) => !s.deletedAt);
     const fb = footballOn ? live.filter((s) => types.get(s.activityTypeId)?.sport === 'football') : [];
     const details = fb.length ? await repo.footballDetailsFor(fb.map((s) => s.id)) : undefined;

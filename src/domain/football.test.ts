@@ -269,3 +269,17 @@ describe('pelipaikat ja peliaika (playSummary)', () => {
     ]);
   });
 });
+
+describe('omatoiminen jalkapallo ilman jalkapalloa (1.12.2026)', () => {
+  it('näkyy nimellä "Jalkapallo" ja kuvalla ⚽ vain, kun jalkapallo ei ole käytössä', async () => {
+    const { BUILT_IN_ACTIVITY_TYPES } = await import('../seed/activityTypes');
+    const { typesForFootball } = await import('./football');
+    const self = BUILT_IN_ACTIVITY_TYPES.find((t) => t.key === 'football_self')!;
+    const walk = BUILT_IN_ACTIVITY_TYPES.find((t) => t.key === 'family_walk')!;
+    const off = typesForFootball([self, walk], false)!;
+    expect(off[0]).toMatchObject({ id: self.id, name: 'Jalkapallo', icon: '⚽', category: 'self_directed' });
+    expect(off[1]).toBe(walk);
+    expect(typesForFootball([self], true)![0]).toMatchObject({ name: 'Jalkapallo – omatoiminen', icon: '🥾' });
+    expect(self.name).toBe('Jalkapallo – omatoiminen');
+  });
+});

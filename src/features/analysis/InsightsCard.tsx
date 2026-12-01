@@ -11,6 +11,7 @@ import { Card } from '../../ui/components';
 import { IconTarget } from '../../ui/icons';
 import { today as todayFn } from '../../ui/today';
 import { useReport } from './useReport';
+import { useTypesFor } from '../football/useFootballEnabled';
 
 const TIER_LABEL: Record<InsightTier, string> = {
   official: 'Liikkumissuositus',
@@ -25,7 +26,7 @@ export function useWeekInsights(profile: Profile | undefined, weekStart: ISODate
   const prev1 = useReport(profile, weekPeriod(addDays(weekStart, -7)));
   const prev2 = useReport(profile, weekPeriod(addDays(weekStart, -14)));
   const items = useLiveQuery(() => (profile ? repo.listTemplateItems(profile.id) : []), [profile?.id]);
-  const types = useLiveQuery(() => repo.listActivityTypes({ includeArchived: true }), []);
+  const types = useTypesFor(useLiveQuery(() => repo.listActivityTypes({ includeArchived: true }), []), profile);
   // Kuormitushuomiot (vaihe 2): viikko ja kuusi edeltävää (kasvu neljään viikkoon, toisto kahteen edelliseen).
   const from = addDays(weekStart, -42);
   const to = addDays(weekStart, 6);

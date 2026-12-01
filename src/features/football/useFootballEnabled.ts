@@ -1,9 +1,9 @@
 // Jalkapallo-ominaisuus profiileittain (SPEC 16): pois päältä jalkapalloon liittyvät näkymät ja
 // seurajalkapallon lajit piilotetaan. Tiedot säilyvät, ja kirjatut kerrat lasketaan liikuntaan.
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { footballEnabled, isClubFootball } from '../../domain/football';
+import { footballEnabled, isClubFootball, typesForFootball } from '../../domain/football';
 import type { ActivityType, Profile, UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
 
@@ -64,9 +64,18 @@ export function useFootballAnyProfile(): boolean {
   );
 }
 
-/** Lajivalikon lajit: seurajalkapallon lajit pois, kun jalkapallo ei ole käytössä (`keepId` jää aina). */
+/**
+ * Lajivalikon lajit: seurajalkapallon lajit pois, kun jalkapallo ei ole käytössä (`keepId` jää aina), ja
+ * "Jalkapallo – omatoiminen" näkyy silloin nimellä "Jalkapallo" (1.12.2026).
+ */
 export function withoutClubFootball<T extends ActivityType>(types: T[] | undefined, footballOn: boolean, keepId?: string): T[] | undefined {
-  return footballOn ? types : types?.filter((t) => !isClubFootball(t) || t.id === keepId);
+  return footballOn ? types : typesForFootball(types?.filter((t) => !isClubFootball(t) || t.id === keepId), false);
+}
+
+/** Lajit profiilin mukaan (1.12.2026): ilman jalkapalloa "Jalkapallo – omatoiminen" = "Jalkapallo" ⚽; päättelyn aikana ennallaan. */
+export function useTypesFor<T extends ActivityType>(types: T[] | undefined, profile: Pick<Profile, 'id' | 'football'> | undefined): T[] | undefined {
+  const on = useFootballStatus(profile) !== false;
+  return useMemo(() => typesForFootball(types, on), [types, on]);
 }
 
 /** Perhekalenterin profiilit (19.11.2026): aktiiviset profiilit, joilla jalkapallo on käytössä, järjestyksessä. */

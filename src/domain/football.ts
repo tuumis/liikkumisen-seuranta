@@ -48,6 +48,19 @@ export const isClubFootball = (t: Pick<ActivityType, 'sport' | 'category'> | und
 /** Seuran jalkapallotreeni (ei omatoiminen): näille voi lisätä omatoimisen alku- ja loppuverryttelyn (17.11.2026). */
 export const isClubTraining = (t: Pick<ActivityType, 'sport' | 'category' | 'footballKind'> | undefined): boolean => isClubFootball(t) && t?.footballKind === 'training';
 
+/**
+ * "Jalkapallo – omatoiminen" profiilille, jolla jalkapallo ei ole käytössä (1.12.2026, käyttäjän päätös):
+ * näkyy nimellä "Jalkapallo" ja kuvalla ⚽. Laji ja sen kerrat pysyvät samoina, joten jos jalkapallo otetaan
+ * myöhemmin käyttöön, aiemmat kerrat lasketaan heti omatoimisina jalkapallotreeneinä.
+ */
+export const SELF_FOOTBALL_PLAIN = Object.freeze({ name: 'Jalkapallo', icon: '⚽' });
+export function typeForFootball<T extends Pick<ActivityType, 'id' | 'name' | 'icon'>>(t: T, footballOn: boolean): T {
+  return footballOn || t.id !== 't:football_self' ? t : { ...t, ...SELF_FOOTBALL_PLAIN };
+}
+export function typesForFootball<T extends Pick<ActivityType, 'id' | 'name' | 'icon'>>(types: T[] | undefined, footballOn: boolean): T[] | undefined {
+  return footballOn ? types : types?.map((t) => typeForFootball(t, false));
+}
+
 /** Tarkenteen vertailuavain (19.11.2026): kirjainkoosta ja välilyönneistä riippumaton; '' = ei tarkennetta. */
 export const labelKey = (label: string | undefined): string => (label ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('fi');
 

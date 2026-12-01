@@ -21,7 +21,7 @@ import { SeasonReport } from './SeasonReport';
 import { HeatmapCard } from './HeatmapCard';
 import { LONG_TOPICS, fullWidthSegments, useLongTermLayout, type LongCardId } from './layout';
 import { HighlightsCard } from './HighlightsCard';
-import { useFootballEnabled } from '../football/useFootballEnabled';
+import { useFootballEnabled, useTypesFor } from '../football/useFootballEnabled';
 import { EditLayoutSheet } from '../../ui/EditLayoutSheet';
 import { IconSettings, IconShare } from '../../ui/icons';
 import { openCoachShare } from '../coach/CoachShare';
@@ -44,9 +44,13 @@ export function useLongSummary(profile: Profile, period: Period): LongTermSummar
       repo.listActivityTypes({ includeArchived: true }),
       repo.getSettings(),
     ]);
-    return { sessions, types: new Map<string, ActivityType>(types.map((t) => [t.id, t])), settings };
+    return { sessions, types, settings };
   }, [profile.id, period.start, period.end]);
-  return useMemo(() => (report && data ? longTermSummary(report, data.sessions, data.types, data.settings) : undefined), [report, data]);
+  const types = useTypesFor(data?.types, profile);
+  return useMemo(
+    () => (report && data && types ? longTermSummary(report, data.sessions, new Map<string, ActivityType>(types.map((t) => [t.id, t])), data.settings) : undefined),
+    [report, data, types],
+  );
 }
 
 export function LongTermView({ profile, kind }: { profile: Profile; kind: LongKind }) {

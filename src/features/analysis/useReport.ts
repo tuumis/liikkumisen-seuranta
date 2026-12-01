@@ -6,6 +6,7 @@ import { periodReport, type PeriodReport } from '../../domain/report';
 import type { ActivityType, Period, Profile } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { today as todayFn } from '../../ui/today';
+import { useTypesFor } from '../football/useFootballEnabled';
 
 /**
  * Jakson raportti. Haku on sidottu profiiliin ja jaksoon (17.11.2026, käyttäjän havainto välkkymisestä):
@@ -30,17 +31,18 @@ export function useReport(profile: Profile | undefined, period: Period): PeriodR
     return { key, sessions, estimates, flags, planned, types, settings };
   }, [pid, period.start, period.end]);
   const fresh = data && data.key === key ? data : undefined;
+  const shownTypes = useTypesFor(fresh?.types, profile);
 
   const report = useMemo(() => {
-    if (!profile || !fresh) return undefined;
+    if (!profile || !fresh || !shownTypes) return undefined;
     return periodReport({
       profile,
       period,
       ...fresh,
-      types: new Map<string, ActivityType>(fresh.types.map((t) => [t.id, t])),
+      types: new Map<string, ActivityType>(shownTypes.map((t) => [t.id, t])),
       today,
     });
-  }, [profile, period, fresh, today]);
+  }, [profile, period, fresh, shownTypes, today]);
   const last = useRef<PeriodReport | undefined>(undefined);
   if (report) last.current = report;
   return profile ? (report ?? last.current) : undefined;

@@ -13,6 +13,8 @@ import type { Profile } from '../../domain/types';
 import { Avatar } from '../../ui/Avatar';
 import { IconClock, IconClose, IconPause, IconPlay } from '../../ui/icons';
 import { TypeGlyph } from '../../ui/TypeGlyph';
+import { typeForFootball } from '../../domain/football';
+import { useFootballStatus } from '../football/useFootballEnabled';
 import { SideTip } from '../../ui/SideTip';
 import { QuickAdd } from '../quick-add/QuickAdd';
 
@@ -45,7 +47,9 @@ export function useNow(active: boolean): number {
 }
 
 function StopwatchRow({ sw, profile, showName, now, variant }: { sw: Stopwatch; profile?: Profile; showName: boolean; now: number; variant: 'header' | 'sidebar' }) {
-  const type = useLiveQuery(() => (sw.activityTypeId ? repo.getActivityType(sw.activityTypeId).catch(() => undefined) : undefined), [sw.activityTypeId]);
+  const stored = useLiveQuery(() => (sw.activityTypeId ? repo.getActivityType(sw.activityTypeId).catch(() => undefined) : undefined), [sw.activityTypeId]);
+  const footballShown = useFootballStatus(profile) !== false;
+  const type = stored && typeForFootball(stored, footballShown);
   const [discarding, setDiscarding] = useState(false);
   const paused = isPaused(sw);
   const side = variant === 'sidebar';
