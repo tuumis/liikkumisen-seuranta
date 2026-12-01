@@ -1,0 +1,57 @@
+// Pelipäivän tila (1.1.153): missä mennään päivän peleissä. Ensisijaisesti pelikellon tallennetusta tilasta
+// (kello tietää käynnissä olevan pelin), muuten otteluohjelman kellonajoista.
+
+import { clockTime, type ClockState } from './gameClock';
+
+export interface DayGame {
+  /** Alkamisaika HH:mm, jos tiedossa. */
+  time?: string;
+  /** Pelin kesto sekunteina suunnitelmasta. */
+  seconds: number;
+}
+
+export type DayPhase = 'before' | 'live' | 'paused' | 'between' | 'done';
+
+export interface DayState {
+  /** Käynnissä oleva tai seuraava peli. */
+  current: number;
+  phase: DayPhase;
+  /** Pelikellon aika (s), kun peli on käynnissä tai tauolla. */
+  t?: number;
+}
+
+const toMin = (hhmm: string): number => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + (m || 0);
+};
+
+export function gameDayState(games: DayGame[], clock: ClockState | undefined, nowMs: number, nowMin: number): DayState {
+  const n = games.length;
+  if (!n) return { current: 0, phase: 'done' };
+  if (clock) {
+    const g = Math.min(Math.max(0, clock.game), n - 1);
+    const t = clockTime(clock, nowMs);
+    if (t >= games[g].seconds) return g + 1 < n ? { current: g + 1, phase: 'between' } : { current: g, phase: 'done' };
+    if (clock.runningSince !== null) return { current: g, phase: 'live', t };
+    if (t > 0) return { current: g, phase: 'paused', t };
+    return { current: g, phase: 'before' };
+  }
+  const timed = games.some((g) => g.time);
+  if (!timed) return { current: 0, phase: 'before' };
+  const idx = games.findIndex((g) => g.time && toMin(g.time) + g.seconds / 60 > nowMin);
+  return idx >= 0 ? { current: idx, phase: 'before' } : { current: n - 1, phase: 'done' };
+}
+
+/** Pelin tila listassa: pelattu, nyt (käynnissä tai seuraava) vai tulossa. */
+export function dayGameStatus(i: number, s: DayState): 'played' | 'now' | 'later' {
+  if (i < s.current || (s.phase === 'done' && i === s.current)) return 'played';
+  return i === s.current ? 'now' : 'later';
+}
+
+/** Minuutit alkuun ("45 min", "1 h 5 min"); undefined, jos aika on ohi tai puuttuu. */
+export function untilLabel(time: string | undefined, nowMin: number): string | undefined {
+  if (!time) return undefined;
+  const d = toMin(time) - nowMin;
+  if (d <= 0) return undefined;
+  return d >= 60 ? `${Math.floor(d / 60)} h${d % 60 ? ` ${d % 60} min` : ''}` : `${d} min`;
+}

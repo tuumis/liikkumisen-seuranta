@@ -27,6 +27,7 @@ import { Button, Field, inputClass } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { IconPencil, IconPlus } from '../../ui/icons';
 import { Sheet } from '../../ui/Sheet';
+import { GameNotesList, useGameNotes } from './GameNotes';
 import { useToast } from '../../ui/Toast';
 
 /** Oman lapsen rivi ennen ensimmäistä tallennusta (ei vielä tietokannassa). */
@@ -191,6 +192,7 @@ export function PlayersSheet({
           <Field label="Muistiinpano (valinnainen)">
             <input className={inputClass} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} maxLength={PLAYER_NOTE_MAX} placeholder="esim. hyvä pääpeli" />
           </Field>
+          {draft.id && <PlayerGameNotes profileId={profile.id} playerId={draft.id} />}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" className="flex-1" disabled={saving}>
               Tallenna
@@ -241,5 +243,17 @@ export function PlayersSheet({
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** Pelaajan muistiinpanot peleistä (1.1.153): luetaan peluutuksista, kirjoitetaan peluutuksen Muistiinpanot-osiossa. */
+function PlayerGameNotes({ profileId, playerId }: { profileId: string; playerId: string }) {
+  const notes = useGameNotes(profileId, playerId);
+  if (!notes?.length) return null;
+  return (
+    <div>
+      <div className="mb-1 text-sm font-medium text-slate-700">Muistiinpanot peleistä</div>
+      <GameNotesList notes={notes} />
+    </div>
   );
 }

@@ -52,6 +52,7 @@ export function ShareImageSheet({
   styles = DEFAULT_STYLES,
   prefsKey = PREFS,
   video = false,
+  layer,
 }: {
   open: boolean;
   onClose: () => void;
@@ -72,6 +73,8 @@ export function ShareImageSheet({
   prefsKey?: string;
   /** Kuva | Video -valinta (otteluennakko ja tulos, 19.11.2026); kuva on aina oletus. */
   video?: boolean;
+  /** z-luokka koko ruudun näkymän päälle (peluutus 1.1.153). */
+  layer?: string;
 }) {
   const toast = useToast();
   const clubs = useClubs();
@@ -181,7 +184,7 @@ export function ShareImageSheet({
   const canShare = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';
 
   return (
-    <Sheet open={open} onClose={onClose} title={title}>
+    <Sheet open={open} onClose={onClose} title={title} layer={layer}>
       {render ? (
         <div className="space-y-4">
           {video && (

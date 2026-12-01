@@ -128,7 +128,7 @@ export const footballEnabled = (profile: { football?: boolean } | undefined, has
  */
 export const LEVEL_EFFORT: Readonly<Record<GameLevel, Effort>> = Object.freeze({ elite: 1, kilpa: 0, haaste: -1 });
 export const LEVEL_LABEL: Readonly<Record<GameLevel, string>> = Object.freeze({ elite: 'Elite', kilpa: 'Kilpa', haaste: 'Haaste' });
-export const GAME_FORMATS: readonly GameFormat[] = Object.freeze(['3v3', '5v5', '7v7', '8v8', '9v9', '11v11']);
+export const GAME_FORMATS: readonly GameFormat[] = Object.freeze(['3v3', '4v4', '5v5', '7v7', '8v8', '9v9', '11v11']);
 export const POSITION_LABEL: Readonly<Record<FieldPosition, string>> = Object.freeze({ gk: 'Maalivahti', def: 'Puolustus', mid: 'Keskikenttä', fwd: 'Hyökkäys' });
 export const POSITIONS: readonly FieldPosition[] = Object.freeze(['gk', 'def', 'mid', 'fwd']);
 

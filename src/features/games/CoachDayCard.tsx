@@ -1,0 +1,191 @@
+// Pelipäivä-kortti (1.1.153, jatkosuunnitelman vaihe 2): valmentajan peli- tai turnauspäivänä Jalkapallo-välilehden
+// ylimpänä. Näyttää käynnissä olevan tai seuraavan pelin ajan ja aloituskokoonpanon minikentällä, isot Pelikello- ja
+// Peluutus-painikkeet sekä päivän pelit ja missä mennään (pelikellon tallennetusta tilasta tai otteluohjelmasta).
+
+import { useEffect, useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { repo, type FixtureEntry } from '../../db/repositories';
+import { gameSeconds, loadClock, mmss } from '../../domain/gameClock';
+import { dayGameStatus, gameDayState, untilLabel, type DayState } from '../../domain/gameDay';
+import { displayTeamName } from '../../domain/opponent';
+import { playerName, playerNumber } from '../../domain/players';
+import type { Lineup, Player, Profile } from '../../domain/types';
+import { IconCheck, IconUsers } from '../../ui/icons';
+import { today as todayFn } from '../../ui/today';
+import { GameClock } from './GameClock';
+import { gamesOf, LineupView, useLineupIds } from './LineupView';
+import { PitchBoard, positionsFor, type SimPlayer } from './LineupSimulation';
+
+/** Peluutus tai pelikello auki; vaihto näkymästä toiseen ilman paluuta korttiin. */
+export type LineupOpen = { entry: FixtureEntry; mode: 'lineup' | 'clock'; game?: number } | null;
+
+export function LineupHost({ profile, open, onChange }: { profile: Profile; open: LineupOpen; onChange: (o: LineupOpen) => void }) {
+  if (!open) return null;
+  return open.mode === 'clock' ? (
+    <GameClock profile={profile} entry={open.entry} startGame={open.game} onClose={() => onChange(null)} onLineup={() => onChange({ entry: open.entry, mode: 'lineup' })} />
+  ) : (
+    <LineupView profile={profile} entry={open.entry} onClose={() => onChange(null)} />
+  );
+}
+
+const nowMin = () => {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+};
+const timeLabel = (t?: string) => (t ? t.replace(':', '.') : undefined);
+
+export function CoachDayCard({ profile }: { profile: Profile }) {
+  const today = todayFn();
+  const coach = profile.coach === true;
+  const ids = useLineupIds(profile);
+  const fixtures = useLiveQuery(() => (coach ? repo.listFixtures(profile.id, today, today) : Promise.resolve([] as FixtureEntry[])), [coach, profile.id, today]);
+  const entries = useMemo(() => (fixtures ?? []).filter((e) => !e.plan.deletedAt && ids?.has(e.plan.id)), [fixtures, ids]);
+  const [open, setOpen] = useState<LineupOpen>(null);
+  if (!coach || !entries.length) return <LineupHost profile={profile} open={open} onChange={setOpen} />;
+  return (
+    <>
+      {entries.map((e) => (
+        <DayEntry key={e.plan.id} profile={profile} entry={e} onOpen={setOpen} clockOpen={open !== null} />
+      ))}
+      <LineupHost profile={profile} open={open} onChange={setOpen} />
+    </>
+  );
+}
+
+function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; entry: FixtureEntry; onOpen: (o: LineupOpen) => void; clockOpen: boolean }) {
+  const planId = entry.plan.id;
+  const today = todayFn();
+  const lineup = useLiveQuery(() => repo.getLineup(planId), [planId]);
+  const playersRaw = useLiveQuery(() => (lineup ? repo.listPlayers(lineup.teamId) : Promise.resolve([] as Player[])), [lineup?.teamId]);
+  const teams = useLiveQuery(() => repo.listTeams(profile.id), [profile.id]);
+  // Kellon tila luetaan laitteen muistista: päivitys sekunnin välein (käynnissä oleva aika) ja kellon sulkeutuessa.
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((t) => t + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (!clockOpen) setTick((t) => t + 1);
+  }, [clockOpen]);
+
+  const labels = gamesOf(entry).map((g) => g.label);
+  const plan = lineup?.games;
+  const times = labels.map((_, i) => entry.fixture?.games?.[i]?.time ?? (i === 0 ? entry.plan.startTime : undefined));
+  const state: DayState | undefined = useMemo(
+    // Kellon tila vain, kun pelipäivä on tänään alkanut (auditoinnin H1): vanha kokeilu ei näy käynnissä olevana.
+    () =>
+      plan
+        ? gameDayState(
+            plan.map((g, i) => ({ time: times[i], seconds: gameSeconds(g) })),
+            lineup?.progress?.date === today ? loadClock(planId) : undefined,
+            Date.now(),
+            nowMin(),
+          )
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [plan, planId, tick, times.join(), lineup?.progress?.date],
+  );
+  if (!lineup || !plan?.length || !playersRaw || !state) return null;
+
+  const team = teams?.find((t) => t.id === lineup.teamId);
+  const players: SimPlayer[] = playersRaw
+    .filter((p) => lineup.present.includes(p.id))
+    .map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot }));
+  const gi = Math.min(state.current, plan.length - 1);
+  const game = plan[gi];
+  const seg = game.segments[0];
+  const order = new Map(players.map((p, i) => [p.id, i]));
+  const pos = seg ? positionsFor(seg, players, order) : new Map();
+  const title = entry.fixture?.eventName ?? (entry.fixture?.opponent ? `vs ${displayTeamName(entry.fixture.opponent)}` : 'Peli');
+  const until = state.phase === 'before' || state.phase === 'between' ? untilLabel(times[gi], nowMin()) : undefined;
+  const headline =
+    state.phase === 'live'
+      ? `Käynnissä ${mmss(state.t ?? 0)}`
+      : state.phase === 'paused'
+        ? `Tauko ${mmss(state.t ?? 0)}`
+        : state.phase === 'done'
+          ? 'Päivän pelit pelattu'
+          : times[gi]
+            ? `Klo ${timeLabel(times[gi])}`
+            : plan.length > 1
+              ? `Seuraavana peli ${gi + 1}`
+              : 'Tänään';
+  const single = plan.length === 1;
+
+  return (
+    <section
+      className="anim-rise overflow-hidden rounded-3xl text-[#f8fafc] shadow-[0_18px_40px_-22px_rgb(6_40_24/0.9)] ring-1 ring-[#ffffff]/10"
+      style={{ background: 'radial-gradient(120% 90% at 0% 0%, #1d5a3a 0%, #0d2a1c 55%, #07160f 100%)' }}
+      aria-label="Pelipäivä"
+    >
+      <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-6">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#86efac]">
+              <span className={`size-2 rounded-full bg-current ${state.phase === 'live' ? 'live-dot' : ''}`} /> Pelipäivä
+            </div>
+            <h2 className="mt-1 truncate font-display text-lg font-semibold leading-tight">
+              {title}
+              {team ? <span className="font-normal text-[#ffffff]/65"> · {displayTeamName(team.name)}</span> : null}
+            </h2>
+          </div>
+
+          <div className="rounded-2xl bg-[#ffffff]/[0.06] p-3 ring-1 ring-[#ffffff]/10">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#ffffff]/55">
+              {state.phase === 'done' ? 'Valmis' : state.phase === 'live' || state.phase === 'paused' ? 'Nyt' : 'Seuraava peli'}
+              {!single && state.phase !== 'done' ? ` · ${labels[gi]}` : ''}
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3">
+              <span className="clock-face text-[2.6rem] leading-none">{headline}</span>
+              {until && <span className="text-sm font-semibold text-[#ffffff]/70">alkuun {until}</span>}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => onOpen({ entry, mode: 'clock', game: state.phase === 'done' ? undefined : gi })}
+              className="press min-h-14 rounded-2xl bg-[#22c55e] px-4 text-base font-extrabold text-[#052e16] shadow-[0_10px_24px_-12px_rgb(34_197_94/0.9)]"
+            >
+              Pelikello
+            </button>
+            <button type="button" onClick={() => onOpen({ entry, mode: 'lineup' })} className="press inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#ffffff]/[0.1] px-4 text-base font-bold ring-1 ring-[#ffffff]/20 hover:bg-[#ffffff]/[0.16]">
+              <IconUsers size="1.15rem" /> Peluutus
+            </button>
+          </div>
+
+          {!single && (
+            <ol className="grid gap-1.5" aria-label="Päivän pelit">
+              {plan.map((_, i) => {
+                const st = dayGameStatus(i, state);
+                return (
+                  <li key={i} className={`flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 text-sm ${st === 'now' ? 'bg-[#ffffff]/[0.1] ring-1 ring-[#86efac]/40' : ''}`}>
+                    <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${st === 'played' ? 'bg-[#86efac] text-[#052e16]' : st === 'now' ? 'bg-[#ffffff] text-[#0d2a1c]' : 'bg-[#ffffff]/10 text-[#ffffff]/70'}`}>
+                      {st === 'played' ? <IconCheck size="0.85rem" /> : i + 1}
+                    </span>
+                    <span className={`min-w-0 flex-1 truncate ${st === 'played' ? 'text-[#ffffff]/55' : 'font-semibold'}`}>{labels[i]}</span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums text-[#ffffff]/65">
+                      {st === 'played' ? 'Pelattu' : st === 'now' && (state.phase === 'live' || state.phase === 'paused') ? (state.phase === 'live' ? 'Käynnissä' : 'Tauko') : (timeLabel(times[i]) ?? '')}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+
+        {state.phase !== 'done' && seg && (
+          <figure className="min-w-0 self-center">
+            <figcaption className="mb-2 flex items-baseline justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#ffffff]/55">
+              <span>Aloituskokoonpano{single ? '' : ` · peli ${gi + 1}`}</span>
+              <span className="tabular-nums">{formationOf(seg)}</span>
+            </figcaption>
+            <PitchBoard players={players} pos={pos} className="mx-auto max-w-[34rem]" />
+          </figure>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const formationOf = (s: Lineup['games'][number]['segments'][number]) => `${s.def.length}-${s.mid.length}-${s.fwd.length}`;

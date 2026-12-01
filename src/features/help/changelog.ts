@@ -9,6 +9,24 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.153',
+    date: '1.12.2026',
+    items: [
+      'Peluutuksen valinnat ovat PC:llä erillisenä korttina, jonka ympärillä on tilaa. Kortin voi pienentää «-painikkeesta kapeaksi kuvakeriviksi, jolloin taulukko ja kenttä saavat lähes koko leveyden. Kuvakkeesta (Pelaajat, Peliaika, Vaihdot, Muoto, Pelit) valinnat avautuvat suoraan oikeaan kohtaan, ja valinta muistetaan.',
+      'Valinnat on jaettu osioihin, joiden otsikossa näkyy valinta lyhyesti, esim. 9/9 mukana, Ehdotus · 5 min tai Ehdotus · 2-3-1. Osiot voi avata ja sulkea, ja sovellus muistaa ne.',
+      'Kenttä-näkymässä kenttä on leveällä näytöllä selvästi isompi: ohjaimet, aikajana ja seuraava vaihto ovat kentän oikealla puolella.',
+      'Pelipäivä-kortti: valmentajan peli- tai turnauspäivänä Jalkapallo-välilehden ylimpänä näkyy käynnissä oleva tai seuraava peli, aika alkuun, aloituskokoonpano kentällä, päivän pelit ja isot Pelikello- ja Peluutus-painikkeet.',
+      'Peluutuksen Tulosta-painikkeesta: koko suunnitelma PDF:nä (turnauksessa etusivu ja jokaisesta pelistä oma sivu kentän, vaihtojen ja aikajanan kanssa), penkkilista ja jakokuva pelistä joukkueen viestiryhmään. Taitoja ei näytetä.',
+      'Uusi pelimuoto 4v4 (3 kenttäpelaajaa ja maalivahti).',
+      'Pelikellon Muutos-painike pelin aikana: vaihda pelaaja nyt, merkitse pelaaja pois loppupäiväksi tai ota pelaaja mukaan kesken päivän. Pelattu osa pysyy, ja loppupäivä lasketaan uudelleen.',
+      'Toteuma: Vaihto tehty -kuittaukset kirjataan, ja peluutus näyttää toteutuneet kenttäminuutit ja eron suunnitelmaan. Seuraavan pelin alussa loppupäivä tasataan toteuman mukaan.',
+      'Kausi-osio: halutessa kenttäaikaa ja maalivahtivuoroja tasataan koko kauden aiempien pelien mukaan. Lista näyttää jokaisen kenttäajan suhteessa tasaosuuteen.',
+      'Pohja: aiemman peluutuksen valinnat voi käyttää uuden pohjana.',
+      'Muistiinpanot: pelin jälkeen voi kirjoittaa pelaajakohtaisia muistiinpanoja. Ne näkyvät pelaajan tiedoissa ja oman lapsen pelaajakortissa, eivät jakokuvissa eivätkä tulosteissa.',
+      'Varmuutta: vanha kokeiltu pelikello ei enää näytä pelipäivää käynnissä olevana, tasaus tehdään uudelleen, jos toteuma muuttuu, eikä samaan aikaan tehty muutos (esim. kuittaus ja muistiinpano) korvaa toista. Vaihtovälin muutos kesken päivän jakaa loppupäivän pelit uudelleen, eivätkä muistiinpanot katoa uudelleenlaskennassa. Peluutukset synkronoituvat oikein laitteiden välillä, ja kauden tasaus laskee vain pelatut pelit.',
+    ],
+  },
+  {
     version: '1.1.152',
     date: '1.12.2026',
     items: [

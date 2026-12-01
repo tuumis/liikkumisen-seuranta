@@ -287,7 +287,7 @@ export type FocusTag =
   | 'other';
 
 /** Pelimuoto (pelaajia per joukkue kentällä). */
-export type GameFormat = '3v3' | '5v5' | '7v7' | '8v8' | '9v9' | '11v11';
+export type GameFormat = '3v3' | '4v4' | '5v5' | '7v7' | '8v8' | '9v9' | '11v11';
 /** Pelipaikka: maalivahti, puolustus, keskikenttä, hyökkäys. */
 export type FieldPosition = 'gk' | 'def' | 'mid' | 'fwd';
 
@@ -513,6 +513,19 @@ export interface Lineup extends SyncFields {
   games: { segments: { minutes: number; gk?: UUID; def: UUID[]; mid: UUID[]; fwd: UUID[] }[] }[];
   /** Kokoonpanoa on muokattu käsin laskennan jälkeen. */
   edited?: boolean;
+  /** Kesken päivän pois lähteneet (1.1.153): pelatut minuutit pysyvät, loppupäivään heitä ei sijoiteta. */
+  left?: UUID[];
+  /** Toteuma (1.1.153): jaksojen todelliset alut pelikellosta, "peli:jakso" → pelin sekunti. */
+  actual?: Record<string, number>;
+  /** Kauden tasapuolisuus (1.1.153): kauden aiemmin vähemmän pelanneet saavat hieman enemmän. */
+  season?: boolean;
+  /**
+   * Pelipäivän edistyminen (1.1.153): mihin asti on pelattu (pelikellon käynnistys, tauko, kuittaus, pelin loppu).
+   * Vain saman päivän edistyminen merkitsee päivän alkaneeksi; ei siirry taaksepäin kellon pelivalikosta.
+   */
+  progress?: { date: ISODate; game: number; sec: number };
+  /** Valmentajan muistiinpanot pelaajittain tästä pelistä tai turnauksesta (1.1.153); eivät näy jaoissa eivätkä tulosteissa. */
+  notes?: Partial<Record<UUID, string>>;
   createdAt: Timestamp;
 }
 

@@ -1,0 +1,134 @@
+// Peluutuksen muutokset kesken päivän (1.1.153): yhteinen tallennus peluutukselle ja pelikellolle.
+
+import { repo } from '../../db/repositories';
+import { clockTime, loadClock } from '../../domain/gameClock';
+import { computeLineup, FIELD_COUNT, parseFormation } from '../../domain/lineup';
+import { replanRest, swapNow, type PlanPoint, type SplitResult } from '../../domain/lineupReplan';
+export { ackAfter } from '../../domain/lineupReplan';
+import { advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, rewindProgress } from '../../domain/lineupActual';
+import { dayShare, seasonPrior, seasonPriorGk, seasonRows, type SeasonRow } from '../../domain/lineupSeason';
+import { today } from '../../ui/today';
+import type { GameFormat, Lineup, Player, UUID } from '../../domain/types';
+
+/** Pelipäivän kohta nyt (tallennettu edistyminen + pelikello); undefined, kun päivä ei ole alkanut. */
+export function dayPointNow(lineup: Lineup | undefined, planId: UUID, now = Date.now()): PlanPoint | undefined {
+  if (!lineup?.games.length) return undefined;
+  const c = loadClock(planId);
+  return dayPoint(lineup.games, lineup.progress, c ? { game: c.game, t: clockTime(c, now) } : undefined, today());
+}
+
+type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'keepers' | 'emphasis' | 'develop' | 'season'>>;
+
+/** Kauden aiemmat peluutukset pelaajittain (1.1.153, vaihe 4c). */
+export async function loadSeasonRows(planId: UUID, teamId: UUID): Promise<Map<UUID, SeasonRow>> {
+  const rows = await repo.listSeasonLineups(planId, teamId, today());
+  return seasonRows(rows.map((r) => ({ games: r.lineup.games, actual: r.lineup.actual, present: r.lineup.present, left: r.lineup.left, playedTo: r.lineup.progress?.game })));
+}
+
+/** Kauden tasauksen lähtöminuutit ja maalivahtivuorot päivän pelaajille. */
+export const seasonPriorOf = (rows: Map<UUID, SeasonRow>, ids: UUID[], gameMinutes: number[], format: GameFormat) => ({
+  prior: seasonPrior(rows, ids, dayShare(gameMinutes, FIELD_COUNT[format], ids.length)),
+  priorGk: seasonPriorGk(rows, ids),
+});
+
+/**
+ * Laskee loppupäivän uudelleen kohdasta `at` ja tallentaa. Lasketaan tuoreimmasta tallennetusta peluutuksesta
+ * (auditoinnin M1); `lineup` antaa vain tunnisteet. Vaihtovälin muutos jakaa jäljellä olevan ajan uusiin jaksoihin (M2).
+ */
+export async function saveReplan(lineup: Lineup, players: Player[], format: GameFormat, at: PlanPoint, patch: Patch): Promise<SplitResult> {
+  // Kauden rivit luetaan ennen transaktiota (muut tapahtumat eivät muutu tässä).
+  const rows = (patch.season ?? lineup.season) ? await loadSeasonRows(lineup.plannedSessionId, lineup.teamId) : undefined;
+  let result: SplitResult | undefined;
+  await repo.updateLineup(lineup.plannedSessionId, (cur) => {
+    const base = cur ?? lineup;
+    const next: Lineup = { ...base, ...patch };
+    const left = new Set(next.left ?? []);
+    const available = players.filter((p) => next.present.includes(p.id) && !left.has(p.id));
+    // Suoja: tyhjällä pelaajalistalla (esim. ei vielä latautunut) ei lasketa, ettei suunnitelma tyhjene.
+    if (!available.length) throw new Error('Mukana ei ole pelaajia');
+    const gameMin = base.games.map((g) => g.segments.reduce((a, s) => a + s.minutes, 0));
+    const settings = computeLineup({
+      players: available,
+      weights: next.weights,
+      games: gameMin,
+      format,
+      intervalMin: next.intervalMin,
+      formation: parseFormation(next.formation, format),
+      keepers: next.keepers?.map((k) => k ?? undefined),
+      emphasis: next.emphasis?.map((e) => e ?? undefined),
+      develop: next.develop,
+    });
+    // Pelattujen pelien toteuma (pelikellon kuittaukset) tasaa loppupäivää.
+    const done = Array.from({ length: at.game }, (_, i) => i);
+    const priorAdjust = minuteAdjust(fieldMinutes(base.games, base.actual, done));
+    // Kauden tasapuolisuus pysyy voimassa myös loppupäivän uudelleenlaskennassa.
+    let priorGkAdjust: Record<UUID, number> | undefined;
+    if (next.season && rows) {
+      const sp = seasonPriorOf(rows, available.map((p) => p.id), gameMin, format);
+      for (const [id, v] of Object.entries(sp.prior)) priorAdjust[id] = (priorAdjust[id] ?? 0) + v;
+      priorGkAdjust = sp.priorGk;
+    }
+    const r = replanRest({
+      plan: base.games,
+      at,
+      priorAdjust,
+      priorGkAdjust,
+      players: available,
+      format,
+      weights: next.weights,
+      intervalMin: settings.intervalMin,
+      relength: 'intervalMin' in patch && patch.intervalMin !== base.intervalMin ? settings.intervalMin : undefined,
+      formations: settings.formations,
+      keepers: next.keepers,
+      emphasis: next.emphasis,
+    });
+    result = r;
+    return { ...advanceProgress(next, today(), at.game, at.sec), games: r.games, edited: true };
+  });
+  return result!;
+}
+
+/** Nopea vaihto pelikellosta: vain käynnissä olevan jakson loppuosa. */
+export async function saveSwapNow(lineup: Lineup, at: PlanPoint, a: UUID, b: UUID): Promise<SplitResult> {
+  let result: SplitResult | undefined;
+  await repo.updateLineup(lineup.plannedSessionId, (cur) => {
+    const base = cur ?? lineup;
+    const r = swapNow(base.games, at, a, b);
+    result = r;
+    return { ...advanceProgress(base, today(), at.game, at.sec), games: r.games, edited: true };
+  });
+  return result!;
+}
+
+/** Vaihto tehty: kirjaa toteutuneen alun (toteuma) ja edistymisen. */
+export async function saveAck(planId: UUID, game: number, fromAcked: number, toSeg: number, sec: number): Promise<void> {
+  await repo.updateLineup(planId, (cur) => {
+    if (!cur) throw new Error('Peluutusta ei löydy');
+    const a = advanceProgress(cur, today(), game, sec);
+    return { ...a, actual: recordAck(a.actual, game, fromAcked, toSeg, sec) };
+  });
+}
+
+/** Pelikellon käynnistys, tauko tai pelin loppu: päivän edistyminen eteenpäin (H1). Ei kirjoita, jos mikään ei muutu. */
+export async function saveProgress(lineup: Lineup, game: number, sec: number): Promise<void> {
+  if (advanceProgress(lineup, today(), game, sec) === lineup) return;
+  await repo.updateLineup(lineup.plannedSessionId, (cur) => advanceProgress(cur ?? lineup, today(), game, sec));
+}
+
+/** Kello alkuun: jos peli oli pisimmälle edennyt, edistyminen palaa edellisen pelin loppuun ja pelin toteuma poistuu. */
+export async function saveRewind(lineup: Lineup, game: number): Promise<void> {
+  const prevLen = game > 0 ? (lineup.games[game - 1]?.segments.reduce((a, s) => a + s.minutes, 0) ?? 0) * 60 : 0;
+  if (rewindProgress(lineup, today(), game, prevLen) === lineup) return;
+  await repo.updateLineup(lineup.plannedSessionId, (cur) => rewindProgress(cur ?? lineup, today(), game, prevLen));
+}
+
+/** Pelattujen pelien ero suunnitelmaan (min) pelaajittain. */
+export const actualAdjust = (lineup: Lineup, upTo: number) => minuteAdjust(fieldMinutes(lineup.games, lineup.actual, Array.from({ length: upTo }, (_, i) => i)));
+
+/**
+ * Tasaustarve uuden pelin alussa (H2): vain tänään pelatun päivän peli, jota ei ole vielä aloitettu, ja vain kun
+ * pelatuissa peleissä on eroja. Palauttaa erojen tunnisteen (sama tunniste = jo tasattu), muuten undefined.
+ */
+export function rebalanceNeed(lineup: Lineup, game: number): string | undefined {
+  return rebalanceSignature(lineup.games, lineup.actual, lineup.progress, game, today());
+}

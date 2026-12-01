@@ -47,8 +47,36 @@ function onlySoftDiff(table: SyncedTable, a: Row, b: Row): boolean {
   return true;
 }
 
+/**
+ * Peluutus (1.1.153, auditoinnin M3): suunnitelma tulee uudemmasta versiosta, mutta toisen laitteen muistiinpanot ja
+ * saman pelipäivän toteuma säilyvät (avaimittain; samassa avaimessa uudempi voittaa) ja edistyminen on pidemmälle
+ * edennyt. Poistettu muistiinpano voi palata, jos toinen laite ei vielä tiennyt poistosta.
+ */
+export function mergeLineupRows(win: Row, other: Row | undefined): Row {
+  if (!other || win.deletedAt || other.deletedAt) return win;
+  type P = { date: string; game: number; sec: number } | undefined;
+  const wp = win.progress as P;
+  const op = other.progress as P;
+  const later = (a: P, b: P) => (!b ? a : !a ? b : a.date !== b.date ? (a.date > b.date ? a : b) : a.game !== b.game ? (a.game > b.game ? a : b) : a.sec >= b.sec ? a : b);
+  const progress = later(wp, op);
+  const notes = { ...((other.notes as Record<string, string>) ?? {}), ...((win.notes as Record<string, string>) ?? {}) };
+  // Toteuma yhdistetään vain saman päivän edistymisestä (uusi päivä tyhjentää vanhan toteuman).
+  const sameDay = wp?.date === op?.date;
+  const actual = sameDay ? { ...((other.actual as Record<string, number>) ?? {}), ...((win.actual as Record<string, number>) ?? {}) } : (progress === op ? other.actual : win.actual);
+  const out: Row = { ...win };
+  if (Object.keys(notes).length) out.notes = notes;
+  if (progress) out.progress = progress;
+  if (actual && Object.keys(actual).length) out.actual = actual;
+  return stable(out) === stable(win) ? win : out;
+}
+
+/** Avainjärjestyksestä riippumaton vertailu (idempotentti tuonti: sama sisältö → ei kirjoitusta). */
+const stable = (v: unknown): string =>
+  JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
+
 /** Pehmeät kentät voittajaan: suurempi arvo kummastakin versiosta (ISO-päivät vertautuvat merkkijonoina). */
 function withSoftMax(table: SyncedTable, win: Row, other: Row | undefined): Row {
+  if (table === 'lineups') return mergeLineupRows(win, other);
   const soft = SOFT_FIELDS[table];
   if (!soft || !other) return win;
   let out = win;
@@ -61,7 +89,7 @@ function withSoftMax(table: SyncedTable, win: Row, other: Row | undefined): Row 
 
 /** Taulun pääavain. */
 export const keyOf = (table: SyncedTable, row: Record<string, unknown>): string =>
-  String(table === 'footballDetails' ? row.sessionId : table === 'fixtures' ? row.plannedSessionId : row.id);
+  String(table === 'footballDetails' ? row.sessionId : table === 'fixtures' || table === 'lineups' ? row.plannedSessionId : row.id);
 
 export interface Conflict {
   table: SyncedTable;

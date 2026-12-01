@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { GameNotesList, useGameNotes } from '../games/GameNotes';
 import { POSITION_LABEL, type FootballInput } from '../../domain/football';
 import { displayTeamName } from '../../domain/opponent';
 import { playerCard, playerCardCareer, playerCardSeasonDate, playerCardTiles, type PlayerCardStats } from '../../domain/playerCard';
@@ -82,6 +83,7 @@ export function PlayerCard({ profile, data, season }: { profile: Profile; data: 
           </button>
         </div>
         <FocusDetails focus={c.focus} />
+        {profile.coach && <NotesDetails profileId={profile.id} season={c.season} />}
       </div>
       <PlayerCardShare open={sharing} onClose={() => setSharing(false)} profile={profile} card={c} logo={logo} showGoals={showGoals} />
     </section>
@@ -191,5 +193,31 @@ function ShirtNumber({ profile }: { profile: Profile }) {
       <span className="font-display text-4xl font-semibold leading-none tabular-nums">{n ?? '#'}</span>
       <span className="mt-1 text-[11px] text-green-100/80">{n === undefined ? 'lisää numero' : 'numero'}</span>
     </button>
+  );
+}
+
+/**
+ * Valmentajan muistiinpanot peleistä (1.1.153): oman lapsen pelaajarivin muistiinpanot peluutuksista kortin kaudelta.
+ * Vain valmentajaprofiilille; ei jakokuvaan. Oletuksena kiinni; valinta muistetaan laitteella.
+ */
+function NotesDetails({ profileId, season }: { profileId: string; season: string }) {
+  const [open, setOpen] = useStoredFlag('playerCardNotes', false);
+  const notes = useGameNotes(profileId, undefined, season);
+  if (!notes?.length) return null;
+  return (
+    <div className="border-t border-[var(--line)] pt-2">
+      <div className="flex items-center gap-2">
+        <button type="button" className="press flex min-h-10 min-w-0 flex-1 items-baseline gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <span className="text-sm font-semibold text-slate-900">Muistiinpanot peleistä</span>
+          <span className="truncate text-xs text-slate-500">{notes.length} kpl</span>
+        </button>
+        <CollapseToggle open={open} onToggle={() => setOpen(!open)} label="Muistiinpanot peleistä" />
+      </div>
+      <Collapse open={open}>
+        <div className="pb-1 pt-2">
+          <GameNotesList notes={notes} />
+        </div>
+      </Collapse>
+    </div>
   );
 }

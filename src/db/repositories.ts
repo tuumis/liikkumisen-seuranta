@@ -3,14 +3,14 @@
 // päivittää synkronointikentät (updatedAt, updatedBy). Poisto on poistomerkintä.
 
 import { findFinnishClub } from '../domain/finnishClubs';
-import { cleanPlayerInput, MAX_PLAYERS, type PlayerInput } from '../domain/players';
+import { cleanPlayerInput, LINEUP_NOTE_MAX, MAX_PLAYERS, type PlayerInput } from '../domain/players';
 import { Dexie, type Table } from 'dexie';
 import { CURRENT_SCHEMA_VERSION, SYNCED_TABLES } from '../domain/migrations';
 import { activityTypeId, dayFlagId, newId, plannedSessionId, sessionIdFromPlanned, SETTINGS_ID, trainingSelfId } from '../domain/ids';
 import { computeSessionMinutes, DEFAULT_GAME_WARMUP_MIN, DEFAULT_PLAY_SHARE, INTENSITY_PRESETS, isIntensityPreset, roundMinutes, partsShares, supportsParts } from '../domain/intensity';
 import { defaultGameLength, DEFAULT_WARMUP_MIN, legacyTournamentStart, sortGamesByTime, tournamentStart } from '../domain/tournamentTime';
 import { DEFAULT_SETTINGS } from '../domain/recommendations';
-import { addDays, datesBetween, isISODate, maxDate } from '../domain/dates';
+import { addDays, datesBetween, isISODate, maxDate, seasonPeriod } from '../domain/dates';
 import { injuryRunAt, MAX_INJURY_DAYS, type InjuryRun } from '../domain/injury';
 import { newPlanned, templateItemDates } from '../domain/planning';
 import { holidayOn } from '../domain/holidays';
@@ -2196,6 +2196,64 @@ export function createRepositories(db: AppDB = defaultDb) {
     return new Set(rows.filter((r) => !r.deletedAt).map((r) => r.plannedSessionId));
   }
 
+  /**
+   * Kauden tasapuolisuus (1.1.153): joukkueen muut peluutukset samalta kaudelta ennen tätä tapahtumaa ja ennen
+   * tätä päivää (väliin jääneet pois).
+   */
+  async function listSeasonLineups(plannedSessionId: UUID, teamId: UUID, today: ISODate): Promise<{ date: ISODate; lineup: Lineup }[]> {
+    const plan = await db.plannedSessions.get(plannedSessionId);
+    if (!plan || plan.deletedAt) return [];
+    const from = seasonPeriod(plan.date).start;
+    const before = plan.date < today ? plan.date : today;
+    const rows = (await db.lineups.where('profileId').equals(plan.profileId).toArray()).filter((r) => !r.deletedAt && r.teamId === teamId && r.plannedSessionId !== plannedSessionId);
+    const plans = await db.plannedSessions.bulkGet(rows.map((r) => r.plannedSessionId));
+    const out: { date: ISODate; lineup: Lineup }[] = [];
+    rows.forEach((r, i) => {
+      const p = plans[i];
+      // Vain pelatuiksi tiedetyt (auditoinnin M4): kuitattu tapahtuma tai pelikellolla pelattu; avoimet menneet
+      // (esim. peruttu, mutta ei merkitty) ja väliin jääneet jäävät pois.
+      const played = p?.status === 'done' || !!r.progress;
+      if (p && !p.deletedAt && p.status !== 'skipped' && played && p.date >= from && p.date < before) out.push({ date: p.date, lineup: r });
+    });
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  /** Pohjat (1.1.153): joukkueen muut peluutukset uusimmasta alkaen, otsikkona turnaus tai vastustaja. */
+  async function listTeamLineups(plannedSessionId: UUID, teamId: UUID): Promise<{ date: ISODate; eventName?: string; opponent?: string; lineup: Lineup }[]> {
+    const plan = await db.plannedSessions.get(plannedSessionId);
+    if (!plan) return [];
+    const rows = (await db.lineups.where('profileId').equals(plan.profileId).toArray()).filter((r) => !r.deletedAt && r.teamId === teamId && r.plannedSessionId !== plannedSessionId);
+    const plans = await db.plannedSessions.bulkGet(rows.map((r) => r.plannedSessionId));
+    const fixtures = await db.fixtures.bulkGet(rows.map((r) => r.plannedSessionId));
+    const out: { date: ISODate; eventName?: string; opponent?: string; lineup: Lineup }[] = [];
+    rows.forEach((r, i) => {
+      const p = plans[i];
+      if (!p || p.deletedAt) return;
+      const f = fixtures[i];
+      out.push({ date: p.date, eventName: f?.eventName, opponent: f?.opponent, lineup: r });
+    });
+    return out.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+  }
+
+  /**
+   * Pelimuistiinpanot (1.1.153): pelaajan (tai oman lapsen pelaajarivien, kun playerId puuttuu) muistiinpanot
+   * peluutuksista uusimmasta alkaen.
+   */
+  async function listGameNotes(profileId: UUID, playerId?: UUID): Promise<{ playerId: UUID; date: ISODate; eventName?: string; opponent?: string; note: string }[]> {
+    const ids = playerId ? new Set([playerId]) : new Set((await db.players.where('profileId').equals(profileId).toArray()).filter((p) => p.self && !p.deletedAt).map((p) => p.id));
+    if (!ids.size) return [];
+    const rows = (await db.lineups.where('profileId').equals(profileId).toArray()).filter((r) => !r.deletedAt && r.notes && Object.keys(r.notes).some((k) => ids.has(k)));
+    const plans = await db.plannedSessions.bulkGet(rows.map((r) => r.plannedSessionId));
+    const fixtures = await db.fixtures.bulkGet(rows.map((r) => r.plannedSessionId));
+    const out: { playerId: UUID; date: ISODate; eventName?: string; opponent?: string; note: string }[] = [];
+    rows.forEach((r, i) => {
+      const p = plans[i];
+      if (!p || p.deletedAt) return;
+      for (const [id, note] of Object.entries(r.notes ?? {})) if (ids.has(id) && note) out.push({ playerId: id, date: p.date, eventName: fixtures[i]?.eventName, opponent: fixtures[i]?.opponent, note });
+    });
+    return out.sort((a, b) => b.date.localeCompare(a.date));
+  }
+
   async function getLineup(plannedSessionId: UUID): Promise<Lineup | undefined> {
     const row = await db.lineups.get(plannedSessionId);
     return row && !row.deletedAt ? row : undefined;
@@ -2204,17 +2262,42 @@ export function createRepositories(db: AppDB = defaultDb) {
   type LineupSave = Omit<Lineup, 'profileId' | 'createdAt' | keyof SyncFields>;
 
   async function saveLineup(input: LineupSave): Promise<Lineup> {
+    return writeLineup(input, await deviceId());
+  }
+
+  /**
+   * Muutos peluutukseen tuoreimmasta tallennetusta rivistä samassa transaktiossa (1.1.153, auditoinnin M1): peräkkäiset
+   * muutokset (kuittaus, uudelleenlaskenta, muistiinpano) eivät korvaa toisiaan.
+   */
+  async function updateLineup(plannedSessionId: UUID, fn: (current: Lineup | undefined) => LineupSave): Promise<Lineup> {
+    const dev = await deviceId();
+    return db.transaction('rw', [db.lineups, db.plannedSessions, db.teams], async () => {
+      const cur = await db.lineups.get(plannedSessionId);
+      return writeLineup(fn(cur && !cur.deletedAt ? cur : undefined), dev);
+    });
+  }
+
+  async function writeLineup(input: LineupSave, dev: DeviceId): Promise<Lineup> {
     const plan = await db.plannedSessions.get(input.plannedSessionId);
     if (!plan || plan.deletedAt) throw new Error('Peliä ei löydy');
     const team = await db.teams.get(input.teamId);
     if (!team || team.deletedAt) throw new Error('Joukkuetta ei löydy');
     const current = await db.lineups.get(input.plannedSessionId);
     const ts = nowTimestamp();
-    const row: Lineup = { ...input, profileId: plan.profileId, createdAt: current && !current.deletedAt ? current.createdAt : ts, updatedAt: ts, updatedBy: await deviceId() };
-    for (const k of ['weights', 'intervalMin', 'formation', 'keepers', 'edited', 'format'] as const) if (row[k] === undefined || row[k] === false) delete row[k];
+    const row: Lineup = { ...input, profileId: plan.profileId, createdAt: current && !current.deletedAt ? current.createdAt : ts, updatedAt: ts, updatedBy: dev };
+    delete row.deletedAt;
+    for (const k of ['weights', 'intervalMin', 'formation', 'keepers', 'edited', 'format', 'season'] as const) if (row[k] === undefined || row[k] === false) delete row[k];
     if (row.weights && !Object.keys(row.weights).length) delete row.weights;
     if (row.keepers && row.keepers.every((k) => !k)) delete row.keepers;
     if (!row.emphasis || row.emphasis.every((e) => !e)) delete row.emphasis;
+    if (!row.left?.length) delete row.left;
+    if (!row.progress) delete row.progress;
+    if (!row.actual || !Object.keys(row.actual).length) delete row.actual;
+    if (row.notes) {
+      const notes = Object.fromEntries(Object.entries(row.notes).map(([k, v]) => [k, v?.trim().slice(0, LINEUP_NOTE_MAX)]).filter(([, v]) => v));
+      if (Object.keys(notes).length) row.notes = notes;
+      else delete row.notes;
+    }
     await db.lineups.put(row);
     return row;
   }
@@ -3135,7 +3218,11 @@ export function createRepositories(db: AppDB = defaultDb) {
     ensureSelfPlayer,
     getLineup,
     lineupPlanIds,
+    listSeasonLineups,
+    listTeamLineups,
+    listGameNotes,
     saveLineup,
+    updateLineup,
     deleteLineup,
     listFixtures,
     calendarTrainings,

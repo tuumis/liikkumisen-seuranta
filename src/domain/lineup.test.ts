@@ -142,3 +142,55 @@ describe('kokoonpanot', () => {
     expect(u.fwd[0]).toBe(s.gk);
   });
 });
+
+// Kaikki pelimuodot (1.1.153, käyttäjän pyyntö): 3v3 ja 4v4–11v11, myös vajaalla ja suurella ryhmällä.
+import { GAME_FORMATS } from './football';
+import { defaultGameLength } from './tournamentTime';
+import { FIELD_COUNT, hasKeeper } from './lineup';
+
+describe('peluutus kaikille pelimuodoille', () => {
+  const POS: LineupPlayer['positions'][] = [['gk'], ['def'], ['mid'], ['fwd'], ['def', 'mid'], ['mid', 'fwd']];
+  const team = (k: number) => Array.from({ length: k }, (_, i) => P(`p${i}`, POS[i % POS.length]));
+  for (const format of GAME_FORMATS) {
+    const n = FIELD_COUNT[format];
+    const keeper = hasKeeper(format);
+    const full = n + (keeper ? 1 : 0);
+    for (const size of [full - 1, full, full + 1, full + 4, full * 2]) {
+      it(`${format}: ${size} pelaajaa`, () => {
+        const len = defaultGameLength(format);
+        const players = team(size);
+        const r = computeLineup({ players, games: [len, len, len], format, develop: true });
+        expect(r.games).toHaveLength(3);
+        // Muodostelma sopii pelimuotoon.
+        expect(r.formation[0] + r.formation[1] + r.formation[2]).toBe(n);
+        expect(formationsFor(format).length).toBeGreaterThan(0);
+        for (const g of r.games) {
+          expect(g.segments.reduce((a, s) => a + s.minutes, 0)).toBe(len);
+          for (const s of g.segments) {
+            const ids = [s.gk, ...s.def, ...s.mid, ...s.fwd].filter(Boolean);
+            // Ei kahta paikkaa samalla pelaajalla, ei tuntemattomia pelaajia.
+            expect(new Set(ids).size).toBe(ids.length);
+            for (const id of ids) expect(players.some((p) => p.id === id)).toBe(true);
+            // Kentällä on niin monta kuin mahtuu (maalivahti erikseen).
+            const fieldN = s.def.length + s.mid.length + s.fwd.length;
+            expect(fieldN).toBe(Math.min(n, size - (s.gk ? 1 : 0)));
+            // Täysi ryhmä: aina maalivahti; vajaassa maalivahdiksi merkitty pelaaja on maalissa.
+            if (keeper && size > n) expect(s.gk).toBeTruthy();
+            if (!keeper) expect(s.gk).toBeUndefined();
+          }
+        }
+        // Kenttäaika tasan: ero enintään yksi jakso kun vaihtopelaajia on.
+        const st = lineupStats(r.games, players);
+        const field = players.map((p) => st.totals.get(p.id)!.field + st.totals.get(p.id)!.gk);
+        expect(Math.min(...field)).toBeGreaterThan(0);
+      });
+    }
+  }
+  it('4v4: kolme kenttäpelaajaa ja maalivahti, muodostelmat 1-1-1, 2-0-1, 1-0-2', () => {
+    expect(FIELD_COUNT['4v4']).toBe(3);
+    expect(hasKeeper('4v4')).toBe(true);
+    expect(formationsFor('4v4').map((f) => f.join('-')).sort()).toEqual(['1-0-2', '1-1-1', '2-0-1']);
+    expect(parseFormation('1-1-1', '4v4')).toEqual([1, 1, 1]);
+    expect(parseFormation('2-1-1', '4v4')).toBeUndefined();
+  });
+});

@@ -63,10 +63,16 @@ export interface LineupInput {
   formations?: (Formation | undefined)[];
   /** Pelikohtainen painotus; puuttuva = tasapainoinen. */
   emphasis?: (Emphasis | undefined)[];
+  /** Pelikohtaiset jaksojen pituudet (korvaa vaihtovälin jaon), loppupäivän uudelleenlaskennassa (1.1.153). */
+  segments?: (number[] | undefined)[];
+  /** Jo pelatut kenttäminuutit pelaajittain: tasaus jatkuu niistä (1.1.153). */
+  prior?: Partial<Record<UUID, number>>;
+  /** Jo pelatut maalivahtivuorot pelaajittain. */
+  priorGk?: Partial<Record<UUID, number>>;
 }
 
 /** Kenttäpelaajat (ilman maalivahtia) pelimuodon mukaan; 3v3 pelataan ilman maalivahtia. */
-export const FIELD_COUNT: Readonly<Record<GameFormat, number>> = Object.freeze({ '3v3': 3, '5v5': 4, '7v7': 6, '8v8': 7, '9v9': 8, '11v11': 10 });
+export const FIELD_COUNT: Readonly<Record<GameFormat, number>> = Object.freeze({ '3v3': 3, '4v4': 3, '5v5': 4, '7v7': 6, '8v8': 7, '9v9': 8, '11v11': 10 });
 export const hasKeeper = (format: GameFormat): boolean => format !== '3v3';
 
 /**
@@ -205,12 +211,13 @@ export function planLineup(input: LineupInput): LineupGame[] {
   const byId = new Map(players.map((p) => [p.id, p]));
   const keeperOn = hasKeeper(input.format);
   const n = FIELD_COUNT[input.format];
-  const field = new Map<UUID, number>(players.map((p) => [p.id, 0]));
-  const gkGames = new Map<UUID, number>(players.map((p) => [p.id, 0]));
+  const field = new Map<UUID, number>(players.map((p) => [p.id, input.prior?.[p.id] ?? 0]));
+  const gkGames = new Map<UUID, number>(players.map((p) => [p.id, input.priorGk?.[p.id] ?? 0]));
   const devDone = new Set<UUID>();
   const totalW = players.reduce((s, p) => s + factor(input.weights?.[p.id]), 0) || 1;
-  const totalField = input.games.reduce((s, g) => s + g, 0) * Math.min(n, players.length);
-  let elapsed = 0;
+  const priorSum = players.reduce((s, p) => s + (input.prior?.[p.id] ?? 0), 0);
+  const totalField = input.games.reduce((s, g) => s + g, 0) * Math.min(n, players.length) + priorSum;
+  let elapsed = priorSum;
   const target = (id: UUID) => (totalField * factor(input.weights?.[id])) / totalW;
   const order = new Map(players.map((p, i) => [p.id, i]));
 
@@ -237,7 +244,7 @@ export function planLineup(input: LineupInput): LineupGame[] {
       gk = manual && byId.has(manual) ? manual : players.find((p) => p.positions.includes('gk'))?.id;
     }
     let prev: Map<UUID, Line> | undefined;
-    const segments = segmentLengths(gameMin, input.intervalMin).map((len) => {
+    const segments = (input.segments?.[gi] ?? segmentLengths(gameMin, input.intervalMin)).map((len) => {
       const avail = players.filter((p) => p.id !== gk);
       const progress = totalField ? (elapsed + len * Math.min(n, avail.length)) / totalField : 1;
       const deficit = (id: UUID) => target(id) * progress - field.get(id)!;
@@ -426,8 +433,10 @@ export interface LineupResult {
 /** Koko laskenta: ehdotukset puuttuville valinnoille (vaihtoväli ensin oletusmuodostelmalla), sitten kokoonpanot. */
 export function computeLineup(s: LineupSettings): LineupResult {
   const f0 = s.formation ?? formationsFor(s.format)[0];
-  const interval = s.intervalMin !== undefined ? { value: s.intervalMin, reason: undefined } : suggestInterval({ ...s, formation: f0 });
-  const base = { ...s, intervalMin: interval.value };
+  // Ehdotukset arvioidaan ilman kauden lähtöminuutteja (tasaus kasvattaa päivän eroja tarkoituksella).
+  const fresh = { ...s, prior: undefined, priorGk: undefined };
+  const interval = s.intervalMin !== undefined ? { value: s.intervalMin, reason: undefined } : suggestInterval({ ...fresh, formation: f0 });
+  const base = { ...fresh, intervalMin: interval.value };
   let formation: { value: Formation; reason: string | undefined };
   let formations: Formation[];
   if (s.formation) {
@@ -446,7 +455,7 @@ export function computeLineup(s: LineupSettings): LineupResult {
     formation = { value: formations[0] ?? balanced.value, reason: parts.join(' ') };
   }
   return {
-    games: planLineup({ ...base, formation: formation.value, formations }),
+    games: planLineup({ ...base, prior: s.prior, priorGk: s.priorGk, formation: formation.value, formations }),
     intervalMin: interval.value,
     formation: formation.value,
     formations,

@@ -27,6 +27,7 @@ export const DEFAULT_COOLDOWN_MIN = 0;
  */
 export const DEFAULT_GAME_LENGTH: Readonly<Record<GameFormat, number>> = Object.freeze({
   '3v3': 15,
+  '4v4': 15,
   '5v5': 20,
   '7v7': 25,
   '8v8': 30,

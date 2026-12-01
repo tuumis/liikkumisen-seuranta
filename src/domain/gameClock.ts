@@ -69,6 +69,23 @@ export function lineupChange(from: LineupSegment, to: LineupSegment): LineupChan
 
 export const isEmptyChange = (c: LineupChange): boolean => !c.ins.length && !c.outs.length && !c.moves.length;
 
+export interface PlannedChange {
+  /** Pelin minuutti, jolloin vaihto tehdään. */
+  minute: number;
+  change: LineupChange;
+}
+
+/** Suunnitelman vaihdot järjestyksessä (PDF ja jakokuva, 1.1.153); tyhjät jaksonvaihdot ohitetaan. */
+export function plannedChanges(g: LineupGame): PlannedChange[] {
+  const starts = segmentStarts(g);
+  const out: PlannedChange[] = [];
+  for (let k = 1; k < g.segments.length; k++) {
+    const change = lineupChange(g.segments[k - 1], g.segments[k]);
+    if (!isEmptyChange(change)) out.push({ minute: Math.round(starts[k] / 60), change });
+  }
+  return out;
+}
+
 export interface ClockView {
   t: number;
   total: number;

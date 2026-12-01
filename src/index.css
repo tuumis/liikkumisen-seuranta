@@ -1404,6 +1404,18 @@ html[data-bg] body::before {
     overflow: visible !important;
     padding: 0 !important;
   }
+  /* Peluutussuunnitelma PDF:nä (1.1.153): A4 vaaka, etusivu ja peli per sivu. */
+  @page lineup-landscape {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  .print-report .lineup-sheet {
+    page: lineup-landscape;
+    break-after: page;
+  }
+  .print-report .lineup-sheet:last-child {
+    break-after: auto;
+  }
 }
 
 /* Alkusivu (18.11.2026, rauhallisempi ilme): oma paperisävyinen paletti, joka ei riipu ohjelman väriteemasta;

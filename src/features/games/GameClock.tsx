@@ -9,12 +9,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
-import { ackChange, clockView, loadClock, mmss, newClock, pauseClock, roleOf, saveClock, segmentStarts, startClock, type ClockState } from '../../domain/gameClock';
-import { LINES } from '../../domain/lineup';
+import { ackChange, clockView, gameSeconds, loadClock, mmss, newClock, pauseClock, roleOf, saveClock, segmentStarts, startClock, type ClockState } from '../../domain/gameClock';
+import { LINES, type LineupSegment } from '../../domain/lineup';
+import type { PlanPoint, SplitResult } from '../../domain/lineupReplan';
+import { ackAfter, rebalanceNeed, saveAck, saveProgress, saveReplan, saveRewind, saveSwapNow } from './lineupEdit';
+import { today } from '../../ui/today';
+import { useToast } from '../../ui/Toast';
 import { playerName, playerNumber, POSITION_SHORT } from '../../domain/players';
-import type { FieldPosition, Player, Profile, UUID } from '../../domain/types';
+import type { FieldPosition, GameFormat, Lineup, Player, Profile, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
-import { IconCheck, IconChevronDown, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconVolume, IconVolumeOff } from '../../ui/icons';
+import { IconCheck, IconChevronDown, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconUsers, IconVolume, IconVolumeOff } from '../../ui/icons';
 import { lockScroll, unlockScroll } from '../../ui/Sheet';
 import { playSound } from '../../ui/sound';
 import { gamesOf } from './LineupView';
@@ -43,17 +47,38 @@ const vibrate = (p: number | number[]) => {
   }
 };
 
-export function GameClock({ profile, entry, onClose }: { profile: Profile; entry: FixtureEntry; onClose: () => void }) {
+export function GameClock({
+  profile,
+  entry,
+  onClose,
+  onLineup,
+  startGame,
+}: {
+  profile: Profile;
+  entry: FixtureEntry;
+  onClose: () => void;
+  /** Peluutus-painike yläpalkissa (1.1.153): avaa peluutuksen kellon tilalle tai palaa siihen. */
+  onLineup?: () => void;
+  /** Pelipäivä-kortista: aloita tästä pelistä, jos kellossa on vasta aiempi peli (päättynyt tai aloittamatta). */
+  startGame?: number;
+}) {
   const planId = entry.plan.id;
   const lineup = useLiveQuery(() => repo.getLineup(planId), [planId]);
   const playersRaw = useLiveQuery(() => (lineup ? repo.listPlayers(lineup.teamId) : Promise.resolve([] as Player[])), [lineup?.teamId]);
   const byId = useMemo(() => new Map((playersRaw ?? []).map((p) => [p.id, p])), [playersRaw]);
   const labels = gamesOf(entry).map((g) => g.label);
-  const [state, setState] = useState<ClockState>(() => loadClock(planId) ?? newClock());
+  const [state, setState] = useState<ClockState>(() => {
+    const s = loadClock(planId);
+    if (startGame !== undefined && (!s || (startGame > s.game && s.runningSince === null))) return newClock(startGame);
+    return s ?? newClock();
+  });
   const [now, setNow] = useState(() => Date.now());
   const [sound, setSound] = useState(readSoundPref);
   const [confirmReset, setConfirmReset] = useState(false);
   const fired = useRef(new Set<string>());
+  const [changeOpen, setChangeOpen] = useState(false);
+  const teams = useLiveQuery(() => repo.listTeams(profile.id), [profile.id]);
+  const toast = useToast();
   const lastRemind = useRef(0);
 
   const update = (fn: (s: ClockState) => ClockState) =>
@@ -64,12 +89,15 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
     });
 
   useBackClose(true, onClose);
-  // Escape sulkee vain kellon (kaappausvaihe), sivun vieritys lukitaan.
+  const changeOpenRef = useRef(false);
+  changeOpenRef.current = changeOpen;
+  // Escape sulkee vain kellon (kaappausvaihe; auki oleva muutospaneeli ensin), sivun vieritys lukitaan.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopImmediatePropagation();
-      onClose();
+      if (changeOpenRef.current) setChangeOpen(false);
+      else onClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -203,7 +231,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
   };
 
   const field = game && view ? game.segments[view.fieldSeg] : undefined;
-  const benchIds = field && lineup ? lineup.present.filter((id) => byId.has(id) && ![field.gk, ...field.def, ...field.mid, ...field.fwd].includes(id)) : [];
+  const benchIds = field && lineup ? lineup.present.filter((id) => byId.has(id) && !lineup.left?.includes(id) && ![field.gk, ...field.def, ...field.mid, ...field.fwd].includes(id)) : [];
   const c = view?.change;
   const starts = game ? segmentStarts(game) : [];
 
@@ -277,12 +305,72 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
         setConfirmReset(false);
         fired.current.clear();
         update((s) => newClock(s.game));
+        // Pisimmälle edenneen pelin nollaus poistaa myös sen edistymisen ja toteuman (auditoinnin H1, L1).
+        if (lineup) void saveRewind(lineup, gi).catch(() => undefined);
       }}
       aria-label={confirmReset ? 'Vahvista: kello alkuun' : 'Kello alkuun'}
       title="Kello alkuun"
       className={`press grid h-14 shrink-0 place-items-center rounded-full text-sm font-bold transition-[width,background-color] ${confirmReset ? 'w-28 bg-[#dc2626] text-white' : 'w-14 bg-white/[0.08] text-white ring-1 ring-white/20'}`}
     >
       {confirmReset ? 'Vahvista' : <IconRestart size="1.4rem" />}
+    </button>
+  );
+  // Toteuma (1.1.153): seuraavaan peliin siirryttäessä loppupäivä tasataan pelattujen pelien todellisilla minuuteilla.
+  const balancing = useRef(false);
+  const rebalanceNext = async (next: number, sig: string, key: string) => {
+    const format = entry.fixture?.format ?? teams?.find((t) => t.id === lineup?.teamId)?.format ?? lineup?.format;
+    if (!lineup || !playersRaw || !format || balancing.current) return;
+    balancing.current = true;
+    const prev = lineup;
+    try {
+      await saveReplan(lineup, playersRaw, format, { game: next, sec: 0 }, {});
+      // Merkintä vasta onnistuneen tasauksen jälkeen; uusi toteuma (eri tunniste) tasataan uudelleen (auditoinnin H2).
+      try {
+        localStorage.setItem(key, sig);
+      } catch {
+        // Ilman laitteen muistia tasaus voi toistua; se on harmitonta (sama tulos).
+      }
+      toast(`${labels[next] ?? `Peli ${next + 1}`} tasattiin toteuman mukaan`, { label: 'Kumoa', run: () => void repo.saveLineup(prev) });
+    } catch {
+      // Suunnitelma pysyy ennallaan.
+    } finally {
+      balancing.current = false;
+    }
+  };
+  // Uuden, vielä aloittamattoman pelin alussa (kello 0:00) tasaus, kun pelatuissa peleissä on eroja.
+  const atStart = !!view && view.t === 0 && !running;
+  useEffect(() => {
+    // Pelaajalista on hetken tyhjä ennen latautumista: tasataan vasta, kun joukkueen pelaajat ovat tiedossa.
+    if (!lineup || !playersRaw?.some((p) => lineup.present.includes(p.id)) || !atStart) return;
+    const sig = rebalanceNeed(lineup, gi);
+    if (!sig) return;
+    const key = `lineupBalanced:${planId}:${gi}`;
+    try {
+      if (localStorage.getItem(key) === sig) return;
+    } catch {
+      // jatketaan
+    }
+    void rebalanceNext(gi, sig, key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gi, atStart, lineup, playersRaw]);
+  // Pelin loppu kirjataan edistymiseen (seuraava peli alkaa tasauksen ja peluutuksen kannalta).
+  useEffect(() => {
+    if (lineup && game && view?.ended) void saveProgress(lineup, gi, gameSeconds(game)).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view?.ended, gi, !!lineup]);
+  // Pelivalikosta katsottu, jo pelattu peli: muutokset vain pelattavana olevaan peliin.
+  const behind = !!lineup?.progress && lineup.progress.date === today() && gi < lineup.progress.game;
+  // Muutokset kesken pelin (1.1.153): nopea vaihto, pois loppupäiväksi ja mukaan.
+  const changeBtn = (
+    <button
+      type="button"
+      disabled={!game || !lineup || behind}
+      onClick={() => setChangeOpen(true)}
+      aria-label="Muutos"
+      title={behind ? 'Peli on jo pelattu: muutokset tehdään pelattavana olevaan peliin' : 'Muutos: vaihda nyt, pois loppupäiväksi tai mukaan'}
+      className="press grid size-14 shrink-0 place-items-center rounded-full bg-white/[0.08] text-white ring-1 ring-white/20 disabled:opacity-40"
+    >
+      <IconSwap size="1.4rem" />
     </button>
   );
   const soundBtn = (
@@ -301,7 +389,11 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
     <button
       type="button"
       disabled={view?.ended}
-      onClick={() => update((s) => (s.runningSince === null ? startClock(s, Date.now()) : pauseClock(s, Date.now())))}
+      onClick={() => {
+        update((s) => (s.runningSince === null ? startClock(s, Date.now()) : pauseClock(s, Date.now())));
+        // Käynnistys ja tauko kirjaavat päivän edistymisen (pelipäivä alkanut, mihin asti pelattu).
+        if (lineup && view) void saveProgress(lineup, gi, view.t).catch(() => undefined);
+      }}
       aria-label={running ? 'Tauko' : view && view.t > 0 ? 'Jatka' : 'Käynnistä'}
       className={`press flex h-14 items-center justify-center gap-2 rounded-full text-lg font-bold disabled:opacity-40 ${wide ? 'min-w-0 flex-1' : 'w-14 shrink-0'} ${
         running ? 'bg-white/[0.08] text-white ring-1 ring-white/25' : 'bg-[#fff] text-[#07110d] shadow-[0_8px_30px_-8px_rgba(255,255,255,0.45)]'
@@ -354,6 +446,12 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
             <span className={`size-2 rounded-full bg-current ${running ? 'live-dot' : ''}`} />
             {status}
           </span>
+        )}
+        {onLineup && (
+          <button type="button" onClick={onLineup} aria-label="Peluutus" title="Avaa peluutus" className="press flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-white/[0.07] px-3 text-sm font-bold text-white ring-1 ring-white/15 sm:px-4">
+            <IconUsers size="1.25rem" />
+            <span className="hidden sm:inline">Peluutus</span>
+          </button>
         )}
         <button type="button" onClick={onClose} aria-label="Sulje pelikello" title="Sulje" className="press grid size-12 shrink-0 place-items-center rounded-2xl bg-white/[0.07] text-white ring-1 ring-white/15">
           <IconClose size="1.35rem" />
@@ -540,7 +638,10 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                 {playBtn(false)}
                 <button
                   type="button"
-                  onClick={() => update((s) => ackChange(s, c.toSeg))}
+                  onClick={() => {
+                    if (lineup) void saveAck(planId, gi, state.acked, c.toSeg, view?.t ?? 0).catch(() => toast('Vaihdon aikaa ei saatu tallennettua toteumaan'));
+                    update((s) => ackChange(s, c.toSeg));
+                  }}
                   className="press flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[#22c55e] text-lg font-extrabold text-[#052e16] shadow-[0_10px_34px_-8px_rgba(34,197,94,0.7)]"
                 >
                   <IconCheck size="1.5rem" strokeWidth={2.6} />
@@ -568,11 +669,187 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                 {playBtn(true)}
               </>
             )}
+            {changeBtn}
             {soundBtn}
           </div>
         </>
       )}
+      {changeOpen && lineup && game && playersRaw && (
+        <ChangePanel
+          profile={profile}
+          lineup={lineup}
+          players={playersRaw}
+          field={field}
+          format={entry.fixture?.format ?? teams?.find((t) => t.id === lineup.teamId)?.format ?? lineup.format}
+          at={{ game: gi, sec: view?.t ?? 0 }}
+          onClose={() => setChangeOpen(false)}
+          onDone={(r, done, msg) => {
+            fired.current.clear();
+            update((s) => (s.game === gi ? ackAfter(s, r, done) : s));
+            setChangeOpen(false);
+            toast(msg, undefined, 'success');
+          }}
+          onError={(m) => toast(m)}
+        />
+      )}
     </div>,
     document.body,
+  );
+}
+
+type Step = { kind: 'menu' } | { kind: 'swapOut' } | { kind: 'swapIn'; out: UUID } | { kind: 'leave' } | { kind: 'join' };
+
+/** Muutospaneeli pelikellossa: nopea vaihto, pois loppupäiväksi ja mukaan (1.1.153). */
+function ChangePanel({
+  profile,
+  lineup,
+  players,
+  field,
+  format,
+  at,
+  onClose,
+  onDone,
+  onError,
+}: {
+  profile: Profile;
+  lineup: Lineup;
+  players: Player[];
+  field?: LineupSegment;
+  format?: GameFormat;
+  at: PlanPoint;
+  onClose: () => void;
+  onDone: (r: SplitResult, done: boolean, msg: string) => void;
+  onError: (msg: string) => void;
+}) {
+  const [step, setStep] = useState<Step>({ kind: 'menu' });
+  const [busy, setBusy] = useState(false);
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const label = (id: UUID) => {
+    const p = byId.get(id);
+    return p ? playerName(p, profile) : '?';
+  };
+  const num = (id: UUID) => {
+    const p = byId.get(id);
+    return p ? playerNumber(p, profile) : undefined;
+  };
+  const left = new Set(lineup.left ?? []);
+  const onField = field ? ([field.gk, ...field.def, ...field.mid, ...field.fwd].filter(Boolean) as UUID[]) : [];
+  const active = lineup.present.filter((id) => byId.has(id) && !left.has(id));
+  const bench = active.filter((id) => !onField.includes(id));
+  const joinable = players.filter((p) => !lineup.present.includes(p.id) || left.has(p.id)).map((p) => p.id);
+
+  const run = async (fn: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      onError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const row = (id: UUID, onClick: () => void, extra?: string) => {
+    const role = field ? roleOf(field, id) : undefined;
+    const col = TOKEN_COLOR[role ?? 'bench'];
+    return (
+      <button key={id} type="button" disabled={busy} onClick={onClick} className="press flex min-h-14 w-full items-center gap-3 rounded-2xl bg-white/[0.06] px-3 text-left ring-1 ring-white/10 hover:bg-white/[0.1] disabled:opacity-50">
+        <span className="clock-face grid size-9 shrink-0 place-items-center rounded-full text-lg leading-none" style={{ background: col.bg, color: col.ink }}>
+          {num(id) ?? label(id).slice(0, 1)}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-base font-semibold">{label(id)}</span>
+        <span className="shrink-0 text-xs font-bold uppercase tracking-[0.12em] text-white/55">{extra ?? (role ? POSITION_SHORT[role] : 'Vaihdossa')}</span>
+      </button>
+    );
+  };
+  const title =
+    step.kind === 'menu' ? 'Muutos' : step.kind === 'swapOut' ? 'Vaihda nyt: kuka tulee pois?' : step.kind === 'swapIn' ? `Kuka tilalle: ${label(step.out)}?` : step.kind === 'leave' ? 'Pois loppupäiväksi' : 'Mukaan kesken päivän';
+  const needFormat = () => {
+    if (!format) throw new Error('Pelimuoto puuttuu: valitse se peluutuksessa');
+    return format;
+  };
+
+  return (
+    <div className="fixed inset-0 z-[95] flex flex-col justify-end bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className="mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-[#0d1a14] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ring-1 ring-white/10 sm:mb-6 sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label={title}
+      >
+        <div className="mb-3 flex items-center gap-2">
+          {step.kind !== 'menu' && (
+            <button type="button" onClick={() => setStep({ kind: 'menu' })} className="press grid size-10 place-items-center rounded-full bg-white/[0.08]" aria-label="Takaisin">
+              <IconChevronDown size="1.2rem" className="rotate-90" />
+            </button>
+          )}
+          <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{title}</h2>
+          <button type="button" onClick={onClose} className="press grid size-10 place-items-center rounded-full bg-white/[0.08]" aria-label="Sulje">
+            <IconClose size="1.2rem" />
+          </button>
+        </div>
+
+        {step.kind === 'menu' && (
+          <div className="grid gap-2">
+            <MenuItem title="Vaihda nyt" text="Teit vaihdon, jota ei ollut suunnitelmassa. Muuttaa vain tämän jakson loppuosan; seuraavat vaihdot pysyvät." onClick={() => setStep({ kind: 'swapOut' })} />
+            <MenuItem title="Pois loppupäiväksi" text="Loukkaantui tai lähti. Pelattu osa pysyy, ja loppupäivä lasketaan uudelleen muille tasan." onClick={() => setStep({ kind: 'leave' })} />
+            <MenuItem title="Mukaan kesken päivän" text="Myöhästyi tai palasi. Loppupäivä lasketaan uudelleen hänet mukaan lukien." onClick={() => setStep({ kind: 'join' })} disabled={!joinable.length} />
+          </div>
+        )}
+        {step.kind === 'swapOut' && <div className="grid gap-1.5">{onField.map((id) => row(id, () => setStep({ kind: 'swapIn', out: id })))}</div>}
+        {step.kind === 'swapIn' && (
+          <div className="grid gap-1.5">
+            {[...bench, ...onField.filter((id) => id !== step.out)].map((id) =>
+              row(id, () =>
+                run(async () => {
+                  const r = await saveSwapNow(lineup, at, step.out, id);
+                  onDone(r, true, `Vaihto kirjattu: ${label(step.out)} ⇄ ${label(id)}`);
+                }),
+              ),
+            )}
+          </div>
+        )}
+        {step.kind === 'leave' && (
+          <div className="grid gap-1.5">
+            {active.map((id) =>
+              row(id, () =>
+                run(async () => {
+                  const r = await saveReplan(lineup, players, needFormat(), at, { left: [...left, id] });
+                  onDone(r, false, `${label(id)} pois loppupäiväksi; loppupäivä laskettiin uudelleen`);
+                }),
+              ),
+            )}
+          </div>
+        )}
+        {step.kind === 'join' && (
+          <div className="grid gap-1.5">
+            {joinable.map((id) =>
+              row(
+                id,
+                () =>
+                  run(async () => {
+                    const present = lineup.present.includes(id) ? lineup.present : [...lineup.present, id];
+                    const r = await saveReplan(lineup, players, needFormat(), at, { present, left: [...left].filter((x) => x !== id) });
+                    onDone(r, false, `${label(id)} mukaan; loppupäivä laskettiin uudelleen`);
+                  }),
+                left.has(id) ? 'Lähti' : 'Ei mukana',
+              ),
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MenuItem({ title, text, onClick, disabled }: { title: string; text: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className="press flex min-h-16 w-full items-center gap-3 rounded-2xl bg-white/[0.06] px-4 py-3 text-left ring-1 ring-white/10 hover:bg-white/[0.1] disabled:opacity-40">
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-bold">{title}</span>
+        <span className="mt-0.5 block text-[13px] leading-snug text-white/65">{text}</span>
+      </span>
+      <IconChevronRight size="1.2rem" className="shrink-0 text-white/50" />
+    </button>
   );
 }

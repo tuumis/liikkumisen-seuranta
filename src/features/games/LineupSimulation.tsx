@@ -5,7 +5,7 @@
 // Ulkoasu 1.1.151: viimeistelty kenttä, nimet tummalla pohjalla, pelikellon tyyliset ohjaimet ja aikajana sekä
 // Seuraava vaihto -paneeli numeromerkein.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LINES, roleIn, type LineupGame, type LineupSegment } from '../../domain/lineup';
 import type { FieldPosition, PlayerFoot, UUID } from '../../domain/types';
 import { ToggleChip } from '../../ui/controls';
@@ -40,7 +40,7 @@ export const TOKEN_COLOR: Record<FieldPosition | 'bench', { bg: string; ink: str
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 /** Pelaajien sijainnit jaksossa (% säiliöstä): kenttä linjoittain, muut penkillä. */
-function positionsFor(s: LineupSegment, players: SimPlayer[], order: Map<UUID, number>): Map<UUID, { x: number; y: number; role?: FieldPosition }> {
+export function positionsFor(s: LineupSegment, players: SimPlayer[], order: Map<UUID, number>): Map<UUID, { x: number; y: number; role?: FieldPosition }> {
   const out = new Map<UUID, { x: number; y: number; role?: FieldPosition }>();
   const byId = new Map(players.map((p) => [p.id, p]));
   const spread = (n: number, i: number) => PITCH_TOP + ((PITCH_BOTTOM - PITCH_TOP) * (i + 1)) / (n + 1);
@@ -144,11 +144,10 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
   };
   const label = (id: UUID) => byId.get(id)?.name ?? '?';
 
-  const tokenColor = (role?: FieldPosition) => TOKEN_COLOR[role ?? 'bench'];
   const progress = total > 0 ? Math.min(1, t / total) : 0;
 
   return (
-    <div className="card space-y-4 p-3 sm:p-4" aria-label="Vaihtojen simulaatio">
+    <div className="@container card space-y-4 p-3 sm:p-4" aria-label="Vaihtojen simulaatio">
       <div className="flex flex-wrap items-center gap-2">
         {games.length > 1 &&
           games.map((_, i) => (
@@ -159,80 +158,15 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
         <span className="ml-auto text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Hyökkäyssuunta →</span>
       </div>
 
+      {/* Leveässä tilassa (1.1.153) kenttä vasemmalla ja ohjaimet, aikajana ja seuraava vaihto oikealla, jolloin
+          kentän koon rajaa vain näytön korkeus. Kapeassa allekkain kuten ennen. */}
+      <div className="space-y-4 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_minmax(17rem,min(30%,24rem))] @3xl:items-center @3xl:gap-6 @3xl:space-y-0">
       {/* Kenttä ja penkki (1.1.151: nimet tummalla pohjalla, keskikenttä irti keskiympyrästä, suuntateksti penkin riville). */}
-      <div className="mx-auto w-full" style={{ maxWidth: 'min(100%, calc((100dvh - 39rem) * 1.5))' }}>
-        <div className="relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-[#1d5437] [container-type:inline-size] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08),0_12px_30px_-14px_rgb(0_0_0/0.55)] select-none">
-          <svg viewBox="0 0 150 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
-            <defs>
-              <radialGradient id="sim-vignette" cx="50%" cy="40%" r="75%">
-                <stop offset="55%" stopColor="#000000" stopOpacity={0} />
-                <stop offset="100%" stopColor="#000000" stopOpacity={0.28} />
-              </radialGradient>
-            </defs>
-            {Array.from({ length: 10 }, (_, i) => (
-              <rect key={i} x={i * 15} y={0} width={15} height={78} fill={i % 2 ? '#2a7146' : '#2e7a4d'} />
-            ))}
-            <rect x={0} y={0} width={150} height={78} fill="url(#sim-vignette)" />
-            <g fill="none" stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45} strokeLinecap="round">
-              <rect x={3} y={3} width={144} height={72} rx={0.6} />
-              <line x1={75} y1={3} x2={75} y2={75} />
-              <circle cx={75} cy={39} r={9} />
-              <rect x={3} y={22} width={16} height={34} />
-              <rect x={131} y={22} width={16} height={34} />
-              <rect x={3} y={31} width={6} height={16} />
-              <rect x={141} y={31} width={6} height={16} />
-              <path d="M19 31.52 A9 9 0 0 1 19 46.48" />
-              <path d="M131 31.52 A9 9 0 0 0 131 46.48" />
-              <path d="M3 4.6 A1.6 1.6 0 0 0 4.6 3 M145.4 3 A1.6 1.6 0 0 0 147 4.6 M3 73.4 A1.6 1.6 0 0 1 4.6 75 M145.4 75 A1.6 1.6 0 0 1 147 73.4" />
-            </g>
-            <g fill="#ffffff" fillOpacity={0.12} stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45}>
-              <rect x={0.6} y={34} width={2.4} height={10} />
-              <rect x={147} y={34} width={2.4} height={10} />
-            </g>
-            <g fill="#ffffff" fillOpacity={0.8}>
-              <circle cx={75} cy={39} r={0.7} />
-              <circle cx={14} cy={39} r={0.55} />
-              <circle cx={136} cy={39} r={0.55} />
-            </g>
-            <rect x={0} y={78} width={150} height={22} fill="#0d2618" />
-            <line x1={0} y1={78} x2={150} y2={78} stroke="#ffffff" strokeOpacity={0.12} strokeWidth={0.4} />
-          </svg>
-          <div className="absolute left-[3%] -translate-y-1/2 text-[clamp(0.5rem,1.6cqw,0.7rem)] font-bold uppercase tracking-[0.16em] text-white/65" style={{ top: `${BENCH_Y}%` }}>
-            Vaihdossa
-          </div>
-
-          {players.map((p) => {
-            const at = pos.get(p.id);
-            if (!at) return null;
-            const inn = flash?.ins.includes(p.id);
-            const out = flash?.outs.includes(p.id);
-            const col = tokenColor(at.role as FieldPosition | undefined);
-            return (
-              <div
-                key={p.id}
-                className="sim-token absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
-                style={{ left: `${at.x}%`, top: `${at.y}%` }}
-                aria-label={`${p.name}: ${at.role ? { gk: 'maalivahti', def: 'puolustus', mid: 'keskikenttä', fwd: 'hyökkäys' }[at.role as FieldPosition] : 'vaihdossa'}`}
-              >
-                <div
-                  className={`clock-face grid size-[clamp(1.35rem,6.4cqw,2.85rem)] place-items-center rounded-full pt-[0.08em] text-[clamp(0.9rem,3.4cqw,1.55rem)] leading-none shadow-[0_3px_8px_rgb(0_0_0/0.45)] ring-2 ring-white ${inn ? 'sim-in' : ''} ${out ? 'sim-out' : ''}`}
-                  style={{ background: col.bg, color: col.ink }}
-                >
-                  {p.number ?? p.name.slice(0, 1)}
-                </div>
-                <div className="mt-[0.5cqw] max-w-[min(6.5rem,20cqw)] truncate rounded-full bg-[#06140d]/75 px-[0.35rem] py-px text-[clamp(0.5rem,1.9cqw,0.75rem)] font-semibold leading-tight text-white shadow-sm">
-                  {p.name}
-                </div>
-              </div>
-            );
-          })}
-
-          {flash && (flash.ins.length > 0 || flash.outs.length > 0) && (
-            <div className="anim-pop absolute left-1/2 top-[6%] -translate-x-1/2 rounded-full bg-[#fff] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.12em] text-[#14532d] shadow-lg">Vaihto!</div>
-          )}
-        </div>
+      <div className="mx-auto w-full max-w-[min(100%,calc((100dvh_-_39rem)_*_1.5))] @3xl:max-w-[min(100%,calc((100dvh_-_20rem)_*_1.5))]">
+        <PitchBoard players={players} pos={pos} flash={flash} />
       </div>
 
+      <div className="space-y-4">
       {/* Ohjaimet: toisto, alkuun, aika ja nopeus */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <button
@@ -268,16 +202,16 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
           <span className="clock-face text-[2.4rem] leading-none text-slate-900">{mmss(t)}</span>
           <span className="text-sm font-semibold text-slate-500">/ {mmss(total)}</span>
         </div>
-        <div className="flex items-center gap-2 sm:ml-auto">
+        <div className="flex min-w-0 items-center gap-2 sm:ml-auto @3xl:ml-0 @3xl:w-full">
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Nopeus</span>
-          <div className="flex rounded-full bg-[var(--surface-sunk)] p-1 ring-1 ring-[var(--line)]" role="group" aria-label="Nopeus">
+          <div className="flex min-w-0 rounded-full bg-[var(--surface-sunk)] p-1 ring-1 ring-[var(--line)] @3xl:flex-1 @3xl:justify-between" role="group" aria-label="Nopeus">
             {SPEEDS.map((s) => (
               <button
                 key={s}
                 type="button"
                 aria-pressed={speed === s}
                 onClick={() => setSpeed(s)}
-                className={`press min-h-8 rounded-full px-2.5 text-sm font-bold tabular-nums transition-colors ${speed === s ? 'bg-green-700 text-[#ffffff] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`press min-h-8 rounded-full px-2.5 text-sm font-bold tabular-nums transition-colors @3xl:px-2 ${speed === s ? 'bg-green-700 text-[#ffffff] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
               >
                 ×{s}
               </button>
@@ -350,7 +284,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
               </div>
             </div>
             {nextChange.ins.length || nextChange.outs.length ? (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid gap-3 sm:@max-3xl:grid-cols-2">
                 <div>
                   <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-red-700">Ulos</div>
                   <div className="flex flex-wrap gap-1.5">
@@ -370,7 +304,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
                   <div className="flex flex-wrap gap-1.5">
                     {nextChange.ins.map((p) => {
                       const r = roleIn(nextChange.to, p.id);
-                      const col = tokenColor(r);
+                      const col = TOKEN_COLOR[r ?? 'bench'];
                       return (
                         <span key={p.id} className="flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--surface)] py-1 pl-1 pr-1.5 text-sm font-semibold text-slate-900 ring-1 ring-green-200">
                           <span className="clock-face grid size-7 shrink-0 place-items-center rounded-full pt-[0.08em] text-base leading-none" style={{ background: col.bg, color: col.ink }}>
@@ -398,10 +332,99 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
         )}
         {flash && flash.ins.length > 0 && <div className="sr-only" aria-live="polite">Vaihto: sisään {flash.ins.map(label).join(', ')}, ulos {flash.outs.map(label).join(', ')}.</div>}
       </div>
+      </div>
+      </div>
     </div>
   );
 }
 
 function roleText(r: FieldPosition | undefined): string {
   return r ? { gk: 'MV', def: 'P', mid: 'KK', fwd: 'H' }[r] : '';
+}
+
+/** Kenttä ja penkki pelaajamerkkeineen (simulaatio ja Pelipäivä-kortin minikenttä, 1.1.153). */
+export function PitchBoard({
+  players,
+  pos,
+  flash,
+  className = '',
+}: {
+  players: SimPlayer[];
+  pos: Map<UUID, { x: number; y: number; role?: FieldPosition }>;
+  flash?: { ins: UUID[]; outs: UUID[] } | null;
+  className?: string;
+}) {
+  const vid = `sim-vignette-${useId().replace(/:/g, '')}`;
+  return (
+  <div className={`relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-[#1d5437] [container-type:inline-size] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08),0_12px_30px_-14px_rgb(0_0_0/0.55)] select-none ${className}`}>
+    <svg viewBox="0 0 150 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+      <defs>
+        <radialGradient id={vid} cx="50%" cy="40%" r="75%">
+          <stop offset="55%" stopColor="#000000" stopOpacity={0} />
+          <stop offset="100%" stopColor="#000000" stopOpacity={0.28} />
+        </radialGradient>
+      </defs>
+      {Array.from({ length: 10 }, (_, i) => (
+        <rect key={i} x={i * 15} y={0} width={15} height={78} fill={i % 2 ? '#2a7146' : '#2e7a4d'} />
+      ))}
+      <rect x={0} y={0} width={150} height={78} fill={`url(#${vid})`} />
+      <g fill="none" stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45} strokeLinecap="round">
+        <rect x={3} y={3} width={144} height={72} rx={0.6} />
+        <line x1={75} y1={3} x2={75} y2={75} />
+        <circle cx={75} cy={39} r={9} />
+        <rect x={3} y={22} width={16} height={34} />
+        <rect x={131} y={22} width={16} height={34} />
+        <rect x={3} y={31} width={6} height={16} />
+        <rect x={141} y={31} width={6} height={16} />
+        <path d="M19 31.52 A9 9 0 0 1 19 46.48" />
+        <path d="M131 31.52 A9 9 0 0 0 131 46.48" />
+        <path d="M3 4.6 A1.6 1.6 0 0 0 4.6 3 M145.4 3 A1.6 1.6 0 0 0 147 4.6 M3 73.4 A1.6 1.6 0 0 1 4.6 75 M145.4 75 A1.6 1.6 0 0 1 147 73.4" />
+      </g>
+      <g fill="#ffffff" fillOpacity={0.12} stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45}>
+        <rect x={0.6} y={34} width={2.4} height={10} />
+        <rect x={147} y={34} width={2.4} height={10} />
+      </g>
+      <g fill="#ffffff" fillOpacity={0.8}>
+        <circle cx={75} cy={39} r={0.7} />
+        <circle cx={14} cy={39} r={0.55} />
+        <circle cx={136} cy={39} r={0.55} />
+      </g>
+      <rect x={0} y={78} width={150} height={22} fill="#0d2618" />
+      <line x1={0} y1={78} x2={150} y2={78} stroke="#ffffff" strokeOpacity={0.12} strokeWidth={0.4} />
+    </svg>
+    <div className="absolute left-[3%] -translate-y-1/2 text-[clamp(0.5rem,1.6cqw,0.7rem)] font-bold uppercase tracking-[0.16em] text-white/65" style={{ top: `${BENCH_Y}%` }}>
+      Vaihdossa
+    </div>
+
+    {players.map((p) => {
+      const at = pos.get(p.id);
+      if (!at) return null;
+      const inn = flash?.ins.includes(p.id);
+      const out = flash?.outs.includes(p.id);
+      const col = TOKEN_COLOR[(at.role as FieldPosition | undefined) ?? 'bench'];
+      return (
+        <div
+          key={p.id}
+          className="sim-token absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
+          style={{ left: `${at.x}%`, top: `${at.y}%` }}
+          aria-label={`${p.name}: ${at.role ? { gk: 'maalivahti', def: 'puolustus', mid: 'keskikenttä', fwd: 'hyökkäys' }[at.role as FieldPosition] : 'vaihdossa'}`}
+        >
+          <div
+            className={`clock-face grid size-[clamp(1.35rem,6.4cqw,2.85rem)] place-items-center rounded-full pt-[0.08em] text-[clamp(0.9rem,3.4cqw,1.55rem)] leading-none shadow-[0_3px_8px_rgb(0_0_0/0.45)] ring-2 ring-white ${inn ? 'sim-in' : ''} ${out ? 'sim-out' : ''}`}
+            style={{ background: col.bg, color: col.ink }}
+          >
+            {p.number ?? p.name.slice(0, 1)}
+          </div>
+          <div className="mt-[0.5cqw] max-w-[min(6.5rem,20cqw)] truncate rounded-full bg-[#06140d]/75 px-[0.35rem] py-px text-[clamp(0.5rem,1.9cqw,0.75rem)] font-semibold leading-tight text-white shadow-sm">
+            {p.name}
+          </div>
+        </div>
+      );
+    })}
+
+    {flash && (flash.ins.length > 0 || flash.outs.length > 0) && (
+      <div className="anim-pop absolute left-1/2 top-[6%] -translate-x-1/2 rounded-full bg-[#fff] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.12em] text-[#14532d] shadow-lg">Vaihto!</div>
+    )}
+  </div>
+  );
 }

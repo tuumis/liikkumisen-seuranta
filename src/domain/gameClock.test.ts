@@ -67,3 +67,17 @@ describe('pelikello', () => {
     expect(v.t).toBe(900);
   });
 });
+
+describe('plannedChanges', () => {
+  it('listaa vaihdot minuutteineen ja ohittaa tyhjät', async () => {
+    const { plannedChanges } = await import('./gameClock');
+    const s = (gk: string, def: string[], mid: string[], fwd: string[], minutes = 5) => ({ minutes, gk, def, mid, fwd });
+    const g = { segments: [s('a', ['b'], ['c'], ['d']), s('a', ['b'], ['c'], ['d']), s('a', ['e'], ['c'], ['b'])] };
+    const r = plannedChanges(g);
+    expect(r).toHaveLength(1);
+    expect(r[0].minute).toBe(10);
+    expect(r[0].change.ins).toEqual([{ id: 'e', role: 'def' }]);
+    expect(r[0].change.outs).toEqual(['d']);
+    expect(r[0].change.moves).toEqual([{ id: 'b', from: 'def', to: 'fwd' }]);
+  });
+});

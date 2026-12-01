@@ -34,6 +34,8 @@ const SKILL_IDS = new Set<string>(PLAYER_SKILLS.map((s) => s.id));
 export const MAX_PLAYERS = 40;
 export const PLAYER_NAME_MAX = 30;
 export const PLAYER_NOTE_MAX = 200;
+/** Pelimuistiinpanon enimmäispituus (1.1.153). */
+export const LINEUP_NOTE_MAX = 400;
 
 export interface PlayerInput {
   /** Oma lapsi: nimi ja pelinumero tulevat profiilista. */

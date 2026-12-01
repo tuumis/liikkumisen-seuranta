@@ -35,6 +35,7 @@ import { DiaryView } from './DiaryView';
 import { OpponentLibrary } from './TeamLibrary';
 import { TeamNameFields, useTeamNameSuggestions } from './TeamNameFields';
 import { FootballHero } from './FootballHero';
+import { CoachDayCard } from './CoachDayCard';
 import { FootballTabs } from './FootballTabs';
 import { TeamBreakdownCard } from '../football/TeamBreakdownCard';
 import { UnassignedTrainings } from '../football/TrainingTeam';
@@ -97,6 +98,8 @@ export function GamesTab({ profile }: { profile?: Profile }) {
   if (!profile) return <Card>Lisää profiili Asetukset-välilehdellä.</Card>;
   return (
     <div className="flex flex-col gap-5">
+      {/* Valmentajan pelipäivä ylimpänä (1.1.153). */}
+      <CoachDayCard profile={profile} />
       <FootballHero profile={profile} onOpen={(entry) => setDraft({ kind: 'game', entry })} onAdd={() => setDraft({ kind: 'game' })} />
       {/* Pelipäivän pikakirjaus myös täällä (24.11.2026, käyttäjän valinta). */}
       <GameDayCard profile={profile} today={todayFn()} />
@@ -340,7 +343,17 @@ function CalendarView({ profile, onEdit, onAdd }: { profile: Profile; onEdit: (e
       {mode === 'month' && <MonthCalendar profile={profile} today={today} month={month} onMonth={setMonth} onEdit={onEdit} onAdd={onAdd} onOpenSession={setPanel} side={resultCards(true)} />}
       {printing && <CalendarPrint profile={profile} today={today} startMonth={mode === 'month' ? month : monthKeyOf(today)} onClose={() => setPrinting(false)} />}
       {lineupOf && <LineupView profile={profile} entry={lineupOf} onClose={() => setLineupOf(null)} />}
-      {clockOf && <GameClock profile={profile} entry={clockOf} onClose={() => setClockOf(null)} />}
+      {clockOf && (
+        <GameClock
+          profile={profile}
+          entry={clockOf}
+          onClose={() => setClockOf(null)}
+          onLineup={() => {
+            setLineupOf(clockOf);
+            setClockOf(null);
+          }}
+        />
+      )}
       <IcsExport profile={profile} today={today} startMonth={mode === 'month' ? month : monthKeyOf(today)} open={exporting} onClose={() => setExporting(false)} />
     <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
       {mode === 'list' && (
