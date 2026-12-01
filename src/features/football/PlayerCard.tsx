@@ -74,13 +74,14 @@ export function PlayerCard({ profile, data, season }: { profile: Profile; data: 
           <p className="min-w-[min(100%,16rem)] flex-1 text-xs text-slate-500">
             {c.games === 0 && c.trainings === 0 ? 'Tällä kaudella ei vielä pelejä eikä treenejä. ' : ''}
             {career && `${career}. `}
-            Peliaika on osuus pelien kestosta, kun se on kirjattu; Mukana on osallistuminen kalenterin seuran kerroista.
+            {c.selfTrainings > 0 && `Lisäksi ${c.selfTrainings} ${c.selfTrainings === 1 ? 'omatoiminen jalkapallokerta' : 'omatoimista jalkapallokertaa'}. `}
+            Treenit ovat seuran treenejä. Peliaika on osuus pelien kestosta, kun se on kirjattu; Mukana on osallistuminen kalenterin seuran kerroista.
           </p>
           <button type="button" className={SHARE_PILL} onClick={() => setSharing(true)} title="Pelaajakortti kuvana (esim. Instagram)">
             <IconShare size="0.9rem" /> Jaa kuvana
           </button>
         </div>
-        <FocusDetails focus={c.focus} trainings={c.trainings} />
+        <FocusDetails focus={c.focus} />
       </div>
       <PlayerCardShare open={sharing} onClose={() => setSharing(false)} profile={profile} card={c} logo={logo} showGoals={showGoals} />
     </section>
@@ -91,9 +92,9 @@ export function PlayerCard({ profile, data, season }: { profile: Profile; data: 
  * Harjoitusmuodot (1.12.2026): avattava lisätieto kauden treenien sisällöstä (Treenin sisältö -merkinnät).
  * Oletuksena kiinni; valinta muistetaan laitteella.
  */
-function FocusDetails({ focus, trainings }: { focus: PlayerCardStats['focus']; trainings: number }) {
+function FocusDetails({ focus }: { focus: PlayerCardStats['focus'] }) {
   const [open, setOpen] = useStoredFlag('playerCardFocus', false);
-  const summary = focus.tagged ? `${focus.tagged}/${trainings} treeniin merkitty` : 'ei merkintöjä';
+  const summary = focus.tagged ? `${focus.tagged}/${focus.total} treeniin merkitty` : 'ei merkintöjä';
   return (
     <div className="border-t border-[var(--line)] pt-2">
       <div className="flex items-center gap-2">

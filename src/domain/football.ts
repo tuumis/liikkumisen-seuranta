@@ -521,13 +521,15 @@ export function seasonKey(d: ISODate): string {
 // ---------- mittarit jaksolta ----------
 
 export interface FootballPeriodSummary {
-  /** Treenien määrä ja minuutit. */
+  /** Seuran treenien määrä ja minuutit (1.12.2026: ei omatoimista jalkapalloa, ks. selfTraining). */
   training: { count: number; minutes: number };
+  /** Erilliset omatoimiset jalkapallokerrat ("Jalkapallo – omatoiminen"; ei treeniin liitettyä verryttelyä). */
+  selfTraining: { count: number; minutes: number };
   /** Pelit ja peliaika (turnaukset ja tilastoihin valitut harjoituspelit mukana). */
   games: GameSummary;
   /** Tilastojen ulkopuoliset harjoituspelit omana rivinään (17.11.2026): kerrat ja minuutit, ei tuloksia. */
   friendlies: { count: number; minutes: number };
-  /** Osallistumisaste suunnitelmista: tehdyt / (tehdyt + väliin jääneet), perutut pois. */
+  /** Osallistumisaste seuran jalkapallon suunnitelmista: tehdyt / (tehdyt + väliin jääneet), perutut pois. */
   participation: AdherenceSummary;
   /** Osallistuminen kokonaan / osittain (kirjatuista lisätiedoista). */
   attendance: { full: number; partial: number };
@@ -553,7 +555,9 @@ export function footballPeriodSummary(input: FootballInput, period: Period): Foo
   const within = inPeriod(period);
   const sessions = input.sessions.filter((s) => !s.deletedAt && !isTrainingSelf(s) && within(s.date) && footballKindOf(s, input.types));
   // Treenin omatoiminen verryttely ei ole oma treenikertansa (minuutit näkyvät kerrassa itsessään).
-  const training = sessions.filter((s) => footballKindOf(s, input.types) === 'training' && !isTrainingSelf(s));
+  // Treenit = seuran treenit; erillinen omatoiminen jalkapallo omana lukunaan (1.12.2026, sama kuin valmentajan kooste).
+  const training = sessions.filter((s) => isClubTraining(input.types.get(s.activityTypeId)));
+  const selfTraining = sessions.filter((s) => footballKindOf(s, input.types) === 'training' && !isClubFootball(input.types.get(s.activityTypeId)));
   const friendlies = sessions.filter((s) => footballKindOf(s, input.types) === 'friendly');
   const det = (s: Session) => {
     const d = input.details.get(s.id);
@@ -577,11 +581,12 @@ export function footballPeriodSummary(input: FootballInput, period: Period): Foo
     }
   }
 
-  const footballTypeIds = new Set([...input.types.values()].filter((t) => t.sport === 'football').map((t) => t.id));
+  const footballTypeIds = new Set([...input.types.values()].filter((t) => isClubFootball(t)).map((t) => t.id));
   const plans = input.planned.filter((p) => within(p.date) && footballTypeIds.has(p.activityTypeId));
 
   return {
     training: { count: training.length, minutes: training.reduce((a, s) => a + s.durationMin, 0) },
+    selfTraining: { count: selfTraining.length, minutes: selfTraining.reduce((a, s) => a + s.durationMin, 0) },
     games: summarizeGames(statsRows(sessions, input.details, input.types)),
     friendlies: (() => {
       const off = friendlies.filter((s) => !det(s)?.inStats);

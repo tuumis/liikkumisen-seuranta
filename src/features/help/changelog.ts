@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.135',
+    date: '1.12.2026',
+    items: ['Jalkapallon treenimäärä lasketaan kaikkialla samoin: Treenit ja Mukana sisältävät vain seuran treenit ja pelit. Omatoiminen jalkapallo näkyy pelaajakortissa, jalkapallon tilastoissa ja kausiraportissa omana lukunaan.'],
+  },
+  {
     version: '1.1.134',
     date: '1.12.2026',
     items: ['Varmuuskopion tuonti on turvallisempi: nykyiset tiedot tallennetaan ensin varmuuskopioksi omalla napautuksella, ja tuonti tehdään vasta, kun tallennus onnistuu. Jos tallennuksen perii, mitään ei tuoda.'],

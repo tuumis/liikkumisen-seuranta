@@ -267,6 +267,11 @@ export function SeasonReport({ profile, s, p, onClose }: { profile: Profile; s: 
               <Tile label={`${profile.name}: maalit`} value={g!.playerGoalsGames ? String(g!.playerGoals) : '–'} sub={g!.playerGoalsGames ? `${g!.playerGoalsGames} pelistä kirjattu` : 'ei kirjattu'} />
             </div>
             <ul className="mt-2 space-y-0.5 text-[12.5px]">
+              {fb.selfTraining.count > 0 && (
+                <li>
+                  Lisäksi omatoimista jalkapalloa {fb.selfTraining.count} {fb.selfTraining.count === 1 ? 'kerta' : 'kertaa'} ({hours(fb.selfTraining.minutes)})
+                </li>
+              )}
               {fb.participation.adherenceRate !== null && <li>Osallistuminen suunniteltuihin: {pct(fb.participation.adherenceRate)}</li>}
               {play && play.share !== null && (
                 <li>

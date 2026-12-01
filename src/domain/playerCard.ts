@@ -35,17 +35,20 @@ export interface PlayerCardStats {
   playShare: number | null;
   /** Pelipaikat osuuksina (0–1) suurimmasta pienimpään; vain merkityt. */
   positions: { position: FieldPosition; share: number }[];
-  /** Seuran treenit (ei omatoimisia lisäosia). */
+  /** Seuran treenit (ei omatoimista jalkapalloa eikä treeniin liitettyä verryttelyä). */
   trainings: number;
+  /** Erilliset omatoimiset jalkapallokerrat kaudella (1.12.2026; eivät kuulu Treenit- eikä Mukana-lukuun). */
+  selfTrainings: number;
   /** Osallistumisaste suunnitelluista seuran jalkapallokerroista (peruttu ei ole poissaolo); null, jos ei yhtään. */
   participation: number | null;
   /** Koko ura: kaudet, pelit ja omat maalit. */
   career: { seasons: number; games: number; goals: number };
   /**
    * Harjoitusmuodot kauden treeneistä (1.12.2026): montako treeniä kutakin muotoa, osuus muodoin merkityistä
-   * treeneistä (0–1), suurimmasta pienimpään; tagged = treenit, joille muoto on merkitty.
+   * treeneistä (0–1), suurimmasta pienimpään; tagged = treenit, joille muoto on merkitty; total = seuran treenit
+   * ja omatoiminen jalkapallo yhteensä (kerrat, joille muodon voi merkitä).
    */
-  focus: { tagged: number; tags: { tag: FocusTag; count: number; share: number }[] };
+  focus: { tagged: number; total: number; tags: { tag: FocusTag; count: number; share: number }[] };
 }
 
 /**
@@ -90,6 +93,7 @@ export function playerCard(input: FootballInput, seasonDate: ISODate): PlayerCar
     playShare: play.share,
     positions,
     trainings: summary.training.count,
+    selfTrainings: summary.selfTraining.count,
     participation: summary.participation.adherenceRate,
     career: { seasons: seasons.size, games: career.games, goals: career.playerGoals },
     focus: trainingFocus(input, period),
@@ -100,16 +104,18 @@ export function playerCard(input: FootballInput, seasonDate: ISODate): PlayerCar
 function trainingFocus(input: FootballInput, period: { start: ISODate; end: ISODate }): PlayerCardStats['focus'] {
   const counts = new Map<FocusTag, number>();
   let tagged = 0;
+  let total = 0;
   for (const s of input.sessions) {
     if (s.deletedAt || isTrainingSelf(s) || s.date < period.start || s.date > period.end) continue;
     if (footballKindOf(s, input.types) !== 'training') continue;
+    total++;
     const d = input.details.get(s.id);
     if (!d || d.deletedAt || !d.focusTags.length) continue;
     tagged++;
     for (const t of new Set(d.focusTags)) counts.set(t, (counts.get(t) ?? 0) + 1);
   }
   const tags = [...counts].map(([tag, count]) => ({ tag, count, share: count / tagged })).sort((a, b) => b.count - a.count);
-  return { tagged, tags };
+  return { tagged, total, tags };
 }
 
 function latestTeam(rows: GameRow[]): GameRow | undefined {

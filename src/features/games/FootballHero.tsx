@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { seasonPeriod } from '../../domain/dates';
-import { HOME_AWAY_LABEL, footballKindOf, seasonKey, statsRows, summarizeGames } from '../../domain/football';
+import { HOME_AWAY_LABEL, isClubTraining, seasonKey, statsRows, summarizeGames } from '../../domain/football';
 import {
   FIXTURE_KIND_LABEL,
   countdownOf,
@@ -171,7 +171,8 @@ export function FootballHero({ profile, onOpen, onAdd }: { profile: Profile; onO
 
   const stats = useMemo(() => {
     if (!data) return null;
-    const trainings = data.sessions.filter((s) => !s.deletedAt && footballKindOf(s, data.types) === 'training' && !s.linkedTo).length;
+    // Seuran treenit (1.12.2026: omatoiminen jalkapallo ei kuulu, sama kuin pelaajakortissa).
+    const trainings = data.sessions.filter((s) => !s.deletedAt && isClubTraining(data.types.get(s.activityTypeId)) && !s.linkedTo).length;
     const rows = statsRows(data.sessions, data.details, data.types);
     return { trainings, g: summarizeGames(rows), form: recentForm(rows) };
   }, [data]);

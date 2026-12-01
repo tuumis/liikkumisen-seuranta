@@ -61,6 +61,14 @@ export function FootballSection({ profileId, week, onOpenGames }: { profileId: s
             <dd className="text-right tabular-nums">
               {sum.training.count} kpl · {sum.training.minutes} min
             </dd>
+            {sum.selfTraining.count > 0 && (
+              <>
+                <dt className="text-slate-600">Omatoiminen jalkapallo</dt>
+                <dd className="text-right tabular-nums">
+                  {sum.selfTraining.count} kpl · {sum.selfTraining.minutes} min
+                </dd>
+              </>
+            )}
             <dt className="text-slate-600">Pelit</dt>
             <dd className="text-right tabular-nums">{sum.games.games} kpl</dd>
             {sum.friendlies.count > 0 && (

@@ -2,7 +2,7 @@
 // näytetään sekä näkymässä että piirretään kuvaksi samoista tiedoista.
 
 import { formatHours, isEstimateConfirmation } from '../../domain/hours';
-import { footballKindOf, statsRows, summarizeGames, typeTotals } from '../../domain/football';
+import { isClubTraining, statsRows, summarizeGames, typeTotals } from '../../domain/football';
 import { isoWeek, startOfIsoWeek } from '../../domain/dates';
 import type { PeriodReport } from '../../domain/report';
 import { shortTeamName, teamBreakdown } from '../../domain/teamBreakdown';
@@ -112,7 +112,8 @@ export function buildStory(input: StoryInput): StorySlide[] {
   // Jalkapallo: treenit, pelit ja pelaajan maalit.
   const football = input.football === false ? [] : input.sessions.filter((s) => !s.deletedAt && types.get(s.activityTypeId)?.sport === 'football');
   if (football.length) {
-    const trainings = football.filter((s) => footballKindOf(s, types) === 'training' && !s.linkedTo).length;
+    // Seuran treenit (1.12.2026: omatoiminen jalkapallo ei kuulu, sama kuin pelaajakortissa).
+    const trainings = football.filter((s) => isClubTraining(types.get(s.activityTypeId)) && !s.linkedTo).length;
     const g = summarizeGames(statsRows(football, input.footballDetails, types));
     const stats = [
       { label: 'Treenit', value: fi(trainings) },
