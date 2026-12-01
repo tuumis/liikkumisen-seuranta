@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.147',
+    date: '1.12.2026',
+    items: ['Peluutuksen Kenttä-näkymässä pelaajat ovat täysvärisiä ja isompia, ja niissä on valkoinen reunus, joten numerot erottuvat selvästi. Värit: maalivahti keltainen, puolustus sininen, keskikenttä limenvihreä ja hyökkäys punainen.'],
+  },
+  {
     version: '1.1.146',
     date: '1.12.2026',
     items: [

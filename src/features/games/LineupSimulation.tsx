@@ -23,11 +23,14 @@ const PITCH_BOTTOM = 76;
 const BENCH_Y = 89;
 const FOOT_RANK: Record<PlayerFoot | 'none', number> = { left: 0, both: 1, none: 1, right: 2 };
 
-const TOKEN_RING: Record<FieldPosition, string> = {
-  gk: 'bg-amber-300 text-amber-950 ring-amber-100',
-  def: 'bg-sky-100 text-sky-950 ring-sky-400',
-  mid: 'bg-green-100 text-green-950 ring-green-500',
-  fwd: 'bg-rose-100 text-rose-950 ring-rose-400',
+// Täysvärit ja suuri kontrasti (1.12.2026, käyttäjän palaute: numerot eivät erottuneet). Kiinteät värit, joihin
+// tumman tilan värimuunnokset eivät vaikuta; keskikenttä limenvihreänä erottuu kentän vihreästä.
+const TOKEN_COLOR: Record<FieldPosition | 'bench', { bg: string; ink: string }> = {
+  gk: { bg: '#fbbf24', ink: '#1c1917' },
+  def: { bg: '#2563eb', ink: '#ffffff' },
+  mid: { bg: '#a3e635', ink: '#14250a' },
+  fwd: { bg: '#e11d48', ink: '#ffffff' },
+  bench: { bg: '#e2e8f0', ink: '#1e293b' },
 };
 
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
@@ -184,9 +187,8 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
                 aria-label={`${p.name}: ${at.role ? { gk: 'maalivahti', def: 'puolustus', mid: 'keskikenttä', fwd: 'hyökkäys' }[at.role as FieldPosition] : 'vaihdossa'}`}
               >
                 <div
-                  className={`grid size-[clamp(1.6rem,3.2vw,2.6rem)] place-items-center rounded-full text-[clamp(0.6rem,1.1vw,0.9rem)] font-bold tabular-nums shadow-md ring-2 ${
-                    at.role ? TOKEN_RING[at.role as FieldPosition] : 'bg-white/80 text-slate-800 ring-white/40'
-                  } ${inn ? 'sim-in' : ''} ${out ? 'sim-out' : ''}`}
+                  className={`grid size-[clamp(2rem,3.4vw,2.9rem)] place-items-center rounded-full text-[clamp(0.85rem,1.4vw,1.2rem)] font-extrabold tabular-nums shadow-[0_2px_6px_rgb(0_0_0/0.45)] ring-2 ring-white ${inn ? 'sim-in' : ''} ${out ? 'sim-out' : ''}`}
+                  style={{ background: TOKEN_COLOR[(at.role as FieldPosition | undefined) ?? 'bench'].bg, color: TOKEN_COLOR[(at.role as FieldPosition | undefined) ?? 'bench'].ink }}
                 >
                   {p.number ?? p.name.slice(0, 1)}
                 </div>
