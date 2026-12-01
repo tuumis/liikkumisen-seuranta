@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.136',
+    date: '1.12.2026',
+    items: ['Jalkapallon Treenit sisältää taas kaikki jalkapallotreenit, myös omatoimisen jalkapallon, kaikissa näkymissä ja valmentajan koosteessa. Mukana lasketaan kaikista kalenterin jalkapallokerroista. Omatoimisten määrä näkyy erittelynä.'],
+  },
+  {
     version: '1.1.135',
     date: '1.12.2026',
     items: ['Jalkapallon treenimäärä lasketaan kaikkialla samoin: Treenit ja Mukana sisältävät vain seuran treenit ja pelit. Omatoiminen jalkapallo näkyy pelaajakortissa, jalkapallon tilastoissa ja kausiraportissa omana lukunaan.'],

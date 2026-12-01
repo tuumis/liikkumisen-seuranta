@@ -35,11 +35,11 @@ export interface PlayerCardStats {
   playShare: number | null;
   /** Pelipaikat osuuksina (0–1) suurimmasta pienimpään; vain merkityt. */
   positions: { position: FieldPosition; share: number }[];
-  /** Seuran treenit (ei omatoimista jalkapalloa eikä treeniin liitettyä verryttelyä). */
+  /** Kaikki jalkapallotreenit: seuran treenit ja omatoiminen jalkapallo (ei treeniin liitettyä verryttelyä). */
   trainings: number;
-  /** Erilliset omatoimiset jalkapallokerrat kaudella (1.12.2026; eivät kuulu Treenit- eikä Mukana-lukuun). */
+  /** Treeneistä omatoimiset (erittely; sisältyvät trainings-lukuun). */
   selfTrainings: number;
-  /** Osallistumisaste suunnitelluista seuran jalkapallokerroista (peruttu ei ole poissaolo); null, jos ei yhtään. */
+  /** Osallistumisaste suunnitelluista jalkapallokerroista (peruttu ei ole poissaolo); null, jos ei yhtään. */
   participation: number | null;
   /** Koko ura: kaudet, pelit ja omat maalit. */
   career: { seasons: number; games: number; goals: number };

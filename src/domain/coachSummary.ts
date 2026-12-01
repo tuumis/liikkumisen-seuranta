@@ -70,6 +70,8 @@ export interface CoachSummary {
   restDaysPerWeek: number;
   vigorousDaysPerWeek: number;
   clubTrainings: { count: number; perWeek: number; attended: number; planned: number };
+  /** Omatoiminen jalkapallo treeneinä (1.12.2026): lasketaan treeneihin, kun Omatoiminen harjoittelu on valittu. */
+  ownTrainings: { count: number; attended: number; planned: number; absences: { reason: SkipReason; count: number }[] };
   games: { count: number; tournaments: number; tournamentLabels: string[] };
   /** Muut lajit kerroittain (eniten ensin), koululiikunta erikseen. */
   otherTypes: { name: string; count: number; perWeek: number }[];
@@ -212,6 +214,18 @@ export function coachSummary(input: CoachInput): CoachSummary {
   const reasonCounts = new Map<SkipReason, number>();
   for (const p of absent) reasonCounts.set(p.skipReason ?? 'other', (reasonCounts.get(p.skipReason ?? 'other') ?? 0) + 1);
 
+  // Omatoiminen jalkapallo treeneinä (1.12.2026): kerrat, osallistuminen ja poissaolot erikseen; coachView yhdistää.
+  const isOwnTraining = (id: UUID) => {
+    const t = types.get(id);
+    return t?.footballKind === 'training' && t.sport === 'football' && !isClubFootball(t);
+  };
+  const ownCount = counted.filter(({ s }) => !s.linkedTo && isOwnTraining(s.activityTypeId)).length;
+  const ownPlans = pastPlans.filter((p) => isOwnTraining(p.activityTypeId));
+  const ownAttended = ownPlans.filter((p) => p.status === 'done').length;
+  const ownAbsent = ownPlans.filter((p) => p.status === 'skipped' && p.skipReason !== 'cancelled');
+  const ownReasons = new Map<SkipReason, number>();
+  for (const p of ownAbsent) ownReasons.set(p.skipReason ?? 'other', (ownReasons.get(p.skipReason ?? 'other') ?? 0) + 1);
+
   // Pelit ja turnaukset.
   let gameCount = 0;
   const tournamentLabels: string[] = [];
@@ -262,6 +276,7 @@ export function coachSummary(input: CoachInput): CoachSummary {
     restDaysPerWeek: perWeek(restDates.length),
     vigorousDaysPerWeek: perWeek(vigorousDates.length),
     clubTrainings: { count: clubTrainingCount, perWeek: perWeek(clubTrainingCount), attended, planned: attended + missedTraining },
+    ownTrainings: { count: ownCount, attended: ownAttended, planned: ownAttended + ownAbsent.length, absences: [...ownReasons.entries()].map(([reason, count]) => ({ reason, count })) },
     games: { count: gameCount, tournaments, tournamentLabels },
     otherTypes,
     schoolPerWeek: perWeek(schoolCount),
@@ -366,7 +381,11 @@ export function coachView(s: CoachSummary, o: CoachOptions): CoachView {
   const fbMin = s.minutes.football + (o.own ? s.minutes.own : 0);
   const buckets = s.buckets.map((b) => ({ ...b, total: parts.reduce((a, p) => a + b.minutes[p], 0) }));
 
-  const training: CoachTile = { value: fi1(s.clubTrainings.perWeek), unit: 'krt/vko', label: 'Jalkapallotreenejä' };
+  // Treenit: seuran treenit ja, kun Omatoiminen harjoittelu on valittu, myös omatoiminen jalkapallo (1.12.2026).
+  const ot = s.ownTrainings;
+  const own = o.own ? ot : { count: 0, attended: 0, planned: 0, absences: [] };
+  const trainingCount = s.clubTrainings.count + own.count;
+  const training: CoachTile = { value: fi1(perWeek(trainingCount)), unit: 'krt/vko', label: 'Jalkapallotreenejä' };
   // Kokonaisliikunta ja osuus, kun mukana on muutakin kuin jalkapallo.
   const broad = o.other || o.everyday;
   const tiles: CoachTile[] = broad
@@ -381,8 +400,11 @@ export function coachView(s: CoachSummary, o: CoachOptions): CoachView {
 
   const rows: CoachRow[] = [];
   const ct = s.clubTrainings;
-  // Nimi 25.11.2026 (käyttäjä): "jalkapallotreenit" – mukana kaikki seuran treenit, myös talenttitreenit.
-  rows.push({ label: 'Jalkapallotreenit', value: `${fi1(ct.perWeek)} krt/vko${ct.planned > 0 ? ` · osallistui ${ct.attended}/${ct.planned}` : ''}` });
+  const tAttended = ct.attended + own.attended;
+  const tPlanned = ct.planned + own.planned;
+  // Nimi 25.11.2026 (käyttäjä): "jalkapallotreenit" – mukana kaikki seuran treenit, myös talenttitreenit; 1.12.2026 myös omatoiminen.
+  const ownPart = own.count > 0 ? ` (omatoimisia ${fi1(perWeek(own.count))})` : '';
+  rows.push({ label: 'Jalkapallotreenit', value: `${fi1(perWeek(trainingCount))} krt/vko${ownPart}${tPlanned > 0 ? ` · osallistui ${tAttended}/${tPlanned}` : ''}` });
   const g = s.games;
   const gameParts: string[] = [];
   if (g.count > 0) gameParts.push(`${g.count} ${g.count === 1 ? 'peli' : 'peliä'}`);
@@ -397,9 +419,13 @@ export function coachView(s: CoachSummary, o: CoachOptions): CoachView {
   if (o.everyday && s.minutes.everyday > 0) rows.push({ label: 'Arkiliikunta', value: hours(perWeek(s.minutes.everyday)) });
   if (o.days) rows.push({ label: 'Rasittavia päiviä', value: `${fi1(s.vigorousDaysPerWeek)} pv/vko` });
   if (o.absences) {
-    const reasons = o.reasons && s.absences.reasons.length ? ` (${s.absences.reasons.map((r) => `${SKIP_WORD[r.reason]} ${r.count}`).join(', ')})` : '';
+    const merged = new Map<SkipReason, number>();
+    for (const r of [...s.absences.reasons, ...own.absences]) merged.set(r.reason, (merged.get(r.reason) ?? 0) + r.count);
+    const list = [...merged.entries()].sort((a, b) => b[1] - a[1]);
+    const count = list.reduce((a, [, n]) => a + n, 0);
+    const reasons = o.reasons && list.length ? ` (${list.map(([r, n]) => `${SKIP_WORD[r]} ${n}`).join(', ')})` : '';
     const injured = s.injuredDays > 0 ? ` · loukkaantuneena ${s.injuredDays} pv` : '';
-    rows.push({ label: 'Poissaolot', value: `${s.absences.count === 0 ? 'ei poissaoloja' : `${s.absences.count} ${s.absences.count === 1 ? 'kerta' : 'kertaa'}`}${reasons}${injured}` });
+    rows.push({ label: 'Poissaolot', value: `${count === 0 ? 'ei poissaoloja' : `${count} ${count === 1 ? 'kerta' : 'kertaa'}`}${reasons}${injured}` });
   }
   return { parts, buckets, tiles, rows, notes: o.notes ? s.notes : [], observations: [o.days && s.streakNote, growthNote(buckets, s.bucketKind), o.days && s.noRestNote].filter((x): x is string => !!x).slice(0, 2) };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { coachPartOf, coachSummary, coachTitle, coachView, DEFAULT_COACH_OPTIONS, fi1, type CoachInput } from './coachSummary';
+import { coachPartOf, coachSummary, coachTitle, coachView, DEFAULT_COACH_OPTIONS, fi1, type CoachInput, type CoachOptions } from './coachSummary';
 import { activityTypeId } from './ids';
 import { planned, session, typesMap } from './test-helpers';
 import type { ActivityType } from './types';
@@ -59,6 +59,26 @@ describe('coachSummary', () => {
     expect(r.clubTrainings).toMatchObject({ attended: 2, planned: 3 });
     expect(r.absences.count).toBe(2);
     expect(r.absences.reasons.map((x) => x.reason).sort()).toEqual(['holiday', 'sick']);
+  });
+
+  it('omatoiminen jalkapallo lasketaan treeneihin, osallistumiseen ja poissaoloihin, kun se on valittu', () => {
+    const SELF = activityTypeId('football_self');
+    const plans = [
+      planned({ date: at(0), status: 'done' }),
+      planned({ date: at(1), activityTypeId: SELF, status: 'done' }),
+      planned({ date: at(7), activityTypeId: SELF, status: 'skipped', skipReason: 'sick' }),
+    ];
+    const sessions = [session({ date: at(0), activityTypeId: activityTypeId('football_training'), minutes: m(90) }), session({ date: at(1), activityTypeId: SELF, minutes: m(40) })];
+    const r = coachSummary(input({ sessions, plans }));
+    expect(r.clubTrainings).toMatchObject({ count: 1, attended: 1, planned: 1 });
+    expect(r.ownTrainings).toMatchObject({ count: 1, attended: 1, planned: 2 });
+    const row = (o: CoachOptions, label: string) => coachView(r, o).rows.find((x) => x.label === label)?.value;
+    const on = { ...DEFAULT_COACH_OPTIONS, own: true };
+    expect(row(on, 'Jalkapallotreenit')).toBe('0,5 krt/vko (omatoimisia 0,3) · osallistui 2/3');
+    expect(row(on, 'Poissaolot')).toMatch(/^1 kerta/);
+    const off = { ...DEFAULT_COACH_OPTIONS, own: false };
+    expect(row(off, 'Jalkapallotreenit')).toBe('0,3 krt/vko · osallistui 1/1');
+    expect(row(off, 'Poissaolot')).toMatch(/^ei poissaoloja/);
   });
 
   it('rasittavat päivät, pelit ja turnaukset sekä huomio peräkkäisistä rasittavista päivistä', () => {

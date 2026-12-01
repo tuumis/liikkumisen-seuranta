@@ -58,16 +58,16 @@ describe('pelaajakortti', () => {
     expect(c.focus.tags.map((t) => t.tag).sort()).toEqual(['one_v_one', 'passing', 'small_sided']);
   });
 
-  it('omatoiminen jalkapallo ei kuulu treeneihin eikä Mukana-lukuun, mutta harjoitusmuotoihin kuuluu', () => {
+  it('omatoiminen jalkapallo kuuluu treeneihin, Mukana-lukuun ja harjoitusmuotoihin; erittely omana lukunaan', () => {
     const SELF = activityTypeId('football_self');
     const base = input();
     const sessions = [...base.sessions, session({ id: 's1', date: '2026-09-10', activityTypeId: SELF, minutes: M, durationMin: 45 })];
     const details = new Map(base.details).set('s1', fd('s1', { focusTags: ['one_v_one'] }));
     const plans = [...base.planned, planned({ id: 'p5', date: '2026-09-12', activityTypeId: SELF, status: 'skipped', skipReason: 'other' })];
     const c = playerCard({ ...base, sessions, details, planned: plans }, '2026-11-20');
-    expect(c.trainings).toBe(2);
+    expect(c.trainings).toBe(3);
     expect(c.selfTrainings).toBe(1);
-    expect(c.participation).toBeCloseTo(2 / 3); // omatoimisen väliin jäänyt suunnitelma ei vaikuta
+    expect(c.participation).toBeCloseTo(2 / 4); // omatoimisen väliin jäänyt suunnitelma on poissaolo
     expect(c.focus.total).toBe(3);
     expect(c.focus.tagged).toBe(3);
     expect(c.focus.tags.find((t) => t.tag === 'one_v_one')?.count).toBe(2);

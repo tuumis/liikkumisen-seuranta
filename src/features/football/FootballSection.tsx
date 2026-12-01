@@ -63,7 +63,7 @@ export function FootballSection({ profileId, week, onOpenGames }: { profileId: s
             </dd>
             {sum.selfTraining.count > 0 && (
               <>
-                <dt className="text-slate-600">Omatoiminen jalkapallo</dt>
+                <dt className="pl-3 text-slate-600">josta omatoimisia</dt>
                 <dd className="text-right tabular-nums">
                   {sum.selfTraining.count} kpl · {sum.selfTraining.minutes} min
                 </dd>
