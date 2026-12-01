@@ -465,7 +465,7 @@ export function GameClock({
       ) : (
         <>
           {/* Sisältö: puhelimella yksi palsta (mitoitus näytön korkeuden mukaan), PC:llä kello vasemmalla ja vaihdot oikealla. */}
-          <div ref={scrollRef} className={`flex min-h-0 flex-col overflow-y-auto overscroll-contain px-4 pb-1 lg:contents ${dense >= 3 ? 'gap-[0.8dvh]' : 'gap-[1.4dvh]'}`}>
+          <div ref={scrollRef} className={`scroll-thin flex min-h-0 flex-col overflow-y-auto overscroll-contain px-4 pb-1 lg:contents ${dense >= 3 ? 'gap-[0.8dvh]' : 'gap-[1.4dvh]'}`}>
             {/* Tulostaulu */}
             <section className="mt-auto pt-[1dvh] lg:col-start-1 lg:row-start-3 lg:m-0 lg:pl-10 lg:pt-0" aria-label="Peliaika">
               <div className={`clock-face text-center leading-[0.82] lg:text-[clamp(7rem,min(17vw,30dvh),17rem)] ${dense >= 1 ? 'text-[clamp(3.25rem,10dvh,5.5rem)]' : 'text-[clamp(4rem,min(32vw,15dvh),16rem)]'}`} aria-live="off">
@@ -494,7 +494,7 @@ export function GameClock({
               </div>
             </section>
 
-            <div className="my-auto flex flex-col gap-[1.3dvh] lg:col-start-2 lg:row-span-4 lg:row-start-2 lg:justify-center lg:gap-5 lg:overflow-y-auto lg:py-6 lg:pr-10">
+            <div className="scroll-thin my-auto flex flex-col gap-[1.3dvh] lg:col-start-2 lg:row-span-4 lg:row-start-2 lg:justify-center lg:gap-5 lg:overflow-y-auto lg:py-6 lg:pr-10">
               {/* Vaihtokortti */}
               <section className="overflow-hidden rounded-3xl bg-white/[0.04] ring-1 ring-white/10" aria-live="polite" aria-label="Vaihto">
                 <div className={`relative px-4 pb-3 pt-2.5 lg:px-6 lg:pb-4 lg:pt-4 ${tone.head}`}>
@@ -772,7 +772,7 @@ function ChangePanel({
   return (
     <div className="fixed inset-0 z-[95] flex flex-col justify-end bg-black/60 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-[#0d1a14] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ring-1 ring-white/10 sm:mb-6 sm:rounded-3xl"
+        className="scroll-thin mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-[#0d1a14] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ring-1 ring-white/10 sm:mb-6 sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label={title}

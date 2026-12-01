@@ -414,7 +414,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   }, []);
 
   return createPortal(
-    <div className="print-report fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[var(--bg)] lg:flex lg:flex-col lg:overflow-hidden" role="dialog" aria-modal="true" aria-label={`Peluutus – ${title}`}>
+    <div className="print-report scroll-thin fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[var(--bg)] lg:flex lg:flex-col lg:overflow-hidden" role="dialog" aria-modal="true" aria-label={`Peluutus – ${title}`}>
       <div className="print-hide sticky top-0 z-10 shadow-lg lg:shrink-0" style={{ background: pal.header }}>
         {/* Puhelimella otsikko omalla rivillään ja painikkeet sen alla, jotta ne eivät mene päällekkäin (1.1.151). */}
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-[#ffffff]">
@@ -448,7 +448,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
           <div className={`grid gap-4 lg:h-full ${panelOpen ? 'lg:grid-cols-[minmax(340px,410px)_1fr]' : 'lg:grid-cols-[4.75rem_1fr]'}`}>
             {/* ---------- valinnat (1.1.153): kelluva kortti, osiot otsikoin ja yhteenvedoin; PC:llä pienennettävä kuvakekiskoksi ---------- */}
             {!panelOpen && (
-              <nav className="card hidden h-full flex-col items-center gap-1 overflow-y-auto px-1.5 py-3 lg:flex" aria-label="Valinnat (pienennetty)">
+              <nav className="card scroll-thin hidden h-full flex-col items-center gap-1 overflow-y-auto px-1.5 py-3 lg:flex" aria-label="Valinnat (pienennetty)">
                 <button type="button" onClick={() => setPanelOpen(true)} className="press mb-2 grid size-10 place-items-center rounded-full bg-[var(--surface-sunk)] text-slate-700 hover:text-slate-900" aria-label="Avaa valinnat" title="Avaa valinnat">
                   <IconChevronRight size="1.2rem" />
                 </button>
@@ -469,7 +469,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 ))}
               </nav>
             )}
-            <section className={`card p-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:p-5 ${panelOpen ? '' : 'lg:hidden'}`} aria-label="Valinnat">
+            <section className={`card scroll-thin p-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:p-5 ${panelOpen ? '' : 'lg:hidden'}`} aria-label="Valinnat">
               <div className="mb-3 flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <h2 className="font-display text-lg font-semibold text-slate-900">Valinnat</h2>
@@ -696,7 +696,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
             </section>
 
             {/* ---------- suunnitelma ---------- */}
-            <section className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pb-1" aria-label="Suunnitelma">
+            <section className="scroll-thin min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pb-1" aria-label="Suunnitelma">
               {!plan ? (
                 <div className="card p-6 text-center text-sm text-slate-600">{format ? 'Valitse mukana olevat ja laske suunnitelma.' : 'Valitse ensin pelimuoto.'}</div>
               ) : (

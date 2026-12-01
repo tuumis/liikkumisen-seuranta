@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.154',
+    date: '1.12.2026',
+    items: ['Peluutuksen ja pelikellon vierityspalkit ovat PC:llä ohuet ja hillityt, ilman nuolia.'],
+  },
+  {
     version: '1.1.153',
     date: '1.12.2026',
     items: [
