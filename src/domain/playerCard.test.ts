@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { activityTypeId } from './ids';
-import { playerCard, playerCardSeasonDate } from './playerCard';
+import { playerCard, playerCardCareer, playerCardSeasonDate, playerCardTiles } from './playerCard';
 import { planned, session, typesMap } from './test-helpers';
 import type { FootballDetails, Session } from './types';
 
@@ -50,6 +50,14 @@ describe('pelaajakortti', () => {
     expect(c.playShare).toBe(0.5);
     expect(c.participation).toBeCloseTo(2 / 3);
     expect(c.career).toEqual({ seasons: 2, games: 4, goals: 4 });
+  });
+
+  it('luvut ja uran rivi: omat maalit piilossa → maaliero eikä maaleja', () => {
+    const c = playerCard(input(), '2026-11-20');
+    expect(playerCardTiles(c, true).map(([l, v]) => `${l} ${v}`)).toEqual(['Pelit 3', 'Maalit 3', 'V–T–H 1–1–1', 'Peliaika 50 %', 'Treenit 2', 'Mukana 67 %']);
+    expect(playerCardTiles(c, false)[1]).toEqual(['Maaliero', '4–3']);
+    expect(playerCardCareer(c, true)).toBe('Ura: 2 kautta · 4 peliä · 4 maalia');
+    expect(playerCardCareer(c, false)).toBe('Ura: 2 kautta · 4 peliä');
   });
 
   it('kausi: valittu, kuluva tai viimeisin pelattu', () => {

@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.129',
+    date: '1.12.2026',
+    items: ['Pelaajakortin voi jakaa kuvana (Jaa kuvana): tarina tai julkaisu, samat tyylit ja värit kuin tuloskuvassa. Lapsen kuva ja nimi näkyvät vain, kun ne valitaan.'],
+  },
+  {
     version: '1.1.128',
     date: '1.12.2026',
     items: ['Pelaajakortti Jalkapallo-sivun Tulokset-näkymän alussa: kuva, nimi, pelinumero, seura ja joukkue, pelipaikat sekä kauden pelit, maalit, V–T–H, peliaika, treenit ja osallistuminen. Pelinumero lisätään napauttamalla korttia.'],

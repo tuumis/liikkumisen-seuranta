@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { POSITION_LABEL, type FootballInput } from '../../domain/football';
 import { displayTeamName } from '../../domain/opponent';
-import { playerCard, playerCardSeasonDate } from '../../domain/playerCard';
+import { playerCard, playerCardCareer, playerCardSeasonDate, playerCardTiles } from '../../domain/playerCard';
 import type { Profile } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Avatar } from '../../ui/Avatar';
@@ -14,8 +14,9 @@ import { useStoredFlag } from '../../ui/storedPref';
 import { logoFor, TeamLogo, useClubLogos } from '../../ui/TeamLogo';
 import { useToast } from '../../ui/Toast';
 import { findOwnTeam } from '../share/ShareSheet';
-
-const pct = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)} %`);
+import { IconShare } from '../../ui/icons';
+import { SHARE_PILL } from '../../ui/InfoLink';
+import { PlayerCardShare } from './PlayerCardShare';
 
 export function PlayerCard({ profile, data, season }: { profile: Profile; data: FootballInput; season?: string }) {
   const date = useMemo(() => playerCardSeasonDate(data, season || undefined), [data, season]);
@@ -25,15 +26,9 @@ export function PlayerCard({ profile, data, season }: { profile: Profile; data: 
   const logo = logoFor(logos, c.team) ?? team?.photo;
   // Omat maalit piiloon samalla valinnalla kuin kausikortissa (laitekohtainen).
   const [showGoals] = useStoredFlag('heroPlayerGoals', true);
-
-  const tiles: [string, string][] = [
-    ['Pelit', String(c.games)],
-    showGoals ? ['Maalit', c.goalsGames ? String(c.goals) : '–'] : ['Maaliero', `${c.teamGoals.for}–${c.teamGoals.against}`],
-    ['V–T–H', `${c.wins}–${c.draws}–${c.losses}`],
-    ['Peliaika', pct(c.playShare)],
-    ['Treenit', String(c.trainings)],
-    ['Mukana', pct(c.participation)],
-  ];
+  const [sharing, setSharing] = useState(false);
+  const tiles = playerCardTiles(c, showGoals);
+  const career = playerCardCareer(c, showGoals);
 
   return (
     <section className="overflow-hidden rounded-3xl bg-[var(--surface)] shadow-xs ring-1 ring-slate-200 lg:col-span-12" aria-label={`Pelaajakortti: ${profile.name}`}>
@@ -73,13 +68,18 @@ export function PlayerCard({ profile, data, season }: { profile: Profile; data: 
             </div>
           ))}
         </dl>
-        <p className="text-xs text-slate-500">
-          {c.games === 0 && c.trainings === 0 ? 'Tällä kaudella ei vielä pelejä eikä treenejä. ' : ''}
-          {c.career.games > 0 &&
-            `Ura: ${c.career.seasons} ${c.career.seasons === 1 ? 'kausi' : 'kautta'} · ${c.career.games} ${c.career.games === 1 ? 'peli' : 'peliä'}${showGoals ? ` · ${c.career.goals} ${c.career.goals === 1 ? 'maali' : 'maalia'}` : ''}. `}
-          Peliaika on osuus pelien kestosta, kun se on kirjattu; Mukana on osallistuminen kalenterin seuran kerroista.
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+          <p className="min-w-[min(100%,16rem)] flex-1 text-xs text-slate-500">
+            {c.games === 0 && c.trainings === 0 ? 'Tällä kaudella ei vielä pelejä eikä treenejä. ' : ''}
+            {career && `${career}. `}
+            Peliaika on osuus pelien kestosta, kun se on kirjattu; Mukana on osallistuminen kalenterin seuran kerroista.
+          </p>
+          <button type="button" className={SHARE_PILL} onClick={() => setSharing(true)} title="Pelaajakortti kuvana (esim. Instagram)">
+            <IconShare size="0.9rem" /> Jaa kuvana
+          </button>
+        </div>
       </div>
+      <PlayerCardShare open={sharing} onClose={() => setSharing(false)} profile={profile} card={c} logo={logo} showGoals={showGoals} />
     </section>
   );
 }

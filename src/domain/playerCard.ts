@@ -93,3 +93,24 @@ function latestTeam(rows: GameRow[]): GameRow | undefined {
   for (let i = rows.length - 1; i >= 0; i--) if (rows[i].team) return rows[i];
   return undefined;
 }
+
+const pct = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)} %`);
+
+/** Kortin ja jakokuvan kuusi lukua; omat maalit piilossa → maaliero (kausikortin valinta). */
+export function playerCardTiles(c: PlayerCardStats, showGoals: boolean): [string, string][] {
+  return [
+    ['Pelit', String(c.games)],
+    showGoals ? ['Maalit', c.goalsGames ? String(c.goals) : '–'] : ['Maaliero', `${c.teamGoals.for}–${c.teamGoals.against}`],
+    ['V–T–H', `${c.wins}–${c.draws}–${c.losses}`],
+    ['Peliaika', pct(c.playShare)],
+    ['Treenit', String(c.trainings)],
+    ['Mukana', pct(c.participation)],
+  ];
+}
+
+/** Uran rivi ("Ura: 2 kautta · 4 peliä · 4 maalia"); tyhjä, jos pelejä ei ole. */
+export function playerCardCareer(c: PlayerCardStats, showGoals: boolean): string {
+  const k = c.career;
+  if (!k.games) return '';
+  return `Ura: ${k.seasons} ${k.seasons === 1 ? 'kausi' : 'kautta'} · ${k.games} ${k.games === 1 ? 'peli' : 'peliä'}${showGoals ? ` · ${k.goals} ${k.goals === 1 ? 'maali' : 'maalia'}` : ''}`;
+}
