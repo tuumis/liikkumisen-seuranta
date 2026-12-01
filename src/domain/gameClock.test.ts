@@ -1,0 +1,69 @@
+// Pelikello (1.12.2026): aika, tauko, vaihdot ja kuittaus.
+import { describe, expect, it } from 'vitest';
+import { ackChange, clockTime, clockView, lineupChange, mmss, newClock, pauseClock, startClock } from './gameClock';
+import type { LineupGame } from './lineup';
+
+const seg = (gk: string, def: string[], mid: string[], fwd: string[], minutes = 5) => ({ minutes, gk, def, mid, fwd });
+// 15 min, vaihdot 5:00 ja 10:00. Jakso 2→3 ei muuta kokoonpanoa pelaajien osalta, vain paikkoja.
+const game: LineupGame = {
+  segments: [seg('g', ['a'], ['b', 'c'], ['d']), seg('g', ['a'], ['b', 'e'], ['f']), seg('g', ['e'], ['b', 'a'], ['f'])],
+};
+
+describe('pelikello', () => {
+  it('käy, pysähtyy ja jatkaa', () => {
+    let s = startClock(newClock(), 0);
+    expect(clockTime(s, 10_000)).toBe(10);
+    s = pauseClock(s, 10_000);
+    expect(clockTime(s, 60_000)).toBe(10);
+    s = startClock(s, 60_000);
+    expect(clockTime(s, 65_000)).toBe(15);
+    expect(mmss(65)).toBe('1:05');
+  });
+
+  it('seuraava vaihto, ennakkovaroitus ja erääntyminen', () => {
+    const s = startClock(newClock(), 0);
+    const v1 = clockView(game, s, 60_000);
+    expect(v1.change?.at).toBe(300);
+    expect(v1.change?.change.ins.map((x) => x.id)).toEqual(['e', 'f']);
+    expect(v1.change?.change.outs).toEqual(['c', 'd']);
+    expect(v1.warn).toBe(false);
+    expect(clockView(game, s, 275_000).warn).toBe(true);
+    const due = clockView(game, s, 310_000);
+    expect(due.due).toBe(true);
+    expect(due.fieldSeg).toBe(0);
+    expect(due.untilChange).toBe(-10);
+  });
+
+  it('myöhässä kuitattu vaihto ei siirrä seuraavaa', () => {
+    let s = startClock(newClock(), 0);
+    s = ackChange(s, clockView(game, s, 340_000).change!.toSeg); // kuitattu 5:40
+    const v = clockView(game, s, 341_000);
+    expect(v.due).toBe(false);
+    expect(v.change?.at).toBe(600); // edelleen 10:00
+    expect(v.change?.change.moves).toEqual([
+      { id: 'e', from: 'mid', to: 'def' },
+      { id: 'a', from: 'def', to: 'mid' },
+    ]);
+    expect(v.change?.change.ins).toEqual([]);
+  });
+
+  it('kuittaamatta jääneet vaihdot yhdistyvät; ennakkoon kuitattu vaihto', () => {
+    const s = startClock(newClock(), 0);
+    const v = clockView(game, s, 620_000);
+    expect(v.due).toBe(true);
+    expect(v.change?.fromSeg).toBe(0);
+    expect(v.change?.toSeg).toBe(2);
+    expect(lineupChange(game.segments[0], game.segments[2]).outs).toEqual(['c', 'd']);
+    // 20 s ennen vaihtoa kuitattu: kentällä jo uusi kokoonpano, seuraava vaihto 10:00.
+    const early = ackChange(s, 1);
+    const e = clockView(game, early, 280_000);
+    expect(e.fieldSeg).toBe(1);
+    expect(e.change?.at).toBe(600);
+  });
+
+  it('peli päättyy', () => {
+    const v = clockView(game, startClock(newClock(), 0), 2_000_000);
+    expect(v.ended).toBe(true);
+    expect(v.t).toBe(900);
+  });
+});

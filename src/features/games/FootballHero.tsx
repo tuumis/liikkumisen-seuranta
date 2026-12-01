@@ -22,6 +22,7 @@ import { repo, type FixtureEntry } from '../../db/repositories';
 import { dayLabel } from '../../ui/format';
 import { IconExternal, IconEye, IconEyeOff, IconPlus, IconShare, IconSparkle, IconTrophy, IconUsers } from '../../ui/icons';
 import { LineupView, useLineupIds } from './LineupView';
+import { GameClock } from './GameClock';
 import { linkHost } from '../../domain/link';
 import { openPreviewShare } from '../share/PreviewShare';
 import { openCoachShare } from '../coach/CoachShare';
@@ -280,8 +281,8 @@ export function FootballHero({ profile, onOpen, onAdd }: { profile: Profile; onO
                   </a>
                   )}
                   {lineupIds?.has(next.plan.id) && (
-                    <button type="button" onClick={() => setLineupOpen(true)} title="Avaa peluutussuunnitelma" className="press hit inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-[var(--hero-accent)] px-2.5 text-[11.5px] font-bold text-[var(--hero-accent-ink)] hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
-                      <IconUsers size="0.85rem" /> <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">Peluutus</span>
+                    <button type="button" onClick={() => setLineupOpen(true)} title={next.plan.date === todayFn() ? 'Avaa pelikello' : 'Avaa peluutussuunnitelma'} className="press hit inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-[var(--hero-accent)] px-2.5 text-[11.5px] font-bold text-[var(--hero-accent-ink)] hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
+                      <IconUsers size="0.85rem" /> <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">{next.plan.date === todayFn() ? 'Pelikello' : 'Peluutus'}</span>
                     </button>
                   )}
                   <button type="button" onClick={() => openPreviewShare(next.plan.id)} title="Ennakko kuvana tai videona (esim. Instagram)" className="press hit hero-glass inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-bold hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
@@ -390,7 +391,7 @@ export function FootballHero({ profile, onOpen, onAdd }: { profile: Profile; onO
         )}
       </div>
       <FootballPanel session={panel} type={panel && data ? data.types.get(panel.activityTypeId) : undefined} onClose={() => setPanel(null)} />
-      {lineupOpen && next && <LineupView profile={profile} entry={next} onClose={() => setLineupOpen(false)} />}
+      {lineupOpen && next && (next.plan.date === todayFn() ? <GameClock profile={profile} entry={next} onClose={() => setLineupOpen(false)} /> : <LineupView profile={profile} entry={next} onClose={() => setLineupOpen(false)} />)}
     </section>
   );
 }

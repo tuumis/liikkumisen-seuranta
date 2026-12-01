@@ -4,7 +4,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-export type SoundKind = 'confirm' | 'allDone' | 'goal';
+export type SoundKind = 'confirm' | 'allDone' | 'goal' | 'subWarn' | 'subNow';
 
 const KEY = 'sounds';
 const listeners = new Set<() => void>();
@@ -87,6 +87,16 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { f: 1319, at: 0.09, dur: 0.24, gain: 0.45 },
     { f: 1568, at: 0.18, dur: 0.55, gain: 0.5 },
   ],
+  // Pelikello (1.12.2026): ennakkovaroitus kaksi lyhyttä, vaihtohetki kolme selvää nousevaa.
+  subWarn: [
+    { f: 988, at: 0, dur: 0.14, gain: 0.6 },
+    { f: 988, at: 0.22, dur: 0.14, gain: 0.6 },
+  ],
+  subNow: [
+    { f: 880, at: 0, dur: 0.22, gain: 0.7 },
+    { f: 1175, at: 0.25, dur: 0.22, gain: 0.7 },
+    { f: 1568, at: 0.5, dur: 0.45, gain: 0.75 },
+  ],
   goal: [
     { f: 523, at: 0, dur: 0.2, gain: 0.5 },
     { f: 659, at: 0.08, dur: 0.2, gain: 0.5 },
@@ -98,16 +108,19 @@ const SOUNDS: Record<SoundKind, Note[]> = {
 
 const VOLUME = 0.13;
 
-/** Soittaa äänen, jos äänet ovat päällä ja sovellus näkyvissä. `delay` sekunteina (esim. kuittauksen perään). */
-export function playSound(kind: SoundKind, delay = 0): void {
-  if (!enabled || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
+/**
+ * Soittaa äänen, jos äänet ovat päällä ja sovellus näkyvissä. `delay` sekunteina (esim. kuittauksen perään).
+ * `force`: pelikellon oma ääniasetus ohittaa yleisen valinnan; `volume`: voimakkuus (oletus hiljainen).
+ */
+export function playSound(kind: SoundKind, delay = 0, opts?: { force?: boolean; volume?: number }): void {
+  if ((!enabled && !opts?.force) || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
   const c = context();
   if (!c) return;
   try {
     if (c.state === 'suspended') void c.resume().catch(() => undefined);
     const t0 = c.currentTime + 0.02 + delay;
     const master = c.createGain();
-    master.gain.value = VOLUME;
+    master.gain.value = opts?.volume ?? VOLUME;
     master.connect(c.destination);
     for (const n of SOUNDS[kind]) {
       // Perussävel ja hiljainen oktaavi: pehmeä kellomainen sointi.

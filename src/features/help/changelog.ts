@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.148',
+    date: '1.12.2026',
+    items: [
+      'Pelikello kentän laidalle: koko ruudun näkymä puhelimelle. Se näyttää isolla peliajan, ajan seuraavaan vaihtoon ja ketkä tulevat sisään (paikkoineen) ja ketkä menevät ulos.',
+      'Puhelin värisee ja piippaa 30 sekuntia ennen vaihtoa ja vaihtohetkellä, ja muistuttaa, kunnes vaihto kuitataan napilla. Näyttö pysyy päällä, kellon voi pysäyttää, eikä myöhässä tehty vaihto siirrä seuraavia. Pelipäivänä Pelikello-painike näkyy kalenterissa ja Seuraava peli -kortissa.',
+    ],
+  },
+  {
     version: '1.1.147',
     date: '1.12.2026',
     items: ['Peluutuksen Kenttä-näkymässä pelaajat ovat täysvärisiä ja isompia, ja niissä on valkoinen reunus, joten numerot erottuvat selvästi. Värit: maalivahti keltainen, puolustus sininen, keskikenttä limenvihreä ja hyökkäys punainen.'],

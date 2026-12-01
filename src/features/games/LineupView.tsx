@@ -35,6 +35,7 @@ import type { FieldPosition, GameFormat, Lineup, Player, Profile, UUID } from '.
 import { useBackClose } from '../../ui/backClose';
 import { useStoredChoice } from '../../ui/storedPref';
 import { LineupSimulation } from './LineupSimulation';
+import { GameClock } from './GameClock';
 import { Button } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { dayLabel } from '../../ui/format';
@@ -51,7 +52,7 @@ const ROLE_CLASS: Record<FieldPosition, string> = {
 const ROLE_NAME: Record<FieldPosition, string> = { gk: 'Maalivahti', def: 'Puolustus', mid: 'Keskikenttä', fwd: 'Hyökkäys' };
 
 /** Pelien määrä ja nimet tapahtumasta: turnauksen otteluohjelma, harjoituspelin vastustajat, muuten yksi peli. */
-function gamesOf(entry: FixtureEntry): { label: string }[] {
+export function gamesOf(entry: FixtureEntry): { label: string }[] {
   const f = entry.fixture;
   const kind = entry.plan.activityTypeId;
   const rows = f?.games ?? [];
@@ -86,6 +87,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const players = useMemo(() => (playersRaw ? sortPlayers(playersRaw, profile) : undefined), [playersRaw, profile]);
   const [selected, setSelected] = useState<Selected | null>(null);
   const [showWeights, setShowWeights] = useState(false);
+  const [clockOpen, setClockOpen] = useState(false);
   // Taulukko tai kentän simulaatio (1.12.2026); valinta muistetaan laitteella.
   const [view, setView] = useStoredChoice<'table' | 'pitch'>('lineupView', ['table', 'pitch'], 'table');
   const ensured = useRef(false);
@@ -226,6 +228,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
               {team ? ` · ${displayTeamName(team.name)}` : ''}
             </div>
           </div>
+          <button type="button" onClick={() => setClockOpen(true)} disabled={!plan} className="press min-h-10 rounded-xl bg-[#22c55e] px-4 text-sm font-bold text-[#052e16] disabled:opacity-60">
+            Pelikello
+          </button>
           <button type="button" onClick={print} disabled={!plan} className="press min-h-10 rounded-xl bg-[#ffffff] px-4 text-sm font-bold disabled:opacity-60" style={{ color: pal.header }}>
             Tulosta penkkilista
           </button>
@@ -590,6 +595,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
           ))}
         </article>
       )}
+      {clockOpen && <GameClock profile={profile} entry={entry} onClose={() => setClockOpen(false)} />}
     </div>,
     document.body,
   );

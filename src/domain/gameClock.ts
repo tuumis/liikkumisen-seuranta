@@ -1,0 +1,145 @@
+// Pelikello kentän laidalle (1.12.2026, peluutuksen vaihe 3). Käyttäjän päätökset: kellon voi pysäyttää ja
+// jatkaa, vaihto kuitataan napilla, eikä myöhässä kuitattu vaihto siirrä seuraavia (aikataulu pysyy
+// suunnitelman mukaisena). Tila on laitekohtainen (localStorage), joten kello säilyy, vaikka sovellus
+// suljettaisiin pelin aikana: aika lasketaan tallennetusta käynnistyshetkestä.
+
+import { LINES, type LineupGame, type LineupSegment } from './lineup';
+import type { FieldPosition, UUID } from './types';
+
+export interface ClockState {
+  /** Pelin järjestysnumero suunnitelmassa. */
+  game: number;
+  /** Peliaika (s) ennen nykyistä käyntijaksoa. */
+  elapsed: number;
+  /** Käynnistyshetki (epoch ms), kun kello käy; null = pysäytetty. */
+  runningSince: number | null;
+  /** Jakso, jonka kokoonpano on kentällä (vaihdot kuitattu tähän asti). */
+  acked: number;
+}
+
+export const newClock = (game = 0): ClockState => ({ game, elapsed: 0, runningSince: null, acked: 0 });
+
+/** Ennakkovaroitus ennen vaihtoa (s). */
+export const WARN_SEC = 30;
+
+export const clockTime = (s: ClockState, now: number): number => s.elapsed + (s.runningSince === null ? 0 : Math.max(0, now - s.runningSince) / 1000);
+
+export const startClock = (s: ClockState, now: number): ClockState => (s.runningSince === null ? { ...s, runningSince: now } : s);
+export const pauseClock = (s: ClockState, now: number): ClockState => (s.runningSince === null ? s : { ...s, elapsed: clockTime(s, now), runningSince: null });
+
+/** Jaksojen alkuajat sekunteina. */
+export function segmentStarts(g: LineupGame): number[] {
+  let acc = 0;
+  return g.segments.map((s) => {
+    const st = acc;
+    acc += s.minutes * 60;
+    return st;
+  });
+}
+
+export const gameSeconds = (g: LineupGame): number => g.segments.reduce((a, s) => a + s.minutes * 60, 0);
+
+export function roleOf(s: LineupSegment, id: UUID): FieldPosition | undefined {
+  if (s.gk === id) return 'gk';
+  for (const line of LINES) if (s[line].includes(id)) return line;
+  return undefined;
+}
+
+const onField = (s: LineupSegment): UUID[] => [...(s.gk ? [s.gk] : []), ...s.def, ...s.mid, ...s.fwd];
+
+export interface LineupChange {
+  ins: { id: UUID; role: FieldPosition }[];
+  outs: UUID[];
+  /** Kentällä pysyvät, joiden paikka vaihtuu. */
+  moves: { id: UUID; from: FieldPosition; to: FieldPosition }[];
+}
+
+/** Muutos kokoonpanosta toiseen: sisään, ulos ja paikanvaihdot. */
+export function lineupChange(from: LineupSegment, to: LineupSegment): LineupChange {
+  const a = new Set(onField(from));
+  const b = onField(to);
+  const ins = b.filter((id) => !a.has(id)).map((id) => ({ id, role: roleOf(to, id)! }));
+  const outs = [...a].filter((id) => !roleOf(to, id));
+  const moves = b
+    .filter((id) => a.has(id))
+    .map((id) => ({ id, from: roleOf(from, id)!, to: roleOf(to, id)! }))
+    .filter((m) => m.from !== m.to);
+  return { ins, outs, moves };
+}
+
+export const isEmptyChange = (c: LineupChange): boolean => !c.ins.length && !c.outs.length && !c.moves.length;
+
+export interface ClockView {
+  t: number;
+  total: number;
+  /** Jakso, joka suunnitelman mukaan on nyt käynnissä. */
+  seg: number;
+  ended: boolean;
+  /** Vaihto on erääntynyt eikä sitä ole kuitattu. */
+  due: boolean;
+  /** Seuraava (tai erääntynyt) vaihto: aika, jaksot ja muutos. */
+  change?: { at: number; fromSeg: number; toSeg: number; change: LineupChange };
+  /** Sekunteja seuraavaan vaihtoon (negatiivinen = myöhässä). */
+  untilChange?: number;
+  /** Ennakkovaroituksen aika (≤ 30 s). */
+  warn: boolean;
+  /** Jakso, jonka kokoonpano on kentällä nyt (erääntynyt vaihto: vielä vanha). */
+  fieldSeg: number;
+}
+
+/** Kellon näkymä hetkellä `now`. Erääntyneet vaihdot yhdistetään (kuitattu jakso → nykyinen jakso). */
+export function clockView(g: LineupGame, s: ClockState, now: number): ClockView {
+  const starts = segmentStarts(g);
+  const total = gameSeconds(g);
+  const t = Math.min(total, clockTime(s, now));
+  let seg = 0;
+  for (let i = 0; i < starts.length; i++) if (starts[i] <= t) seg = i;
+  const ended = t >= total && total > 0;
+  const acked = Math.min(s.acked, g.segments.length - 1);
+  // Erääntynyt: suunnitelman jakso on edennyt kuitatun ohi (ja kokoonpano oikeasti muuttuu).
+  if (seg > acked) {
+    const c = lineupChange(g.segments[acked], g.segments[seg]);
+    if (!isEmptyChange(c)) return { t, total, seg, ended, due: true, change: { at: starts[acked + 1], fromSeg: acked, toSeg: seg, change: c }, untilChange: starts[acked + 1] - t, warn: false, fieldSeg: acked };
+  }
+  // Seuraava muuttava vaihto kuitatun jakson jälkeen.
+  const base = Math.max(acked, seg);
+  for (let k = base + 1; k < g.segments.length; k++) {
+    const c = lineupChange(g.segments[base], g.segments[k]);
+    if (isEmptyChange(c)) continue;
+    const until = starts[k] - t;
+    return { t, total, seg, ended, due: false, change: { at: starts[k], fromSeg: base, toSeg: k, change: c }, untilChange: until, warn: until <= WARN_SEC, fieldSeg: base };
+  }
+  return { t, total, seg, ended, due: false, warn: false, fieldSeg: base };
+}
+
+/** Kuittaa vaihdon: kentällä on nyt jakson `toSeg` kokoonpano. Ei muuta aikataulua. */
+export const ackChange = (s: ClockState, toSeg: number): ClockState => ({ ...s, acked: Math.max(s.acked, toSeg) });
+
+// ---------- tallennus laitteelle ----------
+
+const key = (planId: UUID) => `gameClock:${planId}`;
+
+export function loadClock(planId: UUID): ClockState | undefined {
+  try {
+    const raw = localStorage.getItem(key(planId));
+    if (!raw) return undefined;
+    const v = JSON.parse(raw) as Partial<ClockState>;
+    if (typeof v.game !== 'number' || typeof v.elapsed !== 'number' || typeof v.acked !== 'number') return undefined;
+    return { game: v.game, elapsed: v.elapsed, acked: v.acked, runningSince: typeof v.runningSince === 'number' ? v.runningSince : null };
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveClock(planId: UUID, s: ClockState): void {
+  try {
+    localStorage.setItem(key(planId), JSON.stringify(s));
+  } catch {
+    // Ei muistia: kello toimii tämän istunnon ajan.
+  }
+}
+
+export const mmss = (sec: number): string => {
+  const v = Math.max(0, Math.floor(sec));
+  return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+};

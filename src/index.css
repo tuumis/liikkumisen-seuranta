@@ -733,6 +733,21 @@ html[data-bg] body::before {
 .anim-fade {
   animation: fade 0.4s var(--ease-out) backwards;
 }
+/* Pelikello (1.12.2026): erääntynyt vaihto sykkii. */
+.anim-due {
+  animation: due-pulse 1.1s ease-in-out infinite;
+}
+@keyframes due-pulse {
+  50% {
+    filter: brightness(1.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-due {
+    animation: none;
+  }
+}
+
 /* Peluutuksen simulaatio (1.12.2026): pelaajat liukuvat paikoilleen, vaihtoon tulevat ja menevät korostuvat. */
 .sim-token {
   transition:
