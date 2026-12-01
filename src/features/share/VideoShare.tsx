@@ -10,6 +10,7 @@ import { DEFAULT_TIMING, videoTimeline, type VideoLength, type VideoTempo, type 
 import { Segmented } from '../../ui/controls';
 import type { RenderOptions } from './ShareSheet';
 import { IconPlay } from '../../ui/icons';
+import { PREVIEW_MAX_H } from './previewSize';
 
 type VideoState = { k: 'idle' } | { k: 'recording'; p: number } | { k: 'ready'; file: File; seconds: number } | { k: 'error'; msg: string };
 
@@ -44,7 +45,7 @@ export function useVideoShare({
   /** Kuvan tiedostonimi; pääte vaihdetaan videon muotoon. */
   fileName: string;
   alt: string;
-}): { preview: ReactNode; actions: ReactNode } {
+}): { preview: ReactNode; settings: ReactNode; actions: ReactNode; replay: () => void } {
   const toast = useToast();
   const format = useMemo(pickVideoFormat, []);
   // Kuva kerrallaan (paras laatu), jos selain osaa; undefined = tarkistus kesken.
@@ -194,7 +195,7 @@ export function useVideoShare({
         height={scene?.height ?? HEIGHT[options.size]}
         role="img"
         aria-label={`${alt} (video)`}
-        className={`block h-auto w-auto max-w-full rounded-xl shadow-lg ${story ? 'max-h-[52dvh]' : 'max-h-[46dvh]'} ${scene ? '' : 'invisible'}`}
+        className={`block h-auto w-auto max-w-full rounded-xl shadow-lg ${story ? PREVIEW_MAX_H.story : PREVIEW_MAX_H.post} ${scene ? '' : 'invisible'}`}
       />
       {!scene && <div className="absolute inset-0 animate-pulse rounded-xl bg-slate-200" />}
       {scene && !playing && !recording && (
@@ -210,7 +211,44 @@ export function useVideoShare({
     </div>
   );
 
+  const timingControls = (
+    <div className="space-y-2">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div>
+            <div className="mb-1 text-xs font-medium text-slate-600">Tempo</div>
+            <Segmented<VideoTempo>
+              label="Videon tempo"
+              value={timing.tempo}
+              onChange={(tempo) => setTiming({ tempo })}
+              options={[
+                { value: 'slow', label: 'Hidas' },
+                { value: 'normal', label: 'Normaali' },
+                { value: 'fast', label: 'Nopea' },
+              ]}
+            />
+          </div>
+          <div>
+            <div className="mb-1 text-xs font-medium text-slate-600">Pituus</div>
+            <Segmented<VideoLength>
+              label="Videon pituus"
+              value={timing.length}
+              onChange={(length) => setTiming({ length })}
+              options={[
+                { value: 'short', label: 'Lyhyt' },
+                { value: 'normal', label: 'Normaali' },
+                { value: 'long', label: 'Pitkä' },
+              ]}
+            />
+          </div>
+        </div>
+        <p className="text-xs text-slate-500">Video on noin {scene ? Math.round(scene.timeline.total) : 7} sekuntia ja ilman ääntä; pituus kertoo, kuinka kauan valmis kuva pysyy lopussa. {frames === false ? 'Teko kestää yhtä kauan kuin video.' : 'Teko kestää yleensä muutaman sekunnin.'}</p>
+    </div>
+  );
+
+  // Puhelimella alareunaan kiinnitetään vain pääpainikkeet (1.12.2026); tempo, pituus ja tiedot
+  // esikatselun alla, jotta koko video mahtuu näkyviin ilman vieritystä.
   let actions: ReactNode;
+  let settings: ReactNode = null;
   if (frames === false && !format) {
     actions = <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">Tämä selain ei osaa tehdä videota. Jaa kuva tai kokeile toisella selaimella (esim. Chrome tai Safari).</p>;
   } else if (frames === false && format?.ext === 'webm' && !allowWebm) {
@@ -241,65 +279,43 @@ export function useVideoShare({
     );
   } else if (state.k === 'ready') {
     const f = state.file;
-    actions = (
-      <div className="space-y-2">
-        <p className="text-sm text-slate-600" aria-live="polite">
+    settings = (
+      <div className="space-y-3">
+        <p className="text-sm font-medium text-slate-700" aria-live="polite">
           Video valmis: {state.seconds} s, {(f.size / 1_000_000).toLocaleString('fi-FI', { maximumFractionDigits: 1 })} Mt ({f.name.split('.').pop()?.toUpperCase()}, ei ääntä).
         </p>
-        <div className="flex gap-2">
-          {canShare && (
-            <Button className="flex-1" onClick={() => void share(f)}>
-              Jaa video
-            </Button>
-          )}
-          <Button variant="secondary" className={canShare ? '' : 'flex-1'} onClick={() => save(f)}>
-            Tallenna video
+        {timingControls}
+      </div>
+    );
+    actions = (
+      <div className="flex gap-2">
+        {canShare && (
+          <Button className="flex-1" onClick={() => void share(f)}>
+            Jaa video
           </Button>
-        </div>
+        )}
+        <Button variant="secondary" className={canShare ? '' : 'flex-1'} onClick={() => save(f)}>
+          Tallenna video
+        </Button>
       </div>
     );
   } else {
-    actions = (
-      <div className="space-y-2">
+    settings = (
+      <div className="space-y-3">
         {state.k === 'error' && (
           <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200" role="alert">
             Videon teko ei onnistunut ({state.msg}). Kokeile uudelleen tai jaa kuva.
           </p>
         )}
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div>
-            <div className="mb-1 text-xs font-medium text-slate-600">Tempo</div>
-            <Segmented<VideoTempo>
-              label="Videon tempo"
-              value={timing.tempo}
-              onChange={(tempo) => setTiming({ tempo })}
-              options={[
-                { value: 'slow', label: 'Hidas' },
-                { value: 'normal', label: 'Normaali' },
-                { value: 'fast', label: 'Nopea' },
-              ]}
-            />
-          </div>
-          <div>
-            <div className="mb-1 text-xs font-medium text-slate-600">Pituus</div>
-            <Segmented<VideoLength>
-              label="Videon pituus"
-              value={timing.length}
-              onChange={(length) => setTiming({ length })}
-              options={[
-                { value: 'short', label: 'Lyhyt' },
-                { value: 'normal', label: 'Normaali' },
-                { value: 'long', label: 'Pitkä' },
-              ]}
-            />
-          </div>
-        </div>
-        <Button className="w-full" disabled={!scene || frames === undefined} onClick={() => void make()}>
-          Tee video
-        </Button>
-        <p className="text-xs text-slate-500">Video on noin {scene ? Math.round(scene.timeline.total) : 7} sekuntia ja ilman ääntä; pituus kertoo, kuinka kauan valmis kuva pysyy lopussa. {frames === false ? 'Teko kestää yhtä kauan kuin video.' : 'Teko kestää yleensä muutaman sekunnin.'}</p>
+        {timingControls}
       </div>
     );
+    actions = (
+      <Button className="w-full" disabled={!scene || frames === undefined} onClick={() => void make()}>
+        Tee video
+      </Button>
+    );
   }
-  return { preview, actions };
+  return { preview, settings, actions, replay: () => setReplay((n) => n + 1) };
 }
+

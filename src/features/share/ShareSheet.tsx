@@ -3,6 +3,7 @@
 // Kuva syntyy laitteella; mitään ei lähetetä ennen kuin käyttäjä valitsee "Jaa".
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { clubKey } from '../../domain/opponent';
 import type { Team, UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
@@ -17,7 +18,8 @@ import { useToast } from '../../ui/Toast';
 import { isShareStyle, loadStyleFonts, SHARE_STYLE_LABEL, type LayerMark, type ShareSize, type ShareStyle } from './drawResult';
 import { isHexColor, isLightColor, mix, SHARE_COLORS } from './shareColors';
 import { useVideoShare } from './VideoShare';
-import { IconCheck } from '../../ui/icons';
+import { IconCheck, IconClose, IconExpand, IconPlay } from '../../ui/icons';
+import { PREVIEW_MAX_H } from './previewSize';
 
 const PREFS = 'resultSharePrefs';
 type Prefs = { size: ShareSize; style: ShareStyle };
@@ -91,6 +93,16 @@ export function ShareImageSheet({
     if (!open) setMedia('image');
   }, [open]);
   const isVideo = video && media === 'video';
+  const previewBox = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!open) setFull(false);
+  }, [open]);
+  const openFull = () => {
+    setFull(true);
+    // Video alusta (vähennetty liike: valmis kuva, Toista-painike erikseen).
+    if (isVideo && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) vid.replay();
+  };
 
   // Joukkueen tallennettu väri, kun paneeli avataan tai tieto tulee synkronoinnista.
   useEffect(() => setColor(saved), [saved, teamName, open]);
@@ -183,15 +195,34 @@ export function ShareImageSheet({
               ]}
             />
           )}
-          <div className="flex justify-center rounded-2xl bg-[var(--surface-sunk)] p-3">
+          {/* Esikatselun napautus avaa koko näytön (1.12.2026); video toistuu silloin alusta. */}
+          <div
+            ref={previewBox}
+            className="relative flex cursor-zoom-in justify-center rounded-2xl bg-[var(--surface-sunk)] p-3"
+            onClick={(e) => {
+              if (!(e.target as HTMLElement).closest('button')) openFull();
+            }}
+          >
             {isVideo ? (
               vid.preview
             ) : src ? (
-              <img src={src} alt={alt} className={`h-auto w-auto rounded-xl shadow-lg ${prefs.size === 'story' ? 'max-h-[52dvh]' : 'max-h-[46dvh]'} max-w-full`} />
+              <img src={src} alt={alt} className={`h-auto w-auto rounded-xl shadow-lg ${prefs.size === 'story' ? PREVIEW_MAX_H.story : PREVIEW_MAX_H.post} max-w-full`} />
             ) : (
-              <div className={`${prefs.size === 'story' ? 'aspect-[9/16]' : 'aspect-[4/5]'} h-[40dvh] animate-pulse rounded-xl bg-slate-200`} />
+              <div className={`${prefs.size === 'story' ? 'aspect-[9/16]' : 'aspect-[4/5]'} h-[min(40dvh,calc(90dvh-17rem))] animate-pulse rounded-xl bg-slate-200`} />
+            )}
+            {(isVideo || src) && (
+              <button
+                type="button"
+                onClick={openFull}
+                className="press absolute right-2 top-2 flex size-10 items-center justify-center rounded-full bg-black/55 text-white shadow"
+                aria-label="Näytä koko näytöllä"
+                title="Näytä koko näytöllä"
+              >
+                <IconExpand size="1.1rem" />
+              </button>
             )}
           </div>
+          {isVideo && vid.settings}
           {styles.length > 2 ? (
             <>
               <Segmented<ShareSize>
@@ -239,11 +270,89 @@ export function ShareImageSheet({
               </div>
             )}
           </div>
+          {full && (
+            <FullPreview
+              alt={alt}
+              src={isVideo ? undefined : src}
+              source={isVideo ? (previewBox.current?.querySelector('canvas') ?? null) : null}
+              onReplay={isVideo ? vid.replay : undefined}
+              onClose={() => setFull(false)}
+            />
+          )}
         </div>
       ) : (
         children
       )}
     </Sheet>
+  );
+}
+
+/**
+ * Koko näytön esikatselu (1.12.2026): kuva tai videon kangas (kopioidaan esikatselusta kuva kerrallaan).
+ * Napautus, Sulje tai Esc sulkee; Esc ei sulje jakopaneelia.
+ */
+function FullPreview({ alt, src, source, onReplay, onClose }: { alt: string; src?: string; source: HTMLCanvasElement | null; onReplay?: () => void; onClose: () => void }) {
+  const mirror = useRef<HTMLCanvasElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      close.current();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, []);
+  useEffect(() => {
+    if (!source) return;
+    let id = 0;
+    const tick = () => {
+      const m = mirror.current;
+      if (m && source.width > 0) {
+        if (m.width !== source.width) m.width = source.width;
+        if (m.height !== source.height) m.height = source.height;
+        m.getContext('2d')?.drawImage(source, 0, 0);
+      }
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [source]);
+  const media = 'block h-auto w-auto max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[calc(100vw-1.5rem)] rounded-lg shadow-2xl';
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[75] flex cursor-zoom-out items-center justify-center bg-black pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${alt}, koko näyttö`}
+      onClick={onClose}
+    >
+      {source ? <canvas ref={mirror} role="img" aria-label={alt} className={media} /> : src ? <img src={src} alt={alt} className={media} /> : null}
+      <button
+        type="button"
+        onClick={onClose}
+        className="press absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] flex size-11 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25"
+        aria-label="Sulje koko näyttö"
+        autoFocus
+      >
+        <IconClose size="1.2rem" />
+      </button>
+      {onReplay && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onReplay();
+          }}
+          className="press absolute bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/15 px-5 text-sm font-semibold text-white ring-1 ring-white/25"
+        >
+          <IconPlay size="0.9rem" />
+          Toista
+        </button>
+      )}
+    </div>,
+    document.body,
   );
 }
 

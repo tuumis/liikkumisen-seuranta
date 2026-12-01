@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.130',
+    date: '1.12.2026',
+    items: [
+      'Jakokuvat ja -videot puhelimella: video mahtuu kokonaan näkyviin, kun alareunassa on vain pääpainike; tempo ja pituus ovat esikatselun alla.',
+      'Esikatselun napautus näyttää kuvan tai videon koko näytöllä.',
+      'Pienellä puhelimella esikatselu pienenee niin, että se ja painike mahtuvat ruudulle.',
+    ],
+  },
+  {
     version: '1.1.129',
     date: '1.12.2026',
     items: ['Pelaajakortin voi jakaa kuvana (Jaa kuvana): tarina tai julkaisu, samat tyylit ja värit kuin tuloskuvassa. Lapsen kuva ja nimi näkyvät vain, kun ne valitaan.'],
