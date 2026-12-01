@@ -198,7 +198,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
           })}
 
           {flash && (flash.ins.length > 0 || flash.outs.length > 0) && (
-            <div className="anim-pop absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-900 shadow-lg">Vaihto!</div>
+            <div className="anim-pop absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-[#fff] px-3 py-1 text-xs font-bold text-[#1e293b] shadow-lg">Vaihto!</div>
           )}
         </div>
       </div>

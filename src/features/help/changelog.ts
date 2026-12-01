@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.149',
+    date: '1.12.2026',
+    items: ['Pelikello mahtuu kokonaan yhteen ruutuun ilman vieritystä: Sisään ja Ulos ovat rinnakkain, ja koot mukautuvat näytön korkeuteen. PC:llä kello on vasemmalla ja nimet oikealla. Tummassa teemassa Käynnistä- ja Jatka-painike sekä pelaajien numerot näkyvät taas selvästi.'],
+  },
+  {
     version: '1.1.148',
     date: '1.12.2026',
     items: [
