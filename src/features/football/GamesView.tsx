@@ -30,6 +30,7 @@ import { useFootball } from './useFootball';
 import { IconChevronLeft, IconShare } from '../../ui/icons';
 import { InfoLink, SHARE_PILL } from '../../ui/InfoLink';
 import { openResultShare } from '../share/ResultShare';
+import { PlayerCard } from './PlayerCard';
 
 const ALL = '';
 
@@ -148,6 +149,9 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
           {select('Vastustaja', opponent, setOpponent, options.opponents)}
         </div>
       </Card>
+
+      {/* Pelaajakortti (1.12.2026): kausi seuraa Kausi-valintaa. */}
+      {data && <PlayerCard profile={profile} data={data} season={season} />}
 
       <div className="space-y-4 lg:col-span-5 @4xl:col-span-4">
       <Card title="Kokonaisuus">

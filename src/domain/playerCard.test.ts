@@ -1,0 +1,64 @@
+// Pelaajakortti (1.12.2026): kauden luvut, pelipaikat, peliaika, treenit, osallistuminen ja ura.
+
+import { describe, expect, it } from 'vitest';
+import { activityTypeId } from './ids';
+import { playerCard, playerCardSeasonDate } from './playerCard';
+import { planned, session, typesMap } from './test-helpers';
+import type { FootballDetails, Session } from './types';
+
+const GAME = activityTypeId('football_game');
+const FRIENDLY = activityTypeId('football_friendly');
+const TRAINING = activityTypeId('football_training');
+const M = { light: 0, moderate: 0, vigorous: 0 };
+const fd = (sessionId: string, over: Partial<FootballDetails> = {}): FootballDetails => ({ sessionId, attendance: 'full', focusTags: [], updatedAt: 'x', updatedBy: 'd', ...over });
+
+function input(today = '2026-11-20') {
+  const sessions: Session[] = [
+    session({ id: 'k1', date: '2026-04-10', activityTypeId: GAME, minutes: M }),
+    session({ id: 'g1', date: '2026-09-05', activityTypeId: GAME, minutes: M, durationMin: 60 }),
+    session({ id: 'g2', date: '2026-10-03', activityTypeId: GAME, minutes: M, durationMin: 60 }),
+    session({ id: 'f1', date: '2026-10-20', activityTypeId: FRIENDLY, minutes: M }),
+    session({ id: 'f2', date: '2026-10-25', activityTypeId: FRIENDLY, minutes: M }),
+    session({ id: 't1', date: '2026-09-01', activityTypeId: TRAINING, minutes: M, plannedSessionId: 'p1' }),
+    session({ id: 't2', date: '2026-09-08', activityTypeId: TRAINING, minutes: M, plannedSessionId: 'p2' }),
+  ];
+  const details = new Map<string, FootballDetails>([
+    ['k1', fd('k1', { team: 'Kevätjoukkue', opponent: 'HJK', goalsFor: 1, goalsAgainst: 0, playerGoals: 1 })],
+    ['g1', fd('g1', { team: 'P2017 Sininen', opponent: 'HJK', goalsFor: 3, goalsAgainst: 1, playerGoals: 2, positions: ['fwd'], played: 'full' })],
+    ['g2', fd('g2', { team: 'P2017 Valkoinen', opponent: 'PK-35', goalsFor: 0, goalsAgainst: 0, positions: ['fwd', 'mid'], played: 'none' })],
+    ['f1', fd('f1', { team: 'P2017 Sininen', inStats: true, games: [{ opponent: 'KäPa', goalsFor: 1, goalsAgainst: 2, playerGoals: 1 }] })],
+    ['f2', fd('f2', { team: 'P2017 Sininen', games: [{ opponent: 'Ilves', goalsFor: 5, goalsAgainst: 0, playerGoals: 3 }] })],
+  ]);
+  const plans = [
+    planned({ id: 'p1', date: '2026-09-01', status: 'done', sessionId: 't1' }),
+    planned({ id: 'p2', date: '2026-09-08', status: 'done', sessionId: 't2' }),
+    planned({ id: 'p3', date: '2026-09-15', status: 'skipped', skipReason: 'sick' }),
+    planned({ id: 'p4', date: '2026-09-22', status: 'skipped', skipReason: 'cancelled' }),
+  ];
+  return { sessions, details, types: typesMap(), planned: plans, today };
+}
+
+describe('pelaajakortti', () => {
+  it('kauden luvut: pelit ja tilastoihin valitut harjoituspelit, maalit, V–T–H, paikat, peliaika, treenit ja osallistuminen', () => {
+    const c = playerCard(input(), '2026-11-20');
+    expect(c.season).toBe('Syksy 2026');
+    expect(c).toMatchObject({ games: 3, wins: 1, draws: 1, losses: 1, goals: 3, trainings: 2, team: 'P2017 Sininen' });
+    expect(c.positions).toEqual([
+      { position: 'fwd', share: 1 },
+      { position: 'mid', share: 0.5 },
+    ]);
+    expect(c.playShare).toBe(0.5);
+    expect(c.participation).toBeCloseTo(2 / 3);
+    expect(c.career).toEqual({ seasons: 2, games: 4, goals: 4 });
+  });
+
+  it('kausi: valittu, kuluva tai viimeisin pelattu', () => {
+    const i = input();
+    expect(playerCardSeasonDate(i, 'Kevät 2026')).toBe('2026-04-10');
+    expect(playerCardSeasonDate(i, undefined)).toBe('2026-11-20');
+    // Uuden kauden alussa ilman kirjauksia: edellinen kausi, jolla on pelejä.
+    const later = { ...i, today: '2027-02-01' };
+    expect(playerCardSeasonDate(later, undefined)).toBe('2026-10-20');
+    expect(playerCard(later, playerCardSeasonDate(later, undefined)).season).toBe('Syksy 2026');
+  });
+});

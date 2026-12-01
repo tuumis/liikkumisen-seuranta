@@ -42,6 +42,7 @@ export const profileSchema = either(
     // Tuntematon teema (uudempi versio toisella laitteella) luetaan oletukseksi.
     heroTheme: z.enum(['app', 'evening', 'pitch', 'morning', 'graphite', 'profile']).optional().catch(undefined),
     heroThemeDark: z.enum(['app', 'evening', 'pitch', 'morning', 'graphite', 'profile']).optional().catch(undefined),
+    shirtNumber: z.number().int().min(0).max(99).optional().catch(undefined),
     sortOrder: z.number(),
     archived: z.boolean(),
     createdAt: ts,

@@ -1,0 +1,145 @@
+// Pelaajakortti (1.12.2026): Tulokset-näkymän alussa kuva, nimi, pelinumero, seura ja joukkue, pelipaikat sekä
+// kauden luvut. Kausi seuraa Tulokset-näkymän Kausi-valintaa; ilman valintaa kuluva tai viimeisin pelattu kausi.
+
+import { useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { POSITION_LABEL, type FootballInput } from '../../domain/football';
+import { displayTeamName } from '../../domain/opponent';
+import { playerCard, playerCardSeasonDate } from '../../domain/playerCard';
+import type { Profile } from '../../domain/types';
+import { repo } from '../../db/repositories';
+import { Avatar } from '../../ui/Avatar';
+import { inputClass } from '../../ui/components';
+import { useStoredFlag } from '../../ui/storedPref';
+import { logoFor, TeamLogo, useClubLogos } from '../../ui/TeamLogo';
+import { useToast } from '../../ui/Toast';
+import { findOwnTeam } from '../share/ShareSheet';
+
+const pct = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)} %`);
+
+export function PlayerCard({ profile, data, season }: { profile: Profile; data: FootballInput; season?: string }) {
+  const date = useMemo(() => playerCardSeasonDate(data, season || undefined), [data, season]);
+  const c = useMemo(() => playerCard(data, date), [data, date]);
+  const logos = useClubLogos();
+  const team = useLiveQuery(() => findOwnTeam(profile.id, c.teamId, c.team), [profile.id, c.teamId, c.team]);
+  const logo = logoFor(logos, c.team) ?? team?.photo;
+  // Omat maalit piiloon samalla valinnalla kuin kausikortissa (laitekohtainen).
+  const [showGoals] = useStoredFlag('heroPlayerGoals', true);
+
+  const tiles: [string, string][] = [
+    ['Pelit', String(c.games)],
+    showGoals ? ['Maalit', c.goalsGames ? String(c.goals) : '–'] : ['Maaliero', `${c.teamGoals.for}–${c.teamGoals.against}`],
+    ['V–T–H', `${c.wins}–${c.draws}–${c.losses}`],
+    ['Peliaika', pct(c.playShare)],
+    ['Treenit', String(c.trainings)],
+    ['Mukana', pct(c.participation)],
+  ];
+
+  return (
+    <section className="overflow-hidden rounded-3xl bg-[var(--surface)] shadow-xs ring-1 ring-slate-200 lg:col-span-12" aria-label={`Pelaajakortti: ${profile.name}`}>
+      <div className="flex items-center gap-3 bg-green-800 px-4 py-4 text-white sm:gap-4 sm:px-5">
+        <Avatar name={profile.name} photo={profile.photo} color={profile.color} size="lg" className="rounded-2xl! ring-2 ring-white/25 sm:size-20" />
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-semibold uppercase tracking-wide text-green-100/80">{c.season}</div>
+          <div className="truncate font-display text-2xl font-semibold leading-tight">{profile.name}</div>
+          {c.team && (
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-green-100/90">
+              <TeamLogo logo={logo} name={c.team} size="sm" className="size-6! rounded-md! text-[10px]!" />
+              <span className="line-clamp-2 leading-snug">{displayTeamName(c.team)}</span>
+            </div>
+          )}
+        </div>
+        <ShirtNumber profile={profile} />
+      </div>
+
+      <div className="space-y-3 px-4 py-4 sm:px-5">
+        {c.positions.length > 0 && (
+          <div className="flex flex-wrap gap-1.5" aria-label="Pelipaikat">
+            {c.positions.map((p, i) => (
+              <span
+                key={p.position}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${i === 0 ? 'bg-green-100 text-green-900' : 'bg-[var(--surface-sunk)] text-slate-700 ring-1 ring-slate-200'}`}
+              >
+                {POSITION_LABEL[p.position]} {Math.round(p.share * 100)} %
+              </span>
+            ))}
+          </div>
+        )}
+        <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {tiles.map(([label, value]) => (
+            <div key={label} className="min-w-0 rounded-2xl bg-[var(--surface-sunk)] px-2.5 py-2">
+              <dt className="truncate text-xs font-medium text-slate-600">{label}</dt>
+              <dd className="font-display text-xl font-semibold tabular-nums text-slate-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-xs text-slate-500">
+          {c.games === 0 && c.trainings === 0 ? 'Tällä kaudella ei vielä pelejä eikä treenejä. ' : ''}
+          {c.career.games > 0 &&
+            `Ura: ${c.career.seasons} ${c.career.seasons === 1 ? 'kausi' : 'kautta'} · ${c.career.games} ${c.career.games === 1 ? 'peli' : 'peliä'}${showGoals ? ` · ${c.career.goals} ${c.career.goals === 1 ? 'maali' : 'maalia'}` : ''}. `}
+          Peliaika on osuus pelien kestosta, kun se on kirjattu; Mukana on osallistuminen kalenterin seuran kerroista.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** Pelinumero: napautus avaa muokkauksen; tallentuu profiiliin ja synkronoituu. */
+function ShirtNumber({ profile }: { profile: Profile }) {
+  const toast = useToast();
+  const [edit, setEdit] = useState<string | null>(null);
+  const n = profile.shirtNumber;
+  if (edit !== null) {
+    const v = edit.trim();
+    const bad = v !== '' && !(/^\d{1,2}$/.test(v));
+    const save = async () => {
+      if (bad) return;
+      try {
+        await repo.updateProfile(profile.id, { shirtNumber: v === '' ? undefined : Number(v) });
+        setEdit(null);
+      } catch (e) {
+        toast(e instanceof Error ? e.message : String(e));
+      }
+    };
+    return (
+      <form
+        className="flex shrink-0 flex-col items-end gap-1"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <input
+          className={`${inputClass} w-16 text-center text-lg font-semibold`}
+          inputMode="numeric"
+          value={edit}
+          maxLength={2}
+          autoFocus
+          aria-label="Pelinumero"
+          aria-invalid={bad || undefined}
+          onChange={(e) => setEdit(e.target.value.replace(/[^0-9]/g, ''))}
+        />
+        <div className="flex gap-1">
+          <button type="submit" className="press rounded-lg bg-white/15 px-2 py-1 text-xs font-semibold text-white ring-1 ring-white/30">
+            Tallenna
+          </button>
+          <button type="button" className="press rounded-lg px-2 py-1 text-xs font-semibold text-green-100" onClick={() => setEdit(null)}>
+            Peru
+          </button>
+        </div>
+      </form>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="press flex shrink-0 flex-col items-center rounded-2xl px-2 py-1 text-white hover:bg-white/10"
+      onClick={() => setEdit(n === undefined ? '' : String(n))}
+      aria-label={n === undefined ? 'Lisää pelinumero' : `Pelinumero ${n}. Muuta`}
+      title={n === undefined ? 'Lisää pelinumero' : 'Muuta pelinumeroa'}
+    >
+      <span className="font-display text-4xl font-semibold leading-none tabular-nums">{n ?? '#'}</span>
+      <span className="mt-1 text-[11px] text-green-100/80">{n === undefined ? 'lisää numero' : 'numero'}</span>
+    </button>
+  );
+}

@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.128',
+    date: '1.12.2026',
+    items: ['Pelaajakortti Jalkapallo-sivun Tulokset-näkymän alussa: kuva, nimi, pelinumero, seura ja joukkue, pelipaikat sekä kauden pelit, maalit, V–T–H, peliaika, treenit ja osallistuminen. Pelinumero lisätään napauttamalla korttia.'],
+  },
+  {
     version: '1.1.127',
     date: '29.11.2026',
     items: [

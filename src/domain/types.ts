@@ -95,6 +95,8 @@ export interface Profile extends SyncFields {
   heroTheme?: HeroTheme;
   /** Pääkortin teema tummassa tilassa (24.11.2026); puuttuessa sama kuin heroTheme. 'app' tallennetaan erikseen. */
   heroThemeDark?: HeroTheme;
+  /** Pelinumero pelaajakorttiin (1.12.2026), 0–99; synkronoituu profiilin mukana. */
+  shirtNumber?: number;
   sortOrder: number;
   archived: boolean;
   createdAt: Timestamp;
