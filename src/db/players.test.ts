@@ -36,6 +36,9 @@ describe('pelaajan tiedot', () => {
     expect(cleanPlayerInput({ name: ' ' })).toBe('Anna pelaajan nimi');
     expect(cleanPlayerInput({ name: 'A', number: 100 })).toBe('Pelinumero on 0–99');
     expect(cleanPlayerInput({ self: true, name: 'ei käytetä', number: 5 })).toEqual({ name: '', self: true, positions: [], skills: {} });
+    // Vahvempi jalka (1.12.2026): vain sallitut arvot.
+    expect(cleanPlayerInput({ name: 'Ella', foot: 'left' })).toMatchObject({ foot: 'left' });
+    expect(cleanPlayerInput({ name: 'Ella', foot: 'kumpi' as never })).not.toHaveProperty('foot');
     expect(skillSummary({ skills: { finishing: 'strength', passing: 'strength', defending: 'develop' } })).toBe('2 vahvuutta · 1 kehityskohde');
   });
 

@@ -2156,7 +2156,7 @@ export function createRepositories(db: AppDB = defaultDb) {
       const current = await db.players.get(id);
       if (!current || current.deletedAt) throw new Error('Pelaajaa ei löydy');
       const next: Player = await stamp({ ...current, ...fields });
-      for (const k of ['self', 'number', 'note'] as const) if (!(k in fields)) delete next[k];
+      for (const k of ['self', 'number', 'foot', 'note'] as const) if (!(k in fields)) delete next[k];
       await db.players.put(next);
       return next;
     }

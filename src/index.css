@@ -733,6 +733,42 @@ html[data-bg] body::before {
 .anim-fade {
   animation: fade 0.4s var(--ease-out) backwards;
 }
+/* Peluutuksen simulaatio (1.12.2026): pelaajat liukuvat paikoilleen, vaihtoon tulevat ja menevät korostuvat. */
+.sim-token {
+  transition:
+    left 0.9s var(--ease-out, ease),
+    top 0.9s var(--ease-out, ease);
+}
+.sim-in {
+  animation: sim-in 2s ease-out;
+}
+.sim-out {
+  animation: sim-out 2s ease-out;
+}
+@keyframes sim-in {
+  0%,
+  60% {
+    box-shadow: 0 0 0 0.35rem rgb(74 222 128 / 0.9);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(74 222 128 / 0);
+  }
+}
+@keyframes sim-out {
+  0%,
+  60% {
+    box-shadow: 0 0 0 0.35rem rgb(248 113 113 / 0.9);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(248 113 113 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sim-token {
+    transition: none;
+  }
+}
+
 .anim-pop {
   animation: pop 0.45s var(--ease-out) backwards;
 }

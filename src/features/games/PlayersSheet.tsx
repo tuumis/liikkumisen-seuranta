@@ -13,6 +13,8 @@ import {
   PLAYER_NAME_MAX,
   PLAYER_NOTE_MAX,
   PLAYER_SKILLS,
+  FOOT_LABEL,
+  FOOT_SHORT,
   playerName,
   playerNumber,
   POSITION_SHORT,
@@ -20,7 +22,7 @@ import {
   SKILL_LEVEL_LABEL,
   sortPlayers,
 } from '../../domain/players';
-import type { FieldPosition, Player, PlayerSkill, Profile, SkillLevel, Team } from '../../domain/types';
+import type { FieldPosition, Player, PlayerFoot, PlayerSkill, Profile, SkillLevel, Team } from '../../domain/types';
 import { Button, Field, inputClass } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { IconPencil, IconPlus } from '../../ui/icons';
@@ -30,11 +32,11 @@ import { useToast } from '../../ui/Toast';
 /** Oman lapsen rivi ennen ensimmäistä tallennusta (ei vielä tietokannassa). */
 const SELF_DRAFT_ID = 'self-draft';
 
-type Draft = { id?: string; self: boolean; name: string; number: string; positions: FieldPosition[]; skills: Partial<Record<PlayerSkill, SkillLevel>>; note: string };
+type Draft = { id?: string; self: boolean; name: string; number: string; positions: FieldPosition[]; skills: Partial<Record<PlayerSkill, SkillLevel>>; foot?: PlayerFoot; note: string };
 
 const draftOf = (p: Player | null, profile: Profile, self = false): Draft =>
   p
-    ? { id: p.id === SELF_DRAFT_ID ? undefined : p.id, self: !!p.self, name: p.name, number: String(playerNumber(p, profile) ?? ''), positions: p.positions, skills: p.skills, note: p.note ?? '' }
+    ? { id: p.id === SELF_DRAFT_ID ? undefined : p.id, self: !!p.self, name: p.name, number: String(playerNumber(p, profile) ?? ''), positions: p.positions, skills: p.skills, foot: p.foot, note: p.note ?? '' }
     : { self, name: '', number: self ? String(profile.shirtNumber ?? '') : '', positions: [], skills: {}, note: '' };
 
 export function PlayersSheet({ team, profile, onClose }: { team: Team | null; profile: Profile; onClose: () => void }) {
@@ -64,7 +66,7 @@ export function PlayersSheet({ team, profile, onClose }: { team: Team | null; pr
         if (num !== undefined && !(Number.isInteger(num) && num >= 0 && num <= 99)) throw new Error('Pelinumero on 0–99');
         if (num !== profile.shirtNumber) await repo.updateProfile(profile.id, { shirtNumber: num });
       }
-      const input = { self: draft.self, name: draft.name, number: draft.self ? undefined : num, positions: draft.positions, skills: draft.skills, note: draft.note };
+      const input = { self: draft.self, name: draft.name, number: draft.self ? undefined : num, positions: draft.positions, skills: draft.skills, foot: draft.foot, note: draft.note };
       await repo.savePlayer(team.id, input, draft.id);
       toast(draft.id ? 'Pelaaja tallennettu' : 'Pelaaja lisätty');
       setDraft(null);
@@ -123,6 +125,16 @@ export function PlayersSheet({ team, profile, onClose }: { team: Team | null; pr
             <p className="mt-1 text-xs text-slate-500">Paikat, joille pelaaja sopii. Maalivahti = voi pelata maalivahtina.</p>
           </div>
           <div>
+            <div className="mb-1 text-sm font-medium text-slate-700">Vahvempi jalka</div>
+            <div className="flex flex-wrap gap-2">
+              {(['right', 'left', 'both'] as const).map((f) => (
+                <ToggleChip key={f} on={draft.foot === f} onChange={(on) => setDraft({ ...draft, foot: on ? f : undefined })}>
+                  {FOOT_LABEL[f]}
+                </ToggleChip>
+              ))}
+            </div>
+          </div>
+          <div>
             <div className="mb-1 text-sm font-medium text-slate-700">Taidot</div>
             <div className="space-y-2">
               {PLAYER_SKILLS.map((s) => (
@@ -145,7 +157,7 @@ export function PlayersSheet({ team, profile, onClose }: { team: Team | null; pr
             <p className="mt-1 text-xs text-slate-500">Valmentajan muistiinpanoja: eivät näy jakokuvissa eivätkä penkkilistassa.</p>
           </div>
           <Field label="Muistiinpano (valinnainen)">
-            <input className={inputClass} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} maxLength={PLAYER_NOTE_MAX} placeholder="esim. vasenjalkainen" />
+            <input className={inputClass} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} maxLength={PLAYER_NOTE_MAX} placeholder="esim. hyvä pääpeli" />
           </Field>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" className="flex-1" disabled={saving}>
@@ -178,7 +190,7 @@ export function PlayersSheet({ team, profile, onClose }: { team: Team | null; pr
                         {p.self && <span className="ml-1.5 text-xs font-normal text-slate-500">oma lapsi</span>}
                       </span>
                       <span className="block truncate text-xs text-slate-500">
-                        {[p.positions.map((x) => POSITION_SHORT[x]).join(', '), summary].filter(Boolean).join(' · ') || (p.id === SELF_DRAFT_ID ? 'Lisää pelipaikat ja taidot' : 'Ei pelipaikkoja')}
+                        {[p.positions.map((x) => POSITION_SHORT[x]).join(', '), p.foot ? FOOT_SHORT[p.foot] : '', summary].filter(Boolean).join(' · ') || (p.id === SELF_DRAFT_ID ? 'Lisää pelipaikat ja taidot' : 'Ei pelipaikkoja')}
                       </span>
                     </span>
                     <span className="text-slate-400" aria-hidden>

@@ -444,6 +444,8 @@ export interface Fixture extends SyncFields {
 // ---------- joukkueen pelaajat (skeema v5, 1.12.2026) ----------
 
 /** Valmentajan arvioimat taidot (domain/players). */
+export type PlayerFoot = 'right' | 'left' | 'both';
+
 export type PlayerSkill =
   | 'goalkeeping'
   | 'defending'
@@ -476,6 +478,8 @@ export interface Player extends SyncFields {
   /** Pelipaikat, joille pelaaja sopii (MV = voi pelata maalivahtina). */
   positions: FieldPosition[];
   skills: Partial<Record<PlayerSkill, SkillLevel>>;
+  /** Vahvempi jalka (1.12.2026); puuttuu = ei merkitty. */
+  foot?: PlayerFoot;
   note?: string;
   createdAt: Timestamp;
 }

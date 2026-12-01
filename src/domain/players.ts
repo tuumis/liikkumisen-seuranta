@@ -3,7 +3,7 @@
 // lapsi on listalla aina (nimi ja pelinumero profiilista). Pelipaikat ja taidot ovat valmentajan muistiinpanoja:
 // ne eivät näy jakokuvissa eikä penkkilistassa.
 
-import type { FieldPosition, Player, PlayerSkill, Profile, SkillLevel } from './types';
+import type { FieldPosition, Player, PlayerFoot, PlayerSkill, Profile, SkillLevel } from './types';
 
 export const PLAYER_SKILLS: readonly { id: PlayerSkill; label: string }[] = Object.freeze([
   { id: 'goalkeeping', label: 'Maalivahtipeli' },
@@ -18,6 +18,10 @@ export const PLAYER_SKILLS: readonly { id: PlayerSkill; label: string }[] = Obje
   { id: 'speed', label: 'Nopeus' },
   { id: 'gameReading', label: 'Pelinluku' },
 ]);
+
+/** Vahvempi jalka (1.12.2026). */
+export const FOOT_LABEL: Readonly<Record<PlayerFoot, string>> = Object.freeze({ right: 'Oikea', left: 'Vasen', both: 'Molemmat' });
+export const FOOT_SHORT: Readonly<Record<PlayerFoot, string>> = Object.freeze({ right: 'oikea jalka', left: 'vasen jalka', both: 'molemmat jalat' });
 
 export const SKILL_LEVEL_LABEL: Readonly<Record<SkillLevel | 'basic', string>> = Object.freeze({ develop: 'Kehityskohde', basic: 'Perustaso', strength: 'Vahvuus' });
 
@@ -38,10 +42,11 @@ export interface PlayerInput {
   number?: number;
   positions?: FieldPosition[];
   skills?: Partial<Record<PlayerSkill, SkillLevel>>;
+  foot?: PlayerFoot;
   note?: string;
 }
 
-export type PlayerFields = Pick<Player, 'name' | 'positions' | 'skills'> & Partial<Pick<Player, 'self' | 'number' | 'note'>>;
+export type PlayerFields = Pick<Player, 'name' | 'positions' | 'skills'> & Partial<Pick<Player, 'self' | 'number' | 'foot' | 'note'>>;
 
 /** Siistitty pelaaja tai virheteksti. */
 export function cleanPlayerInput(input: PlayerInput): PlayerFields | string {
@@ -57,6 +62,7 @@ export function cleanPlayerInput(input: PlayerInput): PlayerFields | string {
   const out: PlayerFields = { name, positions, skills };
   if (self) out.self = true;
   else if (input.number !== undefined) out.number = input.number;
+  if (input.foot === 'right' || input.foot === 'left' || input.foot === 'both') out.foot = input.foot;
   if (note) out.note = note;
   return out;
 }

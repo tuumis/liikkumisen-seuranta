@@ -33,6 +33,8 @@ import { defaultGameLength } from '../../domain/tournamentTime';
 import { GAME_FORMATS } from '../../domain/football';
 import type { FieldPosition, GameFormat, Lineup, Player, Profile, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
+import { useStoredChoice } from '../../ui/storedPref';
+import { LineupSimulation } from './LineupSimulation';
 import { Button } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { dayLabel } from '../../ui/format';
@@ -84,6 +86,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const players = useMemo(() => (playersRaw ? sortPlayers(playersRaw, profile) : undefined), [playersRaw, profile]);
   const [selected, setSelected] = useState<Selected | null>(null);
   const [showWeights, setShowWeights] = useState(false);
+  // Taulukko tai kentän simulaatio (1.12.2026); valinta muistetaan laitteella.
+  const [view, setView] = useStoredChoice<'table' | 'pitch'>('lineupView', ['table', 'pitch'], 'table');
   const ensured = useRef(false);
 
   useBackClose(true, onClose);
@@ -346,8 +350,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           <span className="truncate font-medium text-slate-800">{g.label}</span>
                           {plan?.[gi] && <span className="shrink-0 text-xs tabular-nums text-slate-500">{formationOf(plan[gi])}</span>}
                         </div>
-                        <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2 text-sm">
-                          <span className="text-slate-600">Painotus</span>
+                        <label className="grid grid-cols-[4.25rem_1fr] items-center gap-1.5 text-sm">
+                          <span className="text-xs text-slate-600">Painotus</span>
                           <select
                             className="min-h-9 w-full min-w-0 rounded-lg bg-[var(--surface)] px-2 text-sm text-slate-900 ring-1 ring-[var(--line)]"
                             value={current.emphasis?.[gi] ?? ''}
@@ -363,8 +367,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           </select>
                         </label>
                         {hasKeeper(format) && (
-                      <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2 text-sm">
-                        <span className="text-slate-600">Maalivahti</span>
+                      <label className="grid grid-cols-[4.25rem_1fr] items-center gap-1.5 text-sm">
+                        <span className="text-xs text-slate-600">Maalivahti</span>
                         <select
                           className="min-h-9 w-full min-w-0 rounded-lg bg-[var(--surface)] px-2 text-sm text-slate-900 ring-1 ring-[var(--line)]"
                           value={current.keepers?.[gi] ?? ''}
@@ -427,7 +431,12 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                         </button>
                       </span>
                     )}
+                    <span className="ml-auto">
+                      <Segmented<'table' | 'pitch'> label="Näkymä" value={view} onChange={(v) => { setView(v); setSelected(null); }} options={[{ value: 'table', label: 'Taulukko' }, { value: 'pitch', label: 'Kenttä' }]} />
+                    </span>
                   </div>
+                  {view === 'table' ? (
+                    <>
                   {selected && <SwapPanel sel={selected} game={plan[selected.game]} presentIds={presentPlayers.map((p) => p.id)} name={name} onSwap={(o) => void swap(selected, o)} onCancel={() => setSelected(null)} label={games[selected.game]?.label ?? ''} />}
                   <div className="card overflow-x-auto p-0">
                     {/* Kiinteä asettelu: jaksosarakkeet jakavat leveyden tasan, jolloin koko turnaus mahtuu yhteen
@@ -504,6 +513,10 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     </table>
                   </div>
                   <p className="text-xs text-slate-500">Napauta ruutua vaihtaaksesi pelaajan paikkaa tai tuodaksesi vaihdosta pelaajan tilalle. MV = maalivahti, P = puolustus, KK = keskikenttä, H = hyökkäys, – = vaihdossa.</p>
+                    </>
+                  ) : (
+                    <LineupSimulation games={plan} labels={games.map((g) => g.label)} players={presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot }))} />
+                  )}
                   <details className="card p-3 text-sm text-slate-700">
                     <summary className="cursor-pointer font-medium text-slate-900">Miten suunnitelma lasketaan?</summary>
                     <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed">

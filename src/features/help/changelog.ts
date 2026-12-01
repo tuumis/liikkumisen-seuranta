@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.146',
+    date: '1.12.2026',
+    items: [
+      'Pelaajan tietoihin vahvempi jalka: oikea, vasen tai molemmat.',
+      'Peluutukseen Kenttä-näkymä: simulaatio näyttää pelin kulun kentällä. Pelaajat liikkuvat paikoilleen, ja vaihtohetkellä vaihtoon tulevat ja menevät korostuvat. Aikaa voi nopeuttaa (×1–×32), pysäyttää ja siirtää aikajanalta, ja alla näkyy seuraava vaihto. Vasenjalkaiset sijoittuvat linjassa vasemmalle laidalle.',
+    ],
+  },
+  {
     version: '1.1.145',
     date: '1.12.2026',
     items: ['Peluutuksen valintapaneeli on kapeampi ja valinnat tiiviimpiä, joten taulukolle jää enemmän tilaa. Pelin painotus valitaan nyt valikosta samaan tapaan kuin maalivahti.'],

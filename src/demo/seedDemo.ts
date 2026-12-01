@@ -131,7 +131,9 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
     ['Nella', 11, ['gk', 'def'], { goalkeeping: 'strength', ballControl: 'develop' }],
     ['Kerttu', 14, ['def', 'fwd'], { wingPlay: 'strength', goalkeeping: 'develop' }],
   ];
-  for (const [name, number, positions, skills] of squad) await repo.savePlayer(team.id, { name, number, positions, skills });
+  // Vahvempi jalka osalle (näkyy simulaatiossa: vasenjalkaiset vasemmalle laidalle).
+  const feet: Record<string, 'left' | 'right' | 'both'> = { Sofia: 'left', Venla: 'left', Lumi: 'right', Helmi: 'right', Iida: 'both' };
+  for (const [name, number, positions, skills] of squad) await repo.savePlayer(team.id, { name, number, positions, skills, foot: feet[name] });
   // Einolla oma joukkue: perheen kalenterissa sisarusten pelit ja niiden päällekkäisyys.
   const einoTeam = await repo.saveTeam(eino.id, { name: `${CLUB} · Keltainen · ${year - 5}`, format: '5v5', kind: 'team' });
 
