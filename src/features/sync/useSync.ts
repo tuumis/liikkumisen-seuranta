@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { defaultPlanningThrough } from '../../domain/planning';
 import { isSyncCopyName, SYNC_FILE_NAME } from '../../domain/version';
 import type { Timestamp } from '../../domain/types';
-import { buildSyncFile, changedSince, markSent, mergeAnyFile, mergeSyncFile, pendingCount, toJson, type MergeSummary } from '../../db/backup';
+import { buildSyncFile, changedSince, markSent, mergeAnyFile, mergeSyncFile, pendingCount, toJson, type ClockSkew, type MergeSummary } from '../../db/backup';
 import { repo } from '../../db/repositories';
 import { db } from '../../db/schema';
 import { today } from '../../ui/today';
@@ -21,6 +21,8 @@ export interface SyncState {
   lastIncomingExportedAt?: Timestamp;
   hasFolder: boolean;
   pending: number;
+  /** Viimeisimmässä synkronoinnissa havaittu kellojen ero (1.12.2026). */
+  clockSkew?: ClockSkew;
 }
 
 /** Synkronointitiedoston kirjoittanut laite (tiedoston sisällöstä); undefined, jos ei luettavissa. */
@@ -36,7 +38,8 @@ export function syncFileDevice(text: string): string | undefined {
 /** Yhdistää kaksi yhteenvetoa (yhteinen tiedosto + vanha puhelimen tiedosto samassa synkronoinnissa). */
 function combine(a: MergeSummary | undefined, b: MergeSummary): MergeSummary {
   if (!a) return b;
-  return { ...b, added: a.added + b.added, updated: a.updated + b.updated, deleted: a.deleted + b.deleted, conflicts: [...a.conflicts, ...b.conflicts] };
+  const clockAheadMin = Math.max(a.clockAheadMin ?? 0, b.clockAheadMin ?? 0) || undefined;
+  return { ...b, added: a.added + b.added, updated: a.updated + b.updated, deleted: a.deleted + b.deleted, conflicts: [...a.conflicts, ...b.conflicts], clockAheadMin };
 }
 
 async function ensurePlannedAll() {
@@ -58,15 +61,16 @@ export function useSyncState(): SyncState | undefined {
   return useLiveQuery(async () => {
     // Vain lukuja: live-kyselyssä ei saa avata kirjoitustransaktiota (repo.deviceId() voi luoda tunnisteen).
     const deviceId = (await repo.getMeta<string>('deviceId')) ?? '';
-    const [role, lastSyncAt, lastSyncRunAt, lastSentAt, lastIncomingExportedAt, folder] = await Promise.all([
+    const [role, lastSyncAt, lastSyncRunAt, lastSentAt, lastIncomingExportedAt, folder, clockSkew] = await Promise.all([
       repo.getDeviceRole(),
       repo.getMeta<Timestamp>('lastSyncAt'),
       repo.getMeta<Timestamp>('lastSyncRunAt'),
       repo.getMeta<Timestamp>('lastSentAt'),
       repo.getMeta<Timestamp>('lastIncomingExportedAt'),
       repo.getMeta<FileSystemDirectoryHandle>('syncFolderHandle'),
+      repo.getMeta<ClockSkew>('clockSkew'),
     ]);
-    return { role, deviceId, lastSyncAt, lastSyncRunAt, lastSentAt, lastIncomingExportedAt, hasFolder: !!folder, pending: await pendingCount(db, deviceId) };
+    return { role, deviceId, lastSyncAt, lastSyncRunAt, lastSentAt, lastIncomingExportedAt, hasFolder: !!folder, pending: await pendingCount(db, deviceId), clockSkew };
   }, []);
 }
 
@@ -354,7 +358,19 @@ export function importMessage(s: MergeSummary & { kind?: 'backup' | 'sync' }, pr
 
 export function summaryText(s: MergeSummary): string {
   const base = `Yhdistetty: ${s.added} uutta, ${s.updated} päivitettyä, ${s.deleted} poistettu`;
-  return s.conflicts.length ? `${base} · ${s.conflicts.length} ristiriitaa` : base;
+  const text = s.conflicts.length ? `${base} · ${s.conflicts.length} ristiriitaa` : base;
+  return s.clockAheadMin ? `${text}. ${clockSkewText(s.clockAheadMin)}` : text;
 }
+
+/** Kellojen ero luettavana: "25 min", "3 h" tai "2 vrk". */
+export function skewAmount(min: number): string {
+  if (min < 90) return `${min} min`;
+  if (min < 48 * 60) return `${Math.round(min / 60)} h`;
+  return `${Math.round(min / 1440)} vrk`;
+}
+
+/** Varoitus kellojen erosta (1.12.2026, auditoinnin M1). */
+export const clockSkewText = (min: number) =>
+  `Huom: toisen laitteen kello on noin ${skewAmount(min)} tämän laitteen kelloa edellä. Tarkista kummankin laitteen kellonaika ja aikavyöhyke.`;
 
 export const ROLE_GEN: Record<'pc' | 'phone', string> = { pc: 'PC:n', phone: 'puhelimen' };

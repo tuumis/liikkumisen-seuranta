@@ -98,6 +98,7 @@ const TOPICS: { q: string; a: string[] }[] = [
     a: [
       'Kaikki tiedot ovat vain tämän laitteen selaimessa; sovellus ei lähetä mitään mihinkään. Tee välillä varmuuskopio (Asetukset → Laitteet ja varmuuskopio).',
       'PC:n ja puhelimen tiedot yhdistetään tiedostolla omassa pilvikansiossa (OneDrive tai iCloud).',
+      'Yhdistämisessä uudempi muutos voittaa, joten laitteiden kellonajan kannattaa olla oikein. Jos toisen laitteen kello on yli 10 minuuttia edellä, synkronointi näyttää varoituksen (myös Asetuksissa kohdassa Synkronointi). Synkronoinnin jälkeen tehty muokkaus voittaa silti aina aiemman version.',
       'Varmuuskopion tuonti korvaa kaikki tämän laitteen tiedot. Siksi sovellus tallentaa ensin nykyiset tiedot varmuuskopioksi, ja tuonti tehdään vasta, kun tallennus onnistuu. Jos perut tallennuksen, mitään ei tuoda.',
     ],
   },

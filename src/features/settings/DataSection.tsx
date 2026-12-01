@@ -6,7 +6,7 @@ import { sessionsCsv } from '../../domain/csv';
 import type { ActivityType, Profile } from '../../domain/types';
 import { today as todayFn } from '../../ui/today';
 import { buildBackup, clearAll, detectFileKind, importWithSafetyCopy, mergeAnyFile, parseBackup, purgeProfile, SAFETY_STALE, toJson, wrongFileMessage, type BackupFile } from '../../db/backup';
-import { summaryText } from '../sync/useSync';
+import { clockSkewText, summaryText } from '../sync/useSync';
 import { repo } from '../../db/repositories';
 import { db } from '../../db/schema';
 import { Button, Card, inputClass } from '../../ui/components';
@@ -209,6 +209,11 @@ export function SyncSettingsSection() {
             </>
           )}
         </dl>
+        {state.clockSkew && (
+          <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-950 ring-1 ring-amber-200">
+            {clockSkewText(state.clockSkew.aheadMin)} Havaittu {formatDate(localDateOf(new Date(state.clockSkew.at)), 'd.M.yyyy')}. Väärä kellonaika voi saada vanhemman muutoksen voittamaan uudemman. Varoitus poistuu, kun seuraava synkronointi ei enää havaitse eroa.
+          </p>
+        )}
       </div>
     </Card>
   );

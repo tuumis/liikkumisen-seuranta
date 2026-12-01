@@ -4,7 +4,7 @@
 
 import { findFinnishClub } from '../domain/finnishClubs';
 import { Dexie, type Table } from 'dexie';
-import { CURRENT_SCHEMA_VERSION } from '../domain/migrations';
+import { CURRENT_SCHEMA_VERSION, SYNCED_TABLES } from '../domain/migrations';
 import { activityTypeId, dayFlagId, newId, plannedSessionId, sessionIdFromPlanned, SETTINGS_ID, trainingSelfId } from '../domain/ids';
 import { computeSessionMinutes, DEFAULT_GAME_WARMUP_MIN, DEFAULT_PLAY_SHARE, INTENSITY_PRESETS, isIntensityPreset, roundMinutes, partsShares, supportsParts } from '../domain/intensity';
 import { defaultGameLength, DEFAULT_WARMUP_MIN, legacyTournamentStart, sortGamesByTime, tournamentStart } from '../domain/tournamentTime';
@@ -55,7 +55,7 @@ import type {
 import { cleanSeries, isClubFootball, isClubTraining, isGameFormat, isHomeAway, labelKey, LEVEL_EFFORT, POSITIONS, selfMin, trainingSelfLabel, trainingSelfStart } from '../domain/football';
 import { BUILT_IN_ACTIVITY_TYPES, BUILT_IN_RENAMES, ESTIMATE_DEFAULT_TYPE_KEY } from '../seed/activityTypes';
 import { compareNotes, noteError, repeatDates, type CalendarNoteInput } from '../domain/calendarNotes';
-import { nowTimestamp } from './clock';
+import { nowTimestamp, raiseClock } from './clock';
 import { createPlanner } from './ensurePlanned';
 import { noteLocalChange } from './localChange';
 import { normalizeLink } from '../domain/link';
@@ -308,6 +308,14 @@ export function createRepositories(db: AppDB = defaultDb) {
    */
   async function initialize(): Promise<void> {
     await deviceId();
+    // Kello vähintään uusimman tallennetun muutoksen tasolle (1.12.2026, auditoinnin M1): muokkaus voittaa
+    // synkronoidun version myös uudelleenkäynnistyksen jälkeen, vaikka laitteiden kellot eroaisivat.
+    let latest = '';
+    for (const t of SYNCED_TABLES) {
+      const r = (await db.table(t).orderBy('updatedAt').last()) as SyncFields | undefined;
+      if (r?.updatedAt && r.updatedAt > latest) latest = r.updatedAt;
+    }
+    raiseClock(latest || undefined);
     await db.transaction('rw', db.meta, db.activityTypes, async () => {
       await setMeta('schemaVersion', CURRENT_SCHEMA_VERSION);
       const existing = await db.activityTypes.bulkGet(BUILT_IN_ACTIVITY_TYPES.map((t) => t.id));

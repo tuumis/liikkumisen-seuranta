@@ -3,6 +3,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppDB } from './schema';
+import { nowTimestamp } from './clock';
 import { createRepositories, type Repositories, type SessionInput } from './repositories';
 import {
   buildBackup,
@@ -428,8 +429,10 @@ describe('synkronointi PC ↔ puhelin', () => {
     const id = plannedSessionId(item.id, '2026-11-13');
     const base = (await pc.db.plannedSessions.get(id))!;
     // PC kuittaa; puhelin (ei vielä tiennyt) poistaa avoimen kerran myöhemmin. Ajat nykyhetkestä,
-    // jotta ne ovat aina viimeisimmän lähetyksen jälkeen (kiinteät kellonajat vanhenivat).
-    const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
+    // jotta ne ovat aina viimeisimmän lähetyksen jälkeen (kiinteät kellonajat vanhenivat). Sovelluksen kellosta,
+    // koska yhdistäminen nostaa sitä (1.12.2026) ja testin laitteet jakavat saman kellon.
+    const t0 = Date.parse(nowTimestamp());
+    const at = (min: number) => new Date(t0 + min * 60_000).toISOString();
     await pc.db.plannedSessions.put({ ...base, status: 'done', sessionId: `s:${id}`, updatedAt: at(1), updatedBy: pc.id });
     await phone.db.plannedSessions.put({ ...base, overridden: true, deletedAt: at(10), updatedAt: at(10), updatedBy: phone.id });
     expect(await pendingCount(phone.db, phone.id)).toBe(1);

@@ -10,7 +10,7 @@ import { CURRENT_SCHEMA_VERSION, migrateToCurrent, SYNCED_TABLES, type SyncedTab
 import { backupFileSchema, fileHeaderSchema, syncFileSchema } from '../domain/schemas';
 import type { DeviceId, MetaRow, SyncFields, Timestamp, UUID } from '../domain/types';
 import { APP_VERSION, BACKUP_FORMAT, SYNC_FORMAT } from '../domain/version';
-import { nowTimestamp } from './clock';
+import { nowTimestamp, raiseClock } from './clock';
 import type { AppDB } from './schema';
 
 export type DeviceRole = 'pc' | 'phone';
@@ -31,6 +31,7 @@ export const DEVICE_META_KEYS = [
   'pendingThere',
   'autoBackupAt',
   'stopwatches',
+  'clockSkew',
 ];
 /** Ei voi tallentaa JSONiin (kahva) tai kuuluu vain tälle laitteelle (käynnissä olevat sekuntikellot). */
 const NON_EXPORTABLE_META = ['syncFolderHandle', 'stopwatches'];
@@ -56,6 +57,38 @@ export interface SyncFile {
 }
 
 export class ImportError extends Error {}
+
+/** Kellovaroituksen raja: toisen laitteen aikaleimat yli 10 min tämän laitteen kelloa edellä. */
+export const CLOCK_WARN_MS = 10 * 60_000;
+
+/** Havaittu kellojen ero (meta clockSkew): toisen laitteen kello minuutteina edellä ja havaintohetki. */
+export interface ClockSkew {
+  aheadMin: number;
+  at: Timestamp;
+}
+
+/** Uusin aikaleima tiedoston tietueista (valinnaisesti vain annetun laitteen muutoksista). */
+function maxUpdatedAt(data: TableMap, by?: DeviceId): Timestamp | undefined {
+  let max = '';
+  for (const rows of Object.values(data)) {
+    for (const r of rows ?? []) {
+      const u = r.updatedAt;
+      if (typeof u === 'string' && u > max && (!by || r.updatedBy === by)) max = u;
+    }
+  }
+  return max || undefined;
+}
+
+/**
+ * Toisen laitteen kello edellä (minuutteina), jos sen omat aikaleimat ovat yli 10 min tämän laitteen kelloa
+ * edellä; muuten undefined. Jäljessä olevaa kelloa ei voi erottaa vanhasta tiedostosta, joten se havaitaan
+ * toisella laitteella sen yhdistäessä tämän laitteen tiedoston.
+ */
+export function clockAheadMinutes(exportedAt: Timestamp, data: TableMap, device: DeviceId, now = Date.now()): number | undefined {
+  const own = [exportedAt, maxUpdatedAt(data, device)].filter((x): x is Timestamp => !!x).sort().pop();
+  const ahead = own ? Date.parse(own) - now : 0;
+  return ahead > CLOCK_WARN_MS ? Math.round(ahead / 60_000) : undefined;
+}
 
 const tables = (db: AppDB) => SYNCED_TABLES.map((t) => db.table(t));
 
@@ -188,6 +221,7 @@ export async function importBackup(db: AppDB, text: string, onSafetyBackup: (cur
     if (keep.length) await db.meta.bulkPut(keep);
     await db.meta.put({ key: 'schemaVersion', value: CURRENT_SCHEMA_VERSION });
   });
+  raiseClock(maxUpdatedAt(file.data as TableMap));
   return file;
 }
 
@@ -226,6 +260,8 @@ export interface MergeSummary extends MergeResult {
   incomingDevice: DeviceId;
   incomingRole: DeviceRole;
   incomingExportedAt: Timestamp;
+  /** Toisen laitteen kello edellä (min), jos ero on yli 10 min (1.12.2026). */
+  clockAheadMin?: number;
 }
 
 /** Yhdistää toisen laitteen tiedoston yhdessä rw-transaktiossa. */
@@ -236,12 +272,18 @@ export async function mergeSyncFile(db: AppDB, text: string, thisDevice: DeviceI
     const lastSyncAt = await getMeta<Timestamp>(db, 'lastSyncAt');
     const result = mergeSnapshot(local as never, file.data as never, { thisDevice, incomingDevice: file.deviceId, lastSyncAt });
     for (const [t, rows] of Object.entries(result.writes)) await db.table(t).bulkPut(rows!);
+    // Kello tiedoston uusimman muutoksen yli ennen lastSyncAt-aikaa: tämän jälkeiset muokkaukset voittavat (M1).
+    raiseClock(maxUpdatedAt(file.data as TableMap));
+    const other = file.deviceId !== thisDevice;
+    const clockAheadMin = other ? clockAheadMinutes(file.exportedAt, file.data as TableMap, file.deviceId) : undefined;
+    if (clockAheadMin) await db.meta.put({ key: 'clockSkew', value: { aheadMin: clockAheadMin, at: new Date().toISOString() } satisfies ClockSkew });
+    else if (other) await db.meta.delete('clockSkew');
     await db.meta.bulkPut([
       { key: 'lastSyncAt', value: nowTimestamp() },
       { key: 'lastIncomingExportedAt', value: file.exportedAt },
     ]);
-    if (file.deviceId !== thisDevice) await acknowledgeDelivered(db, file.data as TableMap, thisDevice);
-    return { ...result, incomingDevice: file.deviceId, incomingRole: file.deviceRole, incomingExportedAt: file.exportedAt };
+    if (other) await acknowledgeDelivered(db, file.data as TableMap, thisDevice);
+    return { ...result, incomingDevice: file.deviceId, incomingRole: file.deviceRole, incomingExportedAt: file.exportedAt, ...(clockAheadMin ? { clockAheadMin } : {}) };
   });
 }
 
@@ -257,6 +299,7 @@ export async function mergeBackupFile(db: AppDB, text: string, thisDevice: Devic
     const local = await readSynced(db);
     const result = mergeSnapshot(local as never, incoming as never, { thisDevice, incomingDevice: 'backup' });
     for (const [t, rows] of Object.entries(result.writes)) await db.table(t).bulkPut(rows!);
+    raiseClock(maxUpdatedAt(incoming));
     return { ...result, incomingDevice: 'backup', incomingRole: 'pc' as const, incomingExportedAt: file.exportedAt };
   });
 }
