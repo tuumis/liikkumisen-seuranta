@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.134',
+    date: '1.12.2026',
+    items: ['Varmuuskopion tuonti on turvallisempi: nykyiset tiedot tallennetaan ensin varmuuskopioksi omalla napautuksella, ja tuonti tehdään vasta, kun tallennus onnistuu. Jos tallennuksen perii, mitään ei tuoda.'],
+  },
+  {
     version: '1.1.133',
     date: '1.12.2026',
     items: ['Pelaajakorttiin avattava Harjoitusmuodot-osio: kauden treenien sisältö (1v1, pienpelit, syöttely ym.) treenimäärinä ja osuuksina.'],

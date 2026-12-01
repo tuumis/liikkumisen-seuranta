@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { sessionsCsv } from '../../domain/csv';
 import type { ActivityType, Profile } from '../../domain/types';
 import { today as todayFn } from '../../ui/today';
-import { buildBackup, clearAll, detectFileKind, importBackup, mergeAnyFile, purgeProfile, toJson, wrongFileMessage } from '../../db/backup';
+import { buildBackup, clearAll, detectFileKind, importWithSafetyCopy, mergeAnyFile, parseBackup, purgeProfile, SAFETY_STALE, toJson, wrongFileMessage, type BackupFile } from '../../db/backup';
 import { summaryText } from '../sync/useSync';
 import { repo } from '../../db/repositories';
 import { db } from '../../db/schema';
@@ -35,6 +35,13 @@ export function BackupSection() {
   const sync = useSyncState();
   const [confirmImport, setConfirmImport] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Tarkistettu tuontitiedosto ja nykytilan turvakopio odottavat tallennusta (auditoinnin H1, 1.12.2026). */
+  const [ready, setReady] = useState<{ text: string; exportedAt: string; safety: BackupFile } | null>(null);
+
+  function closeImport() {
+    setReady(null);
+    setConfirmImport(false);
+  }
 
   async function runImport() {
     const f = await pickTextFile();
@@ -53,12 +60,30 @@ export function BackupSection() {
         return;
       }
       if (kind !== 'backup') throw new Error(wrongFileMessage(kind, f.text));
-      // Ennen tuontia tallennetaan automaattisesti varmuuskopio nykytilasta (SPEC 10, C4).
-      await importBackup(db, f.text, (current) => void saveFile(`liikkumisseuranta-ennen-tuontia-${stamp()}.json`, toJson(current)));
-      toast('Varmuuskopio tuotu. Ennen tuontia tallennettiin varmuuskopio nykytilasta.');
-      setConfirmImport(false);
+      // Tiedosto tarkistetaan ja nykytila kootaan heti; tallennus ja tuonti vasta seuraavasta napautuksesta,
+      // jotta puhelimen jakovalikko avautuu varmasti (vaatii käyttäjän napautuksen).
+      const file = await parseBackup(f.text);
+      setReady({ text: f.text, exportedAt: file.exportedAt, safety: await buildBackup(db) });
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Ennen tuontia tallennetaan varmuuskopio nykytilasta (SPEC 10, C4); peruttu tallennus = ei tuontia. */
+  async function saveAndImport() {
+    if (!ready) return;
+    setBusy(true);
+    try {
+      const name = `liikkumisseuranta-ennen-tuontia-${stamp()}.json`;
+      const { saved } = await importWithSafetyCopy(db, ready.text, ready.safety, (f) => saveFile(name, toJson(f)));
+      toast(saved === 'shared' ? 'Varmuuskopio tuotu. Aiemmat tiedot tallennettiin jakovalikon kautta.' : `Varmuuskopio tuotu. Aiemmat tiedot ladattiin tiedostoon ${name}.`);
+      closeImport();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg === SAFETY_STALE) setReady(null);
+      toast(msg);
     } finally {
       setBusy(false);
     }
@@ -101,14 +126,26 @@ export function BackupSection() {
           </Button>
         ) : (
           <div className="space-y-2 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
-            <p className="text-sm text-amber-950">
-              Tuonti <strong>korvaa kaikki tämän laitteen tiedot</strong> varmuuskopion tiedoilla. Ennen tuontia ladataan automaattisesti varmuuskopio nykytilasta.
-            </p>
-            <div className="flex gap-2">
-              <Button disabled={busy} onClick={runImport}>
-                Valitse tiedosto ja tuo
-              </Button>
-              <Button variant="ghost" onClick={() => setConfirmImport(false)}>
+            {!ready ? (
+              <p className="text-sm text-amber-950">
+                Tuonti <strong>korvaa kaikki tämän laitteen tiedot</strong> varmuuskopion tiedoilla. Ennen tuontia nykyiset tiedot tallennetaan varmuuskopioksi; tuonti tehdään vasta, kun tallennus onnistuu.
+              </p>
+            ) : (
+              <p className="text-sm text-amber-950">
+                Tiedosto kelpaa: varmuuskopio {formatDate(ready.exportedAt.slice(0, 10), 'd.M.yyyy')}. Tallenna ensin nykyiset tiedot talteen. Jos perut tallennuksen, mitään ei tuoda.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {!ready ? (
+                <Button disabled={busy} onClick={runImport}>
+                  Valitse tiedosto
+                </Button>
+              ) : (
+                <Button disabled={busy} onClick={saveAndImport}>
+                  Tallenna nykytila ja tuo
+                </Button>
+              )}
+              <Button variant="ghost" onClick={closeImport}>
                 Peruuta
               </Button>
             </div>

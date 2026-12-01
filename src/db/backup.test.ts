@@ -9,6 +9,7 @@ import {
   buildSyncFile,
   clearAll,
   importBackup,
+  importWithSafetyCopy,
   markSent,
   mergeSyncFile,
   pendingChanges,
@@ -157,6 +158,60 @@ describe('varmuuskopio', () => {
     });
     expect(sessionsAtSafety).toBe(2); // kutsuttiin ennen muutoksia
     expect(safety!.data.sessions!.some((s) => (s as { note?: string }).note === 'uusin')).toBe(true);
+    expect(await a.db.sessions.count()).toBe(1);
+  });
+
+  it('H1: peruttu turvakopio → tuontia ei tehdä, tiedot ennallaan', async () => {
+    const a = await device('h1-cancel');
+    await seedData(a.repo);
+    const old = await buildBackup(a.db);
+    await a.repo.createSession(sessionInput({ date: '2026-11-13', note: 'uusin' }));
+    const before = await dump(a.db);
+    const safety = await buildBackup(a.db);
+    await expect(importWithSafetyCopy(a.db, toJson(old), safety, async () => 'cancelled')).rejects.toThrow(/ei tallennettu/);
+    expect(await dump(a.db)).toEqual(before);
+  });
+
+  it('H1: turvakopion tallennus epäonnistuu → tuontia ei tehdä', async () => {
+    const a = await device('h1-fail');
+    await seedData(a.repo);
+    const old = await buildBackup(a.db);
+    await a.repo.createSession(sessionInput({ date: '2026-11-13' }));
+    const before = await dump(a.db);
+    const safety = await buildBackup(a.db);
+    await expect(
+      importWithSafetyCopy(a.db, toJson(old), safety, async () => {
+        throw new Error('Tallennus epäonnistui');
+      }),
+    ).rejects.toThrow('Tallennus epäonnistui');
+    expect(await dump(a.db)).toEqual(before);
+  });
+
+  it('H1: tiedot muuttuivat turvakopion jälkeen → tuonti keskeytyy', async () => {
+    const a = await device('h1-stale');
+    await seedData(a.repo);
+    const old = await buildBackup(a.db);
+    const safety = await buildBackup(a.db);
+    await a.repo.createSession(sessionInput({ date: '2026-11-14', note: 'turvakopion jälkeen' }));
+    const before = await dump(a.db);
+    await expect(importWithSafetyCopy(a.db, toJson(old), safety, async () => 'downloaded')).rejects.toThrow(/muuttuivat/);
+    expect(await dump(a.db)).toEqual(before);
+  });
+
+  it('H1: tallennettu turvakopio → tuonti tehdään; laitekohtainen meta ei estä', async () => {
+    const a = await device('h1-ok');
+    await seedData(a.repo);
+    const old = await buildBackup(a.db);
+    await a.repo.createSession(sessionInput({ date: '2026-11-13', note: 'uusin' }));
+    const safety = await buildBackup(a.db);
+    await a.repo.setMeta('lastSyncRunAt', '2026-12-01T10:00:00.000Z');
+    let saved: BackupFile | undefined;
+    const r = await importWithSafetyCopy(a.db, toJson(old), safety, async (f) => {
+      saved = f;
+      return 'shared';
+    });
+    expect(r.saved).toBe('shared');
+    expect(saved).toBe(safety);
     expect(await a.db.sessions.count()).toBe(1);
   });
 

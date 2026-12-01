@@ -169,7 +169,8 @@ export const parseSyncFile = (text: string) => parse(text, 'sync');
 // ---------- varmuuskopion tuonti (korvaa kaiken) ----------
 
 /**
- * @param onSafetyBackup kutsutaan nykytilan varmuuskopiolla ENNEN tuontia (C4); käyttöliittymä lataa sen.
+ * @param onSafetyBackup kutsutaan nykytilan varmuuskopiolla ENNEN tuontia (C4); virhe keskeyttää tuonnin.
+ * Käyttöliittymä käyttää importWithSafetyCopy-funktiota, joka tuo vain tallennetun turvakopion jälkeen.
  */
 export async function importBackup(db: AppDB, text: string, onSafetyBackup: (current: BackupFile) => void | Promise<void>): Promise<BackupFile> {
   const file = await parseBackup(text);
@@ -188,6 +189,35 @@ export async function importBackup(db: AppDB, text: string, onSafetyBackup: (cur
     await db.meta.put({ key: 'schemaVersion', value: CURRENT_SCHEMA_VERSION });
   });
   return file;
+}
+
+/** Tiedoston tallennuksen tulos (fileIO.saveFile). */
+export type SaveResult = 'shared' | 'downloaded' | 'cancelled';
+
+export const SAFETY_CANCELLED = 'Varmuuskopiota nykyisistä tiedoista ei tallennettu, joten tietoja ei tuotu. Mitään ei muutettu.';
+export const SAFETY_STALE = 'Tiedot muuttuivat sen jälkeen, kun tiedosto valittiin (esim. synkronointi). Mitään ei tuotu: valitse tiedosto uudelleen.';
+
+/** Käyttäjän tietojen tarkistussumma (laitekohtainen meta ei vaikuta). */
+const userDataChecksum = (f: BackupFile) => dataChecksum(Object.fromEntries(Object.entries(f.data).filter(([k]) => k !== 'meta')));
+
+/**
+ * Varmuuskopion tuonti turvakopion kautta (1.12.2026, auditoinnin H1). Nykytila `safety` tallennetaan ensin
+ * (`save`); jos tallennus perutaan tai epäonnistuu, tuontia ei tehdä. Jos tiedot ovat muuttuneet turvakopion
+ * luonnin jälkeen (esim. synkronointi), tuonti keskeytetään, jotta turvakopio vastaa korvattavaa tilaa.
+ */
+export async function importWithSafetyCopy(
+  db: AppDB,
+  text: string,
+  safety: BackupFile,
+  save: (f: BackupFile) => Promise<SaveResult>,
+): Promise<{ file: BackupFile; saved: Exclude<SaveResult, 'cancelled'> }> {
+  const saved = await save(safety);
+  if (saved === 'cancelled') throw new ImportError(SAFETY_CANCELLED);
+  const expected = await userDataChecksum(safety);
+  const file = await importBackup(db, text, async (now) => {
+    if ((await userDataChecksum(now)) !== expected) throw new ImportError(SAFETY_STALE);
+  });
+  return { file, saved };
 }
 
 // ---------- synkronointi ----------

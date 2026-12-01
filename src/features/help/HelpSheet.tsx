@@ -98,6 +98,7 @@ const TOPICS: { q: string; a: string[] }[] = [
     a: [
       'Kaikki tiedot ovat vain tämän laitteen selaimessa; sovellus ei lähetä mitään mihinkään. Tee välillä varmuuskopio (Asetukset → Laitteet ja varmuuskopio).',
       'PC:n ja puhelimen tiedot yhdistetään tiedostolla omassa pilvikansiossa (OneDrive tai iCloud).',
+      'Varmuuskopion tuonti korvaa kaikki tämän laitteen tiedot. Siksi sovellus tallentaa ensin nykyiset tiedot varmuuskopioksi, ja tuonti tehdään vasta, kun tallennus onnistuu. Jos perut tallennuksen, mitään ei tuoda.',
     ],
   },
   {
