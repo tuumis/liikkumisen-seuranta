@@ -1377,10 +1377,8 @@ html[data-bg] body::before {
   position: relative;
   overflow: hidden;
   color: var(--hero-ink);
-  background:
-    radial-gradient(90% 70% at 85% 10%, rgb(221 169 110 / 0.22), transparent 60%),
-    radial-gradient(80% 60% at 0% 100%, rgb(120 190 170 / 0.16), transparent 60%),
-    linear-gradient(160deg, var(--hero-from), var(--hero-to));
+  /* Pikatestin tulospaneeli: sovelluksen kausikortin sävy ilman hehkuja (1.12.2026). */
+  background: linear-gradient(160deg, var(--hero-from), var(--hero-to));
 }
 .lp-wrap {
   max-width: 1160px;

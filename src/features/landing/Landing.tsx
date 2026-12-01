@@ -223,31 +223,25 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
           </div>
         </Reveal>
 
-        {/* Pikatesti iltamaiseman päällä (taivas liukuvärinä; public/landing/quiz-forest.svg metsäkaistana alareunassa kiinteällä mittasuhteella, joten paneelin kasvu ei venytä maisemaa). */}
+        {/* Pikatesti (1.12.2026): sama vaalea paperi ja typografia kuin muissa osioissa; aiempi iltamaisema ei sopinut sivun tyyliin. */}
         <div className="lp-wrap mt-20 min-[900px]:mt-[104px]">
           <section
             id="pikatesti"
-            className="relative scroll-mt-[84px] overflow-hidden rounded-[1.5rem] bg-[#0c2230] px-4 py-9 sm:px-8 lg:rounded-[2rem] lg:px-14 lg:py-16"
+            className="scroll-mt-[84px] rounded-[1.5rem] bg-[var(--lp-paper-2)] px-4 py-9 ring-1 ring-[var(--lp-line)] sm:px-8 lg:rounded-[2rem] lg:px-14 lg:py-16"
             aria-labelledby="quiz-title"
           >
-            <div
-              className="absolute inset-0"
-              style={{ background: 'url(./landing/quiz-forest.svg) center bottom / max(100%, 1100px) auto no-repeat, linear-gradient(180deg, #0f2833, #1d4652)' }}
-              aria-hidden
-            />
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(8_26_36/0.55),rgb(8_26_36/0.1)_50%,transparent)] lg:bg-[linear-gradient(90deg,rgb(8_26_36/0.72),rgb(8_26_36/0.15)_55%,transparent)]" aria-hidden />
-            <div className="relative z-10">
+            <div>
               <QuickTest
                 intro={
                   <div className="max-w-2xl lg:pt-8">
-                    <p className="text-sm font-bold text-[var(--hero-accent)]">Ei vielä kutsukoodia? Tee pikatesti, se vie noin minuutin.</p>
-                    <h2 id="quiz-title" className="mt-2 font-display text-3xl font-medium leading-tight tracking-tight text-[var(--hero-ink)] sm:text-4xl lg:text-5xl">
+                    <p className="text-sm font-bold text-[var(--lp-kicker)]">Ei vielä kutsukoodia? Tee pikatesti, se vie noin minuutin.</p>
+                    <h2 id="quiz-title" className="mt-2 font-display text-[clamp(28px,3vw,38px)] font-medium leading-[1.15] tracking-[-0.015em] text-[var(--lp-ink)]">
                       Liikkuuko oma lapsesi tarpeeksi?
                     </h2>
-                    <p className="mt-3 text-base leading-relaxed text-[var(--hero-ink-soft)] sm:text-lg">
+                    <p className="mt-4 leading-relaxed text-[var(--lp-ink-2)]">
                       Muutama kysymys arjesta, ja saat arvion suhteessa suomalaisiin liikkumissuosituksiin sekä vinkit helpoimpiin lisäyksiin.
                     </p>
-                    <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-[var(--hero-ink)] ring-1 ring-white/15">
+                    <p className="mt-5 inline-flex items-center gap-2 border-t border-[var(--lp-line)] pt-3 text-sm text-[var(--lp-ink-2)]">
                       <IconLock size="0.95rem" /> Vastauksesi eivät lähde tältä sivulta.
                     </p>
                   </div>

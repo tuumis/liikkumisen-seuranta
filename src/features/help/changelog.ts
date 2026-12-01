@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.132',
+    date: '1.12.2026',
+    items: ['Esittelysivun kuvat päivitetty sovelluksen nykyisestä ulkoasusta.', 'Esittelysivun pikatesti on nyt vaalea kuten sivun muut osiot; iltamaisema poistettu.'],
+  },
+  {
     version: '1.1.131',
     date: '1.12.2026',
     items: ['Uudet kuvat tyhjiin näkymiin: oikeita esineitä jalkapallo-arjesta (pallo maalissa, nappulakengät, kartiot, kääntötaulu ym.) ohuella viivalla ilman koristeita.'],
