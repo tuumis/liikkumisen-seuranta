@@ -12,6 +12,11 @@ export const PLAYER_SKILLS: readonly { id: PlayerSkill; label: string }[] = Obje
   { id: 'passing', label: 'Syöttäminen' },
   { id: 'finishing', label: 'Maalinteko' },
   { id: 'wingPlay', label: 'Laitapeli' },
+  // Erikoisvahvuudet (1.12.2026).
+  { id: 'oneVsOne', label: '1v1-hyökkääminen' },
+  { id: 'winningBall', label: 'Pallonriisto' },
+  { id: 'speed', label: 'Nopeus' },
+  { id: 'gameReading', label: 'Pelinluku' },
 ]);
 
 export const SKILL_LEVEL_LABEL: Readonly<Record<SkillLevel | 'basic', string>> = Object.freeze({ develop: 'Kehityskohde', basic: 'Perustaso', strength: 'Vahvuus' });

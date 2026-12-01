@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.144',
+    date: '1.12.2026',
+    items: [
+      'Pelaajille uudet erikoisvahvuudet: 1v1-hyökkääminen, pallonriisto, nopeus ja pelinluku. Peluutus käyttää niitä pelipaikkojen ehdotuksessa.',
+      'Peluutukseen pelikohtainen pelikuvion painotus: Puolustus, Tasapainoinen tai Hyökkääminen. Painotus valitsee ehdotetun muodostelman ja sijoittaa linjalle siihen vahvimmat pelaajat. Pelin muodostelma näkyy taulukossa ja penkkilistassa.',
+      'Kun peluutus on tehty, Peluutus-painike näkyy suoraan tulevien pelien listassa ja Seuraava peli -kortissa. Leveällä näytöllä valinnat ovat kahdessa palstassa, joten koko peluutus mahtuu yhteen ruutuun.',
+    ],
+  },
+  {
     version: '1.1.143',
     date: '1.12.2026',
     items: [

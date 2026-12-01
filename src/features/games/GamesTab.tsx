@@ -23,6 +23,7 @@ import { GameDayCard } from './TournamentDay';
 import { FootballPanel } from '../football/FootballPanel';
 import { GamesView } from '../football/GamesView';
 import { SkipReasons } from '../review/SkipReasons';
+import { LineupView, useLineupIds } from './LineupView';
 import { FixtureSheet, fixtureKindOf, type FixtureDraft, type FixtureKind } from './FixtureSheet';
 import { MonthCalendar } from './MonthCalendar';
 import { CalendarPrint } from './CalendarPrint';
@@ -216,6 +217,8 @@ function CalendarView({ profile, onEdit, onAdd }: { profile: Profile; onEdit: (e
   const types = useLiveQuery(() => repo.listActivityTypes({ includeArchived: true }), []);
   const [panel, setPanel] = useState<Session | null>(null);
   const [skipping, setSkipping] = useState<string | null>(null);
+  const lineupIds = useLineupIds(profile);
+  const [lineupOf, setLineupOf] = useState<FixtureEntry | null>(null);
   const teamById = useMemo(() => new Map((teams ?? []).map((t) => [t.id, t])), [teams]);
   const typeMap = useMemo(() => new Map<string, ActivityType>((types ?? []).map((t) => [t.id, t])), [types]);
   const gameHistory = useGameRows(profile.id);
@@ -334,6 +337,7 @@ function CalendarView({ profile, onEdit, onAdd }: { profile: Profile; onEdit: (e
       </div>
       {mode === 'month' && <MonthCalendar profile={profile} today={today} month={month} onMonth={setMonth} onEdit={onEdit} onAdd={onAdd} onOpenSession={setPanel} side={resultCards(true)} />}
       {printing && <CalendarPrint profile={profile} today={today} startMonth={mode === 'month' ? month : monthKeyOf(today)} onClose={() => setPrinting(false)} />}
+      {lineupOf && <LineupView profile={profile} entry={lineupOf} onClose={() => setLineupOf(null)} />}
       <IcsExport profile={profile} today={today} startMonth={mode === 'month' ? month : monthKeyOf(today)} open={exporting} onClose={() => setExporting(false)} />
     <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
       {mode === 'list' && (
@@ -351,7 +355,15 @@ function CalendarView({ profile, onEdit, onAdd }: { profile: Profile; onEdit: (e
                 <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{formatDate(`${month}-01`, 'LLLL yyyy')}</h3>
                 <ul className="space-y-2">
                   {list.map((e) => (
-                    <FixtureRow key={e.plan.id} e={e} team={e.fixture?.teamId ? teamById.get(e.fixture.teamId) : undefined} today={today} history={history} onClick={() => onEdit(e)} />
+                    <FixtureRow
+                      key={e.plan.id}
+                      e={e}
+                      team={e.fixture?.teamId ? teamById.get(e.fixture.teamId) : undefined}
+                      today={today}
+                      history={history}
+                      onClick={() => onEdit(e)}
+                      onLineup={lineupIds?.has(e.plan.id) ? () => setLineupOf(e) : undefined}
+                    />
                   ))}
                 </ul>
               </div>
@@ -460,7 +472,22 @@ function FixtureSummary({ e, team, history }: { e: FixtureEntry; team?: Team; hi
   );
 }
 
-function FixtureRow({ e, team, today, history, onClick }: { e: FixtureEntry; team?: Team; today: string; history?: (opponent: string | undefined) => string | undefined; onClick: () => void }) {
+function FixtureRow({
+  e,
+  team,
+  today,
+  history,
+  onClick,
+  onLineup,
+}: {
+  e: FixtureEntry;
+  team?: Team;
+  today: string;
+  history?: (opponent: string | undefined) => string | undefined;
+  onClick: () => void;
+  /** Peluutus on tehty: suora avaus (valmentaja, 1.12.2026). */
+  onLineup?: () => void;
+}) {
   const days = Math.round((Date.parse(e.plan.date) - Date.parse(today)) / 86_400_000);
   return (
     <li className="relative">
@@ -475,6 +502,11 @@ function FixtureRow({ e, team, today, history, onClick }: { e: FixtureEntry; tea
         <span className="shrink-0 self-start text-xs text-slate-500">{days === 0 ? 'tänään' : days === 1 ? 'huomenna' : `${days} pv`}</span>
       </button>
       <div className="absolute bottom-2 right-2 flex items-center gap-2">
+        {onLineup && (
+          <button type="button" onClick={onLineup} className="press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-green-700 px-3 text-xs font-bold text-white" title="Avaa peluutussuunnitelma">
+            <IconUsers size="0.9rem" /> Peluutus
+          </button>
+        )}
         {e.fixture?.link && <InfoLink href={e.fixture.link} />}
         <button
           type="button"

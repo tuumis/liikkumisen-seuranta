@@ -9,6 +9,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import {
   computeLineup,
+  EMPHASIS_LABEL,
   FIELD_COUNT,
   formationLabel,
   formationsFor,
@@ -21,6 +22,7 @@ import {
   segmentRanges,
   swapInSegment,
   WEIGHT_LABEL,
+  type Emphasis,
   type Formation,
   type LineupGame,
   type PlayWeight,
@@ -59,6 +61,18 @@ function gamesOf(entry: FixtureEntry): { label: string }[] {
 }
 
 type Selected = { game: number; seg: number; id: UUID };
+
+/** Tapahtumat, joilla on peluutus (vain valmentajalle); muuten tyhjä. */
+export function useLineupIds(profile: Profile): Set<UUID> | undefined {
+  const coach = profile.coach === true;
+  return useLiveQuery(() => (coach ? repo.lineupPlanIds(profile.id) : Promise.resolve(new Set<UUID>())), [coach, profile.id]);
+}
+
+/** Pelin muodostelma ensimmäisen jakson kentällisestä (myös käsin muokatussa), esim. "2-1-1". */
+const formationOf = (g: LineupGame): string => {
+  const s = g.segments[0];
+  return s ? `${s.def.length}-${s.mid.length}-${s.fwd.length}` : '';
+};
 
 export function LineupView({ profile, entry, onClose }: { profile: Profile; entry: FixtureEntry; onClose: () => void }) {
   const toast = useToast();
@@ -111,13 +125,14 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     return p ? playerNumber(p, profile) : undefined;
   };
 
-  type Settings = Pick<Lineup, 'present' | 'weights' | 'intervalMin' | 'formation' | 'keepers' | 'develop' | 'format'>;
+  type Settings = Pick<Lineup, 'present' | 'weights' | 'intervalMin' | 'formation' | 'keepers' | 'emphasis' | 'develop' | 'format'>;
   const current: Settings = {
     present,
     weights: lineup?.weights,
     intervalMin: lineup?.intervalMin,
     formation: lineup?.formation,
     keepers: lineup?.keepers,
+    emphasis: lineup?.emphasis,
     develop: lineup?.develop ?? true,
     format: lineup?.format,
   };
@@ -138,6 +153,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       intervalMin: next.intervalMin,
       formation,
       keepers: next.keepers?.map((k) => k ?? undefined),
+      emphasis: next.emphasis?.map((e) => e ?? undefined),
       develop: next.develop,
     });
     const prev = lineup;
@@ -161,6 +177,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       intervalMin: current.intervalMin,
       formation: parseFormation(current.formation, format),
       keepers: current.keepers?.map((k) => k ?? undefined),
+      emphasis: current.emphasis?.map((e) => e ?? undefined),
       develop: current.develop,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -220,9 +237,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         ) : !team ? (
           <p className="card p-4 text-sm text-slate-700">Valitse peliin joukkue pelin tiedoissa, niin peluutus käyttää sen pelaajalistaa.</p>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_1fr] lg:items-start">
+          <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_1fr] 2xl:grid-cols-[minmax(620px,720px)_1fr] lg:items-start">
             {/* ---------- valinnat ---------- */}
-            <section className="card space-y-4 p-4" aria-label="Valinnat">
+            <section className="card space-y-4 p-4 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-x-6 2xl:space-y-0" aria-label="Valinnat">
+              {/* Leveällä näytöllä valinnat kahdessa palstassa, jotta koko näkymä mahtuu ruudun korkeuteen (1.12.2026). */}
+              <div className="space-y-4">
               {!entry.fixture?.format && !team.format && (
                 <div>
                   <div className="mb-1 text-sm font-medium text-slate-700">Pelimuoto</div>
@@ -315,13 +334,31 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   {!current.formation && preview?.formationReason && <p className="mt-1 text-xs text-slate-600">Ehdotus {preview.formationReason}</p>}
                 </div>
               )}
-              {format && hasKeeper(format) && (
+              </div>
+              <div className="space-y-4">
+              {format && (
                 <div>
-                  <div className="mb-1 text-sm font-medium text-slate-700">Maalivahdit</div>
-                  <div className="space-y-1.5">
+                  <div className="mb-1 text-sm font-medium text-slate-700">Pelit: painotus{hasKeeper(format) ? ' ja maalivahti' : ''}</div>
+                  <div className="space-y-3">
                     {games.map((g, gi) => (
-                      <label key={gi} className="grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
-                        <span className="truncate text-slate-700">{g.label}</span>
+                      <div key={gi} className="space-y-1.5 rounded-xl bg-[var(--surface-sunk)] p-2.5">
+                        <div className="flex items-baseline justify-between gap-2 text-sm">
+                          <span className="truncate font-medium text-slate-800">{g.label}</span>
+                          {plan?.[gi] && <span className="shrink-0 text-xs tabular-nums text-slate-500">{formationOf(plan[gi])}</span>}
+                        </div>
+                        <Segmented<Emphasis | 'balanced'>
+                          label={`Pelikuvion painotus: ${g.label}`}
+                          value={current.emphasis?.[gi] ?? 'balanced'}
+                          onChange={(v) => {
+                            const e = games.map((_, i) => current.emphasis?.[i] ?? null);
+                            e[gi] = v === 'balanced' ? null : v;
+                            change({ emphasis: e });
+                          }}
+                          options={(['defend', 'balanced', 'attack'] as const).map((v) => ({ value: v, label: EMPHASIS_LABEL[v] }))}
+                        />
+                        {hasKeeper(format) && (
+                      <label className="grid grid-cols-[auto_1fr] items-center gap-2 text-sm">
+                        <span className="text-slate-600">Maalivahti</span>
                         <select
                           className="min-h-9 rounded-xl bg-[var(--surface-sunk)] px-2 text-sm text-slate-900 ring-1 ring-[var(--line)]"
                           value={current.keepers?.[gi] ?? ''}
@@ -339,9 +376,14 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           ))}
                         </select>
                       </label>
+                        )}
+                      </div>
                     ))}
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">Vuorotellen: maalivahdiksi sopivat (pelipaikka Maalivahti) kiertävät peleittäin. Maalivahtiaikaa ei lasketa kenttäaikaan.</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Painotus: Puolustus tai Hyökkääminen valitsee ehdotetun muodostelman sen mukaan ja sijoittaa linjalle siihen vahvimmat.
+                    {hasKeeper(format) ? ' Vuorotellen: maalivahdiksi sopivat (pelipaikka Maalivahti) kiertävät peleittäin. Maalivahtiaikaa ei lasketa kenttäaikaan.' : ''}
+                  </p>
                 </div>
               )}
               <div className="divide-y divide-slate-100">
@@ -352,6 +394,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   Laske suunnitelma
                 </Button>
               )}
+              </div>
             </section>
 
             {/* ---------- suunnitelma ---------- */}
@@ -397,7 +440,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           </th>
                           {plan.map((g, gi) => (
                             <th key={gi} colSpan={g.segments.length} className="truncate border-l border-[var(--line)] px-1.5 pt-2 text-left text-xs font-semibold text-slate-700" title={games[gi]?.label}>
-                              {games[gi]?.label ?? `Peli ${gi + 1}`}
+                              {games[gi]?.label ?? `Peli ${gi + 1}`} · {formationOf(g)}
                             </th>
                           ))}
                           <th className="border-l border-[var(--line)] px-2 pt-2 text-right text-xs font-semibold text-slate-700" rowSpan={2}>
@@ -487,7 +530,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
           </header>
           {plan.map((g, gi) => (
             <section key={gi} className="mb-3 break-inside-avoid">
-              <h2 className="mb-1 text-[13px] font-semibold">{games[gi]?.label ?? `Peli ${gi + 1}`}</h2>
+              <h2 className="mb-1 text-[13px] font-semibold">
+                {games[gi]?.label ?? `Peli ${gi + 1}`} · {formationOf(g)}
+              </h2>
               <table className="w-full border-collapse">
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${pal.line}` }}>

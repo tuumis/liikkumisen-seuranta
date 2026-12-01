@@ -7,6 +7,7 @@ import type { Repositories } from '../db/repositories';
 import { addDays, datesBetween, isoWeekday, startOfIsoWeek } from '../domain/dates';
 import { activityTypeId } from '../domain/ids';
 import { computeLineup } from '../domain/lineup';
+import { sortPlayers } from '../domain/players';
 import { defaultGameLength } from '../domain/tournamentTime';
 import type { Category, FocusTag, GameResult, ISODate, PlannedSession, UUID } from '../domain/types';
 import { ESTIMATE_DEFAULT_TYPE_KEY } from '../seed/activityTypes';
@@ -122,11 +123,11 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
   await repo.savePlayer(team.id, { self: true, positions: ['mid', 'fwd'], skills: { finishing: 'strength', ballControl: 'strength', defending: 'develop' } });
   const squad: [string, number, ('gk' | 'def' | 'mid' | 'fwd')[], Record<string, 'strength' | 'develop'>][] = [
     ['Ella', 1, ['gk'], { goalkeeping: 'strength', passing: 'develop' }],
-    ['Sofia', 4, ['def', 'mid'], { defending: 'strength', passing: 'strength' }],
+    ['Sofia', 4, ['def', 'mid'], { defending: 'strength', passing: 'strength', winningBall: 'strength' }],
     ['Lumi', 5, ['def'], { defending: 'strength', finishing: 'develop' }],
-    ['Venla', 7, ['mid', 'fwd'], { wingPlay: 'strength', defending: 'develop' }],
-    ['Iida', 8, ['mid'], { passing: 'strength', ballControl: 'strength' }],
-    ['Helmi', 10, ['fwd'], { finishing: 'strength', passing: 'develop' }],
+    ['Venla', 7, ['mid', 'fwd'], { wingPlay: 'strength', defending: 'develop', oneVsOne: 'strength' }],
+    ['Iida', 8, ['mid'], { passing: 'strength', ballControl: 'strength', gameReading: 'strength' }],
+    ['Helmi', 10, ['fwd'], { finishing: 'strength', passing: 'develop', speed: 'strength' }],
     ['Nella', 11, ['gk', 'def'], { goalkeeping: 'strength', ballControl: 'develop' }],
     ['Kerttu', 14, ['def', 'fwd'], { wingPlay: 'strength', goalkeeping: 'develop' }],
   ];
@@ -291,10 +292,13 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
   });
   // Peluutussuunnitelma tulevaan turnaukseen (1.12.2026): kaikki mukana, vaihtoväli ja muodostelma ehdotuksina.
   {
-    const squadRows = await repo.listPlayers(team.id);
+    // Sama järjestys kuin peluutusnäkymässä, jotta ehdotus vastaa näkymän laskentaa.
+    const squadRows = sortPlayers(await repo.listPlayers(team.id), aino);
     const gameLengths = [0, 1, 2].map(() => defaultGameLength('7v7'));
-    const r = computeLineup({ players: squadRows, games: gameLengths, format: '7v7', develop: true });
-    await repo.saveLineup({ plannedSessionId: winterCup.plan.id, teamId: team.id, present: squadRows.map((p) => p.id), develop: true, gameLengths, games: r.games });
+    // Toinen peli puolustuspainotteisena (esimerkki pelikohtaisesta painotuksesta).
+    const emphasis = gameLengths.map((_, i) => (i === 1 ? ('defend' as const) : null));
+    const r = computeLineup({ players: squadRows, games: gameLengths, format: '7v7', develop: true, emphasis: emphasis.map((e) => e ?? undefined) });
+    await repo.saveLineup({ plannedSessionId: winterCup.plan.id, teamId: team.id, present: squadRows.map((p) => p.id), develop: true, emphasis, gameLengths, games: r.games });
   }
   await fixture(addDays(nextSat, 12), { kind: 'friendly', startTime: '18:00', durationMin: 90, games: [{ opponent: OPPONENTS[1] }], infoMissing: true, missingNote: 'Kenttä tarkentuu' });
 

@@ -2190,6 +2190,12 @@ export function createRepositories(db: AppDB = defaultDb) {
 
   // ---------- peluutussuunnitelma (skeema v6, 1.12.2026) ----------
 
+  /** Tapahtumat (PlannedSession.id), joille on tehty peluutussuunnitelma. */
+  async function lineupPlanIds(profileId: UUID): Promise<Set<UUID>> {
+    const rows = await db.lineups.where('profileId').equals(profileId).toArray();
+    return new Set(rows.filter((r) => !r.deletedAt).map((r) => r.plannedSessionId));
+  }
+
   async function getLineup(plannedSessionId: UUID): Promise<Lineup | undefined> {
     const row = await db.lineups.get(plannedSessionId);
     return row && !row.deletedAt ? row : undefined;
@@ -2208,6 +2214,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     for (const k of ['weights', 'intervalMin', 'formation', 'keepers', 'edited', 'format'] as const) if (row[k] === undefined || row[k] === false) delete row[k];
     if (row.weights && !Object.keys(row.weights).length) delete row.weights;
     if (row.keepers && row.keepers.every((k) => !k)) delete row.keepers;
+    if (!row.emphasis || row.emphasis.every((e) => !e)) delete row.emphasis;
     await db.lineups.put(row);
     return row;
   }
@@ -3127,6 +3134,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     restorePlayer,
     ensureSelfPlayer,
     getLineup,
+    lineupPlanIds,
     saveLineup,
     deleteLineup,
     listFixtures,

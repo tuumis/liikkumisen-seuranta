@@ -444,7 +444,18 @@ export interface Fixture extends SyncFields {
 // ---------- joukkueen pelaajat (skeema v5, 1.12.2026) ----------
 
 /** Valmentajan arvioimat taidot (domain/players). */
-export type PlayerSkill = 'goalkeeping' | 'defending' | 'ballControl' | 'passing' | 'finishing' | 'wingPlay';
+export type PlayerSkill =
+  | 'goalkeeping'
+  | 'defending'
+  | 'ballControl'
+  | 'passing'
+  | 'finishing'
+  | 'wingPlay'
+  // Erikoisvahvuudet (1.12.2026): 1v1-hyökkääminen, pallonriisto, nopeus, pelinluku.
+  | 'oneVsOne'
+  | 'winningBall'
+  | 'speed'
+  | 'gameReading';
 /** Taidon taso; puuttuva taito = perustaso. */
 export type SkillLevel = 'strength' | 'develop';
 
@@ -487,6 +498,8 @@ export interface Lineup extends SyncFields {
   formation?: string;
   /** Pelikohtainen maalivahti käsin; null = automaattinen. */
   keepers?: (UUID | null)[];
+  /** Pelikuvion painotus pelikohtaisesti (1.12.2026); null = tasapainoinen. */
+  emphasis?: ('defend' | 'attack' | null)[];
   /** Kehityskohteet mukaan laskentaan. */
   develop: boolean;
   /** Pelimuoto, jos pelille tai joukkueelle ei ole merkitty pelimuotoa. */

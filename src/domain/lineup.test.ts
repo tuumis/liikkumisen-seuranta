@@ -1,7 +1,9 @@
 // Peluutussuunnitelman laskenta (1.12.2026, vaihe 2).
 import { describe, expect, it } from 'vitest';
 import {
+  computeLineup,
   formationsFor,
+  formationsForEmphasis,
   lineupStats,
   parseFormation,
   planLineup,
@@ -97,6 +99,35 @@ describe('kokoonpanot', () => {
     const f = suggestFormation({ ...base });
     expect(formationsFor('5v5').some((x) => x.join('-') === f.value.join('-'))).toBe(true);
     expect(f.reason).toMatch(/kenttäpaikkaa pelaajille sopivilla paikoilla/);
+  });
+
+  it('erikoisvahvuudet: päälinja ja sivulinja ohjaavat sijoittelua', () => {
+    // Kaksi pelipaikatonta: nopea hyökkäykseen, pallonriistäjä puolustukseen.
+    const two: LineupPlayer[] = [P('a', [], { speed: 'strength', oneVsOne: 'strength' }), P('b', [], { winningBall: 'strength' })];
+    const s = planLineup({ players: two, games: [10], format: '3v3', intervalMin: 0, formation: [1, 0, 1], develop: false })[0].segments[0];
+    expect(s.fwd).toEqual(['a']);
+    expect(s.def).toEqual(['b']);
+  });
+
+  it('painotus: muodostelmaehdotus ja vahvimmat painotetulle linjalle', () => {
+    expect(formationsForEmphasis('5v5', 'defend').map((f) => f.join('-'))).toEqual(['2-1-1']);
+    expect(formationsForEmphasis('5v5', 'attack').map((f) => f.join('-'))).toEqual(['1-1-2']);
+    expect(formationsForEmphasis('5v5', undefined)).toHaveLength(4);
+    const r = computeLineup({ players: squad, games: [15, 15, 15], format: '5v5', intervalMin: 5, develop: false, emphasis: [undefined, 'defend', 'attack'] });
+    expect(r.formations.map((f) => f.join('-')).slice(1)).toEqual(['2-1-1', '1-1-2']);
+    expect(r.games[1].segments.every((s) => s.def.length === 2 && s.fwd.length === 1)).toBe(true);
+    expect(r.formationReason).toMatch(/Puolustus-painotteisissa peleissä 2-1-1/);
+    // Käsin valittu muodostelma pysyy; painotus vaikuttaa vain sijoitteluun.
+    const fixed = computeLineup({ players: squad, games: [15], format: '5v5', intervalMin: 5, formation: [1, 2, 1], develop: false, emphasis: ['defend'] });
+    expect(fixed.games[0].segments.every((s) => s.def.length === 1 && s.mid.length === 2)).toBe(true);
+    // Monipuolinen x on tasapainoisessa pelissä hyökkäyksessä, puolustuspainotuksessa puolustuksessa.
+    const duo: LineupPlayer[] = [
+      P('x', [], { defending: 'strength', winningBall: 'strength', finishing: 'strength', oneVsOne: 'strength', speed: 'strength' }),
+      P('y', [], { gameReading: 'strength' }),
+    ];
+    const one = (emphasis?: ('defend' | 'attack' | undefined)[]) => planLineup({ players: duo, games: [10], format: '3v3', intervalMin: 0, formation: [1, 0, 2], develop: false, emphasis })[0].segments[0];
+    expect(one().fwd).toEqual(['x']);
+    expect(one(['defend']).def).toEqual(['x']);
   });
 
   it('vaihto käsin: kaksi pelaajaa vaihtaa paikkaa, myös vaihtopenkiltä', () => {

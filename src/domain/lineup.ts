@@ -8,6 +8,10 @@
 // 3. Pelipaikat jaetaan jakson kentällisen kesken niin, että pisteiden summa on suurin: sopiva pelipaikka +3,
 //    linjan taidon vahvuus +2 ja kehityskohde −1, sama linja kuin edellisessä jaksossa +1. Kehityskohteet
 //    (valinnainen): pelaaja saa kerran turnauksessa linjan, jonka taito on hänen kehityskohteensa (+6).
+//    Erikoisvahvuudet (1.12.2026) painottavat päälinjaa (+2) ja sivulinjaa (+1), ks. SKILL_LINES.
+// 4. Pelikuvion painotus pelikohtaisesti (1.12.2026): Puolustus / Tasapainoinen / Hyökkääminen. Ehdotettu
+//    muodostelma valitaan painotuksen mukaisista (Puolustus: puolustajia enemmän kuin hyökkääjiä), ja painotetun
+//    linjan taidot lasketaan sijoittelussa kahteen kertaan, jolloin vahvimmat sijoittuvat sille linjalle.
 
 import type { FieldPosition, GameFormat, PlayerSkill, SkillLevel, UUID } from './types';
 
@@ -20,6 +24,11 @@ export const WEIGHT_LABEL: Readonly<Record<PlayWeight | 'even', string>> = Objec
 
 /** Muodostelma: puolustus, keskikenttä, hyökkäys (esim. 1-2-1). */
 export type Formation = readonly [number, number, number];
+
+/** Pelikuvion painotus; puuttuu = tasapainoinen. */
+export type Emphasis = 'defend' | 'attack';
+export const EMPHASIS_LABEL: Readonly<Record<Emphasis | 'balanced', string>> = Object.freeze({ defend: 'Puolustus', balanced: 'Tasapainoinen', attack: 'Hyökkääminen' });
+const EMPHASIS_LINE: Readonly<Record<Emphasis, Line>> = Object.freeze({ defend: 'def', attack: 'fwd' });
 
 export interface LineupSegment {
   minutes: number;
@@ -50,14 +59,38 @@ export interface LineupInput {
   /** Pelikohtainen maalivahti käsin; puuttuva = automaattinen. */
   keepers?: (UUID | undefined)[];
   develop: boolean;
+  /** Pelikohtainen muodostelma (korvaa `formation`-arvon kyseisessä pelissä). */
+  formations?: (Formation | undefined)[];
+  /** Pelikohtainen painotus; puuttuva = tasapainoinen. */
+  emphasis?: (Emphasis | undefined)[];
 }
 
 /** Kenttäpelaajat (ilman maalivahtia) pelimuodon mukaan; 3v3 pelataan ilman maalivahtia. */
 export const FIELD_COUNT: Readonly<Record<GameFormat, number>> = Object.freeze({ '3v3': 3, '5v5': 4, '7v7': 6, '8v8': 7, '9v9': 8, '11v11': 10 });
 export const hasKeeper = (format: GameFormat): boolean => format !== '3v3';
 
-/** Linjan taidot: puolustus = puolustaminen; keskikenttä = syöttäminen, pallonhallinta, laitapeli; hyökkäys = maalinteko. */
-export const LINE_SKILLS: Readonly<Record<Line, readonly PlayerSkill[]>> = Object.freeze({ def: ['defending'], mid: ['passing', 'ballControl', 'wingPlay'], fwd: ['finishing'] });
+/**
+ * Taitojen linjat: päälinjalla vahvuus +2 ja kehityskohde −1, sivulinjalla vahvuus +1. Puolustaminen → puolustus;
+ * syöttäminen, pallonhallinta, laitapeli → keskikenttä; maalinteko → hyökkäys; 1v1-hyökkääminen → hyökkäys
+ * (keskikenttä/laita); pallonriisto → puolustus (keskikenttä); nopeus → hyökkäys (puolustus); pelinluku →
+ * keskikenttä (puolustus). Maalivahtipeli vaikuttaa vain maalivahtivuoroihin.
+ */
+export const SKILL_LINES: Readonly<Partial<Record<PlayerSkill, { primary: Line; secondary?: Line }>>> = Object.freeze({
+  defending: { primary: 'def' },
+  passing: { primary: 'mid' },
+  ballControl: { primary: 'mid' },
+  wingPlay: { primary: 'mid' },
+  finishing: { primary: 'fwd' },
+  oneVsOne: { primary: 'fwd', secondary: 'mid' },
+  winningBall: { primary: 'def', secondary: 'mid' },
+  speed: { primary: 'fwd', secondary: 'def' },
+  gameReading: { primary: 'mid', secondary: 'def' },
+});
+
+/** Linjan päätaidot (SKILL_LINES-taulukosta). */
+export const LINE_SKILLS: Readonly<Record<Line, readonly PlayerSkill[]>> = Object.freeze(
+  Object.fromEntries((['def', 'mid', 'fwd'] as const).map((l) => [l, (Object.keys(SKILL_LINES) as PlayerSkill[]).filter((k) => SKILL_LINES[k]!.primary === l)])) as Record<Line, PlayerSkill[]>,
+);
 
 export const formationLabel = (f: Formation): string => f.join('-');
 export function parseFormation(s: string | undefined, format: GameFormat): Formation | undefined {
@@ -94,14 +127,23 @@ export function segmentLengths(gameMin: number, intervalMin: number): number[] {
 
 const factor = (w: PlayWeight | undefined) => WEIGHT_FACTOR[w ?? 'even'];
 
-function fitScore(p: LineupPlayer, line: Line): number {
-  let s = p.positions.length === 0 ? 1 : p.positions.includes(line) ? 3 : 0;
-  for (const sk of LINE_SKILLS[line]) {
-    const lv = p.skills[sk];
-    if (lv === 'strength') s += 2;
-    else if (lv === 'develop') s -= 1;
+/** Taitojen osuus linjalle (vahvuudet ja kehityskohteet). */
+function skillScore(p: LineupPlayer, line: Line): number {
+  let s = 0;
+  for (const [sk, lv] of Object.entries(p.skills) as [PlayerSkill, string][]) {
+    const m = SKILL_LINES[sk];
+    if (!m) continue;
+    if (m.primary === line) s += lv === 'strength' ? 2 : lv === 'develop' ? -1 : 0;
+    else if (m.secondary === line && lv === 'strength') s += 1;
   }
   return s;
+}
+
+/** Sopivuus linjalle; painotetulla linjalla taidot lasketaan kahteen kertaan. */
+function fitScore(p: LineupPlayer, line: Line, emphasized = false): number {
+  const pos = p.positions.length === 0 ? 1 : p.positions.includes(line) ? 3 : 0;
+  const sk = skillScore(p, line);
+  return pos + sk + (emphasized ? Math.max(0, sk) : 0);
 }
 
 const developsOn = (p: LineupPlayer, line: Line) => LINE_SKILLS[line].some((sk) => p.skills[sk] === 'develop');
@@ -202,10 +244,12 @@ export function planLineup(input: LineupInput): LineupGame[] {
       const on = [...avail]
         .sort((a, b) => deficit(b.id) - deficit(a.id) || field.get(a.id)! - field.get(b.id)! || order.get(a.id)! - order.get(b.id)!)
         .slice(0, n);
-      const f = fitFormation(input.formation, on.length);
+      const f = fitFormation(input.formations?.[gi] ?? input.formation, on.length);
       const last = prev;
+      const em = input.emphasis?.[gi];
+      const emLine = em ? EMPHASIS_LINE[em] : undefined;
       const lines = assignLines(on, f, (p, line) => {
-        let s = fitScore(p, line);
+        let s = fitScore(p, line, line === emLine);
         if (last?.get(p.id) === line) s += 1;
         if (input.develop && !devDone.has(p.id) && developsOn(p, line)) s += 6;
         return s;
@@ -314,12 +358,20 @@ export function suggestInterval(input: Omit<LineupInput, 'intervalMin'>): Sugges
   };
 }
 
-/** Muodostelman ehdotus: eniten pelaajia sopivilla paikoilla ja vahvuuksillaan. */
-export function suggestFormation(input: Omit<LineupInput, 'formation'>): Suggestion<Formation> {
-  const options = formationsFor(input.format);
+/** Painotuksen mukaiset muodostelmat: Puolustus = puolustajia enemmän kuin hyökkääjiä, Hyökkääminen päinvastoin. */
+export function formationsForEmphasis(format: GameFormat, em: Emphasis | undefined): Formation[] {
+  const all = formationsFor(format);
+  if (!em) return all;
+  const sub = all.filter((f) => (em === 'defend' ? f[0] > f[2] : f[2] > f[0]));
+  return sub.length ? sub : all;
+}
+
+/** Muodostelman ehdotus: eniten pelaajia sopivilla paikoilla ja vahvuuksillaan (valinnaisesti rajatuista vaihtoehdoista). */
+export function suggestFormation(input: Omit<LineupInput, 'formation'>, choices?: Formation[]): Suggestion<Formation> {
+  const options = choices ?? formationsFor(input.format);
   let best: { f: Formation; score: number; good: number; all: number } | undefined;
   for (const f of options) {
-    const games = planLineup({ ...input, formation: f });
+    const games = planLineup({ ...input, formation: f, formations: undefined });
     const byId = new Map(input.players.map((p) => [p.id, p]));
     let score = 0;
     for (const g of games) for (const s of g.segments) for (const line of LINES) for (const id of s[line]) score += fitScore(byId.get(id)!, line) * s.minutes;
@@ -364,6 +416,8 @@ export interface LineupResult {
   games: LineupGame[];
   intervalMin: number;
   formation: Formation;
+  /** Pelikohtaiset muodostelmat (painotus voi muuttaa ehdotusta). */
+  formations: Formation[];
   /** Ehdotuksen perustelu, kun vaihtoväli on sovelluksen ehdotus. */
   intervalReason?: string;
   formationReason?: string;
@@ -373,11 +427,29 @@ export interface LineupResult {
 export function computeLineup(s: LineupSettings): LineupResult {
   const f0 = s.formation ?? formationsFor(s.format)[0];
   const interval = s.intervalMin !== undefined ? { value: s.intervalMin, reason: undefined } : suggestInterval({ ...s, formation: f0 });
-  const formation = s.formation ? { value: s.formation, reason: undefined } : suggestFormation({ ...s, intervalMin: interval.value });
+  const base = { ...s, intervalMin: interval.value };
+  let formation: { value: Formation; reason: string | undefined };
+  let formations: Formation[];
+  if (s.formation) {
+    formation = { value: s.formation, reason: undefined };
+    formations = s.games.map(() => s.formation!);
+  } else {
+    // Tasapainoisille peleille paras kaikista, painotetuille paras painotuksen mukaisista.
+    const ems = s.games.map((_, gi) => s.emphasis?.[gi]);
+    const balanced = suggestFormation(base);
+    const byEm = new Map<Emphasis, Suggestion<Formation>>();
+    for (const em of ems) if (em && !byEm.has(em)) byEm.set(em, suggestFormation(base, formationsForEmphasis(s.format, em)));
+    formations = ems.map((em) => (em ? byEm.get(em)!.value : balanced.value));
+    const parts: string[] = [];
+    if (ems.some((em) => !em)) parts.push(balanced.reason);
+    for (const [em, sg] of byEm) parts.push(`${EMPHASIS_LABEL[em]}-painotteisissa peleissä ${formationLabel(sg.value)}${em === 'defend' ? ' (puolustajia enemmän kuin hyökkääjiä)' : ' (hyökkääjiä enemmän kuin puolustajia)'}.`);
+    formation = { value: formations[0] ?? balanced.value, reason: parts.join(' ') };
+  }
   return {
-    games: planLineup({ ...s, intervalMin: interval.value, formation: formation.value }),
+    games: planLineup({ ...base, formation: formation.value, formations }),
     intervalMin: interval.value,
     formation: formation.value,
+    formations,
     intervalReason: interval.reason,
     formationReason: formation.reason,
   };
