@@ -940,6 +940,11 @@ html[data-bg] body::before {
   :root {
     --titlebar-h: env(titlebar-area-height, 33px);
   }
+  /* Koko näytön raportit ja peluutus alkavat vetoalueen alta, jotta yläkulman painikkeet eivät jää
+     ikkunan painikkeiden alle (1.12.2026). */
+  .print-report {
+    top: var(--titlebar-h);
+  }
   .titlebar {
     display: block;
     position: fixed;

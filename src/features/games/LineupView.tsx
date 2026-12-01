@@ -214,7 +214,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         </div>
       </div>
 
-      <div className="print-hide mx-auto max-w-[1400px] px-4 py-4">
+      <div className="print-hide mx-auto max-w-[1920px] px-4 py-4">
         {!teams || !players || !stored ? (
           <p className="py-10 text-center text-sm text-slate-500">Ladataan…</p>
         ) : !team ? (
@@ -381,14 +381,22 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   </div>
                   {selected && <SwapPanel sel={selected} game={plan[selected.game]} presentIds={presentPlayers.map((p) => p.id)} name={name} onSwap={(o) => void swap(selected, o)} onCancel={() => setSelected(null)} label={games[selected.game]?.label ?? ''} />}
                   <div className="card overflow-x-auto p-0">
-                    <table className="w-full border-collapse text-sm">
+                    {/* Kiinteä asettelu: jaksosarakkeet jakavat leveyden tasan, jolloin koko turnaus mahtuu yhteen
+                        näkymään PC:llä; kapealla näytöllä vähimmäisleveys ja vaakavieritys. */}
+                    <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: `calc(9.5rem + ${plan.reduce((n, g) => n + g.segments.length, 0)} * 1.6rem + ${format && hasKeeper(format) ? 6 : 3.5}rem)` }}>
+                      <colgroup>
+                        <col style={{ width: '9.5rem' }} />
+                        {plan.map((g, gi) => g.segments.map((_, si) => <col key={`${gi}-${si}`} />))}
+                        <col style={{ width: '3.5rem' }} />
+                        {format && hasKeeper(format) && <col style={{ width: '2.5rem' }} />}
+                      </colgroup>
                       <thead>
                         <tr>
                           <th className="sticky left-0 z-[1] bg-[var(--surface)] px-3 py-2 text-left text-xs font-semibold text-slate-500" rowSpan={2}>
                             Pelaaja
                           </th>
                           {plan.map((g, gi) => (
-                            <th key={gi} colSpan={g.segments.length} className="border-l border-[var(--line)] px-2 pt-2 text-left text-xs font-semibold text-slate-700">
+                            <th key={gi} colSpan={g.segments.length} className="truncate border-l border-[var(--line)] px-1.5 pt-2 text-left text-xs font-semibold text-slate-700" title={games[gi]?.label}>
                               {games[gi]?.label ?? `Peli ${gi + 1}`}
                             </th>
                           ))}
@@ -396,7 +404,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                             Kenttä
                           </th>
                           {format && hasKeeper(format) && (
-                            <th className="px-2 pt-2 text-right text-xs font-semibold text-slate-700" rowSpan={2}>
+                            <th className="pr-2 pt-2 text-right text-xs font-semibold text-slate-700" rowSpan={2}>
                               MV
                             </th>
                           )}
@@ -404,8 +412,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                         <tr>
                           {plan.map((g, gi) =>
                             segmentRanges(g).map((r, si) => (
-                              <th key={`${gi}-${si}`} className={`px-1 pb-2 text-center text-[11px] font-normal tabular-nums text-slate-500 ${si === 0 ? 'border-l border-[var(--line)]' : ''}`}>
-                                {r}
+                              <th key={`${gi}-${si}`} className={`px-0 pb-2 text-center text-[11px] font-normal tabular-nums text-slate-500 ${si === 0 ? 'border-l border-[var(--line)]' : ''}`} title={`${r} min`}>
+                                {r.split('–')[0]}′
                               </th>
                             )),
                           )}
@@ -416,7 +424,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           const t = stats!.totals.get(p.id)!;
                           return (
                             <tr key={p.id} className="border-t border-[var(--line)]">
-                              <th scope="row" className="sticky left-0 z-[1] whitespace-nowrap bg-[var(--surface)] px-3 py-1.5 text-left font-medium text-slate-900">
+                              <th scope="row" className="sticky left-0 z-[1] truncate bg-[var(--surface)] px-3 py-1.5 text-left font-medium text-slate-900">
                                 <span className="mr-1.5 inline-block w-5 text-right text-xs tabular-nums text-slate-500">{playerNumber(p, profile) ?? ''}</span>
                                 {playerName(p, profile)}
                               </th>
@@ -425,11 +433,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                                   const role = roleIn(s, p.id);
                                   const on = selected && selected.game === gi && selected.seg === si && selected.id === p.id;
                                   return (
-                                    <td key={`${gi}-${si}`} className={`px-0.5 py-1 text-center ${si === 0 ? 'border-l border-[var(--line)]' : ''}`}>
+                                    <td key={`${gi}-${si}`} className={`px-[1px] py-1 text-center ${si === 0 ? 'border-l border-[var(--line)] pl-0.5' : ''}`}>
                                       <button
                                         type="button"
                                         onClick={() => setSelected(on ? null : { game: gi, seg: si, id: p.id })}
-                                        className={`press min-h-8 w-full min-w-9 rounded-lg text-xs font-bold ${role ? ROLE_CLASS[role] : 'text-slate-400 hover:bg-[var(--surface-sunk)]'} ${on ? 'ring-2 ring-green-700' : ''}`}
+                                        className={`press min-h-8 w-full rounded-md px-0 text-[11px] font-bold ${role ? ROLE_CLASS[role] : 'text-slate-400 hover:bg-[var(--surface-sunk)]'} ${on ? 'ring-2 ring-green-700' : ''}`}
                                         aria-label={`${games[gi]?.label ?? ''}, ${segmentRanges(g)[si]} min: ${playerName(p, profile)} ${role ? ROLE_NAME[role] : 'vaihdossa'}. Vaihda`}
                                       >
                                         {role ? POSITION_SHORT[role] : '–'}
@@ -439,7 +447,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                                 }),
                               )}
                               <td className="border-l border-[var(--line)] px-2 text-right tabular-nums font-semibold text-slate-900">{t.field}</td>
-                              {format && hasKeeper(format) && <td className="px-2 text-right tabular-nums text-slate-600">{t.gk || ''}</td>}
+                              {format && hasKeeper(format) && <td className="pr-2 text-right tabular-nums text-slate-600">{t.gk || ''}</td>}
                             </tr>
                           );
                         })}

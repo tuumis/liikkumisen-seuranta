@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.143',
+    date: '1.12.2026',
+    items: [
+      'Peluutuksen taulukko mahtuu PC:llä yhteen näkymään ilman vaakavieritystä, ja Tulosta penkkilista- ja Sulje-painikkeet eivät enää jää ikkunan omien painikkeiden alle. Sama korjaus koskee raporttien ja tulostusten koko näytön näkymiä.',
+    ],
+  },
+  {
     version: '1.1.142',
     date: '1.12.2026',
     items: [

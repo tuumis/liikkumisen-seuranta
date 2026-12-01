@@ -298,7 +298,8 @@ export interface Suggestion<T> {
 export function suggestInterval(input: Omit<LineupInput, 'intervalMin'>): Suggestion<number> {
   const longest = Math.max(0, ...input.games);
   let best: { i: number; score: number; spread: number; changes: number } | undefined;
-  for (const i of intervalCandidates(longest)) {
+  // Pisimmästä alkaen: tasatilanteessa vähemmän katkoja (esim. kun kaikki mahtuvat kentälle).
+  for (const i of [...intervalCandidates(longest)].reverse()) {
     const games = planLineup({ ...input, intervalMin: i });
     const st = lineupStats(games, input.players, input.weights);
     // Jokainen vaihto per peli maksaa puoli minuuttia eroa: vähemmän katkoja, jos tasaisuus on lähes sama.
