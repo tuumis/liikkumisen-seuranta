@@ -2,11 +2,14 @@
 // pelipaikoillaan, ja vaihtohetkellä vaihtoon tulevat liukuvat penkiltä kentälle ja vaihtoon menevät penkille.
 // Aikaa voi nopeuttaa (×1–×32), pysäyttää ja siirtää aikajanalta. Oma hyökkäyssuunta on oikealle, joten
 // vasenjalkaiset sijoittuvat linjan yläreunaan (joukkueen vasen laita) ja oikeajalkaiset alareunaan.
+// Ulkoasu 1.1.151: viimeistelty kenttä, nimet tummalla pohjalla, pelikellon tyyliset ohjaimet ja aikajana sekä
+// Seuraava vaihto -paneeli numeromerkein.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LINES, roleIn, type LineupGame, type LineupSegment } from '../../domain/lineup';
 import type { FieldPosition, PlayerFoot, UUID } from '../../domain/types';
 import { ToggleChip } from '../../ui/controls';
+import { IconPause, IconPlay, IconRestart } from '../../ui/icons';
 
 export interface SimPlayer {
   id: UUID;
@@ -17,10 +20,11 @@ export interface SimPlayer {
 
 const SPEEDS = [1, 2, 4, 8, 16, 32] as const;
 /** Linjojen vaakasijainti kentällä (% leveydestä). */
-const LINE_X: Record<FieldPosition, number> = { gk: 7, def: 29, mid: 52, fwd: 75 };
+// Keskikenttä keskiympyrän vasemmalla puolella, jotta merkit ja nimet eivät osu ympyrän viivoihin (1.1.151).
+const LINE_X: Record<FieldPosition, number> = { gk: 7, def: 25, mid: 41, fwd: 68 };
 const PITCH_TOP = 4;
 const PITCH_BOTTOM = 76;
-const BENCH_Y = 89;
+const BENCH_Y = 88.5;
 const FOOT_RANK: Record<PlayerFoot | 'none', number> = { left: 0, both: 1, none: 1, right: 2 };
 
 // Täysvärit ja suuri kontrasti (1.12.2026, käyttäjän palaute: numerot eivät erottuneet). Kiinteät värit, joihin
@@ -48,7 +52,8 @@ function positionsFor(s: LineupSegment, players: SimPlayer[], order: Map<UUID, n
     ids.forEach((id, i) => out.set(id, { x: LINE_X[line], y: spread(ids.length, i), role: line }));
   }
   const bench = players.filter((p) => !out.has(p.id));
-  bench.forEach((p, i) => out.set(p.id, { x: 8 + (84 * (i + 0.5)) / Math.max(bench.length, 1), y: BENCH_Y }));
+  // Penkki Vaihdossa-otsakkeen oikealle puolelle (otsake penkkirivin vasemmassa reunassa).
+  bench.forEach((p, i) => out.set(p.id, { x: 24 + (72 * (i + 0.5)) / Math.max(bench.length, 1), y: BENCH_Y }));
   return out;
 }
 
@@ -139,8 +144,11 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
   };
   const label = (id: UUID) => byId.get(id)?.name ?? '?';
 
+  const tokenColor = (role?: FieldPosition) => TOKEN_COLOR[role ?? 'bench'];
+  const progress = total > 0 ? Math.min(1, t / total) : 0;
+
   return (
-    <div className="card space-y-3 p-3" aria-label="Vaihtojen simulaatio">
+    <div className="card space-y-4 p-3 sm:p-4" aria-label="Vaihtojen simulaatio">
       <div className="flex flex-wrap items-center gap-2">
         {games.length > 1 &&
           games.map((_, i) => (
@@ -148,37 +156,57 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
               {labels[i] ?? `Peli ${i + 1}`}
             </ToggleChip>
           ))}
+        <span className="ml-auto text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Hyökkäyssuunta →</span>
       </div>
 
-      {/* Kenttä ja penkki */}
-      <div className="mx-auto w-full" style={{ maxWidth: 'min(100%, calc((100dvh - 31rem) * 1.5))' }}>
-        <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-[#1f5a3a] select-none">
+      {/* Kenttä ja penkki (1.1.151: nimet tummalla pohjalla, keskikenttä irti keskiympyrästä, suuntateksti penkin riville). */}
+      <div className="mx-auto w-full" style={{ maxWidth: 'min(100%, calc((100dvh - 39rem) * 1.5))' }}>
+        <div className="relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-[#1d5437] [container-type:inline-size] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08),0_12px_30px_-14px_rgb(0_0_0/0.55)] select-none">
           <svg viewBox="0 0 150 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+            <defs>
+              <radialGradient id="sim-vignette" cx="50%" cy="40%" r="75%">
+                <stop offset="55%" stopColor="#000000" stopOpacity={0} />
+                <stop offset="100%" stopColor="#000000" stopOpacity={0.28} />
+              </radialGradient>
+            </defs>
             {Array.from({ length: 10 }, (_, i) => (
-              <rect key={i} x={i * 15} y={0} width={15} height={78} fill={i % 2 ? '#2a7348' : '#2f7d4f'} />
+              <rect key={i} x={i * 15} y={0} width={15} height={78} fill={i % 2 ? '#2a7146' : '#2e7a4d'} />
             ))}
-            <g fill="none" stroke="#ffffff" strokeOpacity={0.75} strokeWidth={0.5}>
-              <rect x={3} y={3} width={144} height={72} rx={0.5} />
+            <rect x={0} y={0} width={150} height={78} fill="url(#sim-vignette)" />
+            <g fill="none" stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45} strokeLinecap="round">
+              <rect x={3} y={3} width={144} height={72} rx={0.6} />
               <line x1={75} y1={3} x2={75} y2={75} />
               <circle cx={75} cy={39} r={9} />
               <rect x={3} y={22} width={16} height={34} />
               <rect x={131} y={22} width={16} height={34} />
-              <rect x={0.8} y={33} width={2.2} height={12} />
-              <rect x={147} y={33} width={2.2} height={12} />
+              <rect x={3} y={31} width={6} height={16} />
+              <rect x={141} y={31} width={6} height={16} />
+              <path d="M19 31.52 A9 9 0 0 1 19 46.48" />
+              <path d="M131 31.52 A9 9 0 0 0 131 46.48" />
+              <path d="M3 4.6 A1.6 1.6 0 0 0 4.6 3 M145.4 3 A1.6 1.6 0 0 0 147 4.6 M3 73.4 A1.6 1.6 0 0 1 4.6 75 M145.4 75 A1.6 1.6 0 0 1 147 73.4" />
             </g>
-            <circle cx={75} cy={39} r={0.8} fill="#ffffff" fillOpacity={0.8} />
-            <rect x={0} y={80} width={150} height={20} fill="#000000" fillOpacity={0.22} />
+            <g fill="#ffffff" fillOpacity={0.12} stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45}>
+              <rect x={0.6} y={34} width={2.4} height={10} />
+              <rect x={147} y={34} width={2.4} height={10} />
+            </g>
+            <g fill="#ffffff" fillOpacity={0.8}>
+              <circle cx={75} cy={39} r={0.7} />
+              <circle cx={14} cy={39} r={0.55} />
+              <circle cx={136} cy={39} r={0.55} />
+            </g>
+            <rect x={0} y={78} width={150} height={22} fill="#0d2618" />
+            <line x1={0} y1={78} x2={150} y2={78} stroke="#ffffff" strokeOpacity={0.12} strokeWidth={0.4} />
           </svg>
-          <div className="absolute left-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/75" style={{ top: '80.5%' }}>
+          <div className="absolute left-[3%] -translate-y-1/2 text-[clamp(0.5rem,1.6cqw,0.7rem)] font-bold uppercase tracking-[0.16em] text-white/65" style={{ top: `${BENCH_Y}%` }}>
             Vaihdossa
           </div>
-          <div className="absolute right-3 top-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/70">Hyökkäyssuunta →</div>
 
           {players.map((p) => {
             const at = pos.get(p.id);
             if (!at) return null;
             const inn = flash?.ins.includes(p.id);
             const out = flash?.outs.includes(p.id);
+            const col = tokenColor(at.role as FieldPosition | undefined);
             return (
               <div
                 key={p.id}
@@ -187,109 +215,186 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
                 aria-label={`${p.name}: ${at.role ? { gk: 'maalivahti', def: 'puolustus', mid: 'keskikenttä', fwd: 'hyökkäys' }[at.role as FieldPosition] : 'vaihdossa'}`}
               >
                 <div
-                  className={`grid size-[clamp(2rem,3.4vw,2.9rem)] place-items-center rounded-full text-[clamp(0.85rem,1.4vw,1.2rem)] font-extrabold tabular-nums shadow-[0_2px_6px_rgb(0_0_0/0.45)] ring-2 ring-white ${inn ? 'sim-in' : ''} ${out ? 'sim-out' : ''}`}
-                  style={{ background: TOKEN_COLOR[(at.role as FieldPosition | undefined) ?? 'bench'].bg, color: TOKEN_COLOR[(at.role as FieldPosition | undefined) ?? 'bench'].ink }}
+                  className={`clock-face grid size-[clamp(1.35rem,6.4cqw,2.85rem)] place-items-center rounded-full pt-[0.08em] text-[clamp(0.9rem,3.4cqw,1.55rem)] leading-none shadow-[0_3px_8px_rgb(0_0_0/0.45)] ring-2 ring-white ${inn ? 'sim-in' : ''} ${out ? 'sim-out' : ''}`}
+                  style={{ background: col.bg, color: col.ink }}
                 >
                   {p.number ?? p.name.slice(0, 1)}
                 </div>
-                <div className="mt-0.5 max-w-[6rem] truncate rounded px-1 text-[clamp(0.55rem,0.9vw,0.75rem)] font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.7)]">{p.name}</div>
+                <div className="mt-[0.5cqw] max-w-[min(6.5rem,20cqw)] truncate rounded-full bg-[#06140d]/75 px-[0.35rem] py-px text-[clamp(0.5rem,1.9cqw,0.75rem)] font-semibold leading-tight text-white shadow-sm">
+                  {p.name}
+                </div>
               </div>
             );
           })}
 
           {flash && (flash.ins.length > 0 || flash.outs.length > 0) && (
-            <div className="anim-pop absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-[#fff] px-3 py-1 text-xs font-bold text-[#1e293b] shadow-lg">Vaihto!</div>
+            <div className="anim-pop absolute left-1/2 top-[6%] -translate-x-1/2 rounded-full bg-[#fff] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.12em] text-[#14532d] shadow-lg">Vaihto!</div>
           )}
         </div>
       </div>
 
-      {/* Ohjaimet */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (t >= total) {
-                setT(0);
-                prevSeg.current = 0;
-              }
-              setRunning(!running);
-            }}
-            className="press min-h-10 min-w-24 rounded-xl bg-green-700 px-4 text-sm font-bold text-white"
-          >
-            {running ? 'Tauko' : t > 0 && t < total ? 'Jatka' : 'Käynnistä'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setRunning(false);
+      {/* Ohjaimet: toisto, alkuun, aika ja nopeus */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={() => {
+            if (t >= total) {
               setT(0);
-              setFlash(null);
               prevSeg.current = 0;
-            }}
-            className="press min-h-10 rounded-xl px-3 text-sm font-semibold text-slate-700 ring-1 ring-[var(--line)]"
-          >
-            Alkuun
-          </button>
+            }
+            setRunning(!running);
+          }}
+          aria-label={running ? 'Tauko' : t > 0 && t < total ? 'Jatka' : 'Käynnistä'}
+          className="press flex h-12 items-center gap-2 rounded-full bg-green-700 pl-4 pr-5 text-sm font-bold text-[#ffffff] shadow-[0_8px_20px_-10px_rgb(21_128_61/0.9)]"
+        >
+          {running ? <IconPause size="1.25rem" /> : <IconPlay size="1.25rem" />}
+          {running ? 'Tauko' : t > 0 && t < total ? 'Jatka' : 'Käynnistä'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setRunning(false);
+            setT(0);
+            setFlash(null);
+            prevSeg.current = 0;
+          }}
+          aria-label="Alkuun"
+          title="Alkuun"
+          className="press grid size-12 place-items-center rounded-full text-slate-700 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]"
+        >
+          <IconRestart size="1.25rem" />
+        </button>
+        <div className="flex items-baseline gap-1.5 px-1 tabular-nums" aria-live="off">
+          <span className="clock-face text-[2.4rem] leading-none text-slate-900">{mmss(t)}</span>
+          <span className="text-sm font-semibold text-slate-500">/ {mmss(total)}</span>
         </div>
-        <div className="font-display text-2xl font-semibold tabular-nums text-slate-900" aria-live="off">
-          {mmss(t)} <span className="text-sm font-normal text-slate-500">/ {mmss(total)}</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Nopeus">
-          {SPEEDS.map((s) => (
-            <ToggleChip compact key={s} on={speed === s} onChange={() => setSpeed(s)}>
-              ×{s}
-            </ToggleChip>
-          ))}
+        <div className="flex items-center gap-2 sm:ml-auto">
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Nopeus</span>
+          <div className="flex rounded-full bg-[var(--surface-sunk)] p-1 ring-1 ring-[var(--line)]" role="group" aria-label="Nopeus">
+            {SPEEDS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={speed === s}
+                onClick={() => setSpeed(s)}
+                className={`press min-h-8 rounded-full px-2.5 text-sm font-bold tabular-nums transition-colors ${speed === s ? 'bg-green-700 text-[#ffffff] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                ×{s}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-      <div className="relative">
-        <input
-          type="range"
-          min={0}
-          max={total}
-          step={1}
-          value={Math.round(t)}
-          onChange={(e) => {
-            setRunning(false);
-            setFlash(null);
-            const v = Number(e.target.value);
-            prevSeg.current = Math.max(0, starts.findLastIndex((st) => st <= v));
-            setT(v);
-          }}
-          className="w-full accent-green-700"
-          aria-label="Peliaika"
-        />
-        <div className="pointer-events-none relative h-3" aria-hidden>
-          {starts.slice(1).map((st) => (
-            <span key={st} className="absolute top-0 h-2 w-0.5 -translate-x-1/2 rounded bg-slate-400" style={{ left: `${(st / total) * 100}%` }} />
+
+      {/* Aikajana: jaksot palkkeina, vaihtominuutit alla; vetämällä voi siirtyä */}
+      <div>
+        <div className="relative h-8">
+          <div className="absolute inset-x-0 top-1/2 flex h-2.5 -translate-y-1/2 gap-[3px]">
+            {game.segments.map((sg, i) => {
+              const f = Math.min(1, Math.max(0, (t - starts[i]) / (sg.minutes * 60)));
+              return (
+                <div key={i} className="relative overflow-hidden rounded-full bg-slate-200" style={{ flexGrow: sg.minutes, flexBasis: 0 }}>
+                  <div className="absolute inset-y-0 left-0 rounded-full bg-green-600" style={{ width: `${f * 100}%` }} />
+                </div>
+              );
+            })}
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={total}
+            step={1}
+            value={Math.round(t)}
+            onChange={(e) => {
+              setRunning(false);
+              setFlash(null);
+              const v = Number(e.target.value);
+              prevSeg.current = Math.max(0, starts.findLastIndex((st) => st <= v));
+              setT(v);
+            }}
+            className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            aria-label="Peliaika"
+            aria-valuetext={`${mmss(t)} / ${mmss(total)}`}
+          />
+          <div
+            className="pointer-events-none absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ffffff] shadow-md ring-[3px] ring-green-700 peer-focus-visible:ring-4 peer-focus-visible:ring-green-500"
+            style={{ left: `${progress * 100}%` }}
+            aria-hidden
+          />
+        </div>
+        <div className="relative h-4 text-[11px] font-semibold tabular-nums text-slate-500" aria-hidden>
+          {[...starts, total].map((st, i, all) => (
+            <span
+              key={st}
+              className={`absolute top-0 ${i === 0 ? '' : i === all.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
+              style={{ left: `${total ? (st / total) * 100 : 0}%` }}
+            >
+              {Math.round(st / 60)}′
+            </span>
           ))}
         </div>
       </div>
 
-      <div className="rounded-xl bg-[var(--surface-sunk)] p-3 text-sm">
+      {/* Seuraava vaihto */}
+      <div className="rounded-2xl bg-[var(--surface-sunk)] p-3 sm:p-4">
         {nextChange ? (
           <>
-            <div className="mb-1 font-semibold text-slate-900">
-              Seuraava vaihto {mmss(nextChange.at)} <span className="font-normal text-slate-500">(peliaikaa {mmss(Math.max(0, nextChange.at - t))})</span>
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Seuraava vaihto</div>
+                <div className="clock-face text-[1.9rem] leading-none text-slate-900">Kello {mmss(nextChange.at)}</div>
+              </div>
+              <div className="text-right">
+                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Peliaikaa</div>
+                <div className="clock-face text-[1.9rem] leading-none text-slate-900">{mmss(Math.max(0, nextChange.at - t))}</div>
+              </div>
             </div>
             {nextChange.ins.length || nextChange.outs.length ? (
-              <div className="grid gap-1 sm:grid-cols-2">
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
-                  <span className="font-semibold text-green-800">Sisään: </span>
-                  {nextChange.ins.map((p) => `${p.name} (${roleText(roleIn(nextChange.to, p.id))})`).join(', ') || '–'}
+                  <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-red-700">Ulos</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {nextChange.outs.map((p) => (
+                      <span key={p.id} className="flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--surface)] py-1 pl-1 pr-3 text-sm font-semibold text-slate-900 ring-1 ring-red-200">
+                        <span className="clock-face grid size-7 shrink-0 place-items-center rounded-full pt-[0.08em] text-base leading-none" style={{ background: TOKEN_COLOR.bench.bg, color: TOKEN_COLOR.bench.ink }}>
+                          {p.number ?? p.name.slice(0, 1)}
+                        </span>
+                        <span className="truncate">{p.name}</span>
+                      </span>
+                    ))}
+                    {!nextChange.outs.length && <span className="text-sm text-slate-500">–</span>}
+                  </div>
                 </div>
                 <div>
-                  <span className="font-semibold text-red-700">Ulos: </span>
-                  {nextChange.outs.map((p) => p.name).join(', ') || '–'}
+                  <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-green-800">Sisään</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {nextChange.ins.map((p) => {
+                      const r = roleIn(nextChange.to, p.id);
+                      const col = tokenColor(r);
+                      return (
+                        <span key={p.id} className="flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--surface)] py-1 pl-1 pr-1.5 text-sm font-semibold text-slate-900 ring-1 ring-green-200">
+                          <span className="clock-face grid size-7 shrink-0 place-items-center rounded-full pt-[0.08em] text-base leading-none" style={{ background: col.bg, color: col.ink }}>
+                            {p.number ?? p.name.slice(0, 1)}
+                          </span>
+                          <span className="truncate">{p.name}</span>
+                          {r && (
+                            <span className="shrink-0 rounded-full px-1.5 text-[11px] font-extrabold" style={{ background: col.bg, color: col.ink }}>
+                              {roleText(r)}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })}
+                    {!nextChange.ins.length && <span className="text-sm text-slate-500">–</span>}
+                  </div>
                 </div>
               </div>
             ) : (
-              <div className="text-slate-600">Ei pelaajavaihtoja, vain paikkojen vaihtoja.</div>
+              <div className="mt-2 text-sm text-slate-600">Ei pelaajavaihtoja, vain paikkojen vaihtoja.</div>
             )}
           </>
         ) : (
-          <div className="text-slate-600">{t >= total ? 'Peli päättyi.' : 'Ei enää vaihtoja tässä pelissä.'}</div>
+          <div className="text-sm font-semibold text-slate-600">{t >= total ? 'Peli päättyi.' : 'Ei enää vaihtoja tässä pelissä.'}</div>
         )}
         {flash && flash.ins.length > 0 && <div className="sr-only" aria-live="polite">Vaihto: sisään {flash.ins.map(label).join(', ')}, ulos {flash.outs.map(label).join(', ')}.</div>}
       </div>

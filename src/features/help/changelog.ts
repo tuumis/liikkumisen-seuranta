@@ -9,6 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.151',
+    date: '1.12.2026',
+    items: [
+      'Pelikello mahtuu puhelimen leveyteen myös pitkillä joukkueiden nimillä, ja puhelimen tilapalkki on kellon aikana samaa tummaa sävyä. Kentällä nyt kertoo linjat kokonaan: Hyökkäys, Keskikenttä, Puolustus ja Maalivahti.',
+      'Vaihdossa olevat pelaajat näkyvät selvästi omalla rivillään harmain numeroin, myös pienellä puhelimella.',
+      'Peluutuksen yläpalkissa otsikko on puhelimella omalla rivillään, eivätkä Pelikello- ja Tulosta-painike enää mene sen päälle. Päättyneen pelin kortissa ei enää näy vaihtoja.',
+      'Peluutus ja Pelikello eivät enää jää jumiin iPhonella: taustasivu ei vieritä niiden alla.',
+      'PC:llä peluutuksen valinnat ovat sivupalkkina vasemmassa reunassa koko korkeudelta, ja sivupalkki ja suunnitelma vierittyvät kumpikin erikseen.',
+      'Kenttä-näkymän uusi ulkoasu: viimeistelty kenttä, ja pelaajien nimet ovat tummalla pohjalla, joten viivat eivät peitä niitä. Merkit mitoittuvat kentän koon mukaan, eivätkä ne mene puhelimellakaan päällekkäin. Toistopainike ja nopeus ovat yhtenäisessä rivissä, aikajanalla näkyvät jaksot ja vaihtominuutit, ja Seuraava vaihto näyttää Ulos- ja Sisään-pelaajat numeromerkein.',
+    ],
+  },
+  {
     version: '1.1.150',
     date: '1.12.2026',
     items: [

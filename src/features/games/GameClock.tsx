@@ -15,11 +15,13 @@ import { playerName, playerNumber, POSITION_SHORT } from '../../domain/players';
 import type { FieldPosition, Player, Profile, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
 import { IconCheck, IconChevronDown, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconVolume, IconVolumeOff } from '../../ui/icons';
+import { lockScroll, unlockScroll } from '../../ui/Sheet';
 import { playSound } from '../../ui/sound';
 import { gamesOf } from './LineupView';
 import { TOKEN_COLOR } from './LineupSimulation';
 
 const ROLE_LONG: Record<FieldPosition, string> = { gk: 'maalivahti', def: 'puolustus', mid: 'keskikenttä', fwd: 'hyökkäys' };
+const ROLE_TITLE: Record<FieldPosition, string> = { gk: 'Maalivahti', def: 'Puolustus', mid: 'Keskikenttä', fwd: 'Hyökkäys' };
 const SOUND_KEY = 'clockSound';
 // Vaihtoparien numeropallo; matalalla näytöllä pienempi, jotta kaikki mahtuu ilman vieritystä.
 const PAIR_DISC = 'size-8 text-base lg:size-10 lg:text-lg [@media(max-height:720px)]:size-7 [@media(max-height:720px)]:text-sm';
@@ -71,6 +73,22 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
+
+  // Puhelimen tilapalkki samaan tummaan sävyyn kellon ajaksi (iPhonen koti-valikon sovellus), palautus suljettaessa.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const prev = meta?.getAttribute('content');
+    meta?.setAttribute('content', '#07110d');
+    return () => {
+      if (meta && prev) meta.setAttribute('content', prev);
+    };
+  }, []);
+
+  // Taustasivu ei vieritä kellon alla (iPhone), 1.1.151.
+  useEffect(() => {
+    lockScroll();
+    return unlockScroll;
+  }, []);
 
   // Kellon päivitys 4 kertaa sekunnissa.
   useEffect(() => {
@@ -164,6 +182,14 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
       </span>
     );
   };
+
+  // Kentällä nyt -rivin otsake: koko nimi (Hyökkäys, Keskikenttä…), matalalla näytöllä lyhenne (1.1.151).
+  const roleLabel = (role: FieldPosition) => (
+    <span className="w-[5.5rem] shrink-0 text-xs font-semibold text-white/60 lg:w-32 lg:text-sm [@media(max-height:720px)]:w-7">
+      <span className="[@media(max-height:720px)]:hidden">{ROLE_TITLE[role]}</span>
+      <span className="hidden font-bold [@media(max-height:720px)]:inline">{POSITION_SHORT[role]}</span>
+    </span>
+  );
 
   const toggleSound = () => {
     const v = !sound;
@@ -265,7 +291,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] grid grid-rows-[auto_minmax(0,1fr)_auto] text-white [color-scheme:dark] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] lg:gap-x-10"
+      className="fixed inset-0 z-[90] grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] text-white [color-scheme:dark] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] lg:gap-x-10"
       role="dialog"
       aria-modal="true"
       aria-label="Pelikello"
@@ -318,10 +344,10 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
       ) : (
         <>
           {/* Sisältö: puhelimella yksi palsta (mitoitus näytön korkeuden mukaan), PC:llä kello vasemmalla ja vaihdot oikealla. */}
-          <div className="flex min-h-0 flex-col gap-[1.4dvh] overflow-y-auto px-4 pb-1 lg:contents">
+          <div className="flex min-h-0 flex-col gap-[1.4dvh] overflow-y-auto overscroll-contain px-4 pb-1 lg:contents">
             {/* Tulostaulu */}
             <section className="mt-auto pt-[1dvh] lg:col-start-1 lg:row-start-3 lg:m-0 lg:pl-10 lg:pt-0" aria-label="Peliaika">
-              <div className="clock-face text-center text-[clamp(4.25rem,min(32vw,15dvh),16rem)] leading-[0.82] lg:text-[clamp(7rem,min(17vw,30dvh),17rem)]" aria-live="off">
+              <div className="clock-face text-center text-[clamp(4rem,min(32vw,15dvh),16rem)] [@media(max-height:720px)]:text-[clamp(3.75rem,11dvh,6rem)] leading-[0.82] lg:text-[clamp(7rem,min(17vw,30dvh),17rem)]" aria-live="off">
                 {mmss(view.t)}
               </div>
               {/* Aikajana: jaksot ja vaihtokohdat */}
@@ -356,7 +382,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                       <div className={`text-[11px] font-bold uppercase tracking-[0.2em] lg:text-xs ${tone.kicker}`}>
                         {mode === 'due' ? `Suunniteltu ${mmss(c?.at ?? 0)}` : mode === 'warn' ? 'Valmistele vaihto' : mode === 'next' ? 'Seuraava vaihto' : mode === 'ended' ? 'Peli' : 'Vaihdot'}
                       </div>
-                      <div className="clock-face mt-0.5 truncate text-[clamp(1.9rem,min(10vw,5.2dvh),3.75rem)] leading-[0.9]">
+                      <div className="clock-face mt-1 text-[clamp(1.9rem,min(10vw,5.2dvh),3.75rem)] leading-none [overflow-wrap:anywhere]">
                         {mode === 'due' ? 'Vaihda nyt' : mode === 'ended' ? 'Päättyi' : mode === 'none' ? 'Ei enää vaihtoja' : `Kello ${mmss(c?.at ?? 0)}`}
                       </div>
                     </div>
@@ -380,7 +406,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                   )}
                 </div>
 
-                {c && pairs.length > 0 && (
+                {c && pairs.length > 0 && mode !== 'ended' && (
                   <div className="px-3 py-2.5 lg:px-6 lg:py-4">
                     <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] gap-1.5 px-1 text-[10px] font-bold uppercase tracking-[0.2em] lg:text-xs">
                       <span className="text-[#fca5a5]">Ulos</span>
@@ -419,7 +445,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                     </ul>
                   </div>
                 )}
-                {c && c.change.moves.length > 0 && (
+                {c && c.change.moves.length > 0 && mode !== 'ended' && (
                   <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pb-3 lg:px-6 lg:pb-4 ${pairs.length ? '' : 'pt-3'}`}>
                     <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fcd34d] lg:text-xs">Paikka vaihtuu</span>
                     {c.change.moves.map((m) => (
@@ -444,7 +470,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                   <ul className="space-y-[0.6dvh] lg:space-y-2">
                     {[...LINES].reverse().filter((l) => field[l].length).map((l) => (
                       <li key={l} className="flex min-w-0 items-center gap-2">
-                        <span className="w-7 shrink-0 text-xs font-bold text-white/55 lg:w-9 lg:text-sm">{POSITION_SHORT[l]}</span>
+                        {roleLabel(l)}
                         <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
                           {field[l].map((id) => (
                             <span key={id} className="flex min-w-0 items-center gap-1.5 text-sm text-white/90 lg:text-base">
@@ -457,7 +483,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                     ))}
                     {field.gk && (
                       <li className="flex items-center gap-2">
-                        <span className="w-7 shrink-0 text-xs font-bold text-white/55 lg:w-9 lg:text-sm">MV</span>
+                        {roleLabel('gk')}
                         <span className="flex items-center gap-1.5 text-sm text-white/90 lg:text-base">
                           {disc(field.gk, 'gk', 'size-6 text-sm lg:size-7 lg:text-base')}
                           {name(field.gk)}
@@ -465,9 +491,17 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                       </li>
                     )}
                     {benchIds.length > 0 && (
-                      <li className="flex min-w-0 items-center gap-2 border-t border-white/10 pt-[0.6dvh] lg:pt-2 [@media(max-height:720px)]:hidden">
-                        <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-white/45 lg:text-xs">Vaihdossa</span>
-                        <span className="truncate text-sm text-white/65 lg:text-base">{benchIds.map((id) => `${num(id) !== undefined ? `${num(id)} ` : ''}${name(id)}`).join(', ')}</span>
+                      // Vaihtopelaajat selvästi omana rivinään: harmaat numeropallot ja nimet (1.1.151).
+                      <li className="flex min-w-0 items-center gap-2 border-t border-dashed border-white/15 pt-[0.8dvh] lg:pt-2.5">
+                        <span className="w-[5.5rem] shrink-0 text-xs font-bold uppercase tracking-[0.08em] text-[#e2e8f0] lg:w-32 lg:text-sm [@media(max-height:720px)]:w-auto">Vaihdossa</span>
+                        <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                          {benchIds.map((id) => (
+                            <span key={id} className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-white lg:text-base">
+                              {disc(id, 'bench', 'size-6 text-sm lg:size-7 lg:text-base')}
+                              <span className="truncate">{name(id)}</span>
+                            </span>
+                          ))}
+                        </span>
                       </li>
                     )}
                   </ul>

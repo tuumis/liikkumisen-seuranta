@@ -40,6 +40,7 @@ import { Button } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { dayLabel } from '../../ui/format';
 import { useToast } from '../../ui/Toast';
+import { lockScroll, unlockScroll } from '../../ui/Sheet';
 import { Switch } from '../settings/DesktopSection';
 import { currentReportPalette } from '../analysis/reportPalette';
 
@@ -217,22 +218,30 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const formations = format ? formationsFor(format) : [];
   const intervalChoices = intervalCandidates(gameLen).filter((i) => i > 0);
 
+  // Taustasivu ei vieritä peluutuksen alla (iPhone: body kiinnitetään paikalleen), 1.1.151.
+  useEffect(() => {
+    lockScroll();
+    return unlockScroll;
+  }, []);
+
   return createPortal(
-    <div className="print-report fixed inset-0 z-[70] overflow-y-auto bg-[var(--bg)]" role="dialog" aria-modal="true" aria-label={`Peluutus – ${title}`}>
-      <div className="print-hide sticky top-0 z-10 shadow-lg" style={{ background: pal.header }}>
+    <div className="print-report fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[var(--bg)] lg:flex lg:flex-col lg:overflow-hidden" role="dialog" aria-modal="true" aria-label={`Peluutus – ${title}`}>
+      <div className="print-hide sticky top-0 z-10 shadow-lg lg:shrink-0" style={{ background: pal.header }}>
+        {/* Puhelimella otsikko omalla rivillään ja painikkeet sen alla, jotta ne eivät mene päällekkäin (1.1.151). */}
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-[#ffffff]">
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] opacity-80">Peluutus</div>
             <div className="truncate text-sm font-semibold">
               {title} · {when}
               {team ? ` · ${displayTeamName(team.name)}` : ''}
             </div>
           </div>
-          <button type="button" onClick={() => setClockOpen(true)} disabled={!plan} className="press min-h-10 rounded-xl bg-[#22c55e] px-4 text-sm font-bold text-[#052e16] disabled:opacity-60">
+          <button type="button" onClick={() => setClockOpen(true)} disabled={!plan} className="press min-h-10 flex-1 rounded-xl bg-[#22c55e] px-4 text-sm font-bold text-[#052e16] disabled:opacity-60 sm:flex-none">
             Pelikello
           </button>
-          <button type="button" onClick={print} disabled={!plan} className="press min-h-10 rounded-xl bg-[#ffffff] px-4 text-sm font-bold disabled:opacity-60" style={{ color: pal.header }}>
-            Tulosta penkkilista
+          <button type="button" onClick={print} disabled={!plan} className="press min-h-10 flex-1 rounded-xl bg-[#ffffff] px-4 text-sm font-bold disabled:opacity-60 sm:flex-none" style={{ color: pal.header }}>
+            <span className="sm:hidden">Tulosta</span>
+            <span className="hidden sm:inline">Tulosta penkkilista</span>
           </button>
           <button type="button" onClick={onClose} className="min-h-10 rounded-xl px-3 text-sm font-semibold text-[#ffffff]/90 ring-1 ring-[#ffffff]/30 hover:bg-[#ffffff]/10">
             Sulje
@@ -240,15 +249,17 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         </div>
       </div>
 
-      <div className="print-hide mx-auto max-w-[1920px] px-4 py-4">
+      {/* PC (lg, 1.1.151): valinnat sivupalkkina vasemmassa reunassa koko korkeudelta yläpalkin alta alas,
+          sivupalkki ja suunnitelma vierittyvät kumpikin omana palstanaan. */}
+      <div className="print-hide mx-auto max-w-[1920px] px-4 py-4 lg:mx-0 lg:min-h-0 lg:w-full lg:max-w-none lg:flex-1 lg:p-0">
         {!teams || !players || !stored ? (
           <p className="py-10 text-center text-sm text-slate-500">Ladataan…</p>
         ) : !team ? (
-          <p className="card p-4 text-sm text-slate-700">Valitse peliin joukkue pelin tiedoissa, niin peluutus käyttää sen pelaajalistaa.</p>
+          <p className="card p-4 text-sm text-slate-700 lg:m-4">Valitse peliin joukkue pelin tiedoissa, niin peluutus käyttää sen pelaajalistaa.</p>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_1fr] 2xl:grid-cols-[minmax(480px,520px)_1fr] lg:items-start">
+          <div className="grid gap-4 lg:h-full lg:grid-cols-[minmax(300px,380px)_1fr] lg:gap-0 2xl:grid-cols-[minmax(480px,520px)_1fr]">
             {/* ---------- valinnat ---------- */}
-            <section className="card space-y-4 p-4 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-x-4 2xl:space-y-0" aria-label="Valinnat">
+            <section className="card space-y-4 p-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:p-5 lg:shadow-[inset_-1px_0_0_var(--line)] 2xl:grid 2xl:grid-cols-2 2xl:content-start 2xl:items-start 2xl:gap-x-4 2xl:space-y-0" aria-label="Valinnat">
               {/* Leveällä näytöllä valinnat kahdessa palstassa, jotta koko näkymä mahtuu ruudun korkeuteen (1.12.2026). */}
               <div className="space-y-4">
               {!entry.fixture?.format && !team.format && (
@@ -413,7 +424,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
             </section>
 
             {/* ---------- suunnitelma ---------- */}
-            <section className="min-w-0 space-y-3" aria-label="Suunnitelma">
+            <section className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:p-4 2xl:px-6" aria-label="Suunnitelma">
               {!plan ? (
                 <div className="card p-6 text-center text-sm text-slate-600">{format ? 'Valitse mukana olevat ja laske suunnitelma.' : 'Valitse ensin pelimuoto.'}</div>
               ) : (
