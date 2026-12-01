@@ -257,6 +257,34 @@ export const IconPause = (p: IconProps) => (
     <path d="M8.5 5.5v13M15.5 5.5v13" strokeWidth={3} />
   </svg>
 );
+export const IconVolume = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </svg>
+);
+export const IconVolumeOff = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    <path d="m16 9.5 5 5M21 9.5l-5 5" />
+  </svg>
+);
+export const IconRestart = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
+    <path d="M4.5 4v4h4" />
+  </svg>
+);
+export const IconSwap = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 8.5h14l-3.5-3.5M20 15.5H6l3.5 3.5" />
+  </svg>
+);
+export const IconChevronDown = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="m6.5 9.5 5.5 5.5 5.5-5.5" />
+  </svg>
+);
 export const IconComment = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" />

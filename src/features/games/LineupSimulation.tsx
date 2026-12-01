@@ -25,7 +25,7 @@ const FOOT_RANK: Record<PlayerFoot | 'none', number> = { left: 0, both: 1, none:
 
 // Täysvärit ja suuri kontrasti (1.12.2026, käyttäjän palaute: numerot eivät erottuneet). Kiinteät värit, joihin
 // tumman tilan värimuunnokset eivät vaikuta; keskikenttä limenvihreänä erottuu kentän vihreästä.
-const TOKEN_COLOR: Record<FieldPosition | 'bench', { bg: string; ink: string }> = {
+export const TOKEN_COLOR: Record<FieldPosition | 'bench', { bg: string; ink: string }> = {
   gk: { bg: '#fbbf24', ink: '#1c1917' },
   def: { bg: '#2563eb', ink: '#ffffff' },
   mid: { bg: '#a3e635', ink: '#14250a' },

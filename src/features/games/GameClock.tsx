@@ -2,21 +2,27 @@
 // seuraava vaihto ja aika siihen, SISÄÄN- ja ULOS-nimet paikkoineen. Ennakkovaroitus 30 s ennen (värinä +
 // kaksi piippausta), vaihtohetkellä voimakkaampi värinä ja äänimerkki, muistutus 20 s välein kuittaukseen
 // asti. Näyttö pysyy päällä (Wake Lock), kellon voi pysäyttää, ja tila säilyy laitteella.
+// Ulkoasu 1.1.150: tulostaulun kello ja jaksojen aikajana, vaihdot pareina (ulos → sisään samalta paikalta),
+// kenttäkortti pelipaikan väreillä ja yhden rivin ohjaimet; PC:llä kaksi palstaa.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
-import { ackChange, clockView, loadClock, mmss, newClock, pauseClock, saveClock, startClock, type ClockState } from '../../domain/gameClock';
+import { ackChange, clockView, loadClock, mmss, newClock, pauseClock, roleOf, saveClock, segmentStarts, startClock, type ClockState } from '../../domain/gameClock';
 import { LINES } from '../../domain/lineup';
 import { playerName, playerNumber, POSITION_SHORT } from '../../domain/players';
 import type { FieldPosition, Player, Profile, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
+import { IconCheck, IconChevronDown, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconVolume, IconVolumeOff } from '../../ui/icons';
 import { playSound } from '../../ui/sound';
 import { gamesOf } from './LineupView';
+import { TOKEN_COLOR } from './LineupSimulation';
 
 const ROLE_LONG: Record<FieldPosition, string> = { gk: 'maalivahti', def: 'puolustus', mid: 'keskikenttä', fwd: 'hyökkäys' };
 const SOUND_KEY = 'clockSound';
+// Vaihtoparien numeropallo; matalalla näytöllä pienempi, jotta kaikki mahtuu ilman vieritystä.
+const PAIR_DISC = 'size-8 text-base lg:size-10 lg:text-lg [@media(max-height:720px)]:size-7 [@media(max-height:720px)]:text-sm';
 
 function readSoundPref(): boolean {
   try {
@@ -149,13 +155,15 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
     const p = byId.get(id);
     return p ? playerNumber(p, profile) : undefined;
   };
-  // Numeropallo: kiinteä valkoinen (bg-[#fff]), koska tumma teema muuttaa bg-white-luokan tummaksi pinnaksi.
-  const tag = (id: UUID, small = false) => (
-    <span className="inline-flex min-w-0 items-center gap-2">
-      <span className={`grid shrink-0 place-items-center rounded-full bg-[#fff] font-extrabold tabular-nums text-[#0b1712] ${small ? 'size-7 text-sm' : 'size-8 text-base lg:size-11 lg:text-xl'}`}>{num(id) ?? name(id).slice(0, 1)}</span>
-      <span className="truncate">{name(id)}</span>
-    </span>
-  );
+  // Numeropallo: kiinteät värit (tumma teema muuttaa bg-white-luokan tummaksi pinnaksi). Pelipaikan väri kuten Kenttä-näkymässä.
+  const disc = (id: UUID, role: FieldPosition | 'bench' | 'plain', size = 'size-8 text-base lg:size-10 lg:text-lg') => {
+    const col = role === 'plain' ? { bg: '#ffffff', ink: '#0b1712' } : TOKEN_COLOR[role];
+    return (
+      <span className={`clock-face grid shrink-0 place-items-center rounded-full leading-none ring-2 ring-[#07110d] ${size}`} style={{ background: col.bg, color: col.ink }}>
+        {num(id) ?? name(id).slice(0, 1)}
+      </span>
+    );
+  };
 
   const toggleSound = () => {
     const v = !sound;
@@ -170,144 +178,296 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
   const field = game && view ? game.segments[view.fieldSeg] : undefined;
   const benchIds = field && lineup ? lineup.present.filter((id) => byId.has(id) && ![field.gk, ...field.def, ...field.mid, ...field.fwd].includes(id)) : [];
   const c = view?.change;
-  const banner = !view
-    ? null
-    : view.due
-      ? { cls: 'bg-[#16a34a] text-white anim-due', title: 'VAIHDA NYT', sub: c && view.untilChange !== undefined && view.untilChange < -5 ? `Suunniteltu ${mmss(c.at)} · myöhässä ${mmss(-view.untilChange)}` : `Suunniteltu ${mmss(c?.at ?? 0)}` }
-      : c && view.warn
-        ? { cls: 'bg-[#f59e0b] text-[#1c1917]', title: `Vaihto ${mmss(view.untilChange ?? 0)}`, sub: `kello ${mmss(c.at)} · valmistele` }
-        : c
-          ? { cls: 'bg-white/10 text-white', title: `Vaihto ${mmss(view.untilChange ?? 0)}`, sub: `kello ${mmss(c.at)}` }
-          : { cls: 'bg-white/10 text-white', title: view.ended ? 'Peli päättyi' : 'Ei enää vaihtoja', sub: view.ended ? '' : 'Kokoonpano pysyy loppuun asti.' };
+  const starts = game ? segmentStarts(game) : [];
+
+  // Vaihtoparit: ulos lähtevä ja hänen paikalleen tuleva samalta pelipaikalta, loput järjestyksessä.
+  const pairs: { out?: UUID; in?: { id: UUID; role: FieldPosition } }[] = [];
+  if (c && game) {
+    const from = game.segments[c.fromSeg];
+    const outs = c.change.outs.map((id) => ({ id, role: roleOf(from, id) }));
+    const ins = [...c.change.ins];
+    const order: FieldPosition[] = ['gk', 'def', 'mid', 'fwd'];
+    for (const o of outs) {
+      const j = ins.findIndex((x) => x.role === o.role);
+      if (j >= 0) {
+        pairs.push({ out: o.id, in: ins[j] });
+        ins.splice(j, 1);
+      } else pairs.push({ out: o.id });
+    }
+    for (const p of pairs) if (!p.in && ins.length) p.in = ins.shift();
+    for (const x of ins) pairs.push({ in: x });
+    pairs.sort((a, b) => order.indexOf(a.in?.role ?? 'fwd') - order.indexOf(b.in?.role ?? 'fwd'));
+  }
+
+  // Tila: normaali / ennakko / vaihda nyt / ei vaihtoja / päättynyt.
+  const mode: 'next' | 'warn' | 'due' | 'none' | 'ended' = !view ? 'none' : view.ended ? 'ended' : view.due ? 'due' : c && view.warn ? 'warn' : c ? 'next' : 'none';
+  const tone = {
+    next: { head: 'bg-white/[0.07] text-white', kicker: 'text-[#86efac]', bar: '#4ade80' },
+    warn: { head: 'bg-[#f59e0b] text-[#1c1407]', kicker: 'text-[#1c1407]/75', bar: '#1c1407' },
+    due: { head: 'anim-due bg-[#16a34a] text-white', kicker: 'text-white/85', bar: '#ffffff' },
+    none: { head: 'bg-white/[0.07] text-white', kicker: 'text-white/60', bar: '#4ade80' },
+    ended: { head: 'bg-white/[0.07] text-white', kicker: 'text-white/60', bar: '#4ade80' },
+  }[mode];
+  // Ennakon edistyminen: edellisestä vaihtopisteestä tähän vaihtoon.
+  const prevAt = c ? (starts[c.toSeg - 1] ?? 0) : 0;
+  const changeProgress = c && view ? Math.min(1, Math.max(0, (view.t - prevAt) / Math.max(1, c.at - prevAt))) : 0;
+  const late = view?.untilChange !== undefined && view.untilChange < 0 ? -view.untilChange : 0;
+
+  const status = !view ? '' : view.ended ? 'Päättyi' : running ? 'Käy' : view.t > 0 ? 'Tauko' : 'Valmis';
+  const statusCls = running ? 'text-[#86efac]' : view?.ended ? 'text-white/60' : view && view.t > 0 ? 'text-[#fcd34d]' : 'text-white/70';
+
+  const resetBtn = (
+    <button
+      type="button"
+      onClick={() => {
+        if (!confirmReset) {
+          setConfirmReset(true);
+          window.setTimeout(() => setConfirmReset(false), 4000);
+          return;
+        }
+        setConfirmReset(false);
+        fired.current.clear();
+        update((s) => newClock(s.game));
+      }}
+      aria-label={confirmReset ? 'Vahvista: kello alkuun' : 'Kello alkuun'}
+      title="Kello alkuun"
+      className={`press grid h-14 shrink-0 place-items-center rounded-full text-sm font-bold transition-[width,background-color] ${confirmReset ? 'w-28 bg-[#dc2626] text-white' : 'w-14 bg-white/[0.08] text-white ring-1 ring-white/20'}`}
+    >
+      {confirmReset ? 'Vahvista' : <IconRestart size="1.4rem" />}
+    </button>
+  );
+  const soundBtn = (
+    <button
+      type="button"
+      onClick={toggleSound}
+      aria-pressed={sound}
+      aria-label={sound ? 'Ääni päällä' : 'Ääni pois'}
+      title={sound ? 'Ääni päällä' : 'Ääni pois'}
+      className={`press grid size-14 shrink-0 place-items-center rounded-full ring-1 ${sound ? 'bg-white/[0.08] text-white ring-white/20' : 'bg-transparent text-white/55 ring-white/15'}`}
+    >
+      {sound ? <IconVolume size="1.4rem" /> : <IconVolumeOff size="1.4rem" />}
+    </button>
+  );
+  const playBtn = (wide: boolean) => (
+    <button
+      type="button"
+      disabled={view?.ended}
+      onClick={() => update((s) => (s.runningSince === null ? startClock(s, Date.now()) : pauseClock(s, Date.now())))}
+      aria-label={running ? 'Tauko' : view && view.t > 0 ? 'Jatka' : 'Käynnistä'}
+      className={`press flex h-14 items-center justify-center gap-2 rounded-full text-lg font-bold disabled:opacity-40 ${wide ? 'min-w-0 flex-1' : 'w-14 shrink-0'} ${
+        running ? 'bg-white/[0.08] text-white ring-1 ring-white/25' : 'bg-[#fff] text-[#07110d] shadow-[0_8px_30px_-8px_rgba(255,255,255,0.45)]'
+      }`}
+    >
+      {running ? <IconPause size="1.4rem" /> : <IconPlay size="1.4rem" />}
+      {wide && <span>{running ? 'Tauko' : view && view.t > 0 ? 'Jatka' : 'Käynnistä'}</span>}
+    </button>
+  );
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex flex-col bg-[#0b1712] text-white [color-scheme:dark]"
+      className="fixed inset-0 z-[90] grid grid-rows-[auto_minmax(0,1fr)_auto] text-white [color-scheme:dark] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] lg:gap-x-10"
       role="dialog"
       aria-modal="true"
       aria-label="Pelikello"
-      style={{ paddingTop: 'max(env(safe-area-inset-top), var(--titlebar-h, 0px))', paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{
+        paddingTop: 'max(env(safe-area-inset-top), var(--titlebar-h, 0px))',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        background: 'radial-gradient(120% 55% at 50% -8%, rgba(34,197,94,0.22) 0%, rgba(34,197,94,0) 60%), radial-gradient(90% 50% at 50% 110%, rgba(56,189,248,0.08) 0%, rgba(56,189,248,0) 60%), #07110d',
+      }}
     >
-      {/* Yläpalkki: peli ja sulkeminen */}
-      <div className="flex items-center gap-2 px-3 pt-2">
-        <select
-          className="min-h-11 min-w-0 flex-1 truncate rounded-xl bg-white/10 px-3 text-sm font-semibold text-white disabled:opacity-60"
-          value={gi}
-          disabled={running || games.length < 2}
-          onChange={(e) => {
-            fired.current.clear();
-            update(() => newClock(Number(e.target.value)));
-          }}
-          aria-label="Peli"
-        >
-          {games.map((_, i) => (
-            <option key={i} value={i} className="text-black">
-              {labels[i] ?? `Peli ${i + 1}`}
-            </option>
-          ))}
-        </select>
-        <button type="button" onClick={onClose} className="press min-h-11 rounded-xl bg-white/10 px-4 text-sm font-semibold text-white ring-1 ring-white/40">
-          Sulje
+      {/* Yläpalkki: peli, tila ja sulkeminen */}
+      <header className="flex items-center gap-2 px-4 pb-2 pt-3 lg:col-span-2 lg:px-10 lg:pt-5">
+        <label className="relative flex h-12 min-w-0 flex-1 items-center gap-2 rounded-2xl bg-white/[0.07] px-3.5 ring-1 ring-white/10 lg:max-w-md">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10px] font-bold uppercase leading-tight tracking-[0.2em] text-white/50">Pelikello</span>
+            <span className="block truncate text-sm font-semibold leading-tight">{labels[gi] ?? `Peli ${gi + 1}`}</span>
+          </span>
+          {games.length > 1 && !running && <IconChevronDown size="1.1rem" className="shrink-0 text-white/60" />}
+          <select
+            className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
+            value={gi}
+            disabled={running || games.length < 2}
+            onChange={(e) => {
+              fired.current.clear();
+              update(() => newClock(Number(e.target.value)));
+            }}
+            aria-label="Peli"
+          >
+            {games.map((_, i) => (
+              <option key={i} value={i} className="text-black">
+                {labels[i] ?? `Peli ${i + 1}`}
+              </option>
+            ))}
+          </select>
+        </label>
+        {status && (
+          <span className={`flex h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-white/[0.05] px-3 text-xs font-bold uppercase tracking-[0.14em] ring-1 ring-white/10 ${statusCls}`}>
+            <span className={`size-2 rounded-full bg-current ${running ? 'live-dot' : ''}`} />
+            {status}
+          </span>
+        )}
+        <button type="button" onClick={onClose} aria-label="Sulje pelikello" title="Sulje" className="press grid size-12 shrink-0 place-items-center rounded-2xl bg-white/[0.07] text-white ring-1 ring-white/15">
+          <IconClose size="1.35rem" />
         </button>
-      </div>
+      </header>
 
       {!lineup || !playersRaw ? (
-        <p className="m-auto text-white/70">{lineup === undefined || !playersRaw ? 'Ladataan…' : ''}</p>
+        <p className="m-auto text-white/70 lg:col-span-2">{lineup === undefined || !playersRaw ? 'Ladataan…' : ''}</p>
       ) : !game || !view ? (
-        <p className="m-auto px-6 text-center text-white/80">Peluutusta ei ole vielä laskettu. Tee suunnitelma ensin Peluutus-näkymässä.</p>
+        <p className="m-auto px-6 text-center text-white/80 lg:col-span-2">Peluutusta ei ole vielä laskettu. Tee suunnitelma ensin Peluutus-näkymässä.</p>
       ) : (
         <>
-          {/* Sisältö mitoitetaan näytön korkeuden mukaan, jotta kaikki mahtuu ilman vieritystä (1.1.149).
-              PC:llä kaksi palstaa: kello ja vaihtopalkki vasemmalla, nimet ja kokoonpano oikealla. */}
-          <div className="flex min-h-0 flex-1 flex-col gap-[1.5dvh] overflow-y-auto px-4 pb-2 lg:grid lg:grid-cols-2 lg:content-center lg:gap-8 lg:px-10">
-            <div className="flex flex-col gap-[1.5dvh] lg:gap-6">
-              {/* Peliaika */}
-              <div className="text-center">
-                <div className="font-display text-[clamp(3.25rem,min(24vw,12dvh),12rem)] font-semibold leading-none tabular-nums lg:text-[clamp(5rem,min(14vw,24dvh),14rem)]" aria-live="off">
-                  {mmss(view.t)}
+          {/* Sisältö: puhelimella yksi palsta (mitoitus näytön korkeuden mukaan), PC:llä kello vasemmalla ja vaihdot oikealla. */}
+          <div className="flex min-h-0 flex-col gap-[1.4dvh] overflow-y-auto px-4 pb-1 lg:contents">
+            {/* Tulostaulu */}
+            <section className="mt-auto pt-[1dvh] lg:col-start-1 lg:row-start-3 lg:m-0 lg:pl-10 lg:pt-0" aria-label="Peliaika">
+              <div className="clock-face text-center text-[clamp(4.25rem,min(32vw,15dvh),16rem)] leading-[0.82] lg:text-[clamp(7rem,min(17vw,30dvh),17rem)]" aria-live="off">
+                {mmss(view.t)}
+              </div>
+              {/* Aikajana: jaksot ja vaihtokohdat */}
+              <div className="mx-auto mt-[1.4dvh] max-w-xl">
+                <div className="flex h-2 gap-[3px] lg:h-2.5">
+                  {game.segments.map((sg, i) => {
+                    const st = starts[i];
+                    const len = sg.minutes * 60;
+                    const f = Math.min(1, Math.max(0, (view.t - st) / len));
+                    return (
+                      <div key={i} className="relative overflow-hidden rounded-full bg-white/[0.12]" style={{ flexGrow: sg.minutes, flexBasis: 0 }}>
+                        <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${f * 100}%`, background: i === view.seg && !view.ended ? '#4ade80' : 'rgba(255,255,255,0.8)' }} />
+                      </div>
+                    );
+                  })}
                 </div>
-                <div className="text-sm text-white/70 lg:text-base">
-                  / {mmss(view.total)} · jakso {view.seg + 1}/{game.segments.length}
-                  {!running && !view.ended ? ' · kello pysäytetty' : ''}
+                <div className="mt-1.5 flex justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55 lg:text-xs">
+                  <span>
+                    Jakso {view.seg + 1}/{game.segments.length}
+                  </span>
+                  <span className="tabular-nums">Peliaika {mmss(view.total)}</span>
                 </div>
               </div>
+            </section>
 
-              {/* Vaihtopalkki */}
-              {banner && (
-                <div className={`rounded-2xl px-4 py-[1.2dvh] ${banner.cls}`} aria-live="polite">
-                  <div className="font-display text-[clamp(1.75rem,min(9vw,5.5dvh),3.5rem)] font-bold leading-none tabular-nums">{banner.title}</div>
-                  {banner.sub && <div className="mt-0.5 text-sm font-semibold opacity-90 lg:text-base">{banner.sub}</div>}
+            <div className="my-auto flex flex-col gap-[1.3dvh] lg:col-start-2 lg:row-span-4 lg:row-start-2 lg:justify-center lg:gap-5 lg:overflow-y-auto lg:py-6 lg:pr-10">
+              {/* Vaihtokortti */}
+              <section className="overflow-hidden rounded-3xl bg-white/[0.04] ring-1 ring-white/10" aria-live="polite" aria-label="Vaihto">
+                <div className={`relative px-4 pb-3 pt-2.5 lg:px-6 lg:pb-4 lg:pt-4 ${tone.head}`}>
+                  <div className="flex items-end justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className={`text-[11px] font-bold uppercase tracking-[0.2em] lg:text-xs ${tone.kicker}`}>
+                        {mode === 'due' ? `Suunniteltu ${mmss(c?.at ?? 0)}` : mode === 'warn' ? 'Valmistele vaihto' : mode === 'next' ? 'Seuraava vaihto' : mode === 'ended' ? 'Peli' : 'Vaihdot'}
+                      </div>
+                      <div className="clock-face mt-0.5 truncate text-[clamp(1.9rem,min(10vw,5.2dvh),3.75rem)] leading-[0.9]">
+                        {mode === 'due' ? 'Vaihda nyt' : mode === 'ended' ? 'Päättyi' : mode === 'none' ? 'Ei enää vaihtoja' : `Kello ${mmss(c?.at ?? 0)}`}
+                      </div>
+                    </div>
+                    {(mode === 'next' || mode === 'warn') && (
+                      <div className="shrink-0 text-right">
+                        <div className={`text-[10px] font-bold uppercase tracking-[0.18em] ${tone.kicker}`}>Aikaa</div>
+                        <div className="clock-face text-[clamp(2.4rem,min(13vw,6.5dvh),4.5rem)] leading-[0.85]">{mmss(view.untilChange ?? 0)}</div>
+                      </div>
+                    )}
+                    {mode === 'due' && late >= 5 && (
+                      <div className="shrink-0 text-right">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/85">Myöhässä</div>
+                        <div className="clock-face text-[clamp(2rem,min(11vw,5.5dvh),3.75rem)] leading-[0.85]">+{mmss(late)}</div>
+                      </div>
+                    )}
+                  </div>
+                  {(mode === 'next' || mode === 'warn') && (
+                    <div className="absolute inset-x-0 bottom-0 h-1 bg-black/20">
+                      <div className="h-full" style={{ width: `${changeProgress * 100}%`, background: tone.bar }} />
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            <div className="flex flex-col gap-[1.5dvh] lg:gap-5">
-              {/* Sisään ja ulos rinnakkain, paikanvaihdot alla */}
-              {c && (c.change.ins.length > 0 || c.change.outs.length > 0) && (
-                <div className="grid grid-cols-2 gap-3 text-lg font-semibold lg:text-2xl">
-                  <div className="min-w-0">
-                    <div className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-[#4ade80] lg:text-sm">Sisään</div>
-                    <ul className="space-y-1.5">
-                      {c.change.ins.map((x) => (
-                        <li key={x.id} className="flex min-w-0 items-center gap-2">
-                          {tag(x.id)}
-                          <span className="shrink-0 rounded-md bg-[#4ade80] px-1.5 text-sm font-extrabold text-[#052e16] lg:text-base" title={ROLE_LONG[x.role]}>
-                            {POSITION_SHORT[x.role]}
-                          </span>
+                {c && pairs.length > 0 && (
+                  <div className="px-3 py-2.5 lg:px-6 lg:py-4">
+                    <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] gap-1.5 px-1 text-[10px] font-bold uppercase tracking-[0.2em] lg:text-xs">
+                      <span className="text-[#fca5a5]">Ulos</span>
+                      <span />
+                      <span className="text-[#86efac]">Sisään</span>
+                    </div>
+                    <ul className="space-y-1.5 lg:space-y-2">
+                      {pairs.map((p, i) => (
+                        <li key={i} className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-center gap-1.5">
+                          {p.out ? (
+                            <span className="flex min-w-0 items-center gap-2 rounded-2xl bg-[#f87171]/[0.12] py-1 pl-1 pr-2.5 ring-1 ring-[#f87171]/25 lg:py-1.5">
+                              {disc(p.out, 'plain', PAIR_DISC)}
+                              <span className="truncate text-base font-semibold lg:text-xl">{name(p.out)}</span>
+                            </span>
+                          ) : (
+                            <span />
+                          )}
+                          <IconSwap size="1.25rem" className="mx-auto text-white/45" />
+                          {p.in ? (
+                            <span className="flex min-w-0 items-center gap-2 rounded-2xl bg-[#4ade80]/[0.12] py-1 pl-1 pr-1.5 ring-1 ring-[#4ade80]/30 lg:py-1.5">
+                              {disc(p.in.id, 'plain', PAIR_DISC)}
+                              <span className="min-w-0 flex-1 truncate text-base font-semibold lg:text-xl">{name(p.in.id)}</span>
+                              <span
+                                className="shrink-0 rounded-lg px-1.5 py-0.5 text-xs font-extrabold lg:text-sm"
+                                style={{ background: TOKEN_COLOR[p.in.role].bg, color: TOKEN_COLOR[p.in.role].ink }}
+                                title={ROLE_LONG[p.in.role]}
+                              >
+                                {POSITION_SHORT[p.in.role]}
+                              </span>
+                            </span>
+                          ) : (
+                            <span />
+                          )}
                         </li>
                       ))}
                     </ul>
                   </div>
-                  <div className="min-w-0">
-                    <div className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-[#f87171] lg:text-sm">Ulos</div>
-                    <ul className="space-y-1.5">
-                      {c.change.outs.map((id) => (
-                        <li key={id} className="flex min-w-0 items-center">
-                          {tag(id)}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-              {c && c.change.moves.length > 0 && (
-                <div className="text-base font-semibold lg:text-xl">
-                  <div className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-[#fbbf24] lg:text-sm">Paikka vaihtuu</div>
-                  <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                )}
+                {c && c.change.moves.length > 0 && (
+                  <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pb-3 lg:px-6 lg:pb-4 ${pairs.length ? '' : 'pt-3'}`}>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fcd34d] lg:text-xs">Paikka vaihtuu</span>
                     {c.change.moves.map((m) => (
-                      <li key={m.id} className="flex min-w-0 items-center gap-2">
-                        {tag(m.id, true)}
-                        <span className="shrink-0 text-sm font-bold text-white/85 lg:text-base">
-                          {POSITION_SHORT[m.from]} → {POSITION_SHORT[m.to]}
+                      <span key={m.id} className="flex items-center gap-1.5 text-sm font-semibold lg:text-base">
+                        {disc(m.id, 'plain', 'size-6 text-sm')}
+                        {name(m.id)}
+                        <span className="font-bold text-white/70">
+                          {POSITION_SHORT[m.from]}→{POSITION_SHORT[m.to]}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {mode === 'none' && <p className="px-4 py-3 text-sm text-white/70 lg:px-6">Kokoonpano pysyy samana pelin loppuun.</p>}
+                {mode === 'ended' && <p className="px-4 py-3 text-sm text-white/70 lg:px-6">{gi + 1 < games.length ? 'Valitse seuraava peli alta.' : 'Turnauksen viimeinen peli on pelattu.'}</p>}
+              </section>
+
+              {/* Kentällä nyt: rivit hyökkäyksestä maalivahtiin, numerot pelipaikan väreillä */}
+              {field && (
+                <section className="rounded-3xl bg-white/[0.04] px-4 py-2.5 ring-1 ring-white/10 lg:px-6 lg:py-4" aria-label="Kentällä nyt">
+                  <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50 lg:mb-2 lg:text-xs [@media(max-height:720px)]:hidden">Kentällä nyt</div>
+                  <ul className="space-y-[0.6dvh] lg:space-y-2">
+                    {[...LINES].reverse().filter((l) => field[l].length).map((l) => (
+                      <li key={l} className="flex min-w-0 items-center gap-2">
+                        <span className="w-7 shrink-0 text-xs font-bold text-white/55 lg:w-9 lg:text-sm">{POSITION_SHORT[l]}</span>
+                        <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                          {field[l].map((id) => (
+                            <span key={id} className="flex min-w-0 items-center gap-1.5 text-sm text-white/90 lg:text-base">
+                              {disc(id, l, 'size-6 text-sm lg:size-7 lg:text-base')}
+                              <span className="truncate">{name(id)}</span>
+                            </span>
+                          ))}
                         </span>
                       </li>
                     ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Kentällä nyt */}
-              {field && (
-                <section className="rounded-2xl bg-white/[0.06] px-3 py-2 text-[13px] leading-snug text-white/85 lg:p-4 lg:text-base" aria-label="Kentällä nyt">
-                  <div className="mb-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/60 lg:text-xs">Kentällä nyt</div>
-                  <ul>
                     {field.gk && (
-                      <li className="truncate">
-                        <span className="inline-block w-8 font-bold text-white/60">MV</span>
-                        {num(field.gk) !== undefined ? `${num(field.gk)} ` : ''}
-                        {name(field.gk)}
+                      <li className="flex items-center gap-2">
+                        <span className="w-7 shrink-0 text-xs font-bold text-white/55 lg:w-9 lg:text-sm">MV</span>
+                        <span className="flex items-center gap-1.5 text-sm text-white/90 lg:text-base">
+                          {disc(field.gk, 'gk', 'size-6 text-sm lg:size-7 lg:text-base')}
+                          {name(field.gk)}
+                        </span>
                       </li>
                     )}
-                    {LINES.filter((l) => field[l].length).map((l) => (
-                      <li key={l} className="truncate">
-                        <span className="inline-block w-8 font-bold text-white/60">{POSITION_SHORT[l]}</span>
-                        {field[l].map((id) => `${num(id) !== undefined ? `${num(id)} ` : ''}${name(id)}`).join(', ')}
-                      </li>
-                    ))}
                     {benchIds.length > 0 && (
-                      <li className="truncate text-white/60">
-                        <span className="inline-block w-8 font-bold">–</span>
-                        {benchIds.map((id) => name(id)).join(', ')}
+                      <li className="flex min-w-0 items-center gap-2 border-t border-white/10 pt-[0.6dvh] lg:pt-2 [@media(max-height:720px)]:hidden">
+                        <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-white/45 lg:text-xs">Vaihdossa</span>
+                        <span className="truncate text-sm text-white/65 lg:text-base">{benchIds.map((id) => `${num(id) !== undefined ? `${num(id)} ` : ''}${name(id)}`).join(', ')}</span>
                       </li>
                     )}
                   </ul>
@@ -316,58 +476,42 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
             </div>
           </div>
 
-          {/* Ohjaimet */}
-          <div className="space-y-2 border-t border-white/10 bg-[#0b1712] px-4 pb-3 pt-2.5 lg:mx-auto lg:w-full lg:max-w-3xl lg:border-t-0">
-            {c && (view.due || view.warn) && (
-              <button
-                type="button"
-                onClick={() => update((s) => ackChange(s, c.toSeg))}
-                className="press min-h-14 w-full rounded-2xl bg-[#22c55e] text-xl font-extrabold text-[#052e16] shadow-lg"
-              >
-                Vaihto tehty ✓
-              </button>
+          {/* Ohjaimet: yksi rivi. Vaihdon aikaan pääpainike on Vaihto tehty, pelin päätyttyä Seuraava peli. */}
+          <div className="flex items-center gap-3 px-4 pb-3 pt-2 lg:col-start-1 lg:row-start-4 lg:mx-auto lg:mt-[4dvh] lg:w-full lg:max-w-xl lg:pb-0 lg:pl-10">
+            {c && (mode === 'due' || mode === 'warn') ? (
+              <>
+                {playBtn(false)}
+                <button
+                  type="button"
+                  onClick={() => update((s) => ackChange(s, c.toSeg))}
+                  className="press flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[#22c55e] text-lg font-extrabold text-[#052e16] shadow-[0_10px_34px_-8px_rgba(34,197,94,0.7)]"
+                >
+                  <IconCheck size="1.5rem" strokeWidth={2.6} />
+                  Vaihto tehty
+                </button>
+              </>
+            ) : view.ended && gi + 1 < games.length ? (
+              <>
+                {resetBtn}
+                <button
+                  type="button"
+                  onClick={() => {
+                    fired.current.clear();
+                    update(() => newClock(gi + 1));
+                  }}
+                  className="press flex h-14 min-w-0 flex-1 items-center justify-center gap-2 truncate rounded-full bg-[#fff] px-4 text-base font-bold text-[#07110d]"
+                >
+                  <span className="truncate">Seuraava: {labels[gi + 1] ?? `Peli ${gi + 2}`}</span>
+                  <IconChevronRight size="1.25rem" className="shrink-0" />
+                </button>
+              </>
+            ) : (
+              <>
+                {resetBtn}
+                {playBtn(true)}
+              </>
             )}
-            {view.ended && gi + 1 < games.length && (
-              <button
-                type="button"
-                onClick={() => {
-                  fired.current.clear();
-                  update(() => newClock(gi + 1));
-                }}
-                className="press min-h-12 w-full rounded-2xl bg-[#fff] text-lg font-bold text-[#0b1712]"
-              >
-                Seuraava peli: {labels[gi + 1] ?? `Peli ${gi + 2}`}
-              </button>
-            )}
-            <div className="grid grid-cols-[1fr_auto_auto] gap-2">
-              <button
-                type="button"
-                disabled={view.ended}
-                onClick={() => update((s) => (s.runningSince === null ? startClock(s, Date.now()) : pauseClock(s, Date.now())))}
-                className={`press min-h-12 rounded-2xl text-lg font-bold disabled:opacity-50 ${running ? 'bg-white/15 text-white ring-1 ring-white/40' : 'bg-[#fff] text-[#0b1712]'}`}
-              >
-                {running ? 'Tauko' : view.t > 0 ? 'Jatka' : 'Käynnistä'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!confirmReset) {
-                    setConfirmReset(true);
-                    window.setTimeout(() => setConfirmReset(false), 4000);
-                    return;
-                  }
-                  setConfirmReset(false);
-                  fired.current.clear();
-                  update((s) => newClock(s.game));
-                }}
-                className={`press min-h-12 rounded-2xl px-4 text-sm font-semibold ${confirmReset ? 'bg-[#dc2626] text-white' : 'bg-white/10 text-white ring-1 ring-white/40'}`}
-              >
-                {confirmReset ? 'Vahvista' : 'Alkuun'}
-              </button>
-              <button type="button" onClick={toggleSound} aria-pressed={sound} className={`press min-h-12 rounded-2xl px-4 text-sm font-semibold text-white ring-1 ${sound ? 'bg-white/10 ring-white/40' : 'bg-transparent text-white/70 ring-white/25'}`}>
-                {sound ? 'Ääni päällä' : 'Ääni pois'}
-              </button>
-            </div>
+            {soundBtn}
           </div>
         </>
       )}

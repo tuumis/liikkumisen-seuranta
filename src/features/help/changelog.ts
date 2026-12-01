@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.150',
+    date: '1.12.2026',
+    items: [
+      'Pelikellon uusi ulkoasu: iso tulostaulukello ja jaksojen aikajana. Vaihdot näkyvät pareina, Ulos ⇄ Sisään uuden paikan kanssa, ja aika vaihtoon on omana isona lukunaan. Kentällä nyt näyttää kokoonpanon pelipaikan väreillä.',
+      'Ohjaimet ovat yhdellä rivillä alhaalla. Vaihdon aikaan keskellä on Vaihto tehty, muuten Käynnistä tai Tauko. Yläpalkissa on kellon tila (Käy / Tauko) ja selkeä sulkemispainike, eikä se ole enää kiinni ruudun yläreunassa. PC:llä kello ja ohjaimet ovat vasemmalla ja vaihdot oikealla.',
+    ],
+  },
+  {
     version: '1.1.149',
     date: '1.12.2026',
     items: ['Pelikello mahtuu kokonaan yhteen ruutuun ilman vieritystä: Sisään ja Ulos ovat rinnakkain, ja koot mukautuvat näytön korkeuteen. PC:llä kello on vasemmalla ja nimet oikealla. Tummassa teemassa Käynnistä- ja Jatka-painike sekä pelaajien numerot näkyvät taas selvästi.'],
