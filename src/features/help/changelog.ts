@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.155',
+    date: '1.12.2026',
+    items: ['Peluutuksen Pelaajat-kohdassa Muokkaa pelaajia -painike on nyt pelaajien perässä Lisää pelaaja -painikkeen vieressä, joten erillistä tyhjää riviä ei ole.'],
+  },
+  {
     version: '1.1.154',
     date: '1.12.2026',
     items: ['Peluutuksen ja pelikellon vierityspalkit ovat PC:llä ohuet ja hillityt, ilman nuolia.'],

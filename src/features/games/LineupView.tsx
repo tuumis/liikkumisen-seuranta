@@ -511,11 +511,6 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
               )}
 
               <PanelSection id="players" title="Pelaajat" summary={railById.players.summary} icon={railById.players.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
-                <div className="mb-2 flex justify-end">
-                  <button type="button" onClick={() => setPlayersSheet('list')} className="press inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]">
-                    <IconUsers size="0.95rem" /> Muokkaa pelaajia
-                  </button>
-                </div>
                 <div className="flex flex-wrap gap-1.5">
                   {players.map((p) => (
                     <ToggleChip
@@ -537,6 +532,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   ))}
                   <button type="button" onClick={() => setPlayersSheet('new')} className="press inline-flex min-h-8 items-center gap-1 rounded-full border border-dashed border-slate-400 px-2.5 text-xs font-semibold text-slate-700 hover:bg-[var(--surface-sunk)]">
                     <IconPlus size="0.9rem" /> Lisää pelaaja
+                  </button>
+                  <button type="button" onClick={() => setPlayersSheet('list')} className="press inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]">
+                    <IconUsers size="0.95rem" /> Muokkaa pelaajia
                   </button>
                 </div>
               </PanelSection>
