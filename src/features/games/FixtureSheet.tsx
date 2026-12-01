@@ -22,7 +22,8 @@ import { TeamNameFields, useTeamNameSuggestions } from './TeamNameFields';
 import { isOwnClub } from '../../domain/opponent';
 import { OpponentHistoryCard } from './OpponentHistory';
 import { DateInput } from '../../ui/DateInput';
-import { IconClose, IconPlus } from '../../ui/icons';
+import { IconClose, IconPlus, IconUsers } from '../../ui/icons';
+import { LineupView } from './LineupView';
 
 export type FixtureKind = 'game' | 'tournament' | 'friendly';
 
@@ -94,6 +95,7 @@ export function FixtureSheet({
   const [cooldown, setCooldown] = useState(String(DEFAULT_COOLDOWN_MIN));
   const [error, setError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [lineupOpen, setLineupOpen] = useState(false);
 
   useEffect(() => {
     if (!draft) return;
@@ -609,6 +611,16 @@ export function FixtureSheet({
           <p className="text-xs text-slate-500">Merkki näkyy kalenterissa, kunnes poistat ruksin.</p>
         </div>
 
+        {editing && profile.coach && draft.entry?.plan.status === 'open' && (
+          <button
+            type="button"
+            onClick={() => setLineupOpen(true)}
+            className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--surface-raised)] px-3 text-sm font-semibold text-green-800 ring-1 ring-[var(--line)]"
+          >
+            <IconUsers size="1.1rem" />
+            Peluutus
+          </button>
+        )}
         {error && <p className="text-sm text-red-700">{error}</p>}
         <div className="flex gap-2">
           <Button type="submit" className="flex-1">
@@ -630,6 +642,7 @@ export function FixtureSheet({
           </button>
         )}
       </form>
+      {lineupOpen && draft.entry && <LineupView profile={profile} entry={draft.entry} onClose={() => setLineupOpen(false)} />}
     </Sheet>
   );
 }

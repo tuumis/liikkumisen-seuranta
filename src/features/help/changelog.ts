@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.142',
+    date: '1.12.2026',
+    items: [
+      'Valmentajalle peluutussuunnitelma: avaa tuleva peli tai turnaus ja valitse Peluutus. Valitse mukana olevat, peliaika, vaihtoväli, muodostelma ja maalivahdit, tai käytä sovelluksen ehdotuksia perusteluineen. Kenttäaika tasataan koko turnauksen yli, eikä maalivahtiaikaa lasketa siihen.',
+      'Suunnitelmaa voi muokata napauttamalla taulukon ruutua ja valitsemalla pelaajan, jonka kanssa paikka vaihdetaan. Tulosta penkkilista tekee tulostettavan sivun ilman taitotietoja.',
+    ],
+  },
+  {
     version: '1.1.141',
     date: '1.12.2026',
     items: [

@@ -17,6 +17,7 @@ import { holidayOn } from '../domain/holidays';
 import { activeEstimate, ESTIMATE_ONLY_CATEGORIES, isDaycareLabel, isEstimateConfirmation, isEstimateValidOn } from '../domain/aggregate';
 import { clubIdOf, clubKey, formatTeamName, parseTeamName, squadKey, type TeamParts } from '../domain/opponent';
 import type {
+  Lineup,
   Player,
   ActivityType,
   Category,
@@ -2181,6 +2182,40 @@ export function createRepositories(db: AppDB = defaultDb) {
     await db.players.put(next);
   }
 
+  /** Oma lapsi joukkueen pelaajaksi (peluutus tarvitsee tunnisteen); olemassa oleva palautetaan. */
+  async function ensureSelfPlayer(teamId: UUID): Promise<Player> {
+    const own = (await listPlayers(teamId)).find((p) => p.self);
+    return own ?? savePlayer(teamId, { self: true });
+  }
+
+  // ---------- peluutussuunnitelma (skeema v6, 1.12.2026) ----------
+
+  async function getLineup(plannedSessionId: UUID): Promise<Lineup | undefined> {
+    const row = await db.lineups.get(plannedSessionId);
+    return row && !row.deletedAt ? row : undefined;
+  }
+
+  type LineupSave = Omit<Lineup, 'profileId' | 'createdAt' | keyof SyncFields>;
+
+  async function saveLineup(input: LineupSave): Promise<Lineup> {
+    const plan = await db.plannedSessions.get(input.plannedSessionId);
+    if (!plan || plan.deletedAt) throw new Error('Peliä ei löydy');
+    const team = await db.teams.get(input.teamId);
+    if (!team || team.deletedAt) throw new Error('Joukkuetta ei löydy');
+    const current = await db.lineups.get(input.plannedSessionId);
+    const ts = nowTimestamp();
+    const row: Lineup = { ...input, profileId: plan.profileId, createdAt: current && !current.deletedAt ? current.createdAt : ts, updatedAt: ts, updatedBy: await deviceId() };
+    for (const k of ['weights', 'intervalMin', 'formation', 'keepers', 'edited', 'format'] as const) if (row[k] === undefined || row[k] === false) delete row[k];
+    if (row.weights && !Object.keys(row.weights).length) delete row.weights;
+    if (row.keepers && row.keepers.every((k) => !k)) delete row.keepers;
+    await db.lineups.put(row);
+    return row;
+  }
+
+  async function deleteLineup(plannedSessionId: UUID): Promise<void> {
+    if (await db.lineups.get(plannedSessionId)) await softDelete(db.lineups, plannedSessionId);
+  }
+
   // ---------- pelikalenteri: tulevat pelit ja turnaukset (skeema v2) ----------
 
   const FIXTURE_TYPE = { game: 't:football_game', tournament: 't:football_tournament', friendly: 't:football_friendly' } as const;
@@ -3090,6 +3125,10 @@ export function createRepositories(db: AppDB = defaultDb) {
     savePlayer,
     deletePlayer,
     restorePlayer,
+    ensureSelfPlayer,
+    getLineup,
+    saveLineup,
+    deleteLineup,
     listFixtures,
     calendarTrainings,
     createFixture,

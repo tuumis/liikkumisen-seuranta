@@ -97,7 +97,7 @@ describe('varmuuskopio', () => {
     await seedData(a.repo);
     const before = await dump(a.db);
     const file = await buildBackup(a.db);
-    expect(file).toMatchObject({ format: 'liikkumisseuranta-backup', schemaVersion: 5, appVersion: APP_VERSION });
+    expect(file).toMatchObject({ format: 'liikkumisseuranta-backup', schemaVersion: 6, appVersion: APP_VERSION });
     expect(file.checksum).toMatch(/^sha256:[0-9a-f]{64}$/);
 
     await clearAll(a.db);
@@ -231,7 +231,7 @@ describe('varmuuskopio', () => {
     const a = await device('bad');
     await expect(importBackup(a.db, '{', () => {})).rejects.toThrow(/JSON/);
     await expect(importBackup(a.db, '{"format":"muu","schemaVersion":1}', () => {})).rejects.toThrow(/varmuuskopio/);
-    const newer = await resign(await buildBackup(a.db), (f) => (f.schemaVersion = 6));
+    const newer = await resign(await buildBackup(a.db), (f) => (f.schemaVersion = 7));
     await expect(importBackup(a.db, newer, () => {})).rejects.toThrow('Päivitä sovellus tällä laitteella ensin');
   });
 
@@ -471,7 +471,7 @@ describe('synkronointi PC ↔ puhelin', () => {
     const { pc, phone } = await pair();
     await seedData(pc.repo);
     const f = await buildSyncFile(pc.db, pc.id, 'pc');
-    f.schemaVersion = 6;
+    f.schemaVersion = 7;
     f.checksum = await dataChecksum(f.data);
     const before = await dump(phone.db);
     await expect(mergeSyncFile(phone.db, toJson(f), phone.id)).rejects.toThrow('Päivitä sovellus tällä laitteella ensin');
@@ -576,7 +576,7 @@ describe('B7: skeemaversioiden fixturet ja migraatioketju', () => {
     expect(await a.db.footballDetails.get('s1')).toMatchObject({ opponent: 'HJK', goalsFor: 3 });
     expect(await a.db.teams.count()).toBe(0);
     expect(await a.db.fixtures.count()).toBe(0);
-    expect(await a.repo.getMeta('schemaVersion')).toBe(5);
+    expect(await a.repo.getMeta('schemaVersion')).toBe(6);
     // Vanhan asetusrivin puuttuvat kentät saavat oletukset.
     expect((await a.repo.getSettings()).vigorousDayRule).toBe('age');
   });

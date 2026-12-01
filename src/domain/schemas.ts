@@ -234,6 +234,22 @@ export const playerSchema = either(
   }),
 );
 
+// Peluutussuunnitelma (skeema v6, 1.12.2026).
+export const lineupSchema = either(
+  z.looseObject({
+    plannedSessionId: z.string().min(1),
+    profileId: z.string().min(1),
+    teamId: z.string().min(1),
+    present: z.array(z.string()).max(60),
+    develop: z.boolean(),
+    gameLengths: z.array(z.number().min(0)).max(30),
+    games: z.array(z.looseObject({ segments: z.array(z.looseObject({ minutes: z.number().min(0) })).max(60) })).max(30),
+    createdAt: ts,
+    ...sync,
+  }),
+  'plannedSessionId',
+);
+
 export const metaSchema = z.looseObject({ key: z.string().min(1), value: z.unknown() });
 
 const syncedData = {
@@ -255,6 +271,8 @@ const syncedData = {
   calendarNotes: z.array(calendarNoteSchema).default([]),
   // Skeema v5.
   players: z.array(playerSchema).default([]),
+  // Skeema v6.
+  lineups: z.array(lineupSchema).default([]),
 };
 
 const header = {

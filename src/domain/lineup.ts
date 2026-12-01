@@ -1,0 +1,383 @@
+// Peluutussuunnitelma (1.12.2026, vaihe 2): pelit jaetaan vaihtojaksoihin, ja jokaiselle jaksolle lasketaan
+// kokoonpano. Säännöt ovat näkyviä ja ennustettavia (käyttäjän toive: ei mustaa laatikkoa):
+// 1. Maalivahti on sama koko pelin; vuorot kiertävät maalivahdiksi sopivien kesken (vähiten vuoroja ensin,
+//    tasatilanteessa maalivahtipelin vahvuus). Maalivahtiaikaa EI lasketa peliajaksi (käyttäjän valinta):
+//    kenttäaika tasataan kaikkien kesken koko turnauksen yli.
+// 2. Jakson kentälle valitaan ne, joiden kenttäaika on eniten jäljessä omasta tavoitteestaan (tasan, tai
+//    painotus Vähemmän ≈ 3/4 / Enemmän ≈ 5/4). Tasatilanteessa vähemmän kenttäaikaa saanut ensin.
+// 3. Pelipaikat jaetaan jakson kentällisen kesken niin, että pisteiden summa on suurin: sopiva pelipaikka +3,
+//    linjan taidon vahvuus +2 ja kehityskohde −1, sama linja kuin edellisessä jaksossa +1. Kehityskohteet
+//    (valinnainen): pelaaja saa kerran turnauksessa linjan, jonka taito on hänen kehityskohteensa (+6).
+
+import type { FieldPosition, GameFormat, PlayerSkill, SkillLevel, UUID } from './types';
+
+export type Line = Exclude<FieldPosition, 'gk'>;
+export const LINES: readonly Line[] = ['def', 'mid', 'fwd'];
+/** Painotus; puuttuu = tasan. */
+export type PlayWeight = 'less' | 'more';
+export const WEIGHT_FACTOR: Readonly<Record<PlayWeight | 'even', number>> = Object.freeze({ less: 0.75, even: 1, more: 1.25 });
+export const WEIGHT_LABEL: Readonly<Record<PlayWeight | 'even', string>> = Object.freeze({ less: 'Vähemmän', even: 'Tasan', more: 'Enemmän' });
+
+/** Muodostelma: puolustus, keskikenttä, hyökkäys (esim. 1-2-1). */
+export type Formation = readonly [number, number, number];
+
+export interface LineupSegment {
+  minutes: number;
+  gk?: UUID;
+  def: UUID[];
+  mid: UUID[];
+  fwd: UUID[];
+}
+export interface LineupGame {
+  segments: LineupSegment[];
+}
+
+export interface LineupPlayer {
+  id: UUID;
+  positions: FieldPosition[];
+  skills: Partial<Record<PlayerSkill, SkillLevel>>;
+}
+
+export interface LineupInput {
+  players: LineupPlayer[];
+  weights?: Partial<Record<UUID, PlayWeight>>;
+  /** Pelien pituudet (min). */
+  games: number[];
+  format: GameFormat;
+  /** Vaihtoväli (min); 0 = ei vaihtoja (koko peli). */
+  intervalMin: number;
+  formation: Formation;
+  /** Pelikohtainen maalivahti käsin; puuttuva = automaattinen. */
+  keepers?: (UUID | undefined)[];
+  develop: boolean;
+}
+
+/** Kenttäpelaajat (ilman maalivahtia) pelimuodon mukaan; 3v3 pelataan ilman maalivahtia. */
+export const FIELD_COUNT: Readonly<Record<GameFormat, number>> = Object.freeze({ '3v3': 3, '5v5': 4, '7v7': 6, '8v8': 7, '9v9': 8, '11v11': 10 });
+export const hasKeeper = (format: GameFormat): boolean => format !== '3v3';
+
+/** Linjan taidot: puolustus = puolustaminen; keskikenttä = syöttäminen, pallonhallinta, laitapeli; hyökkäys = maalinteko. */
+export const LINE_SKILLS: Readonly<Record<Line, readonly PlayerSkill[]>> = Object.freeze({ def: ['defending'], mid: ['passing', 'ballControl', 'wingPlay'], fwd: ['finishing'] });
+
+export const formationLabel = (f: Formation): string => f.join('-');
+export function parseFormation(s: string | undefined, format: GameFormat): Formation | undefined {
+  const m = s?.match(/^(\d+)-(\d+)-(\d+)$/);
+  if (!m) return undefined;
+  const f: Formation = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return f[0] + f[1] + f[2] === FIELD_COUNT[format] ? f : undefined;
+}
+
+/** Pelimuodon muodostelmat: vähintään yksi puolustaja ja hyökkääjä; isommissa (6+) myös keskikenttä; linja enintään puolet. */
+export function formationsFor(format: GameFormat): Formation[] {
+  const n = FIELD_COUNT[format];
+  const max = Math.max(2, Math.ceil(n / 2));
+  const out: Formation[] = [];
+  for (let d = 1; d <= max; d++)
+    for (let f = 1; f <= max; f++) {
+      const m = n - d - f;
+      if (m < (n >= 6 ? 1 : 0) || m > max) continue;
+      out.push([d, m, f]);
+    }
+  // Tavallisimmat ensin: tasaisin jako (pienin linjojen ero), sitten puolustusvoittoinen.
+  return out.sort((a, b) => Math.max(...a) - Math.min(...a) - (Math.max(...b) - Math.min(...b)) || b[1] - a[1] || b[0] - a[0]);
+}
+
+/** Pelin jaksot: vaihtoväli tasaisiin kokonaisiin minuutteihin (esim. 15 min / 4 → 5 + 5 + 5). */
+export function segmentLengths(gameMin: number, intervalMin: number): number[] {
+  if (gameMin <= 0) return [];
+  if (!intervalMin || intervalMin >= gameMin) return [gameMin];
+  const k = Math.max(1, Math.round(gameMin / intervalMin));
+  const base = Math.floor(gameMin / k);
+  const rest = gameMin - base * k;
+  return Array.from({ length: k }, (_, i) => base + (i < rest ? 1 : 0));
+}
+
+const factor = (w: PlayWeight | undefined) => WEIGHT_FACTOR[w ?? 'even'];
+
+function fitScore(p: LineupPlayer, line: Line): number {
+  let s = p.positions.length === 0 ? 1 : p.positions.includes(line) ? 3 : 0;
+  for (const sk of LINE_SKILLS[line]) {
+    const lv = p.skills[sk];
+    if (lv === 'strength') s += 2;
+    else if (lv === 'develop') s -= 1;
+  }
+  return s;
+}
+
+const developsOn = (p: LineupPlayer, line: Line) => LINE_SKILLS[line].some((sk) => p.skills[sk] === 'develop');
+
+/** Pelipaikkojen jako (dynaaminen ohjelmointi linjojen jäljellä olevista paikoista): suurin pistesumma. */
+function assignLines(on: LineupPlayer[], f: Formation, score: (p: LineupPlayer, line: Line) => number): Record<Line, UUID[]> {
+  const memo = new Map<string, { total: number; pick: Line[] }>();
+  const go = (i: number, d: number, m: number, w: number): { total: number; pick: Line[] } => {
+    if (i === on.length) return { total: 0, pick: [] };
+    const key = `${i}|${d}|${m}|${w}`;
+    const hit = memo.get(key);
+    if (hit) return hit;
+    let best: { total: number; pick: Line[] } = { total: -Infinity, pick: [] };
+    const left: [Line, number, number, number][] = [
+      ['def', d - 1, m, w],
+      ['mid', d, m - 1, w],
+      ['fwd', d, m, w - 1],
+    ];
+    for (const [line, nd, nm, nw] of left) {
+      if (nd < 0 || nm < 0 || nw < 0) continue;
+      const rest = go(i + 1, nd, nm, nw);
+      const total = score(on[i], line) + rest.total;
+      if (total > best.total) best = { total, pick: [line, ...rest.pick] };
+    }
+    memo.set(key, best);
+    return best;
+  };
+  const { pick } = go(0, f[0], f[1], f[2]);
+  const out: Record<Line, UUID[]> = { def: [], mid: [], fwd: [] };
+  pick.forEach((line, i) => out[line].push(on[i].id));
+  return out;
+}
+
+export interface PlayerTotals {
+  field: number;
+  gk: number;
+  /** Jaksot vaihdossa. */
+  bench: number;
+  /** Kenttäaika linjoittain. */
+  lines: Record<Line, number>;
+}
+
+export interface LineupStats {
+  totals: Map<UUID, PlayerTotals>;
+  /**
+   * Kenttäajan ero painotukseen suhteutettuna (min): suurin − pienin. Mukana eivät ole pelaajat, jotka pelasivat
+   * kentällä kaiken maalivahtivuoroiltaan vapaan ajan (ero on silloin väistämätön).
+   */
+  spread: number;
+  /** Vaihtoja per peli keskimäärin (kentälle tulevat pelaajat jaksojen välillä). */
+  changesPerGame: number;
+  /** Pelipaikkojen sopivuus: jaksopaikat, joissa pelaaja sopii linjalle, kaikista kenttäpaikoista. */
+  fit: { good: number; all: number };
+}
+
+/** Laskee suunnitelman. Pelaajia vähemmän kuin paikkoja → kaikki pelaavat koko ajan (tyhjät paikat jäävät). */
+export function planLineup(input: LineupInput): LineupGame[] {
+  const players = input.players;
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const keeperOn = hasKeeper(input.format);
+  const n = FIELD_COUNT[input.format];
+  const field = new Map<UUID, number>(players.map((p) => [p.id, 0]));
+  const gkGames = new Map<UUID, number>(players.map((p) => [p.id, 0]));
+  const devDone = new Set<UUID>();
+  const totalW = players.reduce((s, p) => s + factor(input.weights?.[p.id]), 0) || 1;
+  const totalField = input.games.reduce((s, g) => s + g, 0) * Math.min(n, players.length);
+  let elapsed = 0;
+  const target = (id: UUID) => (totalField * factor(input.weights?.[id])) / totalW;
+  const order = new Map(players.map((p, i) => [p.id, i]));
+
+  return input.games.map((gameMin, gi) => {
+    // Maalivahti: käsin valittu tai vuorojen mukaan.
+    let gk: UUID | undefined;
+    if (keeperOn && players.length > n) {
+      const manual = input.keepers?.[gi];
+      if (manual && byId.has(manual)) gk = manual;
+      else {
+        const pool = players.filter((p) => p.positions.includes('gk'));
+        const cands = pool.length ? pool : players;
+        gk = [...cands].sort(
+          (a, b) =>
+            gkGames.get(a.id)! - gkGames.get(b.id)! ||
+            (b.skills.goalkeeping === 'strength' ? 1 : 0) - (a.skills.goalkeeping === 'strength' ? 1 : 0) ||
+            order.get(a.id)! - order.get(b.id)!,
+        )[0].id;
+      }
+      gkGames.set(gk, gkGames.get(gk)! + 1);
+    } else if (keeperOn && players.length) {
+      // Täsmälleen kentällinen + 0: maalivahti on silti yksi pelaajista (vähemmän kenttäpelaajia).
+      const manual = input.keepers?.[gi];
+      gk = manual && byId.has(manual) ? manual : players.find((p) => p.positions.includes('gk'))?.id;
+    }
+    let prev: Map<UUID, Line> | undefined;
+    const segments = segmentLengths(gameMin, input.intervalMin).map((len) => {
+      const avail = players.filter((p) => p.id !== gk);
+      const progress = totalField ? (elapsed + len * Math.min(n, avail.length)) / totalField : 1;
+      const deficit = (id: UUID) => target(id) * progress - field.get(id)!;
+      const on = [...avail]
+        .sort((a, b) => deficit(b.id) - deficit(a.id) || field.get(a.id)! - field.get(b.id)! || order.get(a.id)! - order.get(b.id)!)
+        .slice(0, n);
+      const f = fitFormation(input.formation, on.length);
+      const last = prev;
+      const lines = assignLines(on, f, (p, line) => {
+        let s = fitScore(p, line);
+        if (last?.get(p.id) === line) s += 1;
+        if (input.develop && !devDone.has(p.id) && developsOn(p, line)) s += 6;
+        return s;
+      });
+      const now = new Map<UUID, Line>();
+      for (const line of LINES)
+        for (const id of lines[line]) {
+          now.set(id, line);
+          field.set(id, field.get(id)! + len);
+          if (input.develop && developsOn(byId.get(id)!, line)) devDone.add(id);
+        }
+      prev = now;
+      elapsed += len * on.length;
+      return { minutes: len, ...(gk ? { gk } : {}), ...lines };
+    });
+    return { segments };
+  });
+}
+
+/** Vajaa kentällinen: muodostelmasta poistetaan paikkoja hyökkäyksestä, keskikentältä ja puolustuksesta vuorotellen. */
+function fitFormation(f: Formation, count: number): Formation {
+  const out = [...f] as [number, number, number];
+  let over = out[0] + out[1] + out[2] - count;
+  const order = [2, 1, 0];
+  let i = 0;
+  while (over > 0 && out.some((x) => x > 0)) {
+    const k = order[i % 3];
+    if (out[k] > 0) {
+      out[k]--;
+      over--;
+    }
+    i++;
+  }
+  return out;
+}
+
+/** Tilastot suunnitelmasta (myös käsin muokatusta). */
+export function lineupStats(games: LineupGame[], players: LineupPlayer[], weights?: Partial<Record<UUID, PlayWeight>>): LineupStats {
+  const totals = new Map<UUID, PlayerTotals>(players.map((p) => [p.id, { field: 0, gk: 0, bench: 0, lines: { def: 0, mid: 0, fwd: 0 } }]));
+  const byId = new Map(players.map((p) => [p.id, p]));
+  let changes = 0;
+  let good = 0;
+  let all = 0;
+  for (const g of games) {
+    let prevOn: Set<UUID> | undefined;
+    for (const s of g.segments) {
+      const on = new Set<UUID>();
+      if (s.gk) {
+        const t = totals.get(s.gk);
+        if (t) t.gk += s.minutes;
+        on.add(s.gk);
+      }
+      for (const line of LINES)
+        for (const id of s[line]) {
+          const t = totals.get(id);
+          if (!t) continue;
+          t.field += s.minutes;
+          t.lines[line] += s.minutes;
+          on.add(id);
+          all++;
+          const p = byId.get(id);
+          if (p && (p.positions.length === 0 || p.positions.includes(line))) good++;
+        }
+      for (const [id, t] of totals) if (!on.has(id)) t.bench++;
+      if (prevOn) for (const id of on) if (!prevOn.has(id)) changes++;
+      prevOn = on;
+    }
+  }
+  const gameTotal = games.reduce((s, g) => s + g.segments.reduce((a, x) => a + x.minutes, 0), 0);
+  // Ero: suurin kenttäaika – pienin. Pienimmästä jätetään pois pelaajat, jotka pelasivat kentällä kaiken
+  // maalivahtivuoroilta vapaan ajan (enempää ei voinut saada).
+  const all2 = [...totals].map(([id, t]) => ({ v: t.field / factor(weights?.[id]), capped: t.field >= gameTotal - t.gk }));
+  const low = all2.filter((x) => !x.capped);
+  const spread = all2.length > 1 ? Math.max(0, Math.round(Math.max(...all2.map((x) => x.v)) - Math.min(...(low.length ? low : all2).map((x) => x.v)))) : 0;
+  return { totals, spread, changesPerGame: games.length ? changes / games.length : 0, fit: { good, all } };
+}
+
+/** Ehdotettavat vaihtovälit (min): vähintään 3 min ja vähintään kaksi jaksoa per peli; lisäksi "ei vaihtoja". */
+export function intervalCandidates(gameMin: number): number[] {
+  const out = [3, 4, 5, 6, 7, 8, 10, 12, 15, 20].filter((i) => Math.round(gameMin / i) >= 2);
+  return [...out, 0];
+}
+
+export interface Suggestion<T> {
+  value: T;
+  reason: string;
+}
+
+/** Vaihtovälin ehdotus: pienin kenttäajan ero, tasatilanteessa vähemmän vaihtoja. */
+export function suggestInterval(input: Omit<LineupInput, 'intervalMin'>): Suggestion<number> {
+  const longest = Math.max(0, ...input.games);
+  let best: { i: number; score: number; spread: number; changes: number } | undefined;
+  for (const i of intervalCandidates(longest)) {
+    const games = planLineup({ ...input, intervalMin: i });
+    const st = lineupStats(games, input.players, input.weights);
+    // Jokainen vaihto per peli maksaa puoli minuuttia eroa: vähemmän katkoja, jos tasaisuus on lähes sama.
+    const score = st.spread + 0.5 * st.changesPerGame;
+    if (!best || score < best.score - 1e-9) best = { i, score, spread: st.spread, changes: st.changesPerGame };
+  }
+  if (!best) return { value: 0, reason: 'Ei pelejä.' };
+  const changes = Math.round(best.changes);
+  return {
+    value: best.i,
+    reason: `${best.i ? `${best.i} min` : 'Ei vaihtoja'}: kenttäajan ero enintään ${best.spread} min${best.i ? `, noin ${changes} ${changes === 1 ? 'vaihto' : 'vaihtoa'} per peli` : ''}.`,
+  };
+}
+
+/** Muodostelman ehdotus: eniten pelaajia sopivilla paikoilla ja vahvuuksillaan. */
+export function suggestFormation(input: Omit<LineupInput, 'formation'>): Suggestion<Formation> {
+  const options = formationsFor(input.format);
+  let best: { f: Formation; score: number; good: number; all: number } | undefined;
+  for (const f of options) {
+    const games = planLineup({ ...input, formation: f });
+    const byId = new Map(input.players.map((p) => [p.id, p]));
+    let score = 0;
+    for (const g of games) for (const s of g.segments) for (const line of LINES) for (const id of s[line]) score += fitScore(byId.get(id)!, line) * s.minutes;
+    const st = lineupStats(games, input.players, input.weights);
+    if (!best || score > best.score) best = { f, score, good: st.fit.good, all: st.fit.all };
+  }
+  if (!best) return { value: [1, 1, 1], reason: '' };
+  return { value: best.f, reason: `${formationLabel(best.f)}: ${best.good}/${best.all} kenttäpaikkaa pelaajille sopivilla paikoilla, ja vahvuudet painottuvat omille linjoilleen.` };
+}
+
+/** Kaksi pelaajaa vaihtaa paikkaa jaksossa (kenttä, maali tai vaihto). */
+export function swapInSegment(s: LineupSegment, a: UUID, b: UUID): LineupSegment {
+  const swap = (id: UUID) => (id === a ? b : id === b ? a : id);
+  return { minutes: s.minutes, ...(s.gk ? { gk: swap(s.gk) } : {}), def: s.def.map(swap), mid: s.mid.map(swap), fwd: s.fwd.map(swap) };
+}
+
+/** Pelaajan rooli jaksossa: maalivahti, linja tai vaihto (undefined). */
+export function roleIn(s: LineupSegment, id: UUID): FieldPosition | undefined {
+  if (s.gk === id) return 'gk';
+  for (const line of LINES) if (s[line].includes(id)) return line;
+  return undefined;
+}
+
+/** Jakson alku- ja loppuminuutti pelin sisällä, esim. "0–5". */
+export function segmentRanges(g: LineupGame): string[] {
+  let t = 0;
+  return g.segments.map((s) => {
+    const r = `${t}–${t + s.minutes}`;
+    t += s.minutes;
+    return r;
+  });
+}
+
+export interface LineupSettings extends Omit<LineupInput, 'intervalMin' | 'formation'> {
+  /** Puuttuu = ehdotus. */
+  intervalMin?: number;
+  /** Puuttuu = ehdotus. */
+  formation?: Formation;
+}
+
+export interface LineupResult {
+  games: LineupGame[];
+  intervalMin: number;
+  formation: Formation;
+  /** Ehdotuksen perustelu, kun vaihtoväli on sovelluksen ehdotus. */
+  intervalReason?: string;
+  formationReason?: string;
+}
+
+/** Koko laskenta: ehdotukset puuttuville valinnoille (vaihtoväli ensin oletusmuodostelmalla), sitten kokoonpanot. */
+export function computeLineup(s: LineupSettings): LineupResult {
+  const f0 = s.formation ?? formationsFor(s.format)[0];
+  const interval = s.intervalMin !== undefined ? { value: s.intervalMin, reason: undefined } : suggestInterval({ ...s, formation: f0 });
+  const formation = s.formation ? { value: s.formation, reason: undefined } : suggestFormation({ ...s, intervalMin: interval.value });
+  return {
+    games: planLineup({ ...s, intervalMin: interval.value, formation: formation.value }),
+    intervalMin: interval.value,
+    formation: formation.value,
+    intervalReason: interval.reason,
+    formationReason: formation.reason,
+  };
+}

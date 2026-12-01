@@ -469,6 +469,36 @@ export interface Player extends SyncFields {
   createdAt: Timestamp;
 }
 
+/**
+ * Peluutussuunnitelma (skeema v6, 1.12.2026, vaihe 2): 1:1 tulevaan peliin tai turnaukseen (PlannedSession /
+ * Fixture). Asetukset ja laskettu (myös käsin muokattu) kokoonpano jaksoittain; laskenta domain/lineup.
+ */
+export interface Lineup extends SyncFields {
+  plannedSessionId: UUID; // pääavain
+  profileId: UUID;
+  teamId: UUID;
+  /** Mukana olevat pelaajat (Player.id). */
+  present: UUID[];
+  /** Peliajan painotus; puuttuva pelaaja = tasan. */
+  weights?: Partial<Record<UUID, 'less' | 'more'>>;
+  /** Vaihtoväli (min); 0 = ei vaihtoja; puuttuu = sovelluksen ehdotus. */
+  intervalMin?: number;
+  /** Muodostelma "puolustus-keskikenttä-hyökkäys", esim. 1-2-1; puuttuu = sovelluksen ehdotus. */
+  formation?: string;
+  /** Pelikohtainen maalivahti käsin; null = automaattinen. */
+  keepers?: (UUID | null)[];
+  /** Kehityskohteet mukaan laskentaan. */
+  develop: boolean;
+  /** Pelimuoto, jos pelille tai joukkueelle ei ole merkitty pelimuotoa. */
+  format?: GameFormat;
+  /** Pelien pituudet (min) laskentahetkellä. */
+  gameLengths: number[];
+  games: { segments: { minutes: number; gk?: UUID; def: UUID[]; mid: UUID[]; fwd: UUID[] }[] }[];
+  /** Kokoonpanoa on muokattu käsin laskennan jälkeen. */
+  edited?: boolean;
+  createdAt: Timestamp;
+}
+
 /** Seuralle tallennettu ryhmä ja ikäluokka (17.11.2026): valittavissa nimeä kirjoitettaessa. */
 export interface SavedSquad {
   group?: string;

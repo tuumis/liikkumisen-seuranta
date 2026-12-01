@@ -1,0 +1,113 @@
+// Peluutussuunnitelman laskenta (1.12.2026, vaihe 2).
+import { describe, expect, it } from 'vitest';
+import {
+  formationsFor,
+  lineupStats,
+  parseFormation,
+  planLineup,
+  roleIn,
+  segmentLengths,
+  segmentRanges,
+  suggestFormation,
+  suggestInterval,
+  swapInSegment,
+  type LineupInput,
+  type LineupPlayer,
+} from './lineup';
+
+const P = (id: string, positions: LineupPlayer['positions'], skills: LineupPlayer['skills'] = {}): LineupPlayer => ({ id, positions, skills });
+const squad: LineupPlayer[] = [
+  P('ella', ['gk'], { goalkeeping: 'strength' }),
+  P('sofia', ['def', 'mid'], { defending: 'strength' }),
+  P('lumi', ['def'], { defending: 'strength', finishing: 'develop' }),
+  P('venla', ['mid', 'fwd'], { wingPlay: 'strength' }),
+  P('iida', ['mid'], { passing: 'strength' }),
+  P('helmi', ['fwd'], { finishing: 'strength' }),
+  P('nella', ['gk', 'def']),
+  P('aino', ['mid', 'fwd'], { finishing: 'strength' }),
+];
+const base: LineupInput = { players: squad, games: [15, 15, 15], format: '5v5', intervalMin: 5, formation: [1, 2, 1], develop: true };
+
+describe('jaksot ja muodostelmat', () => {
+  it('vaihtoväli tasaisiin minuutteihin; ei vaihtoja = koko peli', () => {
+    expect(segmentLengths(15, 5)).toEqual([5, 5, 5]);
+    expect(segmentLengths(20, 6)).toEqual([7, 7, 6]);
+    expect(segmentLengths(15, 0)).toEqual([15]);
+    expect(segmentLengths(15, 20)).toEqual([15]);
+    expect(segmentRanges({ segments: [{ minutes: 5, def: [], mid: [], fwd: [] }, { minutes: 5, def: [], mid: [], fwd: [] }] })).toEqual(['0–5', '5–10']);
+  });
+
+  it('muodostelmat pelimuodon mukaan', () => {
+    expect(formationsFor('5v5').map((f) => f.join('-'))).toEqual(['1-2-1', '2-1-1', '1-1-2', '2-0-2']);
+    expect(formationsFor('7v7').every((f) => f[0] + f[1] + f[2] === 6 && f[1] >= 1)).toBe(true);
+    expect(parseFormation('2-1-1', '5v5')).toEqual([2, 1, 1]);
+    expect(parseFormation('2-2-2', '5v5')).toBeUndefined();
+  });
+});
+
+describe('kokoonpanot', () => {
+  it('joka jaksossa maalivahti ja täysi kentällinen ilman päällekkäisyyksiä; maalivahdit kiertävät', () => {
+    const games = planLineup(base);
+    expect(games).toHaveLength(3);
+    for (const g of games)
+      for (const s of g.segments) {
+        const ids = [s.gk, ...s.def, ...s.mid, ...s.fwd];
+        expect(new Set(ids).size).toBe(5);
+        expect([s.def.length, s.mid.length, s.fwd.length]).toEqual([1, 2, 1]);
+      }
+    const keepers = games.map((g) => g.segments[0].gk);
+    expect(keepers).toEqual(['ella', 'nella', 'ella']); // vähiten vuoroja, tasatilanteessa vahvuus
+    expect(games.every((g) => g.segments.every((s) => s.gk === g.segments[0].gk))).toBe(true);
+  });
+
+  it('kenttäaika tasataan koko turnauksen yli (maalivahtiaikaa ei lasketa); painotus näkyy', () => {
+    const st = lineupStats(planLineup(base), squad);
+    expect(st.spread).toBeLessThanOrEqual(5);
+    expect(st.totals.get('ella')!.gk).toBe(30);
+    // Maalivahti saa kenttäaikaa muissa peleissä samaan tapaan kuin muut.
+    expect(st.totals.get('nella')!.field).toBeGreaterThanOrEqual(15);
+    const weighted = lineupStats(planLineup({ ...base, weights: { helmi: 'more', iida: 'less' } }), squad);
+    expect(weighted.totals.get('helmi')!.field).toBeGreaterThan(weighted.totals.get('iida')!.field);
+  });
+
+  it('pelipaikat: vahvuudet omille linjoille, kehityskohde kerran', () => {
+    const games = planLineup(base);
+    const st = lineupStats(games, squad);
+    expect(st.fit.good / st.fit.all).toBeGreaterThan(0.7);
+    expect(st.totals.get('lumi')!.lines.fwd).toBeGreaterThan(0); // kehityskohde maalinteko
+    const noDev = lineupStats(planLineup({ ...base, develop: false }), squad);
+    expect(noDev.totals.get('lumi')!.lines.fwd).toBe(0);
+  });
+
+  it('käsin valittu maalivahti, vajaa ryhmä ja 3v3 ilman maalivahtia', () => {
+    const manual = planLineup({ ...base, keepers: [undefined, 'aino', undefined] });
+    expect(manual.map((g) => g.segments[0].gk)).toEqual(['ella', 'aino', 'nella']);
+    const four = planLineup({ ...base, players: squad.slice(0, 4) });
+    expect(four[0].segments[0].gk).toBe('ella');
+    expect(four[0].segments[0].def.length + four[0].segments[0].mid.length + four[0].segments[0].fwd.length).toBe(3);
+    const small = planLineup({ ...base, format: '3v3', formation: [1, 1, 1], players: squad.slice(0, 5) });
+    expect(small[0].segments[0].gk).toBeUndefined();
+    expect(small[0].segments[0].def.length + small[0].segments[0].mid.length + small[0].segments[0].fwd.length).toBe(3);
+  });
+
+  it('ehdotukset kertovat syyn', () => {
+    const i = suggestInterval({ ...base });
+    expect(i.value).toBeGreaterThan(0);
+    expect(i.reason).toMatch(/kenttäajan ero enintään \d+ min/);
+    const f = suggestFormation({ ...base });
+    expect(formationsFor('5v5').some((x) => x.join('-') === f.value.join('-'))).toBe(true);
+    expect(f.reason).toMatch(/kenttäpaikkaa pelaajille sopivilla paikoilla/);
+  });
+
+  it('vaihto käsin: kaksi pelaajaa vaihtaa paikkaa, myös vaihtopenkiltä', () => {
+    const s = planLineup(base)[0].segments[0];
+    const bench = squad.map((p) => p.id).find((id) => !roleIn(s, id))!;
+    const onField = s.def[0];
+    const t = swapInSegment(s, onField, bench);
+    expect(roleIn(t, bench)).toBe('def');
+    expect(roleIn(t, onField)).toBeUndefined();
+    const u = swapInSegment(s, s.gk!, s.fwd[0]);
+    expect(u.gk).toBe(s.fwd[0]);
+    expect(u.fwd[0]).toBe(s.gk);
+  });
+});

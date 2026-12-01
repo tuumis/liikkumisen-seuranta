@@ -6,6 +6,8 @@
 import type { Repositories } from '../db/repositories';
 import { addDays, datesBetween, isoWeekday, startOfIsoWeek } from '../domain/dates';
 import { activityTypeId } from '../domain/ids';
+import { computeLineup } from '../domain/lineup';
+import { defaultGameLength } from '../domain/tournamentTime';
 import type { Category, FocusTag, GameResult, ISODate, PlannedSession, UUID } from '../domain/types';
 import { ESTIMATE_DEFAULT_TYPE_KEY } from '../seed/activityTypes';
 import { readDemoOwn } from './demoMode';
@@ -275,7 +277,7 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
   const nextSat = wd(isoWeekday(today) >= 6 ? 1 : 0, 6);
   const upcoming = await fixture(nextSat, { kind: 'game', startTime: '10:15', opponent: OPPONENTS[4], homeAway: 'home', location: 'Järvikylän tekonurmi' });
   await repo.setPreviewNote(upcoming.plan.id, 'Kokoontuminen 9.45, mukaan sininen peliasu.');
-  await fixture(addDays(nextSat, 8), {
+  const winterCup = await fixture(addDays(nextSat, 8), {
     kind: 'tournament',
     startTime: '09:00',
     durationMin: 240,
@@ -287,6 +289,13 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
       { time: '12:50', opponent: OPPONENTS[5] },
     ],
   });
+  // Peluutussuunnitelma tulevaan turnaukseen (1.12.2026): kaikki mukana, vaihtoväli ja muodostelma ehdotuksina.
+  {
+    const squadRows = await repo.listPlayers(team.id);
+    const gameLengths = [0, 1, 2].map(() => defaultGameLength('7v7'));
+    const r = computeLineup({ players: squadRows, games: gameLengths, format: '7v7', develop: true });
+    await repo.saveLineup({ plannedSessionId: winterCup.plan.id, teamId: team.id, present: squadRows.map((p) => p.id), develop: true, gameLengths, games: r.games });
+  }
   await fixture(addDays(nextSat, 12), { kind: 'friendly', startTime: '18:00', durationMin: 90, games: [{ opponent: OPPONENTS[1] }], infoMissing: true, missingNote: 'Kenttä tarkentuu' });
 
   // Einon pelit: mennyt tuloksineen ja tuleva samana päivänä kuin Ainon turnaus (päällekkäin).
