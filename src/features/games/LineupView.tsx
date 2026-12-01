@@ -237,9 +237,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         ) : !team ? (
           <p className="card p-4 text-sm text-slate-700">Valitse peliin joukkue pelin tiedoissa, niin peluutus käyttää sen pelaajalistaa.</p>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_1fr] 2xl:grid-cols-[minmax(620px,720px)_1fr] lg:items-start">
+          <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_1fr] 2xl:grid-cols-[minmax(480px,520px)_1fr] lg:items-start">
             {/* ---------- valinnat ---------- */}
-            <section className="card space-y-4 p-4 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-x-6 2xl:space-y-0" aria-label="Valinnat">
+            <section className="card space-y-4 p-4 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-x-4 2xl:space-y-0" aria-label="Valinnat">
               {/* Leveällä näytöllä valinnat kahdessa palstassa, jotta koko näkymä mahtuu ruudun korkeuteen (1.12.2026). */}
               <div className="space-y-4">
               {!entry.fixture?.format && !team.format && (
@@ -247,7 +247,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   <div className="mb-1 text-sm font-medium text-slate-700">Pelimuoto</div>
                   <div className="flex flex-wrap gap-2">
                     {GAME_FORMATS.map((f) => (
-                      <ToggleChip key={f} on={format === f} onChange={() => change({ format: f, formation: undefined })}>
+                      <ToggleChip compact key={f} on={format === f} onChange={() => change({ format: f, formation: undefined })}>
                         {f}
                       </ToggleChip>
                     ))}
@@ -267,7 +267,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {players.map((p) => (
-                    <ToggleChip key={p.id} on={present.includes(p.id)} onChange={(on) => change({ present: on ? [...present, p.id] : present.filter((x) => x !== p.id) })}>
+                    <ToggleChip compact key={p.id} on={present.includes(p.id)} onChange={(on) => change({ present: on ? [...present, p.id] : present.filter((x) => x !== p.id) })}>
                       {playerNumber(p, profile) !== undefined ? `${playerNumber(p, profile)} ` : ''}
                       {playerName(p, profile)}
                     </ToggleChip>
@@ -304,15 +304,15 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
               <div>
                 <div className="mb-1 text-sm font-medium text-slate-700">Vaihtoväli</div>
                 <div className="flex flex-wrap gap-1.5">
-                  <ToggleChip on={current.intervalMin === undefined} onChange={() => change({ intervalMin: undefined })}>
+                  <ToggleChip compact on={current.intervalMin === undefined} onChange={() => change({ intervalMin: undefined })}>
                     Ehdotus
                   </ToggleChip>
                   {intervalChoices.map((i) => (
-                    <ToggleChip key={i} on={current.intervalMin === i} onChange={() => change({ intervalMin: i })}>
+                    <ToggleChip compact key={i} on={current.intervalMin === i} onChange={() => change({ intervalMin: i })}>
                       {i} min
                     </ToggleChip>
                   ))}
-                  <ToggleChip on={current.intervalMin === 0} onChange={() => change({ intervalMin: 0 })}>
+                  <ToggleChip compact on={current.intervalMin === 0} onChange={() => change({ intervalMin: 0 })}>
                     Ei vaihtoja
                   </ToggleChip>
                 </div>
@@ -322,11 +322,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 <div>
                   <div className="mb-1 text-sm font-medium text-slate-700">Muodostelma (puolustus–keskikenttä–hyökkäys)</div>
                   <div className="flex flex-wrap gap-1.5">
-                    <ToggleChip on={!current.formation} onChange={() => change({ formation: undefined })}>
+                    <ToggleChip compact on={!current.formation} onChange={() => change({ formation: undefined })}>
                       Ehdotus
                     </ToggleChip>
                     {formations.map((f: Formation) => (
-                      <ToggleChip key={formationLabel(f)} on={current.formation === formationLabel(f)} onChange={() => change({ formation: formationLabel(f) })}>
+                      <ToggleChip compact key={formationLabel(f)} on={current.formation === formationLabel(f)} onChange={() => change({ formation: formationLabel(f) })}>
                         {formationLabel(f)}
                       </ToggleChip>
                     ))}
@@ -346,21 +346,27 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           <span className="truncate font-medium text-slate-800">{g.label}</span>
                           {plan?.[gi] && <span className="shrink-0 text-xs tabular-nums text-slate-500">{formationOf(plan[gi])}</span>}
                         </div>
-                        <Segmented<Emphasis | 'balanced'>
-                          label={`Pelikuvion painotus: ${g.label}`}
-                          value={current.emphasis?.[gi] ?? 'balanced'}
-                          onChange={(v) => {
-                            const e = games.map((_, i) => current.emphasis?.[i] ?? null);
-                            e[gi] = v === 'balanced' ? null : v;
-                            change({ emphasis: e });
-                          }}
-                          options={(['defend', 'balanced', 'attack'] as const).map((v) => ({ value: v, label: EMPHASIS_LABEL[v] }))}
-                        />
+                        <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2 text-sm">
+                          <span className="text-slate-600">Painotus</span>
+                          <select
+                            className="min-h-9 w-full min-w-0 rounded-lg bg-[var(--surface)] px-2 text-sm text-slate-900 ring-1 ring-[var(--line)]"
+                            value={current.emphasis?.[gi] ?? ''}
+                            onChange={(ev) => {
+                              const e = games.map((_, i) => current.emphasis?.[i] ?? null);
+                              e[gi] = (ev.target.value || null) as Emphasis | null;
+                              change({ emphasis: e });
+                            }}
+                          >
+                            <option value="defend">{EMPHASIS_LABEL.defend}</option>
+                            <option value="">{EMPHASIS_LABEL.balanced}</option>
+                            <option value="attack">{EMPHASIS_LABEL.attack}</option>
+                          </select>
+                        </label>
                         {hasKeeper(format) && (
-                      <label className="grid grid-cols-[auto_1fr] items-center gap-2 text-sm">
+                      <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2 text-sm">
                         <span className="text-slate-600">Maalivahti</span>
                         <select
-                          className="min-h-9 rounded-xl bg-[var(--surface-sunk)] px-2 text-sm text-slate-900 ring-1 ring-[var(--line)]"
+                          className="min-h-9 w-full min-w-0 rounded-lg bg-[var(--surface)] px-2 text-sm text-slate-900 ring-1 ring-[var(--line)]"
                           value={current.keepers?.[gi] ?? ''}
                           onChange={(e) => {
                             const k = games.map((_, i) => current.keepers?.[i] ?? null);
@@ -381,8 +387,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     ))}
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    Painotus: Puolustus tai Hyökkääminen valitsee ehdotetun muodostelman sen mukaan ja sijoittaa linjalle siihen vahvimmat.
-                    {hasKeeper(format) ? ' Vuorotellen: maalivahdiksi sopivat (pelipaikka Maalivahti) kiertävät peleittäin. Maalivahtiaikaa ei lasketa kenttäaikaan.' : ''}
+                    Puolustus tai Hyökkääminen muuttaa ehdotettua muodostelmaa ja sijoittaa linjalle siihen vahvimmat.
+                    {hasKeeper(format) ? ' Vuorotellen: maalivahdiksi sopivat kiertävät. Maalivahtiaikaa ei lasketa kenttäaikaan.' : ''}
                   </p>
                 </div>
               )}

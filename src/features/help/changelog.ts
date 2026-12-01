@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.145',
+    date: '1.12.2026',
+    items: ['Peluutuksen valintapaneeli on kapeampi ja valinnat tiiviimpiä, joten taulukolle jää enemmän tilaa. Pelin painotus valitaan nyt valikosta samaan tapaan kuin maalivahti.'],
+  },
+  {
     version: '1.1.144',
     date: '1.12.2026',
     items: [

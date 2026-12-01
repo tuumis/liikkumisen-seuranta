@@ -38,13 +38,13 @@ export const EFFORT_OPTIONS: { value: Effort; label: string }[] = [
 ];
 
 /** Päälle/pois-siru (esim. lihas, luusto). */
-export function ToggleChip({ on, onChange, children }: { on: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+export function ToggleChip({ on, onChange, children, compact }: { on: boolean; onChange: (v: boolean) => void; children: ReactNode; /** Tiivis koko (peluutuksen valinnat, 1.12.2026). */ compact?: boolean }) {
   return (
     <button
       type="button"
       aria-pressed={on}
       onClick={() => onChange(!on)}
-      className={`press hit inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-semibold ${
+      className={`press hit inline-flex items-center gap-1 rounded-full font-semibold ${compact ? 'min-h-8 px-2.5 text-xs' : 'min-h-10 px-3.5 text-sm'} ${
         on ? 'bg-green-700 text-white shadow-[0_4px_12px_-4px_rgb(var(--accent-rgb)/0.5)]' : 'bg-[var(--surface-sunk)] text-slate-700 shadow-[inset_0_0_0_1px_var(--line)] hover:text-slate-900'
       }`}
     >
