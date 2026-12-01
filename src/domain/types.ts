@@ -97,6 +97,11 @@ export interface Profile extends SyncFields {
   heroThemeDark?: HeroTheme;
   /** Pelinumero pelaajakorttiin (1.12.2026), 0–99; synkronoituu profiilin mukana. */
   shirtNumber?: number;
+  /**
+   * Valmentaja (1.12.2026): profiilin joukkueille Pelaajat-osio ja myöhemmin peluutussuunnitelma. Puuttuu = pois.
+   * Koskee vain oman lapsen joukkueita ja pelejä.
+   */
+  coach?: boolean;
   sortOrder: number;
   archived: boolean;
   createdAt: Timestamp;
@@ -434,6 +439,34 @@ export interface Fixture extends SyncFields {
   link?: string;
   /** Harjoituspeli mukana tilastoissa (28.11.2026); siirtyy kuittauksessa kerran lisätietoihin. */
   inStats?: boolean;
+}
+
+// ---------- joukkueen pelaajat (skeema v5, 1.12.2026) ----------
+
+/** Valmentajan arvioimat taidot (domain/players). */
+export type PlayerSkill = 'goalkeeping' | 'defending' | 'ballControl' | 'passing' | 'finishing' | 'wingPlay';
+/** Taidon taso; puuttuva taito = perustaso. */
+export type SkillLevel = 'strength' | 'develop';
+
+/**
+ * Oman lapsen joukkueen pelaaja valmentajalle. Oma lapsi on rivi `self`: nimi ja pelinumero tulevat profiilista.
+ * Pelipaikat ja taidot ovat valmentajan muistiinpanoja, eivät näy jakokuvissa.
+ */
+export interface Player extends SyncFields {
+  id: UUID;
+  teamId: UUID;
+  /** Joukkueen profiili (oma lapsi). */
+  profileId: UUID;
+  self?: boolean;
+  /** Etunimi tai lempinimi; oma lapsi: tyhjä (profiilin nimi). */
+  name: string;
+  /** Pelinumero 0–99; oma lapsi: profiilin pelinumero. */
+  number?: number;
+  /** Pelipaikat, joille pelaaja sopii (MV = voi pelata maalivahtina). */
+  positions: FieldPosition[];
+  skills: Partial<Record<PlayerSkill, SkillLevel>>;
+  note?: string;
+  createdAt: Timestamp;
 }
 
 /** Seuralle tallennettu ryhmä ja ikäluokka (17.11.2026): valittavissa nimeä kirjoitettaessa. */

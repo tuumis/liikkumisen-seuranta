@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.141',
+    date: '1.12.2026',
+    items: [
+      'Uusi valinta valmentajalle: profiilin asetus "Valmennan joukkuetta" (oletuksena pois). Kun se on päällä, joukkueille voi kirjata pelaajat: pelinumero, pelipaikat ja taidot (kehityskohde, perustaso tai vahvuus). Oma lapsi on listalla aina. Pelaajalista on ensimmäinen osa tulevaa peluutussuunnitelmaa.',
+    ],
+  },
+  {
     version: '1.1.140',
     date: '1.12.2026',
     items: ['Tyhjien näkymien piirrokset ovat nyt pelkkiä ohuita viivoja ilman oransseja täyttöjä, joten ne sopivat paremmin muuhun ilmeeseen myös tummassa tilassa.'],

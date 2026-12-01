@@ -89,6 +89,7 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
     color: '#0891b2',
     trackingStart: start,
     football: true,
+    coach: true,
     heroThemeDark: DEFAULT_HERO_DARK,
   });
   const eino = await repo.createProfile({ name: DEMO_NAMES.early, kind: 'child', birthYear: year - 5, birthMonth: 2, color: '#ea580c', trackingStart: start, football: true, heroThemeDark: DEFAULT_HERO_DARK });
@@ -115,6 +116,19 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
   await repo.saveClub(CLUB, { city: 'Järvikylä', country: 'FI', shareColor: '#0f766e' });
   const team = await repo.saveTeam(aino.id, { name: `${CLUB} · Sininen · ${year - 9}`, format: '7v7', series: 'T10', kind: 'team' });
   const group = await repo.saveTeam(aino.id, { name: `${CLUB} · Taitoryhmä`, kind: 'group' });
+  // Valmentajan pelaajalista (1.12.2026): oma lapsi ja kahdeksan keksittyä pelaajaa.
+  await repo.savePlayer(team.id, { self: true, positions: ['mid', 'fwd'], skills: { finishing: 'strength', ballControl: 'strength', defending: 'develop' } });
+  const squad: [string, number, ('gk' | 'def' | 'mid' | 'fwd')[], Record<string, 'strength' | 'develop'>][] = [
+    ['Ella', 1, ['gk'], { goalkeeping: 'strength', passing: 'develop' }],
+    ['Sofia', 4, ['def', 'mid'], { defending: 'strength', passing: 'strength' }],
+    ['Lumi', 5, ['def'], { defending: 'strength', finishing: 'develop' }],
+    ['Venla', 7, ['mid', 'fwd'], { wingPlay: 'strength', defending: 'develop' }],
+    ['Iida', 8, ['mid'], { passing: 'strength', ballControl: 'strength' }],
+    ['Helmi', 10, ['fwd'], { finishing: 'strength', passing: 'develop' }],
+    ['Nella', 11, ['gk', 'def'], { goalkeeping: 'strength', ballControl: 'develop' }],
+    ['Kerttu', 14, ['def', 'fwd'], { wingPlay: 'strength', goalkeeping: 'develop' }],
+  ];
+  for (const [name, number, positions, skills] of squad) await repo.savePlayer(team.id, { name, number, positions, skills });
   // Einolla oma joukkue: perheen kalenterissa sisarusten pelit ja niiden päällekkäisyys.
   const einoTeam = await repo.saveTeam(eino.id, { name: `${CLUB} · Keltainen · ${year - 5}`, format: '5v5', kind: 'team' });
 

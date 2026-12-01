@@ -43,6 +43,7 @@ export type ProfileFormValues = Pick<Profile, 'name' | 'kind' | 'birthYear' | 'b
   trackingStart: Profile['trackingStart'];
   photo: Profile['photo'];
   football: Profile['football'];
+  coach: Profile['coach'];
   insightsRec: Profile['insightsRec'];
   insightsLoad: Profile['insightsLoad'];
 };
@@ -81,6 +82,8 @@ export function ProfileForm({
   const inferredFootball = useFootballStatus(initial);
   const [footballChoice, setFootballChoice] = useState<boolean | undefined>(initial ? initial.football : defaults?.football);
   const football = footballChoice ?? (initial ? !!inferredFootball : false);
+  // Valmentaja (1.12.2026): oletuksena pois; näkyy vain, kun jalkapallo on valittu.
+  const [coachOn, setCoachOn] = useState(initial?.coach === true);
   // Viikon huomiot (24.11.2026): oletuksena päällä; vain poisto tallennetaan.
   const [insightsRec, setInsightsRec] = useState(initial?.insightsRec !== false);
   const [insightsLoad, setInsightsLoad] = useState(initial?.insightsLoad !== false);
@@ -169,6 +172,8 @@ export function ProfileForm({
         photo,
         // Vanhan profiilin päättely kesken eikä valintaa tehty → ei muuteta (päätellään jatkossakin).
         football: footballChoice ?? (initial ? inferredFootball : false),
+        // Jalkapallo pois: valinta säilyy piilossa (pelaajalistat tallessa).
+        coach: football ? (coachOn ? true : undefined) : initial?.coach,
         insightsRec: insightsRec ? undefined : false,
         insightsLoad: insightsLoad ? undefined : false,
       });
@@ -297,6 +302,14 @@ export function ProfileForm({
             : 'Jalkapalloon liittyvät osat piilotetaan. Voit ottaa ne käyttöön myöhemmin tästä.'}
           {!football && initial && inferredFootball && ' Kirjatut jalkapallokerrat säilyvät ja lasketaan edelleen liikuntaan.'}
         </span>
+        {football && (
+          <Switch
+            on={coachOn}
+            onChange={setCoachOn}
+            label={`Valmennan ${raw.name.trim() ? `joukkuetta, jossa ${raw.name.trim()} pelaa` : 'lapsen joukkuetta'}`}
+            text="Joukkueen tietoihin (Jalkapallo → Joukkueet) tulee Pelaajat: pelinumerot, pelipaikat ja taidot. Koskee vain tämän profiilin joukkueita. Pois päältä tiedot säilyvät piilossa."
+          />
+        )}
       </fieldset>
 
       <fieldset>

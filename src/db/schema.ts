@@ -19,6 +19,7 @@ import type {
   FootballDetails,
   MetaRow,
   PlannedSession,
+  Player,
   Profile,
   Session,
   SettingsRow,
@@ -42,6 +43,7 @@ export class AppDB extends Dexie {
   fixtures!: EntityTable<Fixture, 'plannedSessionId'>;
   clubs!: EntityTable<Club, 'id'>;
   calendarNotes!: EntityTable<CalendarNote, 'id'>;
+  players!: EntityTable<Player, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
 
   constructor(name = DB_NAME) {
@@ -79,6 +81,12 @@ export class AppDB extends Dexie {
       .stores({ calendarNotes: 'id, date, updatedAt' })
       .upgrade(async (tx) => {
         await tx.table('meta').put({ key: 'schemaVersion', value: 4 });
+      });
+    // Versio 5: joukkueen pelaajat valmentajalle (1.12.2026). Uusi taulu alkaa tyhjänä (migrateV4ToV5).
+    this.version(5)
+      .stores({ players: 'id, teamId, profileId, updatedAt' })
+      .upgrade(async (tx) => {
+        await tx.table('meta').put({ key: 'schemaVersion', value: 5 });
       });
   }
 }

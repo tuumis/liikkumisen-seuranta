@@ -3,6 +3,7 @@
 // päivittää synkronointikentät (updatedAt, updatedBy). Poisto on poistomerkintä.
 
 import { findFinnishClub } from '../domain/finnishClubs';
+import { cleanPlayerInput, MAX_PLAYERS, type PlayerInput } from '../domain/players';
 import { Dexie, type Table } from 'dexie';
 import { CURRENT_SCHEMA_VERSION, SYNCED_TABLES } from '../domain/migrations';
 import { activityTypeId, dayFlagId, newId, plannedSessionId, sessionIdFromPlanned, SETTINGS_ID, trainingSelfId } from '../domain/ids';
@@ -16,6 +17,7 @@ import { holidayOn } from '../domain/holidays';
 import { activeEstimate, ESTIMATE_ONLY_CATEGORIES, isDaycareLabel, isEstimateConfirmation, isEstimateValidOn } from '../domain/aggregate';
 import { clubIdOf, clubKey, formatTeamName, parseTeamName, squadKey, type TeamParts } from '../domain/opponent';
 import type {
+  Player,
   ActivityType,
   Category,
   DayFlag,
@@ -398,7 +400,7 @@ export function createRepositories(db: AppDB = defaultDb) {
   }
 
   type ProfileInput = Pick<Profile, 'name' | 'kind' | 'birthYear' | 'birthMonth' | 'color'> &
-    Partial<Pick<Profile, 'schoolStart' | 'groupOverride' | 'trackingStart' | 'photo' | 'football' | 'hiddenTypeIds' | 'insightsRec' | 'insightsLoad' | 'heroTheme' | 'heroThemeDark' | 'shirtNumber'>>;
+    Partial<Pick<Profile, 'schoolStart' | 'groupOverride' | 'trackingStart' | 'photo' | 'football' | 'hiddenTypeIds' | 'insightsRec' | 'insightsLoad' | 'heroTheme' | 'heroThemeDark' | 'shirtNumber' | 'coach'>>;
 
   async function createProfile(input: ProfileInput): Promise<Profile> {
     const all = await db.profiles.toArray();
@@ -421,7 +423,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (!current || current.deletedAt) throw new Error('Profiilia ei löydy');
     const next: Profile = await stamp({ ...current, ...changes });
     // Valinnaisten kenttien tyhjennys: undefined poistaa kentän.
-    for (const k of ['schoolStart', 'groupOverride', 'trackingStart', 'photo', 'football', 'hiddenTypeIds', 'insightsRec', 'insightsLoad', 'heroTheme', 'heroThemeDark', 'shirtNumber'] as const) {
+    for (const k of ['schoolStart', 'groupOverride', 'trackingStart', 'photo', 'football', 'hiddenTypeIds', 'insightsRec', 'insightsLoad', 'heroTheme', 'heroThemeDark', 'shirtNumber', 'coach'] as const) {
       if (k in changes && changes[k] === undefined) delete next[k];
     }
     await db.profiles.put(next);
@@ -2131,6 +2133,54 @@ export function createRepositories(db: AppDB = defaultDb) {
     await keepSoleTeam(current.profileId, prevSole);
   }
 
+  // ---------- joukkueen pelaajat valmentajalle (skeema v5, 1.12.2026) ----------
+
+  async function listPlayers(teamId: UUID): Promise<Player[]> {
+    return live(await db.players.where('teamId').equals(teamId).toArray());
+  }
+
+  /** Pelaajamäärät joukkueittain (Joukkueet-lista) ilman omaa lasta, joka on listalla aina. */
+  async function playerCounts(profileId: UUID): Promise<Map<UUID, number>> {
+    const out = new Map<UUID, number>();
+    for (const p of live(await db.players.where('profileId').equals(profileId).toArray())) if (!p.self) out.set(p.teamId, (out.get(p.teamId) ?? 0) + 1);
+    return out;
+  }
+
+  async function savePlayer(teamId: UUID, input: PlayerInput, id?: UUID): Promise<Player> {
+    const team = await db.teams.get(teamId);
+    if (!team || team.deletedAt) throw new Error('Joukkuetta ei löydy');
+    const fields = cleanPlayerInput(input);
+    if (typeof fields === 'string') throw new Error(fields);
+    if (id) {
+      const current = await db.players.get(id);
+      if (!current || current.deletedAt) throw new Error('Pelaajaa ei löydy');
+      const next: Player = await stamp({ ...current, ...fields });
+      for (const k of ['self', 'number', 'note'] as const) if (!(k in fields)) delete next[k];
+      await db.players.put(next);
+      return next;
+    }
+    const existing = await listPlayers(teamId);
+    if (existing.length >= MAX_PLAYERS) throw new Error(`Joukkueessa voi olla enintään ${MAX_PLAYERS} pelaajaa`);
+    if (fields.self && existing.some((p) => p.self)) throw new Error('Oma lapsi on jo listalla');
+    const ts = nowTimestamp();
+    const player: Player = { id: newId(), teamId, profileId: team.profileId, ...fields, createdAt: ts, updatedAt: ts, updatedBy: await deviceId() };
+    await db.players.add(player);
+    return player;
+  }
+
+  async function deletePlayer(id: UUID): Promise<void> {
+    if (await db.players.get(id)) await softDelete(db.players, id);
+  }
+
+  /** Poiston kumoaminen. */
+  async function restorePlayer(id: UUID): Promise<void> {
+    const current = await db.players.get(id);
+    if (!current || !current.deletedAt) return;
+    const next = await stamp({ ...current });
+    delete next.deletedAt;
+    await db.players.put(next);
+  }
+
   // ---------- pelikalenteri: tulevat pelit ja turnaukset (skeema v2) ----------
 
   const FIXTURE_TYPE = { game: 't:football_game', tournament: 't:football_tournament', friendly: 't:football_friendly' } as const;
@@ -3035,6 +3085,11 @@ export function createRepositories(db: AppDB = defaultDb) {
     setGameComment,
     saveTeam,
     setTeamArchived,
+    listPlayers,
+    playerCounts,
+    savePlayer,
+    deletePlayer,
+    restorePlayer,
     listFixtures,
     calendarTrainings,
     createFixture,

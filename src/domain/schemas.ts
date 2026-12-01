@@ -43,6 +43,7 @@ export const profileSchema = either(
     heroTheme: z.enum(['app', 'evening', 'pitch', 'morning', 'graphite', 'profile']).optional().catch(undefined),
     heroThemeDark: z.enum(['app', 'evening', 'pitch', 'morning', 'graphite', 'profile']).optional().catch(undefined),
     shirtNumber: z.number().int().min(0).max(99).optional().catch(undefined),
+    coach: z.boolean().optional(),
     sortOrder: z.number(),
     archived: z.boolean(),
     createdAt: ts,
@@ -216,6 +217,23 @@ export const calendarNoteSchema = either(
   }),
 );
 
+// Joukkueen pelaaja (skeema v5, 1.12.2026). Pelipaikat ja taidot luetaan sallivasti (sovellus suodattaa tuntemattomat).
+export const playerSchema = either(
+  z.looseObject({
+    id: z.string().min(1),
+    teamId: z.string().min(1),
+    profileId: z.string().min(1),
+    self: z.boolean().optional(),
+    name: z.string().max(60),
+    number: z.number().int().min(0).max(99).optional(),
+    positions: z.array(z.string()).max(10),
+    skills: z.record(z.string(), z.string()),
+    note: z.string().max(400).optional(),
+    createdAt: ts,
+    ...sync,
+  }),
+);
+
 export const metaSchema = z.looseObject({ key: z.string().min(1), value: z.unknown() });
 
 const syncedData = {
@@ -235,6 +253,8 @@ const syncedData = {
   clubs: z.array(clubSchema).default([]),
   // Skeema v4.
   calendarNotes: z.array(calendarNoteSchema).default([]),
+  // Skeema v5.
+  players: z.array(playerSchema).default([]),
 };
 
 const header = {

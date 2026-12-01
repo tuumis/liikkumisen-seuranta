@@ -36,7 +36,8 @@ import { FootballHero } from './FootballHero';
 import { FootballTabs } from './FootballTabs';
 import { TeamBreakdownCard } from '../football/TeamBreakdownCard';
 import { UnassignedTrainings } from '../football/TrainingTeam';
-import { IconCalendarClock, IconPencil, IconPlus, IconReport, IconShare, IconWarning } from '../../ui/icons';
+import { PlayersSheet } from './PlayersSheet';
+import { IconCalendarClock, IconPencil, IconPlus, IconReport, IconShare, IconUsers, IconWarning } from '../../ui/icons';
 import { InfoLink, SHARE_PILL } from '../../ui/InfoLink';
 import { openPreviewShare } from '../share/PreviewShare';
 import { playSound } from '../../ui/sound';
@@ -492,6 +493,10 @@ function TeamsView({ profile }: { profile: Profile }) {
   const toast = useToast();
   const teams = useLiveQuery(() => repo.listTeams(profile.id, { includeArchived: true, groups: true }), [profile.id]);
   const [editing, setEditing] = useState<Team | 'new' | null>(null);
+  // Valmentaja (1.12.2026): joukkueen pelaajat; oma lapsi lasketaan aina mukaan.
+  const coach = profile.coach === true;
+  const counts = useLiveQuery(() => (coach ? repo.playerCounts(profile.id) : undefined), [coach, profile.id]);
+  const [playersOf, setPlayersOf] = useState<Team | null>(null);
   // Joukkue (pelit ja treenit) vai treeniryhmä (vain treenit, oma nimi), 19.11.2026.
   const [kind, setKind] = useState<'team' | 'group'>('team');
   const group = kind === 'group';
@@ -661,6 +666,11 @@ function TeamsView({ profile }: { profile: Profile }) {
                 <IconPencil size="1rem" />
               </span>
             </button>
+            {coach && t.kind !== 'group' && !t.archived && (
+              <Button variant="ghost" className="px-2" onClick={() => setPlayersOf(t)} aria-label={`Pelaajat: ${t.name}`}>
+                <IconUsers size="1rem" /> <span className="tabular-nums">{(counts?.get(t.id) ?? 0) + 1}</span>
+              </Button>
+            )}
             <Button variant="ghost" className="px-2" onClick={async () => {
                 const next = !t.archived;
                 await repo.setTeamArchived(t.id, next);
@@ -672,6 +682,7 @@ function TeamsView({ profile }: { profile: Profile }) {
         ))}
       </ul>
       <UnassignedTrainings profile={profile} />
+      {coach && <PlayersSheet team={playersOf} profile={profile} onClose={() => setPlayersOf(null)} />}
     </Card>
   );
 }
