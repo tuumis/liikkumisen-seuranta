@@ -23,6 +23,8 @@ function input(today = '2026-11-20') {
     session({ id: 't2', date: '2026-09-08', activityTypeId: TRAINING, minutes: M, plannedSessionId: 'p2' }),
   ];
   const details = new Map<string, FootballDetails>([
+    ['t1', fd('t1', { focusTags: ['one_v_one', 'small_sided'] })],
+    ['t2', fd('t2', { focusTags: ['small_sided', 'passing'] })],
     ['k1', fd('k1', { team: 'Kevätjoukkue', opponent: 'HJK', goalsFor: 1, goalsAgainst: 0, playerGoals: 1 })],
     ['g1', fd('g1', { team: 'P2017 Sininen', opponent: 'HJK', goalsFor: 3, goalsAgainst: 1, playerGoals: 2, positions: ['fwd'], played: 'full' })],
     ['g2', fd('g2', { team: 'P2017 Valkoinen', opponent: 'PK-35', goalsFor: 0, goalsAgainst: 0, positions: ['fwd', 'mid'], played: 'none' })],
@@ -50,6 +52,10 @@ describe('pelaajakortti', () => {
     expect(c.playShare).toBe(0.5);
     expect(c.participation).toBeCloseTo(2 / 3);
     expect(c.career).toEqual({ seasons: 2, games: 4, goals: 4 });
+    // Harjoitusmuodot vain treeneistä: pienpelit kummassakin, 1v1 ja syöttely kerran.
+    expect(c.focus.tagged).toBe(2);
+    expect(c.focus.tags[0]).toEqual({ tag: 'small_sided', count: 2, share: 1 });
+    expect(c.focus.tags.map((t) => t.tag).sort()).toEqual(['one_v_one', 'passing', 'small_sided']);
   });
 
   it('luvut ja uran rivi: omat maalit piilossa → maaliero eikä maaleja', () => {

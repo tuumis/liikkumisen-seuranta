@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.133',
+    date: '1.12.2026',
+    items: ['Pelaajakorttiin avattava Harjoitusmuodot-osio: kauden treenien sisältö (1v1, pienpelit, syöttely ym.) treenimäärinä ja osuuksina.'],
+  },
+  {
     version: '1.1.132',
     date: '1.12.2026',
     items: ['Esittelysivun kuvat päivitetty sovelluksen nykyisestä ulkoasusta.', 'Esittelysivun pikatesti on nyt vaalea kuten sivun muut osiot; iltamaisema poistettu.'],

@@ -5,6 +5,7 @@ import { seasonPeriod } from './dates';
 import {
   footballKindOf,
   footballPeriodSummary,
+  isTrainingSelf,
   playSummary,
   POSITIONS,
   seasonKey,
@@ -13,7 +14,7 @@ import {
   type FootballInput,
   type GameRow,
 } from './football';
-import type { FieldPosition, ISODate } from './types';
+import type { FieldPosition, FocusTag, ISODate } from './types';
 
 export interface PlayerCardStats {
   /** Kauden nimi, esim. "Syksy 2026". */
@@ -40,6 +41,11 @@ export interface PlayerCardStats {
   participation: number | null;
   /** Koko ura: kaudet, pelit ja omat maalit. */
   career: { seasons: number; games: number; goals: number };
+  /**
+   * Harjoitusmuodot kauden treeneistä (1.12.2026): montako treeniä kutakin muotoa, osuus muodoin merkityistä
+   * treeneistä (0–1), suurimmasta pienimpään; tagged = treenit, joille muoto on merkitty.
+   */
+  focus: { tagged: number; tags: { tag: FocusTag; count: number; share: number }[] };
 }
 
 /**
@@ -86,7 +92,24 @@ export function playerCard(input: FootballInput, seasonDate: ISODate): PlayerCar
     trainings: summary.training.count,
     participation: summary.participation.adherenceRate,
     career: { seasons: seasons.size, games: career.games, goals: career.playerGoals },
+    focus: trainingFocus(input, period),
   };
+}
+
+/** Kauden treenien harjoitusmuodot (vain treenit; omatoiminen lisäosa ja pelit eivät kuulu). */
+function trainingFocus(input: FootballInput, period: { start: ISODate; end: ISODate }): PlayerCardStats['focus'] {
+  const counts = new Map<FocusTag, number>();
+  let tagged = 0;
+  for (const s of input.sessions) {
+    if (s.deletedAt || isTrainingSelf(s) || s.date < period.start || s.date > period.end) continue;
+    if (footballKindOf(s, input.types) !== 'training') continue;
+    const d = input.details.get(s.id);
+    if (!d || d.deletedAt || !d.focusTags.length) continue;
+    tagged++;
+    for (const t of new Set(d.focusTags)) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  const tags = [...counts].map(([tag, count]) => ({ tag, count, share: count / tagged })).sort((a, b) => b.count - a.count);
+  return { tagged, tags };
 }
 
 function latestTeam(rows: GameRow[]): GameRow | undefined {

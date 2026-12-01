@@ -5,7 +5,9 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { POSITION_LABEL, type FootballInput } from '../../domain/football';
 import { displayTeamName } from '../../domain/opponent';
-import { playerCard, playerCardCareer, playerCardSeasonDate, playerCardTiles } from '../../domain/playerCard';
+import { playerCard, playerCardCareer, playerCardSeasonDate, playerCardTiles, type PlayerCardStats } from '../../domain/playerCard';
+import { Collapse, CollapseToggle } from '../../ui/Collapse';
+import { focusTagLabel } from '../../ui/labels';
 import type { Profile } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Avatar } from '../../ui/Avatar';
@@ -78,9 +80,56 @@ export function PlayerCard({ profile, data, season }: { profile: Profile; data: 
             <IconShare size="0.9rem" /> Jaa kuvana
           </button>
         </div>
+        <FocusDetails focus={c.focus} trainings={c.trainings} />
       </div>
       <PlayerCardShare open={sharing} onClose={() => setSharing(false)} profile={profile} card={c} logo={logo} showGoals={showGoals} />
     </section>
+  );
+}
+
+/**
+ * Harjoitusmuodot (1.12.2026): avattava lisätieto kauden treenien sisällöstä (Treenin sisältö -merkinnät).
+ * Oletuksena kiinni; valinta muistetaan laitteella.
+ */
+function FocusDetails({ focus, trainings }: { focus: PlayerCardStats['focus']; trainings: number }) {
+  const [open, setOpen] = useStoredFlag('playerCardFocus', false);
+  const summary = focus.tagged ? `${focus.tagged}/${trainings} treeniin merkitty` : 'ei merkintöjä';
+  return (
+    <div className="border-t border-[var(--line)] pt-2">
+      <div className="flex items-center gap-2">
+        <button type="button" className="press flex min-h-10 min-w-0 flex-1 items-baseline gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <span className="text-sm font-semibold text-slate-900">Harjoitusmuodot</span>
+          <span className="truncate text-xs text-slate-500">{summary}</span>
+        </button>
+        <CollapseToggle open={open} onToggle={() => setOpen(!open)} label="Harjoitusmuodot" />
+      </div>
+      <Collapse open={open}>
+        <div className="pb-1 pt-2">
+          {focus.tags.length > 0 ? (
+            <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2" aria-label="Harjoitusmuodot treeneissä">
+              {focus.tags.map((t) => (
+                <li key={t.tag} className="min-w-0">
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="truncate font-medium text-slate-800">{focusTagLabel(t.tag)}</span>
+                    <span className="shrink-0 tabular-nums text-slate-600">
+                      {t.count} {t.count === 1 ? 'treeni' : 'treeniä'} · {Math.round(t.share * 100)} %
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-[var(--surface-sunk)]" aria-hidden>
+                    <div className="h-full rounded-full bg-green-700" style={{ width: `${Math.max(4, Math.round(t.share * 100))}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-600">Tämän kauden treeneihin ei ole vielä merkitty harjoitusmuotoja.</p>
+          )}
+          <p className="mt-3 text-xs text-slate-500">
+            Osuus on laskettu niistä treeneistä, joihin on merkitty Treenin sisältö (treenin lisätiedot). Yhdessä treenissä voi olla useita muotoja.
+          </p>
+        </div>
+      </Collapse>
+    </div>
   );
 }
 
