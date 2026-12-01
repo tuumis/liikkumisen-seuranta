@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.140',
+    date: '1.12.2026',
+    items: ['Tyhjien näkymien piirrokset ovat nyt pelkkiä ohuita viivoja ilman oransseja täyttöjä, joten ne sopivat paremmin muuhun ilmeeseen myös tummassa tilassa.'],
+  },
+  {
     version: '1.1.139',
     date: '1.12.2026',
     items: ['Jos profiilille ei ole valittu jalkapalloa, omatoiminen jalkapallo näkyy nimellä "Jalkapallo" (⚽). Laji on sama, joten kerrat säilyvät, ja jos jalkapallo otetaan myöhemmin käyttöön, ne lasketaan omatoimisina jalkapallotreeneinä.'],
