@@ -38,7 +38,7 @@ export function unlockScroll() {
  * PC:llä (lg, 27.11.2026) sivupaneeli ruudun oikeassa reunassa koko korkeudelta: näkymä jää vasemmalle
  * näkyviin kevyemmän taustan alle.
  */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Sheet({ open, onClose, title, children, layer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; /** z-luokka koko ruudun näkymän päälle (oletus z-50). */ layer?: string }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -145,7 +145,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
   if (!open) return null;
   return createPortal(
-    <div className="sheet-wrap fixed inset-0 z-50 flex items-end justify-center lg:items-stretch lg:justify-end lg:p-3" role="presentation">
+    <div className={`sheet-wrap fixed inset-0 ${layer ?? 'z-50'} flex items-end justify-center lg:items-stretch lg:justify-end lg:p-3`} role="presentation">
       <div ref={scrim} className="scrim sheet-scrim absolute inset-0" onClick={onClose} aria-hidden />
       <div
         ref={panel}

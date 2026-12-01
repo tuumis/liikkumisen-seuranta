@@ -5,7 +5,7 @@
 // Ulkoasu 1.1.150: tulostaulun kello ja jaksojen aikajana, vaihdot pareina (ulos → sisään samalta paikalta),
 // kenttäkortti pelipaikan väreillä ja yhden rivin ohjaimet; PC:llä kaksi palstaa.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
@@ -24,7 +24,8 @@ const ROLE_LONG: Record<FieldPosition, string> = { gk: 'maalivahti', def: 'puolu
 const ROLE_TITLE: Record<FieldPosition, string> = { gk: 'Maalivahti', def: 'Puolustus', mid: 'Keskikenttä', fwd: 'Hyökkäys' };
 const SOUND_KEY = 'clockSound';
 // Vaihtoparien numeropallo; matalalla näytöllä pienempi, jotta kaikki mahtuu ilman vieritystä.
-const PAIR_DISC = 'size-8 text-base lg:size-10 lg:text-lg [@media(max-height:720px)]:size-7 [@media(max-height:720px)]:text-sm';
+const PAIR_DISC = 'size-8 text-base lg:size-10 lg:text-lg';
+const PAIR_DISC_DENSE = 'size-7 text-sm lg:size-10 lg:text-lg';
 
 function readSoundPref(): boolean {
   try {
@@ -184,12 +185,12 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
   };
 
   // Kentällä nyt -rivin otsake: koko nimi (Hyökkäys, Keskikenttä…), matalalla näytöllä lyhenne (1.1.151).
-  const roleLabel = (role: FieldPosition) => (
-    <span className="w-[5.5rem] shrink-0 text-xs font-semibold text-white/60 lg:w-32 lg:text-sm [@media(max-height:720px)]:w-7">
-      <span className="[@media(max-height:720px)]:hidden">{ROLE_TITLE[role]}</span>
-      <span className="hidden font-bold [@media(max-height:720px)]:inline">{POSITION_SHORT[role]}</span>
-    </span>
-  );
+  const roleLabel = (role: FieldPosition) =>
+    dense >= 2 ? (
+      <span className="w-7 shrink-0 text-xs font-bold text-white/60 lg:w-32 lg:text-sm">{POSITION_SHORT[role]}</span>
+    ) : (
+      <span className="w-[5.5rem] shrink-0 text-xs font-semibold text-white/60 lg:w-32 lg:text-sm">{ROLE_TITLE[role]}</span>
+    );
 
   const toggleSound = () => {
     const v = !sound;
@@ -238,6 +239,28 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
   const prevAt = c ? (starts[c.toSeg - 1] ?? 0) : 0;
   const changeProgress = c && view ? Math.min(1, Math.max(0, (view.t - prevAt) / Math.max(1, c.at - prevAt))) : 0;
   const late = view?.untilChange !== undefined && view.untilChange < 0 ? -view.untilChange : 0;
+
+  // Puhelimella kaikki tiedot mahtuvat ilman vieritystä (1.1.152): jos sisältö ei mahdu, näkymää tiivistetään
+  // portaittain (1: pienempi kello, ei Kentällä nyt -otsikkoa; 2: lyhenteet ja pienemmät vaihtoparit;
+  // 3: tiiviit kenttärivit; 4: kentältä näytetään vain vaihtopelaajat, kentällä olevat näkyvät vaihtopareista). Taso nollautuu, kun vaihto, tila tai ikkunan koko muuttuu.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [dense, setDense] = useState(0);
+  const fitKey = `${gi}:${c?.toSeg ?? -1}:${mode}:${pairs.length}:${c?.change.moves.length ?? 0}:${benchIds.length}`;
+  const [fitFor, setFitFor] = useState(fitKey);
+  if (fitFor !== fitKey) {
+    setFitFor(fitKey);
+    setDense(0);
+  }
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || getComputedStyle(el).display === 'contents') return;
+    if (el.scrollHeight > el.clientHeight + 1 && dense < 4) setDense(dense + 1);
+  });
+  useEffect(() => {
+    const onResize = () => setDense(0);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const status = !view ? '' : view.ended ? 'Päättyi' : running ? 'Käy' : view.t > 0 ? 'Tauko' : 'Valmis';
   const statusCls = running ? 'text-[#86efac]' : view?.ended ? 'text-white/60' : view && view.t > 0 ? 'text-[#fcd34d]' : 'text-white/70';
@@ -344,10 +367,10 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
       ) : (
         <>
           {/* Sisältö: puhelimella yksi palsta (mitoitus näytön korkeuden mukaan), PC:llä kello vasemmalla ja vaihdot oikealla. */}
-          <div className="flex min-h-0 flex-col gap-[1.4dvh] overflow-y-auto overscroll-contain px-4 pb-1 lg:contents">
+          <div ref={scrollRef} className={`flex min-h-0 flex-col overflow-y-auto overscroll-contain px-4 pb-1 lg:contents ${dense >= 3 ? 'gap-[0.8dvh]' : 'gap-[1.4dvh]'}`}>
             {/* Tulostaulu */}
             <section className="mt-auto pt-[1dvh] lg:col-start-1 lg:row-start-3 lg:m-0 lg:pl-10 lg:pt-0" aria-label="Peliaika">
-              <div className="clock-face text-center text-[clamp(4rem,min(32vw,15dvh),16rem)] [@media(max-height:720px)]:text-[clamp(3.75rem,11dvh,6rem)] leading-[0.82] lg:text-[clamp(7rem,min(17vw,30dvh),17rem)]" aria-live="off">
+              <div className={`clock-face text-center leading-[0.82] lg:text-[clamp(7rem,min(17vw,30dvh),17rem)] ${dense >= 1 ? 'text-[clamp(3.25rem,10dvh,5.5rem)]' : 'text-[clamp(4rem,min(32vw,15dvh),16rem)]'}`} aria-live="off">
                 {mmss(view.t)}
               </div>
               {/* Aikajana: jaksot ja vaihtokohdat */}
@@ -418,7 +441,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                         <li key={i} className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-center gap-1.5">
                           {p.out ? (
                             <span className="flex min-w-0 items-center gap-2 rounded-2xl bg-[#f87171]/[0.12] py-1 pl-1 pr-2.5 ring-1 ring-[#f87171]/25 lg:py-1.5">
-                              {disc(p.out, 'plain', PAIR_DISC)}
+                              {disc(p.out, 'plain', dense >= 2 ? PAIR_DISC_DENSE : PAIR_DISC)}
                               <span className="truncate text-base font-semibold lg:text-xl">{name(p.out)}</span>
                             </span>
                           ) : (
@@ -427,7 +450,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                           <IconSwap size="1.25rem" className="mx-auto text-white/45" />
                           {p.in ? (
                             <span className="flex min-w-0 items-center gap-2 rounded-2xl bg-[#4ade80]/[0.12] py-1 pl-1 pr-1.5 ring-1 ring-[#4ade80]/30 lg:py-1.5">
-                              {disc(p.in.id, 'plain', PAIR_DISC)}
+                              {disc(p.in.id, 'plain', dense >= 2 ? PAIR_DISC_DENSE : PAIR_DISC)}
                               <span className="min-w-0 flex-1 truncate text-base font-semibold lg:text-xl">{name(p.in.id)}</span>
                               <span
                                 className="shrink-0 rounded-lg px-1.5 py-0.5 text-xs font-extrabold lg:text-sm"
@@ -465,10 +488,10 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
 
               {/* Kentällä nyt: rivit hyökkäyksestä maalivahtiin, numerot pelipaikan väreillä */}
               {field && (
-                <section className="rounded-3xl bg-white/[0.04] px-4 py-2.5 ring-1 ring-white/10 lg:px-6 lg:py-4" aria-label="Kentällä nyt">
-                  <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50 lg:mb-2 lg:text-xs [@media(max-height:720px)]:hidden">Kentällä nyt</div>
-                  <ul className="space-y-[0.6dvh] lg:space-y-2">
-                    {[...LINES].reverse().filter((l) => field[l].length).map((l) => (
+                <section className={`rounded-3xl bg-white/[0.04] px-4 ring-1 ring-white/10 lg:px-6 lg:py-4 ${dense >= 3 ? 'py-1.5' : 'py-2.5'}`} aria-label="Kentällä nyt">
+                  <div className={`mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50 lg:mb-2 lg:block lg:text-xs ${dense >= 1 ? 'hidden' : ''}`}>Kentällä nyt</div>
+                  <ul className={`lg:space-y-2 ${dense >= 3 ? 'space-y-0.5' : 'space-y-[0.6dvh]'}`}>
+                    {dense < 4 && [...LINES].reverse().filter((l) => field[l].length).map((l) => (
                       <li key={l} className="flex min-w-0 items-center gap-2">
                         {roleLabel(l)}
                         <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
@@ -481,7 +504,7 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                         </span>
                       </li>
                     ))}
-                    {field.gk && (
+                    {dense < 4 && field.gk && (
                       <li className="flex items-center gap-2">
                         {roleLabel('gk')}
                         <span className="flex items-center gap-1.5 text-sm text-white/90 lg:text-base">
@@ -492,8 +515,8 @@ export function GameClock({ profile, entry, onClose }: { profile: Profile; entry
                     )}
                     {benchIds.length > 0 && (
                       // Vaihtopelaajat selvästi omana rivinään: harmaat numeropallot ja nimet (1.1.151).
-                      <li className="flex min-w-0 items-center gap-2 border-t border-dashed border-white/15 pt-[0.8dvh] lg:pt-2.5">
-                        <span className="w-[5.5rem] shrink-0 text-xs font-bold uppercase tracking-[0.08em] text-[#e2e8f0] lg:w-32 lg:text-sm [@media(max-height:720px)]:w-auto">Vaihdossa</span>
+                      <li className={`flex min-w-0 items-center gap-2 lg:border-t lg:border-dashed lg:border-white/15 lg:pt-2.5 ${dense < 4 ? 'border-t border-dashed border-white/15 pt-[0.8dvh]' : ''}`}>
+                        <span className={`shrink-0 text-xs font-bold uppercase tracking-[0.08em] text-[#e2e8f0] lg:w-32 lg:text-sm ${dense >= 2 ? '' : 'w-[5.5rem]'}`}>Vaihdossa</span>
                         <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
                           {benchIds.map((id) => (
                             <span key={id} className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-white lg:text-base">

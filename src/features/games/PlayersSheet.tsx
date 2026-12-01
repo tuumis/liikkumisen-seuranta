@@ -2,7 +2,7 @@
 // Näkyy, kun profiilin asetus "Valmennan joukkuetta" on päällä. Oma lapsi on listalla aina: nimi ja pelinumero
 // profiilista (numeron muutos päivittää pelaajakortin numeron).
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
 import { POSITION_LABEL, POSITIONS } from '../../domain/football';
@@ -22,7 +22,7 @@ import {
   SKILL_LEVEL_LABEL,
   sortPlayers,
 } from '../../domain/players';
-import type { FieldPosition, Player, PlayerFoot, PlayerSkill, Profile, SkillLevel, Team } from '../../domain/types';
+import type { FieldPosition, Player, PlayerFoot, PlayerSkill, Profile, SkillLevel, Team, UUID } from '../../domain/types';
 import { Button, Field, inputClass } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { IconPencil, IconPlus } from '../../ui/icons';
@@ -39,7 +39,25 @@ const draftOf = (p: Player | null, profile: Profile, self = false): Draft =>
     ? { id: p.id === SELF_DRAFT_ID ? undefined : p.id, self: !!p.self, name: p.name, number: String(playerNumber(p, profile) ?? ''), positions: p.positions, skills: p.skills, foot: p.foot, note: p.note ?? '' }
     : { self, name: '', number: self ? String(profile.shirtNumber ?? '') : '', positions: [], skills: {}, note: '' };
 
-export function PlayersSheet({ team, profile, onClose }: { team: Team | null; profile: Profile; onClose: () => void }) {
+/** Avaus suoraan muokkaukseen tai uuden lisäämiseen (peluutuksesta, 1.1.152). */
+export type PlayersSheetStart = 'list' | 'new' | { edit: UUID };
+
+export function PlayersSheet({
+  team,
+  profile,
+  onClose,
+  start = 'list',
+  onSaved,
+  layer,
+}: {
+  team: Team | null;
+  profile: Profile;
+  onClose: () => void;
+  start?: PlayersSheetStart;
+  /** Tallennuksen jälkeen (esim. peluutus lisää uuden pelaajan mukaan). */
+  onSaved?: (player: Player, isNew: boolean) => void;
+  layer?: string;
+}) {
   const toast = useToast();
   const stored = useLiveQuery(() => (team ? repo.listPlayers(team.id) : Promise.resolve([] as Player[])), [team?.id]);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -56,6 +74,19 @@ export function PlayersSheet({ team, profile, onClose }: { team: Team | null; pr
     setDraft(null);
     onClose();
   };
+  // Suoraan lomakkeeseen avattaessa Tallenna ja Peruuta sulkevat koko paneelin (ei paluuta listaan).
+  const direct = start !== 'list';
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !team || !players || start === 'list') return;
+    started.current = true;
+    if (start === 'new') setDraft(draftOf(null, profile));
+    else {
+      const p = players.find((x) => x.id === start.edit);
+      if (p) setDraft(draftOf(p, profile));
+    }
+  }, [team, players, start, profile]);
+  const done = () => (direct ? close() : setDraft(null));
 
   async function save() {
     if (!team || !draft) return;
@@ -67,9 +98,10 @@ export function PlayersSheet({ team, profile, onClose }: { team: Team | null; pr
         if (num !== profile.shirtNumber) await repo.updateProfile(profile.id, { shirtNumber: num });
       }
       const input = { self: draft.self, name: draft.name, number: draft.self ? undefined : num, positions: draft.positions, skills: draft.skills, foot: draft.foot, note: draft.note };
-      await repo.savePlayer(team.id, input, draft.id);
+      const saved = await repo.savePlayer(team.id, input, draft.id);
       toast(draft.id ? 'Pelaaja tallennettu' : 'Pelaaja lisätty');
-      setDraft(null);
+      onSaved?.(saved, !draft.id);
+      done();
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
     } finally {
@@ -82,7 +114,7 @@ export function PlayersSheet({ team, profile, onClose }: { team: Team | null; pr
     const id = draft.id;
     const name = draft.self ? profile.name : draft.name;
     await repo.deletePlayer(id);
-    setDraft(null);
+    done();
     toast(draft.self ? 'Pelipaikat ja taidot tyhjennetty' : `${name} poistettu`, { label: 'Kumoa', run: () => repo.restorePlayer(id) });
   }
 
@@ -92,7 +124,7 @@ export function PlayersSheet({ team, profile, onClose }: { team: Team | null; pr
   const full = (stored?.length ?? 0) >= MAX_PLAYERS;
 
   return (
-    <Sheet open={!!team} onClose={close} title={title}>
+    <Sheet open={!!team} onClose={close} title={title} layer={layer}>
       {draft ? (
         <form
           className="space-y-4"
@@ -163,7 +195,7 @@ export function PlayersSheet({ team, profile, onClose }: { team: Team | null; pr
             <Button type="submit" className="flex-1" disabled={saving}>
               Tallenna
             </Button>
-            <Button variant="ghost" onClick={() => setDraft(null)}>
+            <Button variant="ghost" onClick={done}>
               Peruuta
             </Button>
             {draft.id && (

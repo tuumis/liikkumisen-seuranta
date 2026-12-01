@@ -36,6 +36,8 @@ import { useBackClose } from '../../ui/backClose';
 import { useStoredChoice } from '../../ui/storedPref';
 import { LineupSimulation } from './LineupSimulation';
 import { GameClock } from './GameClock';
+import { PlayersSheet, type PlayersSheetStart } from './PlayersSheet';
+import { IconPlus, IconUsers } from '../../ui/icons';
 import { Button } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { dayLabel } from '../../ui/format';
@@ -94,11 +96,15 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const ensured = useRef(false);
 
   useBackClose(true, onClose);
+  // Pelaajien muokkaus peluutuksen päällä (1.1.152); auki ollessa Escape sulkee vain paneelin.
+  const [playersSheet, setPlayersSheet] = useState<PlayersSheetStart | null>(null);
+  const sheetOpen = useRef(false);
+  sheetOpen.current = playersSheet !== null;
   useEffect(() => {
     document.body.classList.add('print-report-open');
     // Kaappausvaiheessa: Escape sulkee vain tämän näkymän, ei alla olevaa pelin tiedot -paneelia.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || sheetOpen.current) return;
       e.stopImmediatePropagation();
       onClose();
     };
@@ -279,11 +285,14 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 {format ? ` · kentällä ${FIELD_COUNT[format]}${hasKeeper(format) ? ' + maalivahti' : ''}` : ''}
               </p>
               <div>
-                <div className="mb-1 flex items-baseline justify-between text-sm font-medium text-slate-700">
+                <div className="mb-1 flex items-center gap-2 text-sm font-medium text-slate-700">
                   <span>Mukana</span>
-                  <span className="text-xs font-normal text-slate-500">
+                  <span className="ml-auto text-xs font-normal text-slate-500">
                     {present.length}/{players.length}
                   </span>
+                  <button type="button" onClick={() => setPlayersSheet('list')} className="press inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]">
+                    <IconUsers size="0.95rem" /> Pelaajat
+                  </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {players.map((p) => (
@@ -292,8 +301,10 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                       {playerName(p, profile)}
                     </ToggleChip>
                   ))}
+                  <button type="button" onClick={() => setPlayersSheet('new')} className="press inline-flex min-h-8 items-center gap-1 rounded-full border border-dashed border-slate-400 px-2.5 text-xs font-semibold text-slate-700 hover:bg-[var(--surface-sunk)]">
+                    <IconPlus size="0.9rem" /> Lisää pelaaja
+                  </button>
                 </div>
-                {players.length <= 1 && <p className="mt-1 text-xs text-slate-500">Lisää joukkueen pelaajat kohdassa Jalkapallo → Joukkueet → Pelaajat.</p>}
               </div>
               <div>
                 <button type="button" className="text-sm font-medium text-green-800 hover:underline" onClick={() => setShowWeights(!showWeights)} aria-expanded={showWeights}>
@@ -500,7 +511,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                             <tr key={p.id} className="border-t border-[var(--line)]">
                               <th scope="row" className="sticky left-0 z-[1] truncate bg-[var(--surface)] px-3 py-1.5 text-left font-medium text-slate-900">
                                 <span className="mr-1.5 inline-block w-5 text-right text-xs tabular-nums text-slate-500">{playerNumber(p, profile) ?? ''}</span>
-                                {playerName(p, profile)}
+                                <button type="button" className="hover:underline" onClick={() => setPlayersSheet({ edit: p.id })} title="Pelaajan tiedot">
+                                  {playerName(p, profile)}
+                                </button>
                               </th>
                               {plan.map((g, gi) =>
                                 g.segments.map((s, si) => {
@@ -607,6 +620,18 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         </article>
       )}
       {clockOpen && <GameClock profile={profile} entry={entry} onClose={() => setClockOpen(false)} />}
+      {playersSheet !== null && team && (
+        <PlayersSheet
+          team={team}
+          profile={profile}
+          start={playersSheet}
+          layer="z-[75]"
+          onClose={() => setPlayersSheet(null)}
+          onSaved={(p, isNew) => {
+            if (isNew && !present.includes(p.id)) change({ present: [...present, p.id] });
+          }}
+        />
+      )}
     </div>,
     document.body,
   );

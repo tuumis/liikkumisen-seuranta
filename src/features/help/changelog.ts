@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.152',
+    date: '1.12.2026',
+    items: [
+      'Peluutuksessa voi katsoa ja muokata pelaajien tietoja sekä lisätä pelaajia: Pelaajat-painike Mukana-kohdassa, + Lisää pelaaja listan perässä (uusi pelaaja tulee suoraan mukaan), ja taulukossa pelaajan nimen napautus avaa hänen tietonsa.',
+      'Pelikello tiivistyy puhelimella tarvittaessa itsestään, jotta kaikki tiedot ja vaihtopelaajat näkyvät nappien yläpuolella ilman vieritystä.',
+    ],
+  },
+  {
     version: '1.1.151',
     date: '1.12.2026',
     items: [
