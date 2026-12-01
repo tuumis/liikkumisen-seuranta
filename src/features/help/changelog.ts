@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.131',
+    date: '1.12.2026',
+    items: ['Uudet kuvat tyhjiin näkymiin: oikeita esineitä jalkapallo-arjesta (pallo maalissa, nappulakengät, kartiot, kääntötaulu ym.) ohuella viivalla ilman koristeita.'],
+  },
+  {
     version: '1.1.130',
     date: '1.12.2026',
     items: [
