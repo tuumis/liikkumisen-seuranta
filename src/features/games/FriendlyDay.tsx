@@ -103,7 +103,7 @@ function NumStepper({ value, onChange, min, max, step = 1, label, unit }: { valu
   );
 }
 
-export function FriendlyEntry({ entry, profile, today, onDone }: { entry: FriendlyEntryData; profile: Profile; today: ISODate; onDone: () => void }) {
+export function FriendlyEntry({ entry, profile, today, onDone, bare }: { entry: FriendlyEntryData; profile: Profile; today: ISODate; onDone: () => void; /** Paneelissa (2.12.2026): ilman korttikehystä ja Valmis-painiketta. */ bare?: boolean }) {
   const toast = useToast();
   const opps = entry.opponents;
   const [count, setCount] = useState(entry.gamesCount ?? Math.max(entry.games.length, opps.length, 1));
@@ -154,8 +154,8 @@ export function FriendlyEntry({ entry, profile, today, onDone }: { entry: Friend
   }
 
   return (
-    <section className="card anim-rise scroll-mt-4 p-4 sm:p-5" aria-label="Harjoituspeli: pikakirjaus">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Harjoituspeli · pikakirjaus</div>
+    <section className={bare ? 'scroll-mt-4' : 'card anim-rise scroll-mt-4 p-4 sm:p-5'} aria-label="Harjoituspeli: pikakirjaus">
+      {!bare && <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Harjoituspeli · pikakirjaus</div>}
       <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="font-display text-lg font-semibold leading-tight text-slate-900">{opps.length ? opps.map(displayTeamName).join(', ') : 'Harjoituspeli'}</h2>
         <span className="flex items-center gap-2 text-sm tabular-nums text-slate-600">
@@ -236,7 +236,7 @@ export function FriendlyEntry({ entry, profile, today, onDone }: { entry: Friend
           }}
         />
       </div>
-      <DoneButton onDone={onDone} />
+      {!bare && <DoneButton onDone={onDone} />}
     </section>
   );
 }

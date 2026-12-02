@@ -23,6 +23,7 @@ import { FriendlyEntry, useTodayFriendlies } from './FriendlyDay';
 import { historyLine, useGameRows } from './OpponentHistory';
 import { IconPlus } from '../../ui/icons';
 import { DoneButton } from './DoneButton';
+import { Sheet } from '../../ui/Sheet';
 
 const TOURNAMENT = 't:football_tournament';
 const GAME = 't:football_game';
@@ -42,7 +43,7 @@ interface Entry {
 }
 
 /** Tämän päivän turnaukset ja pelit: kuittaamattomat suunnitelmat (kalenterista) ja kirjatut kerrat. */
-function useTodayGames(profileId: UUID, today: ISODate): Entry[] | undefined {
+export function useTodayGames(profileId: UUID, today: ISODate): Entry[] | undefined {
   return useLiveQuery(async () => {
     const types = await repo.listActivityTypes({ includeArchived: true });
     const kindOf = new Map(types.filter((t) => t.footballKind === 'tournament' || t.footballKind === 'game').map((t) => [t.id, t.footballKind as 'tournament' | 'game']));
@@ -86,7 +87,7 @@ function useTodayGames(profileId: UUID, today: ISODate): Entry[] | undefined {
   }, [profileId, today]);
 }
 
-const hasResult = (g: GameResult) => g.goalsFor !== undefined && g.goalsAgainst !== undefined;
+export const hasResult = (g: GameResult) => g.goalsFor !== undefined && g.goalsAgainst !== undefined;
 
 /**
  * Valmiiksi merkityt kortit (28.11.2026): tallentuvat kalenterin tapahtumaan tai kertaan (`quickDoneDate`), joten
@@ -100,7 +101,11 @@ function useDoneCards(profileId: UUID, today: ISODate) {
   return { keys, set };
 }
 
-export function GameDayCard({ profile, today }: { profile: Profile; today: ISODate }) {
+/**
+ * `exclude` (2.12.2026): Jalkapallo-välilehdellä valmentajan Pelipäivä-kortissa näkyvät pelit (peluutus tehty) eivät
+ * näy täällä erillisenä korttina; niiden pikakirjaus avautuu Pelipäivä-kortista (`QuickRecordSheet`).
+ */
+export function GameDayCard({ profile, today, exclude }: { profile: Profile; today: ISODate; exclude?: ReadonlySet<string> }) {
   const entries = useTodayGames(profile.id, today);
   const friendlies = useTodayFriendlies(profile.id, today);
   const toast = useToast();
@@ -118,7 +123,7 @@ export function GameDayCard({ profile, today }: { profile: Profile; today: ISODa
       }),
     [],
   );
-  const hidden = (key: string, auto = false) => !revealed.includes(key) && (auto || done.keys.includes(key));
+  const hidden = (key: string, auto = false) => !!exclude?.has(key) || (!revealed.includes(key) && (auto || done.keys.includes(key)));
   const shownGames = entries?.filter((e) => !hidden(e.key, e.kind === 'game' && hasResult(e.games[0])));
   const shownFriendlies = friendlies?.filter((e) => !hidden(e.key));
   if (!shownGames?.length && !shownFriendlies?.length) return null;
@@ -139,14 +144,43 @@ export function GameDayCard({ profile, today }: { profile: Profile; today: ISODa
   );
 }
 
-function TournamentEntry({ entry, profile, today, onDone }: { entry: Entry; profile: Profile; today: ISODate; onDone: () => void }) {
+/** Pikakirjauksen tila valmentajan Pelipäivä-kortille: kirjatut / kaikki pelit ja tulokset (2.12.2026). */
+export function useQuickRecordStatus(profileId: UUID, today: ISODate, planId: UUID): { done: number; total: number; games: GameResult[]; single: boolean } | undefined {
+  const games = useTodayGames(profileId, today);
+  const friendlies = useTodayFriendlies(profileId, today);
+  if (!games || !friendlies) return undefined;
+  const g = games.find((e) => e.key === planId);
+  if (g) return { done: g.games.filter(hasResult).length, total: g.games.length, games: g.games, single: g.kind === 'game' };
+  const f = friendlies.find((e) => e.key === planId);
+  if (f) {
+    const total = f.gamesCount ?? Math.max(f.games.length, f.opponents.length, 1);
+    return { done: f.games.filter(hasResult).length, total, games: f.games, single: false };
+  }
+  return undefined;
+}
+
+/** Pikakirjaus paneelissa valmentajan Pelipäivä-kortista (2.12.2026); sama lomake kuin pikakirjauskortissa. */
+export function QuickRecordSheet({ profile, today, planId, open, onClose }: { profile: Profile; today: ISODate; planId: UUID; open: boolean; onClose: () => void }) {
+  const games = useTodayGames(profile.id, today);
+  const friendlies = useTodayFriendlies(profile.id, today);
+  const g = games?.find((e) => e.key === planId);
+  const f = g ? undefined : friendlies?.find((e) => e.key === planId);
+  return (
+    <Sheet open={open && !!(g || f)} onClose={onClose} title={g ? (g.kind === 'game' ? 'Kirjaa tulos' : 'Kirjaa tulokset') : 'Kirjaa harjoituspeli'}>
+      {g && <TournamentEntry entry={g} profile={profile} today={today} onDone={onClose} bare />}
+      {f && <FriendlyEntry entry={f} profile={profile} today={today} onDone={onClose} bare />}
+    </Sheet>
+  );
+}
+
+function TournamentEntry({ entry, profile, today, onDone, bare, startOpen }: { entry: Entry; profile: Profile; today: ISODate; onDone: () => void; bare?: boolean; startOpen?: number }) {
   const toast = useToast();
   const rows = useGameRows(profile.id);
   const logos = useClubLogos();
   const past = useMemo(() => rows?.filter((r) => r.date < today), [rows, today]);
   const firstOpen = entry.games.findIndex((g) => !hasResult(g));
   // Yksittäinen peli: lomake avataan painikkeesta (tai ilmoituksesta), ettei se ole auki koko päivää.
-  const [open, setOpen] = useState<number | null>(firstOpen >= 0 && entry.kind !== 'game' ? firstOpen : null);
+  const [open, setOpen] = useState<number | null>(startOpen ?? (firstOpen >= 0 && (entry.kind !== 'game' || bare) ? firstOpen : null));
   const card = useRef<HTMLElement | null>(null);
   // Ilmoituksen klikkaus: kyseisen pelin lomake auki ja kortti näkyviin.
   useEffect(
@@ -176,8 +210,8 @@ function TournamentEntry({ entry, profile, today, onDone }: { entry: Entry; prof
   };
 
   return (
-    <section ref={card} className="card anim-rise scroll-mt-4 p-4 sm:p-5" aria-label={`${single ? 'Pelipäivä' : 'Turnauspäivä'}: ${entry.name}`}>
-      <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">{single ? 'Pelipäivä' : 'Turnauspäivä'} · pikakirjaus</div>
+    <section ref={card} className={bare ? 'scroll-mt-4' : 'card anim-rise scroll-mt-4 p-4 sm:p-5'} aria-label={`${single ? 'Pelipäivä' : 'Turnauspäivä'}: ${entry.name}`}>
+      {!bare && <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">{single ? 'Pelipäivä' : 'Turnauspäivä'} · pikakirjaus</div>}
       <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="font-display text-lg font-semibold leading-tight text-slate-900">{entry.name}</h2>
         <span className="flex items-center gap-2 text-sm tabular-nums text-slate-600">
@@ -213,6 +247,16 @@ function TournamentEntry({ entry, profile, today, onDone }: { entry: Entry; prof
           );
         })}
       </ol>
+      {bare ? (
+        !single && (
+          <button type="button" onClick={() => {
+            setExtra((x) => x + 1);
+            setOpen(games.length);
+          }} className="mt-2 inline-flex min-h-10 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-green-800 hover:bg-green-50">
+            <IconPlus size="1rem" /> Lisää peli
+          </button>
+        )
+      ) : (
       <DoneButton onDone={onDone}>
         {!single && (
           <button type="button" onClick={() => {
@@ -223,6 +267,7 @@ function TournamentEntry({ entry, profile, today, onDone }: { entry: Entry; prof
           </button>
         )}
       </DoneButton>
+      )}
     </section>
   );
 }

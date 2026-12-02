@@ -23,6 +23,7 @@ import { dayLabel } from '../../ui/format';
 import { IconExternal, IconEye, IconEyeOff, IconPlus, IconShare, IconSparkle, IconTrophy, IconUsers } from '../../ui/icons';
 import { useLineupIds } from './LineupView';
 import { LineupHost, type LineupOpen } from './CoachDayCard';
+import { CoachRow } from './CoachRow';
 import { linkHost } from '../../domain/link';
 import { openPreviewShare } from '../share/PreviewShare';
 import { openCoachShare } from '../coach/CoachShare';
@@ -155,7 +156,20 @@ function UpcomingRow({ e, today, onOpen }: { e: FixtureEntry; today: ISODate; on
   );
 }
 
-export function FootballHero({ profile, onOpen, onAdd }: { profile: Profile; onOpen?: (e: FixtureEntry) => void; onAdd?: () => void }) {
+export function FootballHero({
+  profile,
+  onOpen,
+  onAdd,
+  onPlayers,
+  onTeams,
+}: {
+  profile: Profile;
+  onOpen?: (e: FixtureEntry) => void;
+  onAdd?: () => void;
+  /** Valmentajan rivi (2.12.2026): Pelaajat-näkymä ja Joukkueet-näkymä. */
+  onPlayers?: () => void;
+  onTeams?: () => void;
+}) {
   const today = todayFn();
   // Sama teema kuin Viikko-näkymän pääkortissa (profiilin valinta, vaalea / tumma tila; 24.11.2026).
   const theme = heroThemeProps(profile, useIsDark());
@@ -388,6 +402,20 @@ export function FootballHero({ profile, onOpen, onAdd }: { profile: Profile; onO
           </dl>
         ) : (
           <div className="h-14" />
+        )}
+
+        {/* Valmentajan rivi (2.12.2026): vain valmentajaprofiilille; leveällä koko leveydeltä alimpana. */}
+        {profile.coach === true && (
+          <CoachRow
+            key={profile.id}
+            profile={profile}
+            next={next}
+            lineupIds={lineupIds}
+            onLineup={(e) => setLineupOpen({ entry: e, mode: 'lineup' })}
+            onPlayers={onPlayers}
+            onTeams={onTeams}
+            onAdd={onAdd}
+          />
         )}
       </div>
       <FootballPanel session={panel} type={panel && data ? data.types.get(panel.activityTypeId) : undefined} onClose={() => setPanel(null)} />

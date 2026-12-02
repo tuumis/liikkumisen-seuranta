@@ -103,6 +103,19 @@ export function GamesTab({ profile }: { profile?: Profile }) {
   // Pelaajat-näkymä (2.12.2026): välilehtien rivistä, Joukkueet-näkymästä ja komentovalikosta.
   const [playersPanel, setPlayersPanel] = useState(false);
   const coach = profile?.coach === true;
+  // Valmentajan Pelipäivä-kortissa näkyvien pelien pikakirjaus avautuu siitä (2.12.2026): tämän päivän pelit, joilla
+  // on peluutus peleineen (sama ehto kuin Pelipäivä-kortilla), eivät näy erillisenä pikakirjauskorttina.
+  const today = todayFn();
+  const lineupIds = useLiveQuery(async () => {
+    if (!coach || !profile) return undefined;
+    const out = new Set<string>();
+    for (const { plan } of await repo.listFixtures(profile.id, today, today)) {
+      if (plan.deletedAt) continue;
+      const l = await repo.getLineup(plan.id);
+      if (l && !l.deletedAt && l.games.length) out.add(plan.id);
+    }
+    return out;
+  }, [coach, profile?.id, today]);
   useEffect(() => subscribeCommands(['players'], () => (coach ? setPlayersPanel(true) : false)), [coach]);
   if (!profile) return <Card>Lisää profiili Asetukset-välilehdellä.</Card>;
   return (
@@ -111,9 +124,15 @@ export function GamesTab({ profile }: { profile?: Profile }) {
       <CoachDayCard profile={profile} />
       {/* Esimerkkitilassa opas valmentajan työkaluihin (2.12.2026). */}
       {DEMO && coach && <DemoCoachCard name={profile.name} onPlayers={() => setPlayersPanel(true)} />}
-      <FootballHero profile={profile} onOpen={(entry) => setDraft({ kind: 'game', entry })} onAdd={() => setDraft({ kind: 'game' })} />
+      <FootballHero
+        profile={profile}
+        onOpen={(entry) => setDraft({ kind: 'game', entry })}
+        onAdd={() => setDraft({ kind: 'game' })}
+        onPlayers={coach ? () => setPlayersPanel(true) : undefined}
+        onTeams={() => setView('teams')}
+      />
       {/* Pelipäivän pikakirjaus myös täällä (24.11.2026, käyttäjän valinta). */}
-      <GameDayCard profile={profile} today={todayFn()} />
+      <GameDayCard profile={profile} today={todayFn()} exclude={coach ? lineupIds : undefined} />
 
       {/* Lisää kalenteriin -painike avaa valinnat (peli, harjoituspeli, turnaus). PC:llä painike on välilehtien rivillä
           (27.11.2026; aiemmin oma kortti), puhelimella ja tabletilla tässä. */}

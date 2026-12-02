@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.170',
+    date: '2.12.2026',
+    items: [
+      'Valmentajalle uusi rivi kauden kortin alareunaan: vain se, mikä vaatii jotain (Tee peluutus seuraavaan peliin, pelaajat ilman pelipaikkaa), ja Pelaajat-painike. Kun peluutus on tehty, rivillä lukee Peluutus valmis. Uutta korttia ei tullut.',
+      'Valmentajan aloitusopas: aloituksen ajan rivillä on Aloitus 1/3 · Jatka, joka näyttää kolme askelta (joukkue, pelaajat, ensimmäinen peluutus) suorine painikkeineen. Askeleet kuittautuvat itsestään, ja opas poistuu, kun ne on tehty.',
+      'Pelipäivänä Jalkapallo-välilehdellä on kortti vähemmän: tulokset kirjataan Pelipäivä-kortin Kirjaa tulokset -painikkeesta, ja päivän peleissä näkyvät kirjatut tulokset. Viikko-näkymän pikakirjaus on ennallaan.',
+    ],
+  },
+  {
     version: '1.1.169',
     date: '2.12.2026',
     items: [

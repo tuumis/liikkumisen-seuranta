@@ -12,7 +12,7 @@ import { dayGameStatus, gameDayState, untilLabel, type DayState } from '../../do
 import { displayTeamName } from '../../domain/opponent';
 import { playerName, playerNumber, sortPlayers } from '../../domain/players';
 import type { GameFormat, Lineup, Player, Profile, UUID } from '../../domain/types';
-import { IconBoard, IconCheck, IconUsers } from '../../ui/icons';
+import { IconBoard, IconCheck, IconPencil, IconUsers } from '../../ui/icons';
 import { today as todayFn } from '../../ui/today';
 import { useToast } from '../../ui/Toast';
 import { GameClock } from './GameClock';
@@ -20,6 +20,7 @@ import { TacticsBoard } from './TacticsBoard';
 import { dayPointNow, pruneLineupStorage, savePresent } from './lineupEdit';
 import { gamesOf, LineupView, useLineupIds } from './LineupView';
 import { PitchBoard, positionsFor, type SimPlayer } from './LineupSimulation';
+import { QuickRecordSheet, useQuickRecordStatus } from './TournamentDay';
 
 /** Peluutus tai pelikello auki; vaihto näkymästä toiseen ilman paluuta korttiin. */
 export type LineupOpen = { entry: FixtureEntry; mode: 'lineup' | 'clock' | 'board'; game?: number } | null;
@@ -73,6 +74,9 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
   const lineup = useLiveQuery(() => repo.getLineup(planId), [planId]);
   const playersRaw = useLiveQuery(() => (lineup ? repo.listPlayers(lineup.teamId) : Promise.resolve([] as Player[])), [lineup?.teamId]);
   const teams = useLiveQuery(() => repo.listTeams(profile.id), [profile.id]);
+  // Pikakirjaus tästä kortista (2.12.2026): Jalkapallo-välilehdellä ei erillistä pikakirjauskorttia samalle pelille.
+  const record = useQuickRecordStatus(profile.id, today, planId);
+  const [recordOpen, setRecordOpen] = useState(false);
   // Kellon tila luetaan laitteen muistista: sekunnin välein vain kellon käydessä, muuten puolen minuutin välein,
   // ja aina kellon sulkeutuessa (auditoinnin L6).
   const [tick, setTick] = useState(0);
@@ -175,6 +179,21 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
             </button>
           </div>
 
+          {record && (record.done > 0 || !(state.phase === 'before' && state.current === 0)) && (
+            <button
+              type="button"
+              onClick={() => setRecordOpen(true)}
+              className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#ffffff]/[0.06] px-3 text-sm font-bold ring-1 ring-[#ffffff]/15 hover:bg-[#ffffff]/[0.12]"
+            >
+              <IconPencil size="1rem" />
+              {record.single
+                ? record.done
+                  ? `Tulos ${record.games[0]?.goalsFor}–${record.games[0]?.goalsAgainst} · Muokkaa`
+                  : 'Kirjaa tulos'
+                : `Kirjaa tulokset · ${record.done}/${record.total}`}
+            </button>
+          )}
+
           {state.phase === 'before' && state.current === 0 && !dayPointNow(lineup, planId) && (
             <PresentRow profile={profile} lineup={lineup} players={playersRaw} format={entry.fixture?.format ?? team?.format ?? lineup.format} />
           )}
@@ -190,7 +209,7 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
                     </span>
                     <span className={`min-w-0 flex-1 truncate ${st === 'played' ? 'text-[#ffffff]/55' : 'font-semibold'}`}>{labels[i]}</span>
                     <span className="shrink-0 text-xs font-semibold tabular-nums text-[#ffffff]/65">
-                      {st === 'played' ? 'Pelattu' : st === 'now' && (state.phase === 'live' || state.phase === 'paused') ? (state.phase === 'live' ? 'Käynnissä' : 'Tauko') : (timeLabel(times[i]) ?? '')}
+                      {st === 'played' ? (record?.games[i]?.goalsFor !== undefined && record.games[i]?.goalsAgainst !== undefined ? `${record.games[i].goalsFor}–${record.games[i].goalsAgainst}` : 'Pelattu') : st === 'now' && (state.phase === 'live' || state.phase === 'paused') ? (state.phase === 'live' ? 'Käynnissä' : 'Tauko') : (timeLabel(times[i]) ?? '')}
                     </span>
                   </li>
                 );
@@ -209,6 +228,7 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
           </figure>
         )}
       </div>
+      <QuickRecordSheet profile={profile} today={today} planId={planId} open={recordOpen} onClose={() => setRecordOpen(false)} />
     </section>
   );
 }
