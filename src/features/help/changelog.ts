@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.167',
+    date: '2.12.2026',
+    items: [
+      'Peluutuksen Suunnitelma PDF:nä tulostuu taas kokonaan: jokainen peli omalle sivulleen. Aiemmin PDF:ään tuli vain yksi sivu, ja loput jäivät pois.',
+      'Suunnitelma on selkeämpi: vaihdot ovat taulukkona (minuutti, sisään tulevat pelipaikan värimerkillä, ulos lähtevät ja paikan vaihdot), jokainen pelaaja omalla rivillään. Etusivun peliminuuteissa kenttä- ja maalivahtiaika ovat omina sarakkeinaan (esim. MV 25), eivätkä nimet ja tekstit enää jakaudu usealle riville.',
+      'Jos tulostus tehdään pystysivulle, kenttä, vaihdot ja aikajana tulevat allekkain, jolloin mikään ei puristu.',
+    ],
+  },
+  {
     version: '1.1.166',
     date: '2.12.2026',
     items: [

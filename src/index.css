@@ -1374,6 +1374,19 @@ html[data-bg] body::before {
   body.print-report-open > *:not(.print-report) {
     display: none !important;
   }
+  /* Avoin näkymä lukitsee vierityksen (lockScroll: body position fixed, overflow hidden). Tulosteessa se
+     katkaisi sisällön yhdelle sivulle, ja PC:n leveä asettelu (lg:flex) esti sivunvaihdot (2.12.2026). */
+  body.print-report-open {
+    position: static !important;
+    overflow: visible !important;
+  }
+  body.print-report-open::before {
+    display: none !important;
+  }
+  .print-report {
+    display: block !important;
+    height: auto !important;
+  }
   .print-report {
     position: static !important;
     overflow: visible !important;

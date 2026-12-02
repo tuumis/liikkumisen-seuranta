@@ -1006,7 +1006,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       </Sheet>
       <Sheet open={outOpen} onClose={() => setOutOpen(false)} title="Jaa ja tulosta" layer="z-[75]">
         <div className="space-y-3">
-          <OutRow title="Suunnitelma PDF:nä" text={`A4 vaaka: ${games.length > 1 ? 'etusivulla pelit ja minuutit, sitten ' : ''}jokaisesta pelistä aloituskokoonpano kentällä, vaihdot minuutteineen ja aikajana pelaajittain. Valitse tulostuksessa Tallenna PDF:nä.`} action="Tee PDF" onClick={() => void print('plan')} />
+          <OutRow title="Suunnitelma PDF:nä" text={`A4 vaaka: ${games.length > 1 ? 'etusivulla pelit ja minuutit, sitten ' : ''}jokaisesta pelistä oma sivu: aloituskokoonpano kentällä, vaihdot taulukkona ja aikajana pelaajittain. Valitse tulostuksessa Tallenna PDF:nä.`} action="Tee PDF" onClick={() => void print('plan')} />
           <OutRow title="Penkkilista" text="Yksi sivu: jaksot taulukkona, numerot, nimet ja paikat." action="Tulosta" onClick={() => void print('bench')} />
           <div className="rounded-2xl bg-[var(--surface-sunk)] p-3">
             <div className="text-sm font-semibold text-slate-900">Jakokuva</div>
