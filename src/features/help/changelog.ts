@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.168',
+    date: '2.12.2026',
+    items: [
+      'Pelaajat-näkymä puhelimella: Yleiskuva, Taidot ja Kausi -valinnat ovat omalla rivillään, eivätkä tekstit enää mene päällekkäin. Taidot-taulukon selite on taulukon alla, joten se näkyy kokonaan.',
+      'Pelikello puhelimella: pelin nimi näkyy kokonaan, ja pelin tila (Valmis, Käy, Tauko) on nimen yläpuolella.',
+      'Viime viikko -kortti: Jalkapallotreenit-otsikko tavuttuu kapeimmillakin puhelimilla.',
+    ],
+  },
+  {
     version: '1.1.167',
     date: '2.12.2026',
     items: [

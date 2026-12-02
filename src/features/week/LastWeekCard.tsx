@@ -128,7 +128,8 @@ export function LastWeekCard({ profile, today, onOpenWeek }: { profile: Profile;
     tiles.push({
       key: 'football',
       icon: <IconBall size="1rem" />,
-      label: 'Jalkapallotreenit',
+      // Tavutuskohta: kapealla puhelimella (360 px) sana ei mahdu puolikkaan kortin leveyteen (2.12.2026).
+      label: 'Jalkapallo­treenit',
       value: String(t.count),
       unit: t.count === 1 ? 'treeni' : 'treeniä',
       sub: t.minutes ? `yhteensä ${hm(t.minutes)}` : undefined,

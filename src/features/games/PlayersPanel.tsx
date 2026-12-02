@@ -275,8 +275,9 @@ export function PlayersPanel({
         ) : (
           <div className={`grid grid-cols-[minmax(0,1fr)] gap-4 lg:h-full ${wide ? 'lg:grid-cols-[minmax(0,1fr)_368px] 2xl:grid-cols-[minmax(0,1fr)_400px]' : ''}`}>
             <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
+              {/* Puhelimella näkymävalinta omalla rivillään ja suodatin sen alla, jotta tekstit eivät mene päällekkäin (2.12.2026). */}
               <div className="flex flex-wrap items-center gap-2">
-                <div className="min-w-0 flex-1 sm:flex-none">
+                <div className="w-full min-w-0 sm:w-auto sm:flex-none">
                   <Segmented<View>
                     label="Näkymä"
                     value={view}
@@ -288,7 +289,7 @@ export function PlayersPanel({
                     ]}
                   />
                 </div>
-                <label className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xs">
+                <label className="flex min-w-0 flex-1 basis-48 items-center gap-2 sm:max-w-xs">
                   <span className="sr-only">Näytä pelaajat</span>
                   <select className={`${inputClass} min-h-10 py-1.5`} value={event ? eventId : ''} onChange={(e) => setEventId(e.target.value)} aria-label="Näytä pelaajat">
                     <option value="">Kaikki pelaajat</option>
@@ -320,6 +321,12 @@ export function PlayersPanel({
                   <PlayersList players={players ?? []} profile={profile} onSelect={setSelected} />
                 )}
               </div>
+              {/* Selite taulukon alla eikä sen sisällä: puhelimella taulukko vierii sivuttain ja teksti katkesi reunaan (2.12.2026). */}
+              {view === 'skills' && (
+                <p className="px-1 text-xs text-slate-500">
+                  V = vahvuus, K = kehityskohde, · = perustaso. Napautus kiertää perustaso → vahvuus → kehityskohde ja tallentaa heti. Alarivillä vahvuudet / kehityskohteet joukkueessa.
+                </p>
+              )}
             </div>
             {wide && (
               <aside className="card scroll-thin min-h-0 overflow-y-auto p-4 lg:h-full" aria-label="Pelaajan tiedot">
@@ -512,7 +519,7 @@ function seasonLine(r: SeasonRow | undefined): string {
 
 /** Taulukon otsikot tavutettuina (kapeat sarakkeet). */
 const SKILL_HEAD: Partial<Record<PlayerSkill, string>> = {
-  goalkeeping: 'Maalivahti­peli',
+  goalkeeping: 'Maali­vahti­peli',
   defending: 'Puolus­taminen',
   ballControl: 'Pallon­hallinta',
   passing: 'Syöttä­minen',
@@ -603,11 +610,6 @@ function SkillsMatrix({
               </td>
             );
           })}
-        </tr>
-        <tr>
-          <td colSpan={PLAYER_SKILLS.length + 1} className="px-3 pb-2.5 text-xs">
-            V = vahvuus, K = kehityskohde, · = perustaso. Napautus kiertää perustaso → vahvuus → kehityskohde ja tallentaa heti. Alarivillä vahvuudet / kehityskohteet joukkueessa.
-          </td>
         </tr>
       </tfoot>
     </table>

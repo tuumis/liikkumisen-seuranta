@@ -429,7 +429,12 @@ export function GameClock({
       <header className="flex items-center gap-2 px-4 pb-2 pt-3 lg:col-span-2 lg:px-10 lg:pt-5">
         <label className="relative flex h-12 min-w-0 flex-1 items-center gap-2 rounded-2xl bg-white/[0.07] px-3.5 ring-1 ring-white/10 lg:max-w-md">
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-bold uppercase leading-tight tracking-[0.2em] text-white/50">Pelikello</span>
+            {/* Puhelimella tila (Valmis, Käy …) tässä otsikkorivillä, jotta pelin nimelle jää tilaa (2.12.2026). */}
+            <span className="hidden text-[10px] font-bold uppercase leading-tight tracking-[0.2em] text-white/50 sm:block">Pelikello</span>
+            <span className={`flex items-center gap-1 truncate text-[10px] font-bold uppercase leading-tight tracking-[0.16em] sm:hidden ${status ? statusCls : 'text-white/50'}`}>
+              {status && <span className={`size-1.5 shrink-0 rounded-full bg-current ${running ? 'live-dot' : ''}`} />}
+              {status || 'Pelikello'}
+            </span>
             <span className="block truncate text-sm font-semibold leading-tight">{labels[gi] ?? `Peli ${gi + 1}`}</span>
           </span>
           {games.length > 1 && !running && <IconChevronDown size="1.1rem" className="shrink-0 text-white/60" />}
@@ -452,7 +457,7 @@ export function GameClock({
           </select>
         </label>
         {status && (
-          <span className={`flex h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-white/[0.05] px-3 text-xs font-bold uppercase tracking-[0.14em] ring-1 ring-white/10 ${statusCls}`}>
+          <span className={`hidden h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-white/[0.05] px-3 text-xs font-bold uppercase tracking-[0.14em] ring-1 ring-white/10 sm:flex ${statusCls}`}>
             <span className={`size-2 rounded-full bg-current ${running ? 'live-dot' : ''}`} />
             {status}
           </span>
