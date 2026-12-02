@@ -4,7 +4,7 @@ import { repo } from '../../db/repositories';
 import { clockTime, lineupKeyPlan, loadClock, staleLineupKeys } from '../../domain/gameClock';
 import { addDays } from '../../domain/dates';
 import { DEMO } from '../../demo/demoMode';
-import { computeLineup, FIELD_COUNT, parseFormation, parseGameFormations } from '../../domain/lineup';
+import { computeLineup, FIELD_COUNT, parseFormation, parseGameFormations, resolveLocks } from '../../domain/lineup';
 import { replanRest, swapNow, type PlanPoint, type SplitResult } from '../../domain/lineupReplan';
 export { ackAfter } from '../../domain/lineupReplan';
 import { advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, restartedDay, rewindProgress } from '../../domain/lineupActual';
@@ -19,7 +19,7 @@ export function dayPointNow(lineup: Lineup | undefined, planId: UUID, now = Date
   return dayPoint(lineup.games, lineup.progress, c ? { game: c.game, t: clockTime(c, now) } : undefined, today());
 }
 
-type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'develop' | 'season'>>;
+type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'season'>>;
 
 /** Kauden aiemmat peluutukset pelaajittain (1.1.153, vaihe 4c); peliaika mukana (1.1.166, B1). */
 export async function loadSeasonRows(planId: UUID, teamId: UUID): Promise<Map<UUID, PlayRow>> {
@@ -49,6 +49,7 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
     // Suoja: tyhjällä pelaajalistalla (esim. ei vielä latautunut) ei lasketa, ettei suunnitelma tyhjene.
     if (!available.length) throw new Error('Mukana ei ole pelaajia');
     const gameMin = base.games.map((g) => g.segments.reduce((a, s) => a + s.minutes, 0));
+    const locks = resolveLocks(next.locks, next.gameLocks, gameMin.length);
     const settings = computeLineup({
       players: available,
       weights: next.weights,
@@ -59,6 +60,7 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
       gameFormations: parseGameFormations(next.gameFormations, format),
       keepers: next.keepers?.map((k) => k ?? undefined),
       emphasis: next.emphasis?.map((e) => e ?? undefined),
+      locks,
       develop: next.develop,
     });
     // Pelattujen pelien toteuma (pelikellon kuittaukset) tasaa loppupäivää.
@@ -84,6 +86,7 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
       formations: settings.formations,
       keepers: next.keepers,
       emphasis: next.emphasis,
+      locks,
     });
     result = r;
     return { ...advanceProgress(next, today(), at.game, at.sec), games: r.games, edited: true };
@@ -114,6 +117,7 @@ export async function savePresent(lineup: Lineup, players: Player[], format: Gam
       gameFormations: parseGameFormations(base.gameFormations, format),
       keepers: base.keepers?.map((k) => k ?? undefined),
       emphasis: base.emphasis?.map((e) => e ?? undefined),
+      locks: resolveLocks(base.locks, base.gameLocks, lengths.length),
       develop: base.develop,
       ...(base.season && rows ? seasonPriorOf(rows, ps.map((p) => p.id), lengths, format) : {}),
     });

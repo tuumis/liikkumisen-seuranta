@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.173',
+    date: '2.12.2026',
+    items: [
+      'Peluutukseen Lukitut paikat: pelaajan pelipaikan voi lukita, esim. selkeä puolustaja aina puolustukseen. Lukitus koskee oletuksena kaikkia pelejä; Pelikohtaisesti-valinnalla turnauksen pelit voi säätää erikseen (eri paikka tai Vapaa yksittäisessä pelissä). Lukittu pelaaja on taulukossa lukon merkillä.',
+      'Jos linjalle lukitaan useampi kuin siinä on paikkoja, he vuorottelevat, ja muodostelman ehdotus ottaa lukitukset huomioon. Jos lukitus ei toteudu (esim. pelaajat eivät riitä), siitä kerrotaan suunnitelman yläpuolella.',
+    ],
+  },
+  {
     version: '1.1.172',
     date: '2.12.2026',
     items: [

@@ -17,8 +17,10 @@ import {
   intervalCandidates,
   LINES,
   lineupStats,
+  lockConflicts,
   parseFormation,
   parseGameFormations,
+  resolveLocks,
   roleIn,
   segmentRanges,
   swapInSegment,
@@ -47,7 +49,8 @@ import { GameClock } from './GameClock';
 import { TacticsBoard } from './TacticsBoard';
 import { PlayersSheet, type PlayersSheetStart } from './PlayersSheet';
 import { PlayersPanel } from './PlayersPanel';
-import { IconBall, IconBoard, IconChart, IconChevronDown, IconHistory, IconNotebook, IconChevronLeft, IconChevronRight, IconClock, IconPlus, IconRepeat, IconShare, IconTarget, IconUsers } from '../../ui/icons';
+import { LineupLocks, lockedPlayers, lockIn } from './LineupLocks';
+import { IconBall, IconBoard, IconChart, IconChevronDown, IconHistory, IconLock, IconNotebook, IconChevronLeft, IconChevronRight, IconClock, IconPlus, IconRepeat, IconShare, IconTarget, IconUsers } from '../../ui/icons';
 import { Collapse, useCollapsible } from '../../ui/Collapse';
 import { Button } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
@@ -64,6 +67,7 @@ const ROLE_CLASS: Record<FieldPosition, string> = {
   fwd: 'bg-rose-100 text-rose-900 dark:bg-[#3a1a22] dark:text-rose-200',
 };
 const ROLE_NAME: Record<FieldPosition, string> = { gk: 'Maalivahti', def: 'Puolustus', mid: 'Keskikenttä', fwd: 'Hyökkäys' };
+const ROLE_IN: Record<FieldPosition, string> = { gk: 'maalissa', def: 'puolustuksessa', mid: 'keskikentällä', fwd: 'hyökkäyksessä' };
 
 /** Pelien määrä ja nimet tapahtumasta: turnauksen otteluohjelma, harjoituspelin vastustajat, muuten yksi peli. */
 export function gamesOf(entry: FixtureEntry): { label: string }[] {
@@ -189,7 +193,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     return p ? playerNumber(p, profile) : undefined;
   };
 
-  type Settings = Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'develop' | 'format' | 'season'>;
+  type Settings = Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'format' | 'season'>;
   const current: Settings = {
     present,
     left: lineup?.left,
@@ -199,6 +203,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     keepers: lineup?.keepers,
     emphasis: lineup?.emphasis,
     gameFormations: lineup?.gameFormations,
+    locks: lineup?.locks,
+    gameLocks: lineup?.gameLocks,
     develop: lineup?.develop ?? true,
     format: lineup?.format,
     season: lineup?.season,
@@ -241,6 +247,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       gameFormations: parseGameFormations(next.gameFormations, fmt),
       keepers: next.keepers?.map((k) => k ?? undefined),
       emphasis: next.emphasis?.map((e) => e ?? undefined),
+      locks: resolveLocks(next.locks, next.gameLocks, lengths.length),
       develop: next.develop,
       ...(next.season && season ? seasonPriorOf(season, ps.map((p) => p.id), lengths, fmt) : {}),
     });
@@ -272,6 +279,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     const ids = new Set((players ?? []).map((p) => p.id));
     const present = t.present.filter((id) => ids.has(id));
     const weights = Object.fromEntries(Object.entries(t.weights ?? {}).filter(([id]) => ids.has(id)));
+    // Kaikkien pelien lukitukset siirtyvät pohjasta (pelaajan paikka); pelikohtaiset eivät (eri pelit).
+    const locks = Object.fromEntries(Object.entries(t.locks ?? {}).filter(([id, v]) => ids.has(id) && v));
     const fmt = format ?? t.format;
     const interval = t.intervalMin === 0 || (t.intervalMin !== undefined && intervalCandidates(gameLen).includes(t.intervalMin)) ? t.intervalMin : undefined;
     const formation = fmt && t.formation && parseFormation(t.formation, fmt) ? t.formation : undefined;
@@ -287,6 +296,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       keepers: undefined,
       emphasis: undefined,
       gameFormations: undefined,
+      locks: Object.keys(locks).length ? locks : undefined,
+      gameLocks: undefined,
       develop: t.develop,
       season: t.season,
       format: current.format ?? t.format,
@@ -308,6 +319,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       formation: parseFormation(current.formation, format),
       keepers: current.keepers?.map((k) => k ?? undefined),
       emphasis: current.emphasis?.map((e) => e ?? undefined),
+      locks: resolveLocks(current.locks, current.gameLocks, games.length),
       develop: current.develop,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -397,6 +409,15 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const emphasized = (current.emphasis ?? []).filter(Boolean).length;
   const fixedKeepers = (current.keepers ?? []).filter(Boolean).length;
   const fixedFormations = format ? (parseGameFormations(current.gameFormations, format) ?? []).filter(Boolean).length : 0;
+  // Lukitut paikat (1.1.173): yhteenveto ja rikkeet (lukitus ei toteutunut, esim. pelaajia ei riittänyt tai käsin vaihdettu).
+  const lockedIds = lockedPlayers(current.locks, current.gameLocks, presentPlayers.map((p) => p.id), games.length);
+  const lockSummary = (() => {
+    if (!lockedIds.length) return 'Ei lukituksia';
+    const perGame = !!current.gameLocks?.some(Boolean);
+    if (lockedIds.length <= 2 && !perGame) return lockedIds.map((id) => `${name(id)} ${current.locks?.[id] ? POSITION_SHORT[current.locks[id]!] : ''}`.trim()).join(' · ');
+    return `${lockedIds.length} ${lockedIds.length === 1 ? 'pelaaja' : 'pelaajaa'}${perGame ? ' · pelikohtaisia' : ''}`;
+  })();
+  const lockIssues = plan ? lockConflicts(plan, resolveLocks(current.locks, current.gameLocks, plan.length)).filter((c) => present.includes(c.id) && !current.left?.includes(c.id) && (c.pos !== 'gk' || (format && hasKeeper(format)))) : [];
   const ICON = '1.3rem';
   const railItems: { id: string; title: string; short: string; summary: string; icon: ReactNode }[] = [
     {
@@ -433,6 +454,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
           },
         ]
       : []),
+    ...(format ? [{ id: 'locks', title: 'Lukitut paikat', short: 'Lukot', summary: lockSummary, icon: <IconLock size={ICON} /> }] : []),
     {
       id: 'notes',
       title: 'Muistiinpanot',
@@ -731,6 +753,18 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   </p>
                 </PanelSection>
               )}
+              {format && (
+                <PanelSection id="locks" title="Lukitut paikat" summary={railById.locks.summary} icon={railById.locks.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
+                  <LineupLocks
+                    players={presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => ({ id: p.id, name: playerName(p, profile) }))}
+                    games={games}
+                    keeper={hasKeeper(format)}
+                    locks={current.locks}
+                    gameLocks={current.gameLocks}
+                    onChange={(locks, gameLocks) => change({ locks, gameLocks })}
+                  />
+                </PanelSection>
+              )}
               <PanelSection id="notes" title="Muistiinpanot" summary={railById.notes.summary} icon={railById.notes.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
                 {lineup ? (
                   <NotesPanel
@@ -788,6 +822,14 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     {Object.keys(adjust).length > 0 && (
                       <span className="basis-full text-xs text-slate-600" title="Pelikellon Vaihto tehty -kuittausten mukaan">
                         Toteuma: {Object.keys(adjust).length} pelaajan kenttäaika poikkesi pelatuissa peleissä suunnitelmasta (luku Kenttä-sarakkeessa). Loppupäivä tasaa erot, kun pelikellossa siirrytään seuraavaan peliin.
+                      </span>
+                    )}
+                    {lockIssues.length > 0 && (
+                      <span className="basis-full text-xs text-amber-800 dark:text-amber-300">
+                        <IconLock size="0.8rem" className="mr-1 inline -translate-y-px" />
+                        Lukitus ei toteutunut:{' '}
+                        {lockIssues.map((c) => `${name(c.id)} muualla kuin ${ROLE_IN[c.pos]} ${c.segments} jaksossa${plan.length > 1 ? ` (${c.games.length === 1 ? 'peli' : 'pelit'} ${c.games.map((g) => g + 1).join(', ')})` : ''}`).join(' · ')}
+                        . {lineup?.edited ? 'Syy: käsin tehty vaihto, maalivahdin valinta tai liian vähän paikkoja lukituille.' : 'Syy: maalivahdin valinta, tai linjalla on liian vähän paikkoja lukituille eikä vaihtopelaajia riitä vuorotteluun.'}
                       </span>
                     )}
                     {lineup?.edited && (
@@ -854,6 +896,15 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                                 <button type="button" className="hover:underline" onClick={() => setPlayersSheet({ edit: p.id })} title="Pelaajan tiedot">
                                   {playerName(p, profile)}
                                 </button>
+                                {lockedIds.includes(p.id) && (
+                                  <span
+                                    className="ml-1 inline-flex -translate-y-px align-middle text-slate-400"
+                                    title={`Lukittu: ${plan.map((_, gi) => lockIn(current.locks, current.gameLocks, gi, p.id)).map((v) => (v ? POSITION_SHORT[v] : 'vapaa')).join(' / ')}`}
+                                  >
+                                    <IconLock size="0.8rem" />
+                                    <span className="sr-only">lukittu paikka</span>
+                                  </span>
+                                )}
                                 {current.left?.includes(p.id) && <span className="ml-1 text-[11px] font-normal text-slate-500">lähti</span>}
                               </th>
                               {plan.map((g, gi) =>

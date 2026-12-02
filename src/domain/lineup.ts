@@ -12,6 +12,10 @@
 // 4. Pelikuvion painotus pelikohtaisesti (1.12.2026): Puolustus / Tasapainoinen / Hyökkääminen. Ehdotettu
 //    muodostelma valitaan painotuksen mukaisista (Puolustus: puolustajia enemmän kuin hyökkääjiä), ja painotetun
 //    linjan taidot lasketaan sijoittelussa kahteen kertaan, jolloin vahvimmat sijoittuvat sille linjalle.
+// 5. Lukitut paikat (1.1.173): valmentaja voi lukita pelaajan pelipaikan koko päiväksi tai pelikohtaisesti.
+//    Lukittu pelaaja sijoitetaan vain omalle linjalleen (tai maaliin). Jos linjalle on lukittu useampi kuin
+//    linjalla on paikkoja, he vuorottelevat (kentälle vain paikkojen verran kerrallaan); peliaika tasataan muuten
+//    samoin. Lukitusta ei rikota kuin pakon edessä (pelaajia ei muuten riitä); rikkeet näytetään ilmoituksena.
 
 import type { FieldPosition, GameFormat, PlayerSkill, SkillLevel, UUID } from './types';
 
@@ -69,6 +73,64 @@ export interface LineupInput {
   prior?: Partial<Record<UUID, number>>;
   /** Jo pelatut maalivahtivuorot pelaajittain. */
   priorGk?: Partial<Record<UUID, number>>;
+  /** Lukitut pelipaikat pelikohtaisesti (1.1.173, ks. resolveLocks). */
+  locks?: (PositionLocks | undefined)[];
+}
+
+/** Pelaajien lukitut pelipaikat yhdessä pelissä. */
+export type PositionLocks = Partial<Record<UUID, FieldPosition>>;
+/** Pelikohtainen lukitus: pelipaikka tai 'free' (ei lukitusta tässä pelissä, vaikka kaikkiin peleihin on lukittu). */
+export type LockValue = FieldPosition | 'free';
+const POSITIONS: ReadonlySet<string> = new Set(['gk', 'def', 'mid', 'fwd']);
+
+/**
+ * Pelikohtaiset lukitukset: kaikkien pelien lukitus (`all`), jota pelikohtainen arvo korvaa ('free' = ei lukitusta).
+ * Tuntemattomat arvot ohitetaan; undefined, kun lukituksia ei ole.
+ */
+export function resolveLocks(
+  all: Partial<Record<UUID, string>> | undefined,
+  perGame: (Partial<Record<UUID, string>> | null | undefined)[] | undefined,
+  count: number,
+): (PositionLocks | undefined)[] | undefined {
+  const out = Array.from({ length: count }, (_, gi) => {
+    const m: PositionLocks = {};
+    for (const [id, v] of Object.entries(all ?? {})) if (v && POSITIONS.has(v)) m[id] = v as FieldPosition;
+    for (const [id, v] of Object.entries(perGame?.[gi] ?? {})) {
+      if (v === 'free') delete m[id];
+      else if (v && POSITIONS.has(v)) m[id] = v as FieldPosition;
+    }
+    return Object.keys(m).length ? m : undefined;
+  });
+  return out.some(Boolean) ? out : undefined;
+}
+
+export interface LockConflict {
+  id: UUID;
+  pos: FieldPosition;
+  /** Jaksot, joissa pelaaja on muualla kuin lukitulla paikallaan (vaihtopenkki ei ole rike). */
+  segments: number;
+  /** Pelit (indeksit), joissa rikkeitä on. */
+  games: number[];
+}
+
+/** Lukitusten rikkeet suunnitelmassa (myös käsin muokatussa). */
+export function lockConflicts(games: LineupGame[], locks: (PositionLocks | undefined)[] | undefined): LockConflict[] {
+  const out = new Map<string, LockConflict>();
+  games.forEach((g, gi) => {
+    const lk = locks?.[gi];
+    if (!lk) return;
+    for (const s of g.segments)
+      for (const [id, pos] of Object.entries(lk) as [UUID, FieldPosition][]) {
+        const role = roleIn(s, id);
+        if (!role || role === pos) continue;
+        const key = `${id}|${pos}`;
+        const c = out.get(key) ?? { id, pos, segments: 0, games: [] };
+        c.segments++;
+        if (!c.games.includes(gi)) c.games.push(gi);
+        out.set(key, c);
+      }
+  });
+  return [...out.values()];
 }
 
 /** Kenttäpelaajat (ilman maalivahtia) pelimuodon mukaan; 3v3 pelataan ilman maalivahtia. */
@@ -225,14 +287,17 @@ export function planLineup(input: LineupInput): LineupGame[] {
   const order = new Map(players.map((p, i) => [p.id, i]));
 
   return input.games.map((gameMin, gi) => {
-    // Maalivahti: käsin valittu tai vuorojen mukaan.
+    const lk = input.locks?.[gi] ?? {};
+    const gkLocked = players.filter((p) => lk[p.id] === 'gk');
+    // Maalivahti: käsin valittu, maaliin lukittu tai vuorojen mukaan (kentälle lukittuja ei valita maaliin).
     let gk: UUID | undefined;
     if (keeperOn && players.length > n) {
       const manual = input.keepers?.[gi];
       if (manual && byId.has(manual)) gk = manual;
       else {
-        const pool = players.filter((p) => p.positions.includes('gk'));
-        const cands = pool.length ? pool : players;
+        const free = players.filter((p) => !lk[p.id]);
+        const pool = free.filter((p) => p.positions.includes('gk'));
+        const cands = gkLocked.length ? gkLocked : pool.length ? pool : free.length ? free : players;
         gk = [...cands].sort(
           (a, b) =>
             gkGames.get(a.id)! - gkGames.get(b.id)! ||
@@ -244,22 +309,43 @@ export function planLineup(input: LineupInput): LineupGame[] {
     } else if (keeperOn && players.length) {
       // Täsmälleen kentällinen + 0: maalivahti on silti yksi pelaajista (vähemmän kenttäpelaajia).
       const manual = input.keepers?.[gi];
-      gk = manual && byId.has(manual) ? manual : players.find((p) => p.positions.includes('gk'))?.id;
+      gk = manual && byId.has(manual) ? manual : (gkLocked[0]?.id ?? players.find((p) => p.positions.includes('gk') && !lk[p.id])?.id ?? players.find((p) => p.positions.includes('gk'))?.id);
     }
     let prev: Map<UUID, Line> | undefined;
     const segments = (input.segments?.[gi] ?? segmentLengths(gameMin, input.intervalMin)).map((len) => {
       const avail = players.filter((p) => p.id !== gk);
       const progress = totalField ? (elapsed + len * Math.min(n, avail.length)) / totalField : 1;
       const deficit = (id: UUID) => target(id) * progress - field.get(id)!;
-      const on = [...avail]
-        .sort((a, b) => deficit(b.id) - deficit(a.id) || field.get(a.id)! - field.get(b.id)! || order.get(a.id)! - order.get(b.id)!)
-        .slice(0, n);
-      const f = fitFormation(input.formations?.[gi] ?? input.formation, on.length);
+      const sorted = [...avail].sort((a, b) => deficit(b.id) - deficit(a.id) || field.get(a.id)! - field.get(b.id)! || order.get(a.id)! - order.get(b.id)!);
+      const size = Math.min(n, avail.length);
+      const f = fitFormation(input.formations?.[gi] ?? input.formation, size);
+      // Lukitut: linjalle kentälle enintään linjan paikkojen verran (muut vuorottelevat); linja ilman paikkoja ei rajoita.
+      const slots: Record<Line, number> = { def: f[0], mid: f[1], fwd: f[2] };
+      const lockOf = (id: UUID): Line | undefined => {
+        const v = lk[id];
+        return v && v !== 'gk' && slots[v] > 0 ? v : undefined;
+      };
+      const used: Record<Line, number> = { def: 0, mid: 0, fwd: 0 };
+      const on: LineupPlayer[] = [];
+      const wait: LineupPlayer[] = [];
+      for (const p of sorted) {
+        if (on.length >= size) break;
+        const l = lockOf(p.id);
+        if (l && used[l] >= slots[l]) {
+          wait.push(p);
+          continue;
+        }
+        if (l) used[l]++;
+        on.push(p);
+      }
+      for (const p of wait) if (on.length < size) on.push(p);
       const last = prev;
       const em = input.emphasis?.[gi];
       const emLine = em ? EMPHASIS_LINE[em] : undefined;
       const lines = assignLines(on, f, (p, line) => {
         let s = fitScore(p, line, line === emLine);
+        const l = lockOf(p.id);
+        if (l && l !== line) s -= 100;
         if (last?.get(p.id) === line) s += 1;
         if (input.develop && !devDone.has(p.id) && developsOn(p, line)) s += 6;
         return s;
@@ -376,6 +462,29 @@ export function formationsForEmphasis(format: GameFormat, em: Emphasis | undefin
   return sub.length ? sub : all;
 }
 
+/**
+ * Lukittujen menetetty kenttäaika (min) muodostelmalla: kun linjalle on lukittu enemmän pelaajia kuin sillä on
+ * paikkoja, he vuorottelevat ja voivat jäädä tasaisesta osuudesta jälkeen.
+ */
+function lockedOverflow(input: Omit<LineupInput, 'formation'>, f: Formation): number {
+  if (!input.locks?.some(Boolean)) return 0;
+  const n = FIELD_COUNT[input.format];
+  const ids = new Set(input.players.map((p) => p.id));
+  let loss = 0;
+  input.games.forEach((gameMin, gi) => {
+    const lk = input.locks?.[gi];
+    if (!lk) return;
+    const field = input.players.length - (hasKeeper(input.format) && input.players.length > n ? 1 : 0);
+    const fair = field > 0 ? Math.min(1, n / field) : 1;
+    LINES.forEach((line, li) => {
+      const k = Object.entries(lk).filter(([id, v]) => v === line && ids.has(id)).length;
+      const s = f[li];
+      if (s > 0 && k > s) loss += Math.max(0, fair - s / k) * k * gameMin;
+    });
+  });
+  return loss;
+}
+
 /** Muodostelman ehdotus: eniten pelaajia sopivilla paikoilla ja vahvuuksillaan (valinnaisesti rajatuista vaihtoehdoista). */
 export function suggestFormation(input: Omit<LineupInput, 'formation'>, choices?: Formation[]): Suggestion<Formation> {
   const options = choices ?? formationsFor(input.format);
@@ -384,7 +493,12 @@ export function suggestFormation(input: Omit<LineupInput, 'formation'>, choices?
     const games = planLineup({ ...input, formation: f, formations: undefined });
     const byId = new Map(input.players.map((p) => [p.id, p]));
     let score = 0;
-    for (const g of games) for (const s of g.segments) for (const line of LINES) for (const id of s[line]) score += fitScore(byId.get(id)!, line) * s.minutes;
+    games.forEach((g, gi) => {
+      const lk = input.locks?.[gi];
+      // Lukittu pelaaja muulla linjalla painaa vahvasti: muodostelmassa on oltava paikat lukituille.
+      for (const s of g.segments) for (const line of LINES) for (const id of s[line]) score += (fitScore(byId.get(id)!, line) - (lk?.[id] && lk[id] !== 'gk' && lk[id] !== line ? 10 : 0)) * s.minutes;
+    });
+    score -= lockedOverflow(input, f) * 5;
     const st = lineupStats(games, input.players, input.weights);
     if (!best || score > best.score) best = { f, score, good: st.fit.good, all: st.fit.all };
   }

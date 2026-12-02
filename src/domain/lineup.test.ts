@@ -5,9 +5,11 @@ import {
   formationsFor,
   formationsForEmphasis,
   lineupStats,
+  lockConflicts,
   parseFormation,
   parseGameFormations,
   planLineup,
+  resolveLocks,
   roleIn,
   segmentLengths,
   segmentRanges,
@@ -160,6 +162,7 @@ describe('kokoonpanot', () => {
 import { GAME_FORMATS } from './football';
 import { defaultGameLength } from './tournamentTime';
 import { FIELD_COUNT, hasKeeper } from './lineup';
+import { replanRest } from './lineupReplan';
 
 describe('peluutus kaikille pelimuodoille', () => {
   const POS: LineupPlayer['positions'][] = [['gk'], ['def'], ['mid'], ['fwd'], ['def', 'mid'], ['mid', 'fwd']];
@@ -205,5 +208,78 @@ describe('peluutus kaikille pelimuodoille', () => {
     expect(formationsFor('4v4').map((f) => f.join('-')).sort()).toEqual(['1-0-2', '1-1-1', '2-0-1']);
     expect(parseFormation('1-1-1', '4v4')).toEqual([1, 1, 1]);
     expect(parseFormation('2-1-1', '4v4')).toBeUndefined();
+  });
+});
+
+describe('lukitut paikat (1.1.173)', () => {
+  const onField = (s: { def: string[]; mid: string[]; fwd: string[] }, id: string) => [...s.def, ...s.mid, ...s.fwd].includes(id);
+
+  it('kaikkien pelien ja pelikohtaiset lukitukset; vapaa ja tuntemattomat ohitetaan', () => {
+    expect(resolveLocks({ a: 'def', x: 'zzz' }, [null, { a: 'free' }, { a: 'fwd', b: 'mid' }], 3)).toEqual([{ a: 'def' }, undefined, { a: 'fwd', b: 'mid' }]);
+    expect(resolveLocks(undefined, [{ a: 'free' }], 2)).toBeUndefined();
+    expect(resolveLocks({}, undefined, 2)).toBeUndefined();
+  });
+
+  it('lukittu pelaaja pelaa vain lukitulla linjallaan', () => {
+    const locks = resolveLocks({ aino: 'def' }, undefined, 3);
+    const games = planLineup({ ...base, locks });
+    let played = 0;
+    for (const g of games)
+      for (const s of g.segments) {
+        if (onField(s, 'aino')) played++;
+        expect(s.mid.includes('aino') || s.fwd.includes('aino') || s.gk === 'aino').toBe(false);
+      }
+    expect(played).toBeGreaterThan(0);
+    expect(lockConflicts(games, locks)).toEqual([]);
+  });
+
+  it('linjalle enemmän lukittuja kuin paikkoja: vuorottelevat, eivät ole kentällä yhtä aikaa', () => {
+    const locks = resolveLocks({ sofia: 'def', lumi: 'def' }, undefined, 3);
+    const games = planLineup({ ...base, locks });
+    const st = lineupStats(games, squad);
+    for (const g of games) for (const s of g.segments) expect(s.def.length).toBe(1);
+    expect(st.totals.get('sofia')!.lines.def).toBeGreaterThan(0);
+    expect(st.totals.get('lumi')!.lines.def).toBeGreaterThan(0);
+    expect(st.totals.get('sofia')!.lines.mid + st.totals.get('lumi')!.lines.mid).toBe(0);
+    expect(lockConflicts(games, locks)).toEqual([]);
+  });
+
+  it('pelikohtainen lukitus ja vapaa peli', () => {
+    const locks = resolveLocks({ aino: 'def' }, [null, { aino: 'free' }, { aino: 'fwd' }], 3);
+    const games = planLineup({ ...base, locks });
+    for (const s of games[0].segments) expect(s.mid.includes('aino') || s.fwd.includes('aino')).toBe(false);
+    for (const s of games[2].segments) expect(s.def.includes('aino') || s.mid.includes('aino')).toBe(false);
+    expect(lockConflicts(games, locks)).toEqual([]);
+  });
+
+  it('maaliin lukittu on maalivahti; käsin valittu maalivahti ohittaa; kentälle lukittuja ei valita maaliin', () => {
+    const gkLock = planLineup({ ...base, locks: resolveLocks({ helmi: 'gk' }, undefined, 3), keepers: [undefined, 'ella', undefined] });
+    expect(gkLock.map((g) => g.segments[0].gk)).toEqual(['helmi', 'ella', 'helmi']);
+    const fieldLock = planLineup({ ...base, locks: resolveLocks({ ella: 'def', nella: 'def' }, undefined, 3) });
+    for (const g of fieldLock) expect(['ella', 'nella']).not.toContain(g.segments[0].gk);
+  });
+
+  it('rike ilmoitetaan, kun pelaajia ei riitä vuorotteluun', () => {
+    const five = squad.slice(0, 5); // maalivahti + neljä kenttäpelaajaa: kaikki pelaavat koko ajan
+    const locks = resolveLocks({ sofia: 'def', lumi: 'def' }, undefined, 1);
+    const games = planLineup({ ...base, players: five, games: [10], locks });
+    const c = lockConflicts(games, locks);
+    expect(c).toHaveLength(1);
+    expect(c[0].pos).toBe('def');
+    expect(c[0].segments).toBe(games[0].segments.length);
+    expect(c[0].games).toEqual([0]);
+  });
+
+  it('muodostelman ehdotus antaa paikat lukituille', () => {
+    const locks = resolveLocks({ sofia: 'def', lumi: 'def', nella: 'def' }, undefined, 3);
+    expect(suggestFormation(base).value[0]).toBe(1);
+    expect(suggestFormation({ ...base, locks }).value[0]).toBeGreaterThanOrEqual(2);
+  });
+
+  it('loppupäivän uudelleenlaskenta pitää lukitukset', () => {
+    const locks = resolveLocks({ aino: 'def' }, undefined, 3);
+    const plan = planLineup({ ...base, locks });
+    const r = replanRest({ plan, at: { game: 1, sec: 0 }, players: squad, format: '5v5', intervalMin: 5, formations: [[1, 2, 1], [1, 2, 1], [1, 2, 1]], locks });
+    for (const g of r.games.slice(1)) for (const s of g.segments) expect(s.mid.includes('aino') || s.fwd.includes('aino')).toBe(false);
   });
 });

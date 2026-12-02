@@ -2346,6 +2346,8 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (row.keepers && row.keepers.every((k) => !k)) delete row.keepers;
     if (!row.emphasis || row.emphasis.every((e) => !e)) delete row.emphasis;
     if (!row.gameFormations || row.gameFormations.every((f) => !f)) delete row.gameFormations;
+    if (!row.locks || !Object.values(row.locks).some(Boolean)) delete row.locks;
+    if (!row.gameLocks || row.gameLocks.every((g) => !g || !Object.values(g).some(Boolean))) delete row.gameLocks;
     if (!row.left?.length) delete row.left;
     if (!row.progress) delete row.progress;
     if (!row.actual || !Object.keys(row.actual).length) delete row.actual;

@@ -515,6 +515,10 @@ export interface Lineup extends SyncFields {
   keepers?: (UUID | null)[];
   /** Pelikuvion painotus pelikohtaisesti (1.12.2026); null = tasapainoinen. */
   emphasis?: ('defend' | 'attack' | null)[];
+  /** Lukitut pelipaikat kaikkiin peleihin (1.1.173): pelaaja sijoitetaan vain tälle paikalle. */
+  locks?: Partial<Record<UUID, FieldPosition>>;
+  /** Pelikohtaiset lukitukset (1.1.173): korvaavat kaikkien pelien lukituksen; 'free' = ei lukitusta tässä pelissä. */
+  gameLocks?: (Partial<Record<UUID, FieldPosition | 'free'>> | null)[];
   /** Kehityskohteet mukaan laskentaan. */
   develop: boolean;
   /** Pelimuoto, jos pelille tai joukkueelle ei ole merkitty pelimuotoa. */

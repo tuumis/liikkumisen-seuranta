@@ -4,7 +4,7 @@
 // vaihtaa kaksi pelaajaa vain käynnissä olevan jakson loppuosaan.
 
 import type { ClockState } from './gameClock';
-import { LINES, planLineup, segmentLengths, swapInSegment, type Emphasis, type Formation, type LineupGame, type LineupPlayer, type LineupSegment, type PlayWeight } from './lineup';
+import { LINES, planLineup, segmentLengths, swapInSegment, type Emphasis, type Formation, type LineupGame, type LineupPlayer, type LineupSegment, type PlayWeight, type PositionLocks } from './lineup';
 import type { GameFormat, UUID } from './types';
 
 export interface PlanPoint {
@@ -63,6 +63,8 @@ export interface ReplanInput {
   /** Käsin valitut maalivahdit (koko päivälle). */
   keepers?: (UUID | null | undefined)[];
   emphasis?: (Emphasis | null | undefined)[];
+  /** Lukitut pelipaikat pelikohtaisesti (koko päivälle, 1.1.173). */
+  locks?: (PositionLocks | undefined)[];
   /** Toteuman ero suunnitelmaan pelatuista peleistä (min); lisätään pelattuihin minuutteihin tasauksessa. */
   priorAdjust?: Partial<Record<UUID, number>>;
   /** Maalivahtivuorojen lisä (kauden kierto, 1.1.153). */
@@ -168,6 +170,7 @@ export function replanRest(input: ReplanInput): SplitResult {
     formations: input.formations.slice(gi0),
     keepers: restGames.map((_, i) => (i === 0 && fixedFrom > 0 ? valid(curGk) : valid(input.keepers?.[gi0 + i]))),
     emphasis: input.emphasis?.slice(gi0).map((e) => e ?? undefined),
+    locks: input.locks?.slice(gi0),
     develop: false,
     prior,
     priorGk,
