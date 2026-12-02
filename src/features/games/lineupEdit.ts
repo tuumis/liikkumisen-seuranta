@@ -7,7 +7,7 @@ import { DEMO } from '../../demo/demoMode';
 import { computeLineup, FIELD_COUNT, parseFormation } from '../../domain/lineup';
 import { replanRest, swapNow, type PlanPoint, type SplitResult } from '../../domain/lineupReplan';
 export { ackAfter } from '../../domain/lineupReplan';
-import { advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, rewindProgress } from '../../domain/lineupActual';
+import { advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, restartedDay, rewindProgress } from '../../domain/lineupActual';
 import { dayShare, seasonPrior, seasonPriorGk, seasonRows, type SeasonRow } from '../../domain/lineupSeason';
 import { today } from '../../ui/today';
 import type { GameFormat, ISODate, Lineup, Player, UUID } from '../../domain/types';
@@ -195,4 +195,38 @@ export function pruneLineupStorage(day: ISODate): void {
       for (const k of staleLineupKeys(keys, dates, addDays(day, -1))) localStorage.removeItem(k);
     })
     .catch(() => undefined);
+}
+
+/**
+ * Pelipäivä alusta (1.1.162): pelikello, tasausmerkinnät, päivän edistyminen ja toteutuneet minuutit pois, jotta
+ * uudelleenlaskenta koskee taas koko päivää. Kesken päivän lähteneet jäävät poissaoleviksi. Suunnitelma itse ei muutu.
+ * Palauttaa kumoamisen, joka palauttaa rivin ja laitteen kellon.
+ */
+export async function restartDay(lineup: Lineup): Promise<() => Promise<void>> {
+  const planId = lineup.plannedSessionId;
+  const saved: [string, string][] = [];
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (lineupKeyPlan(k) !== planId) continue;
+      const v = localStorage.getItem(k);
+      if (v !== null) saved.push([k, v]);
+      localStorage.removeItem(k);
+    }
+  } catch {
+    // Ei muistia: kelloa ei ollut tallessa.
+  }
+  let prev: Lineup | undefined;
+  await repo.updateLineup(planId, (cur) => {
+    const base = cur ?? lineup;
+    prev = base;
+    return restartedDay(base);
+  });
+  return async () => {
+    try {
+      for (const [k, v] of saved) localStorage.setItem(k, v);
+    } catch {
+      // ohitetaan
+    }
+    if (prev) await repo.saveLineup(prev);
+  };
 }

@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.162',
+    date: '2.12.2026',
+    items: [
+      'Peluutuksen keltaisessa Pelipäivä on käynnissä -huomautuksessa on Aloita päivä alusta -painike: vahvistuksen jälkeen se nollaa pelikellon ja pelatut minuutit, joten suunnitelman voi taas laskea koko päivälle (esim. jos kello käynnistyi vahingossa tai kokeeksi). Kumoa palauttaa ne.',
+    ],
+  },
+  {
     version: '1.1.161',
     date: '2.12.2026',
     items: [

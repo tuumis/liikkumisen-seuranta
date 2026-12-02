@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actualDurations, advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, rewindProgress } from './lineupActual';
+import { actualDurations, advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, restartedDay, rewindProgress } from './lineupActual';
 
 const seg = (def: string[], minutes = 5) => ({ minutes, def, mid: [], fwd: [] });
 const g = { segments: [seg(['a']), seg(['b']), seg(['c'])] };
@@ -84,5 +84,10 @@ describe('tasaustarve (H2)', () => {
     const sig = rebalanceSignature(plan, late, { date: D, game: 0, sec: 600 }, 1, D);
     expect(sig).toBe(JSON.stringify({ a: 3, b: -3 }));
     expect(rebalanceSignature(plan, { '0:1': 420 }, { date: D, game: 0, sec: 600 }, 1, D)).not.toBe(sig);
+  });
+  it('päivä alusta: edistyminen ja toteuma pois, lähteneet jäävät poissaoleviksi', () => {
+    const l = { present: ['a', 'b', 'c'], left: ['b'], progress: { date: '2026-12-02', game: 1, sec: 30 }, actual: { '0:1': 300 }, edited: true };
+    expect(restartedDay(l)).toEqual({ present: ['a', 'c'], left: undefined, progress: undefined, actual: undefined, edited: true });
+    expect(dayPoint([{ segments: [{ minutes: 10, def: [], mid: [], fwd: [] }] }], restartedDay(l).progress, undefined, '2026-12-02')).toBeUndefined();
   });
 });

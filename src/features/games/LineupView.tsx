@@ -39,7 +39,7 @@ import { LineupPlanPrint } from './LineupPrint';
 import { drawLineupImage, type LineupImage } from '../share/drawLineup';
 import { ShareImageSheet } from '../share/ShareSheet';
 import { plannedChanges } from '../../domain/gameClock';
-import { actualAdjust, dayPointNow, loadSeasonRows, saveReplan, seasonPriorOf } from './lineupEdit';
+import { actualAdjust, dayPointNow, loadSeasonRows, restartDay, saveReplan, seasonPriorOf } from './lineupEdit';
 import { seasonRatio, type SeasonRow } from '../../domain/lineupSeason';
 import { NotesPanel } from './GameNotes';
 import { GameClock } from './GameClock';
@@ -526,10 +526,18 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   <IconChevronLeft size="1.15rem" />
                 </button>
               </div>
-              {midDayNow && (
-                <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 ring-1 ring-amber-200 dark:bg-[#3a2a10] dark:text-amber-200 dark:ring-[#6b4a14]">
-                  Pelipäivä on käynnissä ({games[midDayNow.game]?.label ?? `Peli ${midDayNow.game + 1}`}). Muutokset koskevat vain loppupäivää: pelattu osa pysyy, ja poistettu pelaaja merkitään lähteneeksi.
-                </p>
+              {midDayNow && lineup && (
+                <DayRunning
+                  label={games[midDayNow.game]?.label ?? `Peli ${midDayNow.game + 1}`}
+                  onRestart={async () => {
+                    try {
+                      const undo = await restartDay(lineup);
+                      toast('Pelipäivä palautettiin alkuun', { label: 'Kumoa', run: () => void undo() });
+                    } catch (e) {
+                      toast(e instanceof Error ? e.message : String(e));
+                    }
+                  }}
+                />
               )}
               {!entry.fixture?.format && !team.format && (
                 <div>
@@ -1026,6 +1034,47 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
 /** Valintapaneelin osio (1.1.153): otsikko, yhteenveto ja avautuva sisältö. Auki/kiinni muistetaan laitteella;
  *  pienennetyn paneelin kuvake avaa osion ja vierittää sen näkyviin (focus). */
 /** Kauden peliaika pelaajittain suhteessa tasaosuuteen ja tasausvalinta (1.1.153, vaihe 4c). */
+/** Pelipäivä käynnissä (1.1.153) ja sen nollaus (1.1.162): pelikello ja pelatut minuutit pois vahvistuksen jälkeen. */
+function DayRunning({ label, onRestart }: { label: string; onRestart: () => Promise<void> }) {
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 ring-1 ring-amber-200 dark:bg-[#3a2a10] dark:text-amber-200 dark:ring-[#6b4a14]">
+      <p>Pelipäivä on käynnissä ({label}). Muutokset koskevat vain loppupäivää: pelattu osa pysyy, ja poistettu pelaaja merkitään lähteneeksi.</p>
+      {ask ? (
+        <div className="mt-2">
+          <p className="font-semibold">Nollataanko pelikello ja pelatut minuutit? Suunnitelma ei muutu.</p>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onRestart();
+                } finally {
+                  setBusy(false);
+                  setAsk(false);
+                }
+              }}
+              className="hit press rounded-full bg-amber-600 px-3 py-1 font-semibold text-[#ffffff] hover:bg-amber-700 disabled:opacity-60"
+            >
+              Aloita alusta
+            </button>
+            <button type="button" onClick={() => setAsk(false)} className="hit press rounded-full px-3 py-1 font-semibold ring-1 ring-amber-300 hover:bg-amber-100 dark:ring-[#6b4a14] dark:hover:bg-[#4a3614]">
+              Peruuta
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAsk(true)} className="hit press mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ring-1 ring-amber-300 hover:bg-amber-100 dark:ring-[#6b4a14] dark:hover:bg-[#4a3614]">
+          <IconRepeat size="0.9rem" /> Aloita päivä alusta
+        </button>
+      )}
+    </div>
+  );
+}
+
 function SeasonPanel({
   rows,
   count,

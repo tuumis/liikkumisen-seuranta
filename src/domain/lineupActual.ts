@@ -125,3 +125,9 @@ export function rebalanceSignature(plan: LineupGame[], actual: ActualStarts | un
   const adj = minuteAdjust(fieldMinutes(plan, actual, Array.from({ length: game }, (_, i) => i)));
   return Object.keys(adj).length ? JSON.stringify(adj) : undefined;
 }
+
+/** Pelipäivä alusta (1.1.162): edistyminen ja toteuma pois; kesken päivän lähteneet jäävät poissaoleviksi. */
+export function restartedDay<L extends { present: UUID[]; left?: UUID[]; progress?: unknown; actual?: unknown }>(l: L): L {
+  const left = new Set(l.left ?? []);
+  return { ...l, present: l.present.filter((id) => !left.has(id)), left: undefined, progress: undefined, actual: undefined };
+}
