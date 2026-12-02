@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.164',
+    date: '2.12.2026',
+    items: [
+      'Kentällä (peluutuksen Kenttä-näkymä, Pelipäivä-kortti, taktiikkataulu, tuloste ja jakokuva) laitapelaajat ovat nyt lähellä sivurajaa, joten kuvasta näkee heti, että laiturit hakevat palloa leveydestä. Jo tallennetussa taulussa paikat päivittyvät Palauta-painikkeesta.',
+    ],
+  },
+  {
     version: '1.1.163',
     date: '2.12.2026',
     items: [

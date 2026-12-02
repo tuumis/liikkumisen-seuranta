@@ -26,6 +26,15 @@ const PITCH_TOP = 4;
 const PITCH_BOTTOM = 76;
 const BENCH_Y = 88.5;
 const FOOT_RANK: Record<PlayerFoot | 'none', number> = { left: 0, both: 1, none: 1, right: 2 };
+/**
+ * Linjan pelaajien paikat leveyssuunnassa (0–1 kentän leveydestä). Kolmen tai useamman linjan laitapelaajat lähellä
+ * sivurajaa (1.1.164, käyttäjän toive: laiturit hakevat palloa leveydestä); kaksi hieman keskeltä sivuille.
+ */
+export function lineSpread(n: number, i: number): number {
+  if (n <= 1) return 0.5;
+  const edge = n === 2 ? 0.3 : n === 3 ? 0.11 : 0.1;
+  return edge + ((1 - 2 * edge) * i) / (n - 1);
+}
 
 // Täysvärit ja suuri kontrasti (1.12.2026, käyttäjän palaute: numerot eivät erottuneet). Kiinteät värit, joihin
 // tumman tilan värimuunnokset eivät vaikuta; keskikenttä limenvihreänä erottuu kentän vihreästä.
@@ -43,7 +52,7 @@ const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec %
 export function positionsFor(s: LineupSegment, players: SimPlayer[], order: Map<UUID, number>): Map<UUID, { x: number; y: number; role?: FieldPosition }> {
   const out = new Map<UUID, { x: number; y: number; role?: FieldPosition }>();
   const byId = new Map(players.map((p) => [p.id, p]));
-  const spread = (n: number, i: number) => PITCH_TOP + ((PITCH_BOTTOM - PITCH_TOP) * (i + 1)) / (n + 1);
+  const spread = (n: number, i: number) => PITCH_TOP + (PITCH_BOTTOM - PITCH_TOP) * lineSpread(n, i);
   if (s.gk) out.set(s.gk, { x: LINE_X.gk, y: spread(1, 0), role: 'gk' });
   for (const line of LINES) {
     const ids = [...s[line]].sort(
