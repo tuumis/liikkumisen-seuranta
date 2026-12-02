@@ -294,7 +294,7 @@ function FullScreen({ title, onClose, children }: { title: string; onClose: () =
     };
   }, []);
   return createPortal(
-    <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="anim-fade fixed inset-0 z-50 overflow-y-auto bg-[var(--surface)] focus:outline-none">
+    <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="anim-fade fixed inset-0 z-50 overflow-y-auto bg-[var(--surface)] pt-[var(--titlebar-h,0px)] focus:outline-none">
       <div className="mx-auto w-full max-w-[1900px] px-4 py-4 sm:px-8 sm:py-6 lg:px-12 lg:py-8">
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="font-display text-2xl font-semibold text-slate-900 lg:text-3xl">{title}</h2>

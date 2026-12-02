@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.169',
+    date: '2.12.2026',
+    items: [
+      'Tietokoneelle asennetussa sovelluksessa Pelaajat-näkymän yläpalkki (Lisää pelaaja, Sulje) ja suurennetun aktiivisuuskartan Sulje-painike eivät enää jää ikkunan omien painikkeiden alle.',
+    ],
+  },
+  {
     version: '1.1.168',
     date: '2.12.2026',
     items: [

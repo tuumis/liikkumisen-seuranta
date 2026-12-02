@@ -226,7 +226,8 @@ export function PlayersPanel({
 
   return createPortal(
     <div className="scroll-thin fixed inset-0 z-[80] flex flex-col overflow-y-auto overscroll-contain bg-[var(--bg)] lg:overflow-hidden" role="dialog" aria-modal="true" aria-label="Pelaajat">
-      <div className="sticky top-0 z-10 shrink-0 bg-[#173c48] text-[#ffffff] shadow-lg">
+      {/* PC-sovelluksessa (window-controls-overlay) yläpalkki alkaa ikkunapainikkeiden alta; tumma tausta jatkuu niiden taakse (2.12.2026). */}
+      <div className="sticky top-0 z-10 shrink-0 bg-[#173c48] pt-[var(--titlebar-h,0px)] text-[#ffffff] shadow-lg">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] opacity-80">Pelaajat</div>
