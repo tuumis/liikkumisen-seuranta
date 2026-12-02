@@ -1,14 +1,16 @@
 // Peluutuksen muutokset kesken päivän (1.1.153): yhteinen tallennus peluutukselle ja pelikellolle.
 
 import { repo } from '../../db/repositories';
-import { clockTime, loadClock } from '../../domain/gameClock';
+import { clockTime, lineupKeyPlan, loadClock, staleLineupKeys } from '../../domain/gameClock';
+import { addDays } from '../../domain/dates';
+import { DEMO } from '../../demo/demoMode';
 import { computeLineup, FIELD_COUNT, parseFormation } from '../../domain/lineup';
 import { replanRest, swapNow, type PlanPoint, type SplitResult } from '../../domain/lineupReplan';
 export { ackAfter } from '../../domain/lineupReplan';
 import { advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, rewindProgress } from '../../domain/lineupActual';
 import { dayShare, seasonPrior, seasonPriorGk, seasonRows, type SeasonRow } from '../../domain/lineupSeason';
 import { today } from '../../ui/today';
-import type { GameFormat, Lineup, Player, UUID } from '../../domain/types';
+import type { GameFormat, ISODate, Lineup, Player, UUID } from '../../domain/types';
 
 /** Pelipäivän kohta nyt (tallennettu edistyminen + pelikello); undefined, kun päivä ei ole alkanut. */
 export function dayPointNow(lineup: Lineup | undefined, planId: UUID, now = Date.now()): PlanPoint | undefined {
@@ -131,4 +133,27 @@ export const actualAdjust = (lineup: Lineup, upTo: number) => minuteAdjust(field
  */
 export function rebalanceNeed(lineup: Lineup, game: number): string | undefined {
   return rebalanceSignature(lineup.games, lineup.actual, lineup.progress, game, today());
+}
+
+let prunedFor: string | undefined;
+/** Siivoaa laitteen muistista menneiden ja poistettujen tapahtumien pelikellot ja tasausmerkinnät (kerran päivässä). */
+export function pruneLineupStorage(day: ISODate): void {
+  // Esimerkkitila jakaa laitteen muistin omien tietojen kanssa, mutta lukee eri tietokantaa: siellä ei siivota,
+  // ettei käynnissä olevan oikean pelipäivän kello katoa.
+  if (DEMO || prunedFor === day) return;
+  prunedFor = day;
+  let keys: string[];
+  try {
+    keys = Object.keys(localStorage).filter((k) => lineupKeyPlan(k));
+  } catch {
+    return;
+  }
+  if (!keys.length) return;
+  const ids = [...new Set(keys.map((k) => lineupKeyPlan(k)!))];
+  void repo
+    .planDates(ids)
+    .then((dates) => {
+      for (const k of staleLineupKeys(keys, dates, addDays(day, -1))) localStorage.removeItem(k);
+    })
+    .catch(() => undefined);
 }

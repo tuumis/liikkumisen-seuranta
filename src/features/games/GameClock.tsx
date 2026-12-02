@@ -18,6 +18,7 @@ import { useToast } from '../../ui/Toast';
 import { playerName, playerNumber, POSITION_SHORT } from '../../domain/players';
 import type { FieldPosition, GameFormat, Lineup, Player, Profile, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
+import { useDialogFocus } from '../../ui/dialogFocus';
 import { IconCheck, IconChevronDown, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconUsers, IconVolume, IconVolumeOff } from '../../ui/icons';
 import { lockScroll, unlockScroll } from '../../ui/Sheet';
 import { playSound } from '../../ui/sound';
@@ -723,6 +724,8 @@ function ChangePanel({
 }) {
   const [step, setStep] = useState<Step>({ kind: 'menu' });
   const [busy, setBusy] = useState(false);
+  const dialog = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialog);
   const byId = new Map(players.map((p) => [p.id, p]));
   const label = (id: UUID) => {
     const p = byId.get(id);
@@ -772,9 +775,12 @@ function ChangePanel({
   return (
     <div className="fixed inset-0 z-[95] flex flex-col justify-end bg-black/60 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="scroll-thin mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-[#0d1a14] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ring-1 ring-white/10 sm:mb-6 sm:rounded-3xl"
+        className="scroll-thin mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto outline-none overscroll-contain rounded-t-3xl bg-[#0d1a14] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ring-1 ring-white/10 sm:mb-6 sm:rounded-3xl"
+        ref={dialog}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
+        aria-modal="true"
         aria-label={title}
       >
         <div className="mb-3 flex items-center gap-2">
@@ -815,7 +821,14 @@ function ChangePanel({
               row(id, () =>
                 run(async () => {
                   const r = await saveReplan(lineup, players, needFormat(), at, { left: [...left, id] });
-                  onDone(r, false, `${label(id)} pois loppupäiväksi; loppupäivä laskettiin uudelleen`);
+                  // Maalivahti pois ilman vaihtopelaajaa: kenttäpelaaja siirtyi maaliin (auditoinnin L2).
+                  onDone(
+                    r,
+                    false,
+                    r.gkFrom
+                      ? `${label(id)} pois loppupäiväksi. Vaihtopelaajaa ei ollut, joten ${label(r.gkFrom)} siirtyi maaliin ja kentällä pelataan yhtä vähemmällä. Voit vaihtaa maalivahdin kohdasta Vaihda nyt.`
+                      : `${label(id)} pois loppupäiväksi; loppupäivä laskettiin uudelleen`,
+                  );
                 }),
               ),
             )}

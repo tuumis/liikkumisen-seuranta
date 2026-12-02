@@ -2,13 +2,14 @@
 // Kirjoitetaan peluutuksen Muistiinpanot-osiossa; luetaan pelaajan tiedoissa ja oman lapsen pelaajakortissa.
 // Eivät näy jakokuvissa eivätkä tulosteissa.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
 import { seasonKey } from '../../domain/football';
 import { displayTeamName } from '../../domain/opponent';
 import { LINEUP_NOTE_MAX } from '../../domain/players';
 import type { ISODate, UUID } from '../../domain/types';
+import { useBackClose } from '../../ui/backClose';
 import { dayLabel } from '../../ui/format';
 
 export type GameNote = { playerId: UUID; date: ISODate; eventName?: string; opponent?: string; note: string };
@@ -60,6 +61,15 @@ export function NotesPanel({
 }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // Takaisin-ele muokkauksen aikana sulkee vain tekstikentän ja tallentaa muutetun tekstin (auditoinnin L8).
+  const latest = useRef({ editing, text, notes, onSave, onEdit });
+  latest.current = { editing, text, notes, onSave, onEdit };
+  useBackClose(editing !== null, () => {
+    const { editing: id, text: t, notes: n, onSave: save, onEdit: edit } = latest.current;
+    if (id === null) return;
+    if (t.trim() === (n[id] ?? '').trim()) edit(null);
+    else void save(id, t).then(() => edit(null));
+  });
   const open = (id: UUID) => {
     setText(notes[id] ?? '');
     onEdit(id);

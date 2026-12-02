@@ -116,3 +116,29 @@ describe('ackAfter', () => {
     expect(ackAfter(clock, { games: [], from: 3, split: false }, false)).toBe(clock);
   });
 });
+
+describe('maalivahti pois ilman vaihtopelaajaa (L2)', () => {
+  it('maaliin siirtyy kenttäpelaaja, mieluiten maalivahdiksi merkitty; kenttä pelaa vajaalla', () => {
+    // 5 pelaajaa 5v5:ssä: ei vaihtopelaajia.
+    const five = [P('k', ['gk']), P('x', ['def', 'gk']), P('y', ['mid']), P('z', ['fwd']), P('w', ['def'])];
+    const p0 = computeLineup({ players: five, games: [20], format: '5v5', intervalMin: 5, develop: false });
+    const gk = p0.games[0].segments[0].gk!;
+    const rest = five.filter((p) => p.id !== gk);
+    const r = replanRest({ plan: p0.games, at: { game: 0, sec: 7 * 60 }, players: rest, format: '5v5', intervalMin: 5, formations: p0.formations });
+    expect(r.split).toBe(true);
+    const seg = r.games[0].segments[r.from];
+    expect(seg.gk).toBeDefined();
+    expect(seg.gk).not.toBe(gk);
+    expect(r.gkFrom).toBe(seg.gk);
+    if (gk !== 'x') expect(seg.gk).toBe('x');
+    expect(seg.def.length + seg.mid.length + seg.fwd.length).toBe(3);
+    // Loppupelissä maali on aina täytetty.
+    for (const s of r.games[0].segments.slice(r.from)) expect(s.gk).toBeDefined();
+  });
+  it('vaihtopelaaja korvaa maalivahdin ensin, eikä kenttäpelaajaa siirretä', () => {
+    const gk = base.games[1].segments[1].gk!;
+    const r = replanRest({ plan: base.games, at: { game: 1, sec: 7 * 60 }, players: squad.filter((p) => p.id !== gk), format: '5v5', intervalMin: base.intervalMin, formations: base.formations });
+    expect(r.gkFrom).toBeUndefined();
+    expect(r.games[1].segments[r.from].gk).toBeDefined();
+  });
+});

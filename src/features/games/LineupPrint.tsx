@@ -33,6 +33,7 @@ export function LineupPlanPrint({
   plan,
   players,
   pal,
+  stamp,
 }: {
   title: string;
   when: string;
@@ -43,6 +44,8 @@ export function LineupPlanPrint({
   plan: LineupGame[];
   players: SimPlayer[];
   pal: ReportPalette;
+  /** Suunnitelman muutosaika ("Päivitetty …"), jokaisen sivun otsikkoon (auditoinnin L9). */
+  stamp?: string;
 }) {
   const byId = new Map(players.map((p) => [p.id, p]));
   const order = new Map(players.map((p, i) => [p.id, i]));
@@ -58,7 +61,12 @@ export function LineupPlanPrint({
         </div>
         <h1 className="font-display text-[17pt] font-semibold leading-tight">{heading}</h1>
       </div>
-      {sub && <div className="shrink-0 text-right text-[9pt] opacity-90">{sub}</div>}
+      {(sub || stamp) && (
+        <div className="shrink-0 text-right text-[9pt]">
+          {sub && <div className="opacity-90">{sub}</div>}
+          {stamp && <div className="text-[7.5pt] opacity-75">{stamp}</div>}
+        </div>
+      )}
     </header>
   );
   const sub = [when, teamName, format].filter(Boolean).join(' · ');

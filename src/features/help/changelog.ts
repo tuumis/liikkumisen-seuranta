@@ -9,6 +9,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.156',
+    date: '2.12.2026',
+    items: [
+      'Jos maalivahti merkitään pois kesken pelin eikä vaihtopelaajia ole, maaliin siirtyy kenttäpelaaja (mieluiten maalivahdiksi merkitty), ja kentällä pelataan yhtä vähemmällä. Ilmoitus kertoo kuka; maalivahdin voi vaihtaa kohdasta Vaihda nyt.',
+      'Jakokuvassa nimet ovat oletuksena pois, ja Näytä nimet -valinta muistetaan.',
+      'PDF:ssä, penkkilistassa ja jakokuvassa näkyy, milloin suunnitelmaa on viimeksi muutettu (Päivitetty pv.kk. klo hh.mm).',
+      'Keskeneräinen muistiinpano tallentuu, kun puhelimen Takaisin-ele sulkee sen.',
+      'Pienet korjaukset: selaimen oma tulostus tulostaa taas penkkilistan, Pelipäivä-kortti vaihtuu keskiyöllä ja päivittyy kevyemmin, laitteen muistista siivotaan menneiden pelien kellot, ja Muutos-paneeli toimii näppäimistöllä ja ruudunlukijalla.',
+    ],
+  },
+  {
     version: '1.1.155',
     date: '1.12.2026',
     items: ['Peluutuksen Pelaajat-kohdassa Muokkaa pelaajia -painike on nyt pelaajien perässä Lisää pelaaja -painikkeen vieressä, joten erillistä tyhjää riviä ei ole.'],

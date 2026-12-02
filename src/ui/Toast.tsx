@@ -29,7 +29,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     clearTimeout(timer.current);
     const id = ++seq.current;
     setToast({ id, text, action, kind });
-    timer.current = setTimeout(() => setToast((t) => (t?.id === id ? null : t)), TOAST_MS);
+    // Pitkä ilmoitus (esim. maalivahdin siirto) pysyy näkyvissä pidempään: noin 15 merkkiä sekunnissa.
+    timer.current = setTimeout(() => setToast((t) => (t?.id === id ? null : t)), Math.max(TOAST_MS, Math.min(12000, text.length * 65)));
   }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);

@@ -13,6 +13,7 @@ import type { Lineup, Player, Profile } from '../../domain/types';
 import { IconCheck, IconUsers } from '../../ui/icons';
 import { today as todayFn } from '../../ui/today';
 import { GameClock } from './GameClock';
+import { pruneLineupStorage } from './lineupEdit';
 import { gamesOf, LineupView, useLineupIds } from './LineupView';
 import { PitchBoard, positionsFor, type SimPlayer } from './LineupSimulation';
 
@@ -35,8 +36,17 @@ const nowMin = () => {
 const timeLabel = (t?: string) => (t ? t.replace(':', '.') : undefined);
 
 export function CoachDayCard({ profile }: { profile: Profile }) {
+  // Päivä luetaan minuutin välein, jotta kortti vaihtuu keskiyöllä, vaikka sovellus olisi auki (auditoinnin L6).
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setMinute((m) => m + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   const today = todayFn();
   const coach = profile.coach === true;
+  useEffect(() => {
+    if (coach) pruneLineupStorage(today);
+  }, [coach, today]);
   const ids = useLineupIds(profile);
   const fixtures = useLiveQuery(() => (coach ? repo.listFixtures(profile.id, today, today) : Promise.resolve([] as FixtureEntry[])), [coach, profile.id, today]);
   const entries = useMemo(() => (fixtures ?? []).filter((e) => !e.plan.deletedAt && ids?.has(e.plan.id)), [fixtures, ids]);
@@ -58,12 +68,9 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
   const lineup = useLiveQuery(() => repo.getLineup(planId), [planId]);
   const playersRaw = useLiveQuery(() => (lineup ? repo.listPlayers(lineup.teamId) : Promise.resolve([] as Player[])), [lineup?.teamId]);
   const teams = useLiveQuery(() => repo.listTeams(profile.id), [profile.id]);
-  // Kellon tila luetaan laitteen muistista: päivitys sekunnin välein (käynnissä oleva aika) ja kellon sulkeutuessa.
+  // Kellon tila luetaan laitteen muistista: sekunnin välein vain kellon käydessä, muuten puolen minuutin välein,
+  // ja aina kellon sulkeutuessa (auditoinnin L6).
   const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const id = window.setInterval(() => setTick((t) => t + 1), 1000);
-    return () => window.clearInterval(id);
-  }, []);
   useEffect(() => {
     if (!clockOpen) setTick((t) => t + 1);
   }, [clockOpen]);
@@ -85,6 +92,11 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [plan, planId, tick, times.join(), lineup?.progress?.date],
   );
+  const fast = state?.phase === 'live';
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((t) => t + 1), fast ? 1000 : 30_000);
+    return () => window.clearInterval(id);
+  }, [fast]);
   if (!lineup || !plan?.length || !playersRaw || !state) return null;
 
   const team = teams?.find((t) => t.id === lineup.teamId);

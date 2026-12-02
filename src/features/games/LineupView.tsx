@@ -83,6 +83,13 @@ export function useLineupIds(profile: Profile): Set<UUID> | undefined {
 }
 
 /** Pelin muodostelma ensimmäisen jakson kentällisestä (myös käsin muokatussa), esim. "2-1-1". */
+/** "Päivitetty 2.12. klo 14.05" suunnitelman muutosajasta (paikallinen aika). */
+export function updatedLabel(iso: string): string | undefined {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return undefined;
+  return `Päivitetty ${d.getDate()}.${d.getMonth() + 1}. klo ${d.getHours()}.${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 const formationOf = (g: LineupGame): string => {
   const s = g.segments[0];
   return s ? `${s.def.length}-${s.mid.length}-${s.fwd.length}` : '';
@@ -114,7 +121,22 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const [outOpen, setOutOpen] = useState(false);
   const [printMode, setPrintMode] = useState<'bench' | 'plan'>('bench');
   const [shareGame, setShareGame] = useState<number | null>(null);
-  const [shareNames, setShareNames] = useState(true);
+  // Jakokuvan nimet oletuksena pois; valinta muistetaan laitteella (auditoinnin L4).
+  const [shareNames, setShareNamesState] = useState(() => {
+    try {
+      return localStorage.getItem('lineupShareNames') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setShareNames = (on: boolean) => {
+    setShareNamesState(on);
+    try {
+      localStorage.setItem('lineupShareNames', on ? '1' : '0');
+    } catch {
+      // Ilman laitteen muistia valinta on voimassa tämän kerran.
+    }
+  };
   // Pohja (1.1.153, vaihe 4d): aiemman peluutuksen asetukset uuteen.
   const [templateOpen, setTemplateOpen] = useState(false);
   // Pelimuistiinpanon muokkaus (1.1.153, vaihe 4e); auki ollessa Escape peruu vain muokkauksen.
@@ -300,6 +322,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const pal = currentReportPalette();
   const title = entry.fixture?.eventName ?? (entry.fixture?.opponent ? `vs ${displayTeamName(entry.fixture.opponent)}` : 'Peli');
   const when = dayLabel(entry.plan.date);
+  // Tulosteisiin ja jakokuvaan suunnitelman muutosaika, jotta vanhentunut paperi huomataan (auditoinnin L9).
+  const stamp = lineup ? updatedLabel(lineup.updatedAt) : undefined;
   const print = async (mode: 'bench' | 'plan') => {
     setOutOpen(false);
     setPrintMode(mode);
@@ -310,6 +334,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     document.title = `Peluutus ${title} ${entry.plan.date}`.replace(/[\\/:*?"<>|]/g, '-');
     const restore = () => {
       document.title = old;
+      // Selaimen oma tulostus (Ctrl+P) tulostaa jatkossa taas penkkilistan (auditoinnin L5).
+      setPrintMode('bench');
       window.removeEventListener('afterprint', restore);
     };
     window.addEventListener('afterprint', restore);
@@ -333,6 +359,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       title: games.length > 1 ? (games[gi]?.label.replace(/^Peli \d+ · /, '') ?? title) : title,
       sub: [when, times[gi] ? `klo ${times[gi]!.replace(':', '.')}` : undefined, team ? displayTeamName(team.name) : undefined].filter(Boolean).join(' · '),
       formation: g.segments[0] ? formationOf(g) : '',
+      stamp,
       tokens: simPlayers.flatMap((p) => {
         const at = pos.get(p.id);
         return at ? [{ label: p.number !== undefined ? String(p.number) : p.name.slice(0, 1), name: shareNames ? p.name : undefined, role: at.role, x: at.x, y: at.y }] : [];
@@ -848,6 +875,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
               {title} · {when}
             </h1>
             {team && <div className="text-[11px] opacity-90">{displayTeamName(team.name)}{format ? ` · ${format}` : ''}</div>}
+            {stamp && <div className="text-[10px] opacity-75">{stamp}</div>}
           </header>
           {plan.map((g, gi) => (
             <section key={gi} className="mb-3 break-inside-avoid">
@@ -893,7 +921,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         </article>
       )}
       {plan && printMode === 'plan' && (
-        <LineupPlanPrint title={title} when={when} teamName={team ? displayTeamName(team.name) : undefined} format={format} labels={games.map((g) => g.label)} times={times} plan={plan} players={simPlayers} pal={pal} />
+        <LineupPlanPrint title={title} when={when} teamName={team ? displayTeamName(team.name) : undefined} format={format} labels={games.map((g) => g.label)} times={times} plan={plan} players={simPlayers} pal={pal} stamp={stamp} />
       )}
       <Sheet open={templateOpen} onClose={() => setTemplateOpen(false)} title="Käytä pohjana" layer="z-[75]">
         <p className="mb-3 text-sm text-slate-600">
@@ -961,7 +989,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
           teamName={team?.name}
           layer="z-[75]"
           render={async (o) => drawLineupImage(lineupImageOf(plan[shareGame], shareGame), o)}
-          renderKey={JSON.stringify([shareGame, shareNames, plan[shareGame], simPlayers])}
+          renderKey={JSON.stringify([shareGame, shareNames, plan[shareGame], simPlayers, stamp])}
           fileName={`peluutus-${entry.plan.date}-peli-${shareGame + 1}.png`}
           prefsKey="lineupSharePrefs"
         >

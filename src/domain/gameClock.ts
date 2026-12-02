@@ -4,7 +4,7 @@
 // suljettaisiin pelin aikana: aika lasketaan tallennetusta käynnistyshetkestä.
 
 import { LINES, type LineupGame, type LineupSegment } from './lineup';
-import type { FieldPosition, UUID } from './types';
+import type { FieldPosition, ISODate, UUID } from './types';
 
 export interface ClockState {
   /** Pelin järjestysnumero suunnitelmassa. */
@@ -135,6 +135,25 @@ export const ackChange = (s: ClockState, toSeg: number): ClockState => ({ ...s, 
 // ---------- tallennus laitteelle ----------
 
 const key = (planId: UUID) => `gameClock:${planId}`;
+
+/** Peluutuksen laitekohtaiset avaimet: pelikello ja tasausmerkinnät (`lineupBalanced:<plan>:<peli>`). */
+export function lineupKeyPlan(k: string): UUID | undefined {
+  const m = /^gameClock:([^:]+)$/.exec(k) ?? /^lineupBalanced:([^:]+):\d+$/.exec(k);
+  return m?.[1];
+}
+
+/**
+ * Vanhentuneet avaimet (auditoinnin L7): tapahtuma on poistettu tai sen päivä on ennen eilistä (eilinen säilyy, jos
+ * turnaus jatkuu yli keskiyön). `dates` = olemassa olevien tapahtumien päivät.
+ */
+export function staleLineupKeys(keys: string[], dates: Map<UUID, ISODate>, yesterday: ISODate): string[] {
+  return keys.filter((k) => {
+    const id = lineupKeyPlan(k);
+    if (!id) return false;
+    const d = dates.get(id);
+    return !d || d < yesterday;
+  });
+}
 
 export function loadClock(planId: UUID): ClockState | undefined {
   try {

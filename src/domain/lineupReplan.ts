@@ -19,6 +19,8 @@ export interface SplitResult {
   from: number;
   /** Jakso katkaistiin kahtia. */
   split: boolean;
+  /** Kenttäpelaaja, joka siirrettiin maaliin, kun maalivahdille ei ollut vaihtopelaajaa (auditoinnin L2). */
+  gkFrom?: UUID;
 }
 
 /** Katkaisee käynnissä olevan jakson kohdasta `sec` (pyöristys täysiin minuutteihin). */
@@ -86,9 +88,11 @@ function playedBefore(games: LineupGame[], game: number, from: number) {
 
 /**
  * Käynnissä olevan jakson loppuosa: sama kentällinen, vain poistuneet korvataan samalle paikalle vaihtopelaajalla,
- * jolla on vähiten kenttäaikaa (maalivahdiksi mieluiten maalivahdiksi merkitty). Ei korvaajaa → paikka jää tyhjäksi.
+ * jolla on vähiten kenttäaikaa (maalivahdiksi mieluiten maalivahdiksi merkitty). Ei korvaajaa → kenttäpaikka jää
+ * tyhjäksi (pelataan vajaalla), mutta maali ei: maaliin siirretään kenttäpelaaja, mieluiten maalivahdiksi merkitty,
+ * muuten eniten kenttäaikaa saanut (auditoinnin L2).
  */
-function repairSegment(s: LineupSegment, players: LineupPlayer[], prior: Record<UUID, number>): LineupSegment {
+function repairSegment(s: LineupSegment, players: LineupPlayer[], prior: Record<UUID, number>): { seg: LineupSegment; gkFrom?: UUID } {
   const ids = new Set(players.map((p) => p.id));
   const used = new Set([s.gk, ...s.def, ...s.mid, ...s.fwd].filter((x): x is UUID => !!x && ids.has(x)));
   const bench = players.filter((p) => !used.has(p.id)).sort((a, b) => (prior[a.id] ?? 0) - (prior[b.id] ?? 0));
@@ -103,7 +107,21 @@ function repairSegment(s: LineupSegment, players: LineupPlayer[], prior: Record<
     if (gk) out.gk = gk;
   }
   for (const l of LINES) out[l] = s[l].map((id) => fix(id)).filter((x): x is UUID => !!x);
-  return out;
+  if (s.gk && !out.gk) {
+    const byId = new Map(players.map((p) => [p.id, p]));
+    const field = LINES.flatMap((l) => out[l].map((id) => ({ id, l })));
+    const pick = [...field].sort(
+      (a, b) =>
+        Number(!!byId.get(b.id)?.positions.includes('gk')) - Number(!!byId.get(a.id)?.positions.includes('gk')) ||
+        (prior[b.id] ?? 0) - (prior[a.id] ?? 0),
+    )[0];
+    if (pick) {
+      out[pick.l] = out[pick.l].filter((id) => id !== pick.id);
+      out.gk = pick.id;
+      return { seg: out, gkFrom: pick.id };
+    }
+  }
+  return { seg: out };
 }
 
 /** Laskee loppupäivän uudelleen kohdasta `at`; pelattu osa ei muutu. Käynnissä olevaan jaksoon vain korvaukset. */
@@ -116,9 +134,12 @@ export function replanRest(input: ReplanInput): SplitResult {
   if (!games[gi0]) return r0;
   // Katkaistun jakson loppuosa korjataan, ja uudelleenlaskenta alkaa seuraavasta vaihdosta.
   let fixedFrom = from;
+  let gkFrom: UUID | undefined;
   if (split && games[gi0].segments[from]) {
     const before = playedBefore(games, gi0, from).prior;
-    const seg = repairSegment(games[gi0].segments[from], input.players, before);
+    const fixed = repairSegment(games[gi0].segments[from], input.players, before);
+    const seg = fixed.seg;
+    gkFrom = fixed.gkFrom;
     games = games.map((g, gi) => (gi === gi0 ? { segments: g.segments.map((s, si) => (si === from ? seg : s)) } : g));
     fixedFrom = from + 1;
   }
@@ -156,7 +177,7 @@ export function replanRest(input: ReplanInput): SplitResult {
     const fresh = planned[gi - gi0]?.segments ?? [];
     return { segments: gi === gi0 ? [...g.segments.slice(0, fixedFrom), ...fresh] : fresh };
   });
-  return { games: out, from, split };
+  return gkFrom ? { games: out, from, split, gkFrom } : { games: out, from, split };
 }
 
 /** Nopea vaihto: kaksi pelaajaa vaihtaa paikkaa nykyhetkestä käynnissä olevan jakson loppuun. */

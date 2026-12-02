@@ -1,6 +1,6 @@
 // Pelikello (1.12.2026): aika, tauko, vaihdot ja kuittaus.
 import { describe, expect, it } from 'vitest';
-import { ackChange, clockTime, clockView, lineupChange, mmss, newClock, pauseClock, startClock } from './gameClock';
+import { ackChange, clockTime, clockView, lineupChange, lineupKeyPlan, mmss, newClock, pauseClock, staleLineupKeys, startClock } from './gameClock';
 import type { LineupGame } from './lineup';
 
 const seg = (gk: string, def: string[], mid: string[], fwd: string[], minutes = 5) => ({ minutes, gk, def, mid, fwd });
@@ -79,5 +79,24 @@ describe('plannedChanges', () => {
     expect(r[0].change.ins).toEqual([{ id: 'e', role: 'def' }]);
     expect(r[0].change.outs).toEqual(['d']);
     expect(r[0].change.moves).toEqual([{ id: 'b', from: 'def', to: 'fwd' }]);
+  });
+});
+
+describe('laitteen muistin siivous (L7)', () => {
+  it('tunnistaa pelikellon ja tasausmerkinnän avaimet', () => {
+    expect(lineupKeyPlan('gameClock:abc')).toBe('abc');
+    expect(lineupKeyPlan('lineupBalanced:abc:2')).toBe('abc');
+    expect(lineupKeyPlan('lineupView')).toBeUndefined();
+    expect(lineupKeyPlan('lineupBalanced:abc')).toBeUndefined();
+  });
+  it('poistaa menneiden ja poistettujen tapahtumien avaimet; eilinen ja tuleva säilyvät', () => {
+    const dates = new Map([
+      ['old', '2026-11-20'],
+      ['yday', '2026-12-01'],
+      ['today', '2026-12-02'],
+      ['next', '2026-12-09'],
+    ]);
+    const keys = ['gameClock:old', 'lineupBalanced:old:1', 'gameClock:yday', 'gameClock:today', 'lineupBalanced:next:0', 'gameClock:gone', 'theme'];
+    expect(staleLineupKeys(keys, dates, '2026-12-01')).toEqual(['gameClock:old', 'lineupBalanced:old:1', 'gameClock:gone']);
   });
 });

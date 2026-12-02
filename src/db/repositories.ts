@@ -2254,6 +2254,14 @@ export function createRepositories(db: AppDB = defaultDb) {
     return out.sort((a, b) => b.date.localeCompare(a.date));
   }
 
+  /** Tapahtumien päivät (poistetut ja puuttuvat jäävät pois); laitteen muistin siivoukseen (auditoinnin L7). */
+  async function planDates(ids: UUID[]): Promise<Map<UUID, ISODate>> {
+    const out = new Map<UUID, ISODate>();
+    if (!ids.length) return out;
+    for (const r of await db.plannedSessions.bulkGet(ids)) if (r && !r.deletedAt) out.set(r.id, r.date);
+    return out;
+  }
+
   async function getLineup(plannedSessionId: UUID): Promise<Lineup | undefined> {
     const row = await db.lineups.get(plannedSessionId);
     return row && !row.deletedAt ? row : undefined;
@@ -3217,6 +3225,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     restorePlayer,
     ensureSelfPlayer,
     getLineup,
+    planDates,
     lineupPlanIds,
     listSeasonLineups,
     listTeamLineups,

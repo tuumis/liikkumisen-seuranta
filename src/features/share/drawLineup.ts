@@ -22,6 +22,8 @@ export interface LineupImage {
   tokens: LineupImageToken[];
   /** Vaihdot: minuutti ja teksti. */
   changes: { minute: number; text: string }[];
+  /** Suunnitelman muutosaika ("Päivitetty …") kuvan alareunaan (auditoinnin L9). */
+  stamp?: string;
 }
 
 const TOKEN: Record<FieldPosition | 'bench', [string, string]> = {
@@ -157,6 +159,12 @@ export function drawLineupImage(img: LineupImage, opts: Pick<DrawOptions, 'size'
       ctx.fillStyle = p.soft;
       ctx.fillText(`+ ${img.changes.length - shown} vaihtoa lisää`, PAD + minW, y);
     }
+  }
+  if (img.stamp) {
+    ctx.font = `500 ${story ? 26 : 22}px ${p.sans}`;
+    ctx.fillStyle = p.soft;
+    ctx.textAlign = 'left';
+    ctx.fillText(img.stamp, PAD, H - (story ? 72 : 36));
   }
   return canvas;
 }
