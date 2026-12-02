@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.161',
+    date: '2.12.2026',
+    items: [
+      'Taktiikkataulu puhelimella: värin valinta ei enää käännä kenttää, koska värit avautuvat työkalupalkin yläpuolelle kentän päälle.',
+      'Koko / Hyökkäys / Puolustus -valitsin on matalampi, joten kentälle jää enemmän tilaa.',
+    ],
+  },
+  {
     version: '1.1.160',
     date: '2.12.2026',
     items: [

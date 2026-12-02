@@ -215,7 +215,11 @@ export function TacticsBoard({
   useEffect(() => {
     const el = areaRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => setPortrait(e.contentRect.height > e.contentRect.width * 1.15));
+    // Viive (hystereesi): pieni korkeuden muutos (esim. paneeli tai osoiterivi) ei käännä kenttää edestakaisin (2.12.2026).
+    const ro = new ResizeObserver(([e]) => {
+      const { width: w, height: h } = e.contentRect;
+      setPortrait((was) => (was ? h > w * 0.95 : h > w * 1.15));
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -493,15 +497,15 @@ export function TacticsBoard({
 
       {/* Puhelimella näkymä on yhtenä valitsimena kentän yläpuolella (PC:llä työkalurivillä). */}
       {ready && (
-        <div className="flex justify-center px-3 pb-2 sm:hidden">
-          <div className="grid w-full max-w-xs grid-cols-3 gap-0.5 rounded-full bg-white/[0.07] p-1 ring-1 ring-white/10" role="group" aria-label="Näkymä">
+        <div className="flex justify-center px-3 pb-1.5 sm:hidden">
+          <div className="grid w-full max-w-[17rem] grid-cols-3 gap-0.5 rounded-full bg-white/[0.07] p-0.5 ring-1 ring-white/10" role="group" aria-label="Näkymä">
             {VIEWS.map((v) => (
               <button
                 key={v.id}
                 type="button"
                 onClick={() => setView(v.id)}
                 aria-pressed={view === v.id}
-                className={`press min-h-10 rounded-full text-[13px] font-semibold ${view === v.id ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/75'}`}
+                className={`hit press min-h-8 rounded-full text-[12px] font-semibold ${view === v.id ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/75'}`}
               >
                 {v.label}
               </button>
@@ -592,9 +596,10 @@ export function TacticsBoard({
           </div>
 
           {/* Työkalut puhelimella: piirtotyökalut nimineen yhtenä palkkina (väri avautuu riviksi), toiminnot omana rivinään. */}
-          <div className="border-t border-white/10 px-2 pb-2 pt-2 sm:hidden">
+          <div className="relative border-t border-white/10 px-2 pb-2 pt-2 sm:hidden">
+            {/* Värit avautuvat palkin yläpuolelle kentän päälle: taulun korkeus ei muutu, joten kenttä ei käänny. */}
             {colorOpen && (
-              <div className="mb-1.5 flex justify-center gap-3" role="group" aria-label="Väri">
+              <div className="absolute bottom-full right-2 z-10 mb-1.5 flex gap-2.5 rounded-full bg-[#0f1d17]/95 p-1.5 shadow-2xl ring-1 ring-white/15 backdrop-blur-md" role="group" aria-label="Väri">
                 {COLORS.map((c) => (
                   <button
                     key={c.id}
@@ -626,7 +631,7 @@ export function TacticsBoard({
                 </button>
               ))}
               <button type="button" onClick={() => setColorOpen((o) => !o)} aria-expanded={colorOpen} aria-label={`Väri: ${COLORS.find((c) => c.id === color)?.label}`} className={tile(colorOpen)}>
-                <span className={`size-5 rounded-full ring-2 ${colorOpen ? 'ring-[#0b1712]/30' : 'ring-white/90'}`} style={{ background: STROKE_COLOR[color] }} />
+                <span className={`size-5 rounded-full ring-2 ${colorOpen ? 'ring-[#0b1712]/60' : 'ring-white/90'}`} style={{ background: STROKE_COLOR[color] }} />
                 Väri
               </button>
             </div>
