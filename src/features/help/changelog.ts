@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.160',
+    date: '2.12.2026',
+    items: [
+      'Taktiikkataulun painikkeet on järjestetty puhelimella selkeämmin: Koko / Hyökkäys / Puolustus on yhtenä valitsimena kentän yläpuolella, piirtotyökalut (Kynä, Syöttö, Juoksu, Kumi, Väri) nimineen yhtenä palkkina ja Kumoa, Vastustaja, Palauta ja Pyyhi omana rivinään. Väri-painike näyttää valitun värin ja avaa kolme väriä riviksi.',
+    ],
+  },
+  {
     version: '1.1.159',
     date: '2.12.2026',
     items: [

@@ -201,6 +201,8 @@ export function TacticsBoard({
 
   const [tool, setTool] = useState<Tool>('pen');
   const [color, setColor] = useState<StrokeColor>('white');
+  /** Puhelimen värivalinta auki (Väri-painike avaa kolme väriä riviksi työkalujen yläpuolelle). */
+  const [colorOpen, setColorOpen] = useState(false);
   const [draft, setDraft] = useState<BoardStroke | null>(null);
   const [drag, setDrag] = useState<{ id: string; x?: number; y?: number } | null>(null);
   const erasing = useRef(false);
@@ -277,6 +279,7 @@ export function TacticsBoard({
   // Piirto ja kumi kentän tyhjällä alueella.
   const onDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (!e.isPrimary || !board) return;
+    setColorOpen(false);
     const p = toPitch(e.clientX, e.clientY);
     if (!p) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -423,6 +426,16 @@ export function TacticsBoard({
     );
   };
 
+  // Puhelimen työkalupalkki (2.12.2026): kuvake ja nimi allekkain; toiminnot kevyempinä.
+  const tile = (on: boolean) =>
+    `press flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold ${on ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/80 hover:bg-white/[0.06]'}`;
+  const act = (on = false) =>
+    `press flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold disabled:opacity-35 ${on ? 'bg-white/[0.14] text-white ring-1 ring-white/20' : 'text-white/70 hover:bg-white/[0.06]'}`;
+  const pickColor = (c: StrokeColor) => {
+    setColor(c);
+    if (tool === 'erase') setTool('pen');
+    setColorOpen(false);
+  };
   const pill = (on: boolean) => `press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ring-1 ${on ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white ring-white/15 hover:bg-white/[0.1]'}`;
 
   return createPortal(
@@ -477,6 +490,25 @@ export function TacticsBoard({
           <IconClose size="1.3rem" />
         </button>
       </header>
+
+      {/* Puhelimella näkymä on yhtenä valitsimena kentän yläpuolella (PC:llä työkalurivillä). */}
+      {ready && (
+        <div className="flex justify-center px-3 pb-2 sm:hidden">
+          <div className="grid w-full max-w-xs grid-cols-3 gap-0.5 rounded-full bg-white/[0.07] p-1 ring-1 ring-white/10" role="group" aria-label="Näkymä">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => setView(v.id)}
+                aria-pressed={view === v.id}
+                className={`press min-h-10 rounded-full text-[13px] font-semibold ${view === v.id ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/75'}`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div ref={areaRef} className="relative min-h-0 flex-1 px-2 sm:px-4">
         {!ready ? (
@@ -559,8 +591,67 @@ export function TacticsBoard({
             )}
           </div>
 
-          {/* Työkalut */}
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-white/10 px-3 py-2.5">
+          {/* Työkalut puhelimella: piirtotyökalut nimineen yhtenä palkkina (väri avautuu riviksi), toiminnot omana rivinään. */}
+          <div className="border-t border-white/10 px-2 pb-2 pt-2 sm:hidden">
+            {colorOpen && (
+              <div className="mb-1.5 flex justify-center gap-3" role="group" aria-label="Väri">
+                {COLORS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => pickColor(c.id)}
+                    aria-pressed={color === c.id}
+                    aria-label={c.label}
+                    className={`press grid size-11 place-items-center rounded-full ${color === c.id ? 'ring-2 ring-white' : 'ring-1 ring-white/15'}`}
+                  >
+                    <span className="size-7 rounded-full" style={{ background: STROKE_COLOR[c.id] }} />
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="grid grid-cols-5 gap-1 rounded-2xl bg-white/[0.04] p-1 ring-1 ring-white/10" role="group" aria-label="Piirtotyökalut">
+              {TOOLS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setTool(t.id);
+                    setColorOpen(false);
+                  }}
+                  aria-pressed={tool === t.id}
+                  className={tile(tool === t.id)}
+                >
+                  {t.icon}
+                  {t.label}
+                </button>
+              ))}
+              <button type="button" onClick={() => setColorOpen((o) => !o)} aria-expanded={colorOpen} aria-label={`Väri: ${COLORS.find((c) => c.id === color)?.label}`} className={tile(colorOpen)}>
+                <span className={`size-5 rounded-full ring-2 ${colorOpen ? 'ring-[#0b1712]/30' : 'ring-white/90'}`} style={{ background: STROKE_COLOR[color] }} />
+                Väri
+              </button>
+            </div>
+            <div className="mt-1 grid grid-cols-4 gap-1">
+              <button type="button" onClick={undo} disabled={!history.current.length} className={act()}>
+                <IconUndo size="1.15rem" />
+                Kumoa
+              </button>
+              <button type="button" onClick={() => commit({ ...board!, opp: !board!.opp })} aria-pressed={board!.opp} className={act(board!.opp)}>
+                <span className="my-0.5 size-3.5 rounded-full bg-[#1e293b] ring-2 ring-[#f8fafc]" />
+                Vastustaja
+              </button>
+              <button type="button" onClick={() => commit(resetOwn(board!, own))} className={act()} aria-label="Palauta kokoonpano">
+                <IconUsers size="1.15rem" />
+                Palauta
+              </button>
+              <button type="button" onClick={() => commit({ ...board!, strokes: [] })} disabled={!board!.strokes.length} className={act()} aria-label="Pyyhi viivat">
+                <IconTrash size="1.15rem" />
+                Pyyhi
+              </button>
+            </div>
+          </div>
+
+          {/* Työkalut PC:llä ja tabletilla yhdellä rivillä */}
+          <div className="hidden flex-wrap items-center justify-center sm:flex gap-x-3 gap-y-2 border-t border-white/10 px-3 py-2.5">
             <div className="flex gap-1" role="group" aria-label="Työkalu">
               {TOOLS.map((t) => (
                 <button key={t.id} type="button" onClick={() => setTool(t.id)} aria-pressed={tool === t.id} className={pill(tool === t.id)}>
