@@ -10,18 +10,20 @@ import { dayGameStatus, gameDayState, untilLabel, type DayState } from '../../do
 import { displayTeamName } from '../../domain/opponent';
 import { playerName, playerNumber } from '../../domain/players';
 import type { Lineup, Player, Profile } from '../../domain/types';
-import { IconCheck, IconUsers } from '../../ui/icons';
+import { IconBoard, IconCheck, IconUsers } from '../../ui/icons';
 import { today as todayFn } from '../../ui/today';
 import { GameClock } from './GameClock';
+import { TacticsBoard } from './TacticsBoard';
 import { pruneLineupStorage } from './lineupEdit';
 import { gamesOf, LineupView, useLineupIds } from './LineupView';
 import { PitchBoard, positionsFor, type SimPlayer } from './LineupSimulation';
 
 /** Peluutus tai pelikello auki; vaihto näkymästä toiseen ilman paluuta korttiin. */
-export type LineupOpen = { entry: FixtureEntry; mode: 'lineup' | 'clock'; game?: number } | null;
+export type LineupOpen = { entry: FixtureEntry; mode: 'lineup' | 'clock' | 'board'; game?: number } | null;
 
 export function LineupHost({ profile, open, onChange }: { profile: Profile; open: LineupOpen; onChange: (o: LineupOpen) => void }) {
   if (!open) return null;
+  if (open.mode === 'board') return <TacticsBoard profile={profile} entry={open.entry} onClose={() => onChange(null)} />;
   return open.mode === 'clock' ? (
     <GameClock profile={profile} entry={open.entry} startGame={open.game} onClose={() => onChange(null)} onLineup={() => onChange({ entry: open.entry, mode: 'lineup' })} />
   ) : (
@@ -153,7 +155,7 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-[1.2fr_1fr_1fr] gap-2">
             <button
               type="button"
               onClick={() => onOpen({ entry, mode: 'clock', game: state.phase === 'done' ? undefined : gi })}
@@ -163,6 +165,9 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
             </button>
             <button type="button" onClick={() => onOpen({ entry, mode: 'lineup' })} className="press inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#ffffff]/[0.1] px-4 text-base font-bold ring-1 ring-[#ffffff]/20 hover:bg-[#ffffff]/[0.16]">
               <IconUsers size="1.15rem" /> Peluutus
+            </button>
+            <button type="button" onClick={() => onOpen({ entry, mode: 'board' })} className="press inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#ffffff]/[0.1] px-3 text-base font-bold ring-1 ring-[#ffffff]/20 hover:bg-[#ffffff]/[0.16]" aria-label="Taktiikkataulu">
+              <IconBoard size="1.2rem" /> Taulu
             </button>
           </div>
 

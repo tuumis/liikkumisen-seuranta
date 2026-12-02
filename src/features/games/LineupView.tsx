@@ -43,8 +43,9 @@ import { actualAdjust, dayPointNow, loadSeasonRows, saveReplan, seasonPriorOf } 
 import { seasonRatio, type SeasonRow } from '../../domain/lineupSeason';
 import { NotesPanel } from './GameNotes';
 import { GameClock } from './GameClock';
+import { TacticsBoard } from './TacticsBoard';
 import { PlayersSheet, type PlayersSheetStart } from './PlayersSheet';
-import { IconBall, IconChart, IconChevronDown, IconHistory, IconNotebook, IconChevronLeft, IconChevronRight, IconClock, IconPlus, IconRepeat, IconShare, IconTarget, IconUsers } from '../../ui/icons';
+import { IconBall, IconBoard, IconChart, IconChevronDown, IconHistory, IconNotebook, IconChevronLeft, IconChevronRight, IconClock, IconPlus, IconRepeat, IconShare, IconTarget, IconUsers } from '../../ui/icons';
 import { Collapse, useCollapsible } from '../../ui/Collapse';
 import { Button } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
@@ -110,6 +111,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const setPanelOpen = (o: boolean) => setPanelState(o ? 'open' : 'closed');
   const [focusSection, setFocusSection] = useState<string | null>(null);
   const [clockOpen, setClockOpen] = useState(false);
+  // Taktiikkataulu (1.1.157).
+  const [boardOpen, setBoardOpen] = useState(false);
   // Taulukko tai kentän simulaatio (1.12.2026); valinta muistetaan laitteella.
   const [view, setView] = useStoredChoice<'table' | 'pitch'>('lineupView', ['table', 'pitch'], 'table');
   const ensured = useRef(false);
@@ -142,7 +145,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   // Pelimuistiinpanon muokkaus (1.1.153, vaihe 4e); auki ollessa Escape peruu vain muokkauksen.
   const [noteEdit, setNoteEdit] = useState<UUID | null>(null);
   const sheetOpen = useRef(false);
-  sheetOpen.current = playersSheet !== null || outOpen || shareGame !== null || templateOpen || noteEdit !== null;
+  // Pelikello ja taulu hoitavat Escapen itse (muuten peluutus sulkeutuisi niiden alta).
+  sheetOpen.current = playersSheet !== null || outOpen || shareGame !== null || templateOpen || noteEdit !== null || clockOpen || boardOpen;
   useEffect(() => {
     document.body.classList.add('print-report-open');
     // Kaappausvaiheessa: Escape sulkee vain tämän näkymän, ei alla olevaa pelin tiedot -paneelia.
@@ -454,6 +458,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
           </div>
           <button type="button" onClick={() => setClockOpen(true)} disabled={!plan} className="press min-h-10 flex-1 rounded-xl bg-[#22c55e] px-4 text-sm font-bold text-[#052e16] disabled:opacity-60 sm:flex-none">
             Pelikello
+          </button>
+          <button type="button" onClick={() => setBoardOpen(true)} disabled={!plan} className="press inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-[#ffffff] ring-1 ring-[#ffffff]/40 hover:bg-[#ffffff]/10 disabled:opacity-60" aria-label="Taktiikkataulu" title="Taktiikkataulu">
+            <IconBoard size="1.15rem" /> Taulu
           </button>
           <button type="button" onClick={() => setOutOpen(true)} disabled={!plan} className="press min-h-10 flex-1 rounded-xl bg-[#ffffff] px-4 text-sm font-bold disabled:opacity-60 sm:flex-none" style={{ color: pal.header }}>
             Jaa ja tulosta
@@ -997,6 +1004,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         </ShareImageSheet>
       )}
       {clockOpen && <GameClock profile={profile} entry={entry} onClose={() => setClockOpen(false)} onLineup={() => setClockOpen(false)} />}
+      {boardOpen && <TacticsBoard profile={profile} entry={entry} onClose={() => setBoardOpen(false)} />}
       {playersSheet !== null && team && (
         <PlayersSheet
           team={team}

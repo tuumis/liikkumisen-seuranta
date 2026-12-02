@@ -312,3 +312,39 @@ export const IconReport = (p: IconProps) => (
     <path d="M14 3.5V8h4.5M8.5 17v-3M12 17v-5M15.5 17v-2" />
   </svg>
 );
+// Taktiikkataulu (1.1.157)
+export const IconBoard = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+    <path d="M12 5v14M2.5 9.5h2.5v5H2.5M21.5 9.5H19v5h2.5" />
+    <circle cx="12" cy="12" r="2.4" />
+  </svg>
+);
+export const IconArrow = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4.5 19.5 18 6M11 6h7v7" />
+  </svg>
+);
+export const IconArrowDashed = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4.5 19.5l2.2-2.2M9.2 14.8l2.2-2.2M13.9 10.1 18 6M11 6h7v7" />
+  </svg>
+);
+export const IconEraser = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M8.5 19.5h11M4.9 14.6l8.8-8.8a2 2 0 0 1 2.8 0l2.7 2.7a2 2 0 0 1 0 2.8l-7.3 7.3a3 3 0 0 1-2.1.9H8.6a2 2 0 0 1-1.4-.6l-2.3-2.3a1.4 1.4 0 0 1 0-2z" />
+    <path d="m9.5 10 5.5 5.5" />
+  </svg>
+);
+export const IconUndo = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M9 14.5 4.5 10 9 5.5" />
+    <path d="M4.5 10H14a5.5 5.5 0 0 1 0 11h-3" />
+  </svg>
+);
+export const IconTrash = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.6 1.6 0 0 0 1.6 1.5h6.2a1.6 1.6 0 0 0 1.6-1.5l.8-12" />
+    <path d="M10 11v6M14 11v6" />
+  </svg>
+);

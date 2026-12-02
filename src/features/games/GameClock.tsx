@@ -19,11 +19,12 @@ import { playerName, playerNumber, POSITION_SHORT } from '../../domain/players';
 import type { FieldPosition, GameFormat, Lineup, Player, Profile, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
 import { useDialogFocus } from '../../ui/dialogFocus';
-import { IconCheck, IconChevronDown, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconUsers, IconVolume, IconVolumeOff } from '../../ui/icons';
+import { IconBoard, IconCheck, IconChevronDown, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconUsers, IconVolume, IconVolumeOff } from '../../ui/icons';
 import { lockScroll, unlockScroll } from '../../ui/Sheet';
 import { playSound } from '../../ui/sound';
 import { gamesOf } from './LineupView';
 import { TOKEN_COLOR } from './LineupSimulation';
+import { TacticsBoard } from './TacticsBoard';
 
 const ROLE_LONG: Record<FieldPosition, string> = { gk: 'maalivahti', def: 'puolustus', mid: 'keskikenttä', fwd: 'hyökkäys' };
 const ROLE_TITLE: Record<FieldPosition, string> = { gk: 'Maalivahti', def: 'Puolustus', mid: 'Keskikenttä', fwd: 'Hyökkäys' };
@@ -92,12 +93,17 @@ export function GameClock({
   useBackClose(true, onClose);
   const changeOpenRef = useRef(false);
   changeOpenRef.current = changeOpen;
+  // Taktiikkataulu kellon päällä (1.1.157): kello käy taustalla, hälytykset toimivat.
+  const [boardOpen, setBoardOpen] = useState(false);
+  const boardOpenRef = useRef(false);
+  boardOpenRef.current = boardOpen;
   // Escape sulkee vain kellon (kaappausvaihe; auki oleva muutospaneeli ensin), sivun vieritys lukitaan.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopImmediatePropagation();
-      if (changeOpenRef.current) setChangeOpen(false);
+      if (boardOpenRef.current) setBoardOpen(false);
+      else if (changeOpenRef.current) setChangeOpen(false);
       else onClose();
     };
     window.addEventListener('keydown', onKey, true);
@@ -448,6 +454,12 @@ export function GameClock({
             {status}
           </span>
         )}
+        {game && view && (
+          <button type="button" onClick={() => setBoardOpen(true)} aria-label="Taktiikkataulu" title="Taktiikkataulu" className="press flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-white/[0.07] px-3 text-sm font-bold text-white ring-1 ring-white/15 sm:px-4">
+            <IconBoard size="1.3rem" />
+            <span className="hidden sm:inline">Taulu</span>
+          </button>
+        )}
         {onLineup && (
           <button type="button" onClick={onLineup} aria-label="Peluutus" title="Avaa peluutus" className="press flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-white/[0.07] px-3 text-sm font-bold text-white ring-1 ring-white/15 sm:px-4">
             <IconUsers size="1.25rem" />
@@ -691,6 +703,29 @@ export function GameClock({
             toast(msg, undefined, 'success');
           }}
           onError={(m) => toast(m)}
+        />
+      )}
+      {boardOpen && game && view && (
+        <TacticsBoard
+          profile={profile}
+          entry={entry}
+          start={{ game: gi, seg: view.fieldSeg }}
+          onClose={() => setBoardOpen(false)}
+          strip={
+            <button
+              type="button"
+              onClick={() => setBoardOpen(false)}
+              aria-label="Takaisin pelikelloon"
+              className={`press flex h-11 w-full min-w-0 items-center gap-2.5 rounded-xl px-3 text-left ring-1 ${mode === 'due' ? 'bg-[#dc2626] text-white ring-white/30' : mode === 'warn' ? 'bg-[#f59e0b] text-[#1c1407] ring-black/10' : 'bg-white/[0.07] text-white ring-white/15'}`}
+            >
+              <span className={`size-2 shrink-0 rounded-full bg-current ${running ? 'live-dot' : 'opacity-60'}`} />
+              <span className="clock-face text-[1.6rem] leading-none">{mmss(view.t)}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                {mode === 'due' ? 'Vaihto nyt!' : mode === 'warn' ? `Vaihto ${mmss(view.untilChange ?? 0)}` : mode === 'next' ? `Vaihtoon ${mmss(view.untilChange ?? 0)}` : view.ended ? 'Peli päättyi' : running ? 'Käy' : 'Tauko'}
+              </span>
+              <span className="hidden shrink-0 text-[11px] font-bold uppercase tracking-[0.14em] opacity-75 sm:inline">Kelloon</span>
+            </button>
+          }
         />
       )}
     </div>,

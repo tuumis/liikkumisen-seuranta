@@ -9,6 +9,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.157',
+    date: '2.12.2026',
+    items: [
+      'Uusi taktiikkataulu: kenttä, jolla oma kokoonpano numeroin, vastustaja ja pallo. Merkkejä siirretään vetämällä, ja kentälle piirretään kynällä, syöttönuolella tai juoksunuolella (valkoinen, keltainen, punainen). Kumi, Kumoa, Pyyhi viivat ja Palauta kokoonpano. Näkymänä koko kenttä tai hyökkäys- tai puolustuspää.',
+      'Taulu aukeaa pelikellon yläpalkista yhdellä napautuksella: kello käy taustalla, piippaukset ja värinä toimivat, ja taulun yläreunassa näkyy peliaika ja aika seuraavaan vaihtoon (keltainen ennen vaihtoa, punainen vaihtohetkellä; napautus palaa kelloon). Taulu aukeaa myös peluutuksesta ja Pelipäivä-kortista.',
+      'Puhelimella pystyasennossa kenttä kääntyy pystyyn (hyökkäys ylös), jolloin se täyttää ruudun. Vaihtopelaajat ovat kentän alla: vedä kentälle tai napauta; kentältä alas vedetty palaa vaihtoon.',
+      'Taulu säilyy pelikohtaisesti laitteella myös pelin jälkeen.',
+    ],
+  },
+  {
     version: '1.1.156',
     date: '2.12.2026',
     items: [

@@ -1,0 +1,93 @@
+// Taktiikkataulu (1.1.157): merkit, piirrokset, kumi ja tallennetun taulun säilyminen.
+import { describe, expect, it } from 'vitest';
+import { addStroke, arrowHead, basisKey, distToStroke, eraseAt, freshBoard, moveToken, opponentStart, parseBoard, pushPoint, rebase, resetOwn, type BoardState } from './tacticsBoard';
+
+const own = [
+  { id: 'g', x: 10, y: 39 },
+  { id: 'a', x: 37, y: 20 },
+  { id: 'b', x: 37, y: 58 },
+  { id: 'c', x: 100, y: 39 },
+  { id: 's' }, // vaihdossa
+];
+
+describe('taktiikkataulu', () => {
+  it('uusi taulu: omat merkit kokoonpanon paikoille, vastustaja peilikuvana, pallo keskellä', () => {
+    const b = freshBoard('0:0:x', own, 5);
+    expect(b.tokens.filter((t) => t.kind === 'own').map((t) => t.id)).toEqual(['g', 'a', 'b', 'c', 's']);
+    expect(b.tokens.find((t) => t.id === 's')!.x).toBeUndefined();
+    const opp = b.tokens.filter((t) => t.kind === 'opp');
+    expect(opp).toHaveLength(5);
+    expect(opp[0]).toMatchObject({ x: 140, y: 39 });
+    expect(b.tokens.find((t) => t.kind === 'ball')).toMatchObject({ x: 75, y: 39 });
+    expect(b.opp).toBe(false);
+  });
+  it('vastustajia täydennetään, jos omia on kentällä vähemmän', () => {
+    expect(opponentStart(own.slice(0, 2), 4).map((t) => [t.x, t.y])).toEqual([[140, 39], [113, 20], [90, 10], [90, 22]]);
+  });
+  it('siirto rajautuu kentälle; oma pelaaja voi palata vaihtoon, pallo ei', () => {
+    let b = freshBoard('k', own, 5);
+    b = moveToken(b, 'a', { x: 200, y: -5 });
+    expect(b.tokens.find((t) => t.id === 'a')).toMatchObject({ x: 149, y: 1 });
+    b = moveToken(b, 'a', undefined);
+    expect(b.tokens.find((t) => t.id === 'a')!.x).toBeUndefined();
+    b = moveToken(b, 'ball', undefined);
+    expect(b.tokens.find((t) => t.id === 'ball')!.x).toBe(75);
+  });
+  it('sama kokoonpano: tallennetut paikat ja piirrokset säilyvät, pelaajalista päivittyy', () => {
+    let b = freshBoard('k1', own, 5);
+    b = moveToken(b, 'a', { x: 60, y: 30 });
+    b = addStroke(b, { kind: 'pen', color: 'white', pts: [10, 10, 20, 20] });
+    const r = rebase(b, 'k1', [...own.filter((o) => o.id !== 'b'), { id: 'n' }], 5);
+    expect(r.tokens.find((t) => t.id === 'a')).toMatchObject({ x: 60, y: 30 });
+    expect(r.tokens.some((t) => t.id === 'b')).toBe(false);
+    expect(r.tokens.find((t) => t.id === 'n')).toEqual({ id: 'n', kind: 'own' });
+    expect(r.strokes).toHaveLength(1);
+  });
+  it('kokoonpano vaihtui: omat merkit uusiin paikkoihin, piirrokset, vastustaja ja näkymä säilyvät', () => {
+    let b: BoardState = { ...freshBoard('k1', own, 5), view: 'attack', opp: true };
+    b = moveToken(b, 'opp-0', { x: 120, y: 10 });
+    b = moveToken(b, 'a', { x: 60, y: 30 });
+    b = addStroke(b, { kind: 'run', color: 'yellow', pts: [10, 10, 20, 20] });
+    const r = rebase(b, 'k2', own, 5);
+    expect(r.basis).toBe('k2');
+    expect(r.tokens.find((t) => t.id === 'a')).toMatchObject({ x: 37, y: 20 });
+    expect(r.tokens.find((t) => t.id === 'opp-0')).toMatchObject({ x: 120, y: 10 });
+    expect(r).toMatchObject({ view: 'attack', opp: true });
+    expect(r.strokes).toHaveLength(1);
+    expect(resetOwn(moveToken(r, 'a', { x: 1, y: 1 }), own).tokens.find((t) => t.id === 'a')).toMatchObject({ x: 37, y: 20 });
+  });
+  it('viivat: napautus ohitetaan, pisteitä harvennetaan, kumi poistaa lähellä olevan', () => {
+    let b = freshBoard('k', own, 5);
+    expect(addStroke(b, { kind: 'pen', color: 'red', pts: [5, 5, 5.5, 5.2] }).strokes).toHaveLength(0);
+    expect(pushPoint([0, 0], 0.2, 0.2)).toEqual([0, 0]);
+    expect(pushPoint([0, 0], 1, 1)).toEqual([0, 0, 1, 1]);
+    b = addStroke(b, { kind: 'pass', color: 'white', pts: [10, 10, 50, 10] });
+    b = addStroke(b, { kind: 'pen', color: 'red', pts: [10, 60, 50, 60] });
+    expect(distToStroke([10, 10, 50, 10], 30, 12)).toBeCloseTo(2);
+    const e = eraseAt(b, 30, 11);
+    expect(e.strokes.map((s) => s.color)).toEqual(['red']);
+    expect(eraseAt(e, 100, 40)).toBe(e);
+  });
+  it('nuolenkärki osoittaa viivan suuntaan', () => {
+    const h = arrowHead([0, 10, 20, 10])!.split(' ').map((p) => p.split(',').map(Number));
+    expect(h[0]).toEqual([20, 10]);
+    expect(h[1][0]).toBeLessThan(20);
+    expect(h[2][0]).toBeLessThan(20);
+    expect(arrowHead([0, 0])).toBeUndefined();
+  });
+  it('tallennettu taulu luetaan turvallisesti', () => {
+    const b = addStroke(freshBoard('k', own, 5), { kind: 'pen', color: 'white', pts: [1, 1, 9, 9] });
+    expect(parseBoard(JSON.stringify(b))).toEqual(b);
+    expect(parseBoard('{"v":2}')).toBeUndefined();
+    expect(parseBoard('rikki')).toBeUndefined();
+    const bad = parseBoard(JSON.stringify({ ...b, strokes: [{ kind: 'x', color: 'white', pts: [] }], tokens: [...b.tokens, { id: 1 }] }))!;
+    expect(bad.strokes).toHaveLength(0);
+    expect(bad.tokens).toHaveLength(b.tokens.length);
+  });
+  it('kokoonpanon tunniste muuttuu pelaajien ja paikkojen mukaan', () => {
+    const s = { minutes: 5, gk: 'g', def: ['a'], mid: ['b'], fwd: ['c'] };
+    expect(basisKey(0, 1, s)).toBe(basisKey(0, 1, { ...s }));
+    expect(basisKey(0, 1, s)).not.toBe(basisKey(0, 1, { ...s, def: ['b'], mid: ['a'] }));
+    expect(basisKey(0, 1, undefined)).toBe('0:1:-');
+  });
+});

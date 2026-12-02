@@ -354,41 +354,10 @@ export function PitchBoard({
   flash?: { ins: UUID[]; outs: UUID[] } | null;
   className?: string;
 }) {
-  const vid = `sim-vignette-${useId().replace(/:/g, '')}`;
   return (
   <div className={`relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-[#1d5437] [container-type:inline-size] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08),0_12px_30px_-14px_rgb(0_0_0/0.55)] select-none ${className}`}>
     <svg viewBox="0 0 150 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
-      <defs>
-        <radialGradient id={vid} cx="50%" cy="40%" r="75%">
-          <stop offset="55%" stopColor="#000000" stopOpacity={0} />
-          <stop offset="100%" stopColor="#000000" stopOpacity={0.28} />
-        </radialGradient>
-      </defs>
-      {Array.from({ length: 10 }, (_, i) => (
-        <rect key={i} x={i * 15} y={0} width={15} height={78} fill={i % 2 ? '#2a7146' : '#2e7a4d'} />
-      ))}
-      <rect x={0} y={0} width={150} height={78} fill={`url(#${vid})`} />
-      <g fill="none" stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45} strokeLinecap="round">
-        <rect x={3} y={3} width={144} height={72} rx={0.6} />
-        <line x1={75} y1={3} x2={75} y2={75} />
-        <circle cx={75} cy={39} r={9} />
-        <rect x={3} y={22} width={16} height={34} />
-        <rect x={131} y={22} width={16} height={34} />
-        <rect x={3} y={31} width={6} height={16} />
-        <rect x={141} y={31} width={6} height={16} />
-        <path d="M19 31.52 A9 9 0 0 1 19 46.48" />
-        <path d="M131 31.52 A9 9 0 0 0 131 46.48" />
-        <path d="M3 4.6 A1.6 1.6 0 0 0 4.6 3 M145.4 3 A1.6 1.6 0 0 0 147 4.6 M3 73.4 A1.6 1.6 0 0 1 4.6 75 M145.4 75 A1.6 1.6 0 0 1 147 73.4" />
-      </g>
-      <g fill="#ffffff" fillOpacity={0.12} stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45}>
-        <rect x={0.6} y={34} width={2.4} height={10} />
-        <rect x={147} y={34} width={2.4} height={10} />
-      </g>
-      <g fill="#ffffff" fillOpacity={0.8}>
-        <circle cx={75} cy={39} r={0.7} />
-        <circle cx={14} cy={39} r={0.55} />
-        <circle cx={136} cy={39} r={0.55} />
-      </g>
+      <PitchMarkings />
       <rect x={0} y={78} width={150} height={22} fill="#0d2618" />
       <line x1={0} y1={78} x2={150} y2={78} stroke="#ffffff" strokeOpacity={0.12} strokeWidth={0.4} />
     </svg>
@@ -426,5 +395,45 @@ export function PitchBoard({
       <div className="anim-pop absolute left-1/2 top-[6%] -translate-x-1/2 rounded-full bg-[#fff] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.12em] text-[#14532d] shadow-lg">Vaihto!</div>
     )}
   </div>
+  );
+}
+
+/** Kenttä viivoineen viewBoxin 150 × 78 alueelle (peluutuksen Kenttä-näkymä, pelipäivä-kortti ja taktiikkataulu). */
+export function PitchMarkings() {
+  const vid = `pitch-vignette-${useId().replace(/:/g, '')}`;
+  return (
+    <>
+      <defs>
+        <radialGradient id={vid} cx="50%" cy="40%" r="75%">
+          <stop offset="55%" stopColor="#000000" stopOpacity={0} />
+          <stop offset="100%" stopColor="#000000" stopOpacity={0.28} />
+        </radialGradient>
+      </defs>
+      {Array.from({ length: 10 }, (_, i) => (
+        <rect key={i} x={i * 15} y={0} width={15} height={78} fill={i % 2 ? '#2a7146' : '#2e7a4d'} />
+      ))}
+      <rect x={0} y={0} width={150} height={78} fill={`url(#${vid})`} />
+      <g fill="none" stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45} strokeLinecap="round">
+        <rect x={3} y={3} width={144} height={72} rx={0.6} />
+        <line x1={75} y1={3} x2={75} y2={75} />
+        <circle cx={75} cy={39} r={9} />
+        <rect x={3} y={22} width={16} height={34} />
+        <rect x={131} y={22} width={16} height={34} />
+        <rect x={3} y={31} width={6} height={16} />
+        <rect x={141} y={31} width={6} height={16} />
+        <path d="M19 31.52 A9 9 0 0 1 19 46.48" />
+        <path d="M131 31.52 A9 9 0 0 0 131 46.48" />
+        <path d="M3 4.6 A1.6 1.6 0 0 0 4.6 3 M145.4 3 A1.6 1.6 0 0 0 147 4.6 M3 73.4 A1.6 1.6 0 0 1 4.6 75 M145.4 75 A1.6 1.6 0 0 1 147 73.4" />
+      </g>
+      <g fill="#ffffff" fillOpacity={0.12} stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.45}>
+        <rect x={0.6} y={34} width={2.4} height={10} />
+        <rect x={147} y={34} width={2.4} height={10} />
+      </g>
+      <g fill="#ffffff" fillOpacity={0.8}>
+        <circle cx={75} cy={39} r={0.7} />
+        <circle cx={14} cy={39} r={0.55} />
+        <circle cx={136} cy={39} r={0.55} />
+      </g>
+    </>
   );
 }
