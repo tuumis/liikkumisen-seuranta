@@ -1,6 +1,6 @@
 // Valmentajan rivi kauden kortissa (2.12.2026, käyttäjän hyväksymä): ei uutta korttia, vaan kauden kortin alareunaan
 // yksi matala rivi valmentajaprofiilille. Rivillä vain tehtävää vaativat asiat (Tee peluutus, pelaajat ilman
-// pelipaikkaa) ja Pelaajat; kun peluutus on tehty, "Peluutus valmis". Aloitusopas (joukkue → pelaajat → ensimmäinen
+// pelipaikkaa) ja Pelaajat; kun peluutus on laskettu ja tallennettu, "Peluutus tehty" (1.1.171; ei erillistä kuittausta). Aloitusopas (joukkue → pelaajat → ensimmäinen
 // peluutus) on sirussa "Aloitus 2/3 · Jatka", joka avaa askeleet paneeliin; askeleet kuittautuvat tiedoista
 // itsestään, ja opas poistuu, kun ne on tehty (tai Piilota opas, laitteella profiilikohtaisesti).
 
@@ -60,7 +60,7 @@ export function CoachRow({
     if (next && hasLineup) {
       items.push(
         <span key="ok" className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-xs font-bold text-[var(--hero-accent)]">
-          <IconCheck size="0.95rem" /> Peluutus valmis
+          <IconCheck size="0.95rem" /> Peluutus tehty
         </span>,
       );
     } else if (next) {

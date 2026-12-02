@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.171',
+    date: '2.12.2026',
+    items: ['Valmentajan rivillä lukee nyt Peluutus tehty (aiemmin Peluutus valmis): merkintä tarkoittaa, että seuraavalle pelille on laskettu ja tallennettu suunnitelma. Erillistä kuittausta ei tarvita.'],
+  },
+  {
     version: '1.1.170',
     date: '2.12.2026',
     items: [
