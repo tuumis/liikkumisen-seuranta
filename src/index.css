@@ -1767,6 +1767,16 @@ html[data-bg] body::before {
   opacity: 1;
   transform: none;
 }
+/* Valmentajalle-osio avautuu pehmeästi (2.12.2026). */
+.lp-open {
+  animation: lp-open 0.45s var(--ease-out);
+}
+@keyframes lp-open {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .lp-chip,
   .lp-caption {
@@ -1775,6 +1785,9 @@ html[data-bg] body::before {
   .lp-slide,
   .lp-reveal {
     transition: none !important;
+  }
+  .lp-open {
+    animation: none;
   }
   .lp-reveal {
     opacity: 1;

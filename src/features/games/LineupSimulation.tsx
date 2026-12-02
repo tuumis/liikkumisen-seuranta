@@ -27,12 +27,13 @@ const PITCH_BOTTOM = 76;
 const BENCH_Y = 88.5;
 const FOOT_RANK: Record<PlayerFoot | 'none', number> = { left: 0, both: 1, none: 1, right: 2 };
 /**
- * Linjan pelaajien paikat leveyssuunnassa (0–1 kentän leveydestä). Kolmen tai useamman linjan laitapelaajat lähellä
- * sivurajaa (1.1.164, käyttäjän toive: laiturit hakevat palloa leveydestä); kaksi hieman keskeltä sivuille.
+ * Linjan pelaajien paikat leveyssuunnassa (0–1 kentän leveydestä). Laitapelaajat lähellä sivurajaa (1.1.164, käyttäjän
+ * toive: laiturit hakevat palloa leveydestä). Kahden pelaajan keskikenttä on laitureita (esim. 1-2-1) ja levenee
+ * samoin (1.1.165); kaksi puolustajaa tai hyökkääjää pysyy keskemmällä.
  */
-export function lineSpread(n: number, i: number): number {
+export function lineSpread(n: number, i: number, line?: FieldPosition): number {
   if (n <= 1) return 0.5;
-  const edge = n === 2 ? 0.3 : n === 3 ? 0.11 : 0.1;
+  const edge = n === 2 ? (line === 'mid' ? 0.13 : 0.3) : n === 3 ? 0.11 : 0.1;
   return edge + ((1 - 2 * edge) * i) / (n - 1);
 }
 
@@ -52,13 +53,13 @@ const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec %
 export function positionsFor(s: LineupSegment, players: SimPlayer[], order: Map<UUID, number>): Map<UUID, { x: number; y: number; role?: FieldPosition }> {
   const out = new Map<UUID, { x: number; y: number; role?: FieldPosition }>();
   const byId = new Map(players.map((p) => [p.id, p]));
-  const spread = (n: number, i: number) => PITCH_TOP + (PITCH_BOTTOM - PITCH_TOP) * lineSpread(n, i);
+  const spread = (n: number, i: number, line?: FieldPosition) => PITCH_TOP + (PITCH_BOTTOM - PITCH_TOP) * lineSpread(n, i, line);
   if (s.gk) out.set(s.gk, { x: LINE_X.gk, y: spread(1, 0), role: 'gk' });
   for (const line of LINES) {
     const ids = [...s[line]].sort(
       (a, b) => FOOT_RANK[byId.get(a)?.foot ?? 'none'] - FOOT_RANK[byId.get(b)?.foot ?? 'none'] || (order.get(a) ?? 0) - (order.get(b) ?? 0),
     );
-    ids.forEach((id, i) => out.set(id, { x: LINE_X[line], y: spread(ids.length, i), role: line }));
+    ids.forEach((id, i) => out.set(id, { x: LINE_X[line], y: spread(ids.length, i, line), role: line }));
   }
   const bench = players.filter((p) => !out.has(p.id));
   // Penkki Vaihdossa-otsakkeen oikealle puolelle (otsake penkkirivin vasemmassa reunassa).

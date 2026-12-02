@@ -1,6 +1,7 @@
 // Alkusivu uusille käyttäjille (18.11.2026, rauhallisempi ilme): vaalea paperisävy, selkeä otsikko,
 // pikatestin painike ja kutsukoodi heti alussa sekä esittely, jossa PC:n ja puhelimen näkymät vaihtuvat
-// itsestään. Sen alla lyhyet tosiasiat, kolme ominaisuusosiota kuvineen, tekijän sanat ja pikatesti.
+// itsestään. Sen alla lyhyet tosiasiat, kolme ominaisuusosiota kuvineen (Jalkapallo-osion alta avautuu Valmentajalle-
+// osio, 2.12.2026), tekijän sanat ja pikatesti.
 // Kuvat ovat esimerkkitilasta (Aino ja Eino, src/demo/seedDemo.ts), eivät oikeista tiedoista: ne kuvataan
 // uudelleen komennolla npm run shots (scripts/landing-shots.mjs), kun näkymät muuttuvat.
 
@@ -10,7 +11,7 @@ import { APP_VERSION } from '../../domain/version';
 import { PrivacySheet } from '../help/Privacy';
 import { contactAddress } from './contact';
 import { QuickTest } from './QuickTest';
-import { IconClock, IconClose, IconLock, IconMoon, IconPause, IconPlay, IconSun } from '../../ui/icons';
+import { IconBoard, IconChevronDown, IconClock, IconClose, IconLock, IconMoon, IconNotebook, IconPause, IconPlay, IconSun, IconUsers } from '../../ui/icons';
 import { useIsDark, useThemeChoice } from '../../ui/theme';
 
 type ShotName =
@@ -21,6 +22,7 @@ type ShotName =
   | 'pc-theme'
   | 'pc-family'
   | 'pc-story'
+  | 'pc-coach'
   | 'phone-week'
   | 'phone-add'
   | 'phone-analysis'
@@ -28,7 +30,9 @@ type ShotName =
   | 'phone-preview'
   | 'phone-theme'
   | 'phone-family'
-  | 'phone-story';
+  | 'phone-story'
+  | 'phone-clock'
+  | 'phone-board';
 
 const SHOTS: Record<ShotName, { w: number; h: number; alt: string }> = {
   'pc-week': { w: 1280, h: 800, alt: 'Viikkonäkymä PC:llä: viime viikon kooste ja viikon huomiot' },
@@ -38,6 +42,7 @@ const SHOTS: Record<ShotName, { w: number; h: number; alt: string }> = {
   'pc-family': { w: 1280, h: 800, alt: 'Koko perheen kalenteri PC:llä: sisarusten treenit ja pelit väreittäin' },
   'pc-story': { w: 1280, h: 800, alt: 'Kauden kooste PC:llä: paras viikko' },
   'pc-football': { w: 1280, h: 800, alt: 'Jalkapallo PC:llä: seuraava peli laskurilla, tulevat pelit, kauden tilastot ja päiväkirja' },
+  'pc-coach': { w: 1280, h: 800, alt: 'Peluutus PC:llä: turnauspäivän pelit, vaihdot ja kenttäajat pelaajittain' },
   'phone-week': { w: 390, h: 844, alt: 'Viikkonäkymä puhelimella' },
   'phone-add': { w: 390, h: 844, alt: 'Uuden kerran kirjaus puhelimella' },
   'phone-analysis': { w: 390, h: 844, alt: 'Analyysi puhelimella: reipas ja rasittava liikunta kuukausittain' },
@@ -46,6 +51,8 @@ const SHOTS: Record<ShotName, { w: number; h: number; alt: string }> = {
   'phone-theme': { w: 390, h: 844, alt: 'Ulkoasuasetukset puhelimella: tumma teema ja väriteemat' },
   'phone-family': { w: 390, h: 844, alt: 'Koko perheen pelikalenteri puhelimella, päällekkäiset pelit merkitty' },
   'phone-story': { w: 390, h: 844, alt: 'Kauden kooste puhelimella: liikuntaa yhteensä' },
+  'phone-clock': { w: 390, h: 844, alt: 'Pelikello puhelimella: peliaika ja seuraava vaihto' },
+  'phone-board': { w: 390, h: 844, alt: 'Taktiikkataulu puhelimella: kokoonpano kentällä ja piirretyt syötöt' },
 };
 const src = (n: ShotName) => `./landing/${n}.webp`;
 /** Tarkat versiot: PC 1280 ja 2560 px, puhelin 780 ja 1170 px leveä (2x/3x-näytöille). */
@@ -81,6 +88,20 @@ const FACTS = [
   ['Koko perhe', 'Jokaiselle lapselle oma profiili ja suositus.'],
 ] as const;
 
+// Valmentajalle-osio (2.12.2026): avautuu Jalkapallo-osion alle samalle sivulle.
+const COACH_TOOLS = [
+  { icon: IconUsers, title: 'Peluutus', text: 'Tasainen peliaika koko päivälle: vaihtovälit, muodostelmat myös pelikohtaisesti, maalivahtikierto ja kauden tasaus. Suunnitelma tulosteena tai kuvana.' },
+  { icon: IconClock, title: 'Pelikello', text: 'Kertoo vaihdot ajallaan kentän laidalla, kirjaa toteutuneet minuutit ja laskee loppupäivän uudelleen, jos joku lähtee kesken.' },
+  { icon: IconBoard, title: 'Taktiikkataulu', text: 'Oma kokoonpano kentällä, syötöt ja juoksut piirtäen. Tilanteet talteen ja kuvana joukkueelle.' },
+  { icon: IconNotebook, title: 'Joukkue ja pelaajat', text: 'Pelipaikat, vahvuudet ja kehityskohteet, vahvempi jalka sekä muistiinpanot pelaajittain.' },
+] as const;
+const DAY_STEPS = [
+  ['Ennen', 'Paikalla? ja suunnitelma'],
+  ['Pelissä', 'Kello ja vaihdot'],
+  ['Tauolla', 'Taulu ja muutokset'],
+  ['Jälkeen', 'Toteuma ja jako'],
+] as const;
+
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scrollToId = (id: string, block: ScrollLogicalPosition = 'start') =>
   document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block });
@@ -95,6 +116,12 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
     window.setTimeout(() => codeRef.current?.focus({ preventScroll: true }), 450);
   };
   const address = useAddress();
+  const [coach, setCoach] = useState(false);
+  /** Valmentajalle-osio auki ja näkyviin (painike tai yläpalkin linkki); piilotus palaa Jalkapallo-osioon. */
+  const showCoach = (open: boolean) => {
+    setCoach(open);
+    window.setTimeout(() => scrollToId(open ? 'valmentajalle' : 'jalkapallo'), 60);
+  };
 
   return (
     <div className="lp-page">
@@ -111,6 +138,9 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
             </button>
             <button type="button" className="lp-navlink" onClick={() => scrollToId('jalkapallo')}>
               Jalkapallo
+            </button>
+            <button type="button" className="lp-navlink" onClick={() => showCoach(true)}>
+              Valmentajalle
             </button>
             <button type="button" className="lp-navlink" onClick={() => scrollToId('pikatesti')}>
               Pikatesti
@@ -205,12 +235,20 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
             'Loukkaantumisjakso: paluupäivä, ja jakson treenit merkitään poissaoloiksi',
             'Muut lajit, kuten jääkiekko, salibandy, uinti ja tanssi, kirjataan samalla tavalla ja lasketaan mukaan suosituksiin',
           ]}
+          after={
+            <button type="button" onClick={() => showCoach(!coach)} className="lp-btn lp-btn-line mt-6 h-11 px-[18px] text-[15px]" aria-expanded={coach} aria-controls="valmentajalle">
+              {coach ? 'Piilota valmennuksen työkalut' : 'Tutustu valmennuksen työkaluihin'}
+              <IconChevronDown size="1.1rem" className={`transition-transform ${coach ? 'rotate-180' : ''}`} />
+            </button>
+          }
         >
           <div className="relative pb-[10%]">
             <Shot name="pc-family" onZoom={setZoom} className="lp-pc w-[88%]" />
             <Shot name="phone-preview" onZoom={setZoom} className="lp-phone absolute bottom-0 right-0 w-[30%]" />
           </div>
         </Feature>
+
+        {coach && <CoachTools onZoom={setZoom} onClose={() => showCoach(false)} />}
 
         <Reveal as="section" className="pt-20 min-[900px]:pt-[104px]" aria-label="Tekijältä">
           <div className="lp-wrap">
@@ -277,8 +315,8 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
   );
 }
 
-/** Ominaisuusosio: teksti ja kuva vierekkäin (PC), allekkain (puhelin). flip = kuva vasemmalla. */
-function Feature({ id, flip, kicker, title, text, points, children }: { id?: string; flip?: boolean; kicker: string; title: string; text: string; points?: string[]; children: ReactNode }) {
+/** Ominaisuusosio: teksti ja kuva vierekkäin (PC), allekkain (puhelin). flip = kuva vasemmalla; after = tekstin alle. */
+function Feature({ id, flip, kicker, title, text, points, after, children }: { id?: string; flip?: boolean; kicker: string; title: string; text: string; points?: string[]; after?: ReactNode; children: ReactNode }) {
   return (
     <Reveal as="section" className="scroll-mt-4 pt-16 min-[900px]:pt-24" id={id} aria-label={kicker}>
       <div className="lp-wrap grid items-center gap-9 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] min-[900px]:gap-16">
@@ -295,12 +333,81 @@ function Feature({ id, flip, kicker, title, text, points, children }: { id?: str
               ))}
             </ul>
           )}
+          {after}
         </div>
         <div className="lp-reveal" style={{ '--i': 1 } as CSSProperties}>
           {children}
         </div>
       </div>
     </Reveal>
+  );
+}
+
+/**
+ * Valmentajalle (2.12.2026): valmennuksen työkalut vanhempivalmentajan näkökulmasta, riittävän tarkat myös
+ * ammattivalmentajalle. Neljä työkalua, pelipäivän kulku, kuvat esimerkkitilasta ja yksityisyys.
+ */
+function CoachTools({ onZoom, onClose }: { onZoom: (n: ShotName) => void; onClose: () => void }) {
+  return (
+    <section id="valmentajalle" className="lp-open scroll-mt-[84px] pt-10 min-[900px]:pt-14" aria-labelledby="coach-title">
+      <div className="lp-wrap">
+        <div className="rounded-[1.5rem] bg-[var(--lp-paper-2)] px-4 py-9 ring-1 ring-[var(--lp-line)] sm:px-8 lg:rounded-[2rem] lg:px-14 lg:py-14">
+          <div className="grid items-start gap-9 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] min-[900px]:gap-14">
+            <div>
+              <p className="text-sm font-bold text-[var(--lp-kicker)]">Valmentajalle</p>
+              <h2 id="coach-title" className="mt-2 font-display text-[clamp(28px,3vw,38px)] font-medium leading-[1.15] tracking-[-0.015em]">
+                Valmennuksen työkalut pelipäivään ja kentän laidalle
+              </h2>
+              <p className="mt-4 leading-relaxed text-[var(--lp-ink-2)]">
+                Työkalut on rakennettu vanhempivalmentajan näkökulmasta: niiden avulla pelipäivän suunnittelu ja kentän laidalla toimiminen sujuvat ilman paperilappuja. Ne ovat kuitenkin riittävän tarkkoja myös ammattivalmentajan käyttöön.
+              </p>
+              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                {COACH_TOOLS.map(({ icon: Icon, title, text }) => (
+                  <li key={title} className="rounded-2xl bg-[var(--lp-raised)] p-4 ring-1 ring-[var(--lp-line)]">
+                    <b className="flex items-center gap-2 text-[16px] font-bold">
+                      <span className="text-[var(--lp-kicker)]">
+                        <Icon size="1.2rem" />
+                      </span>
+                      {title}
+                    </b>
+                    <span className="mt-1.5 block text-[14.5px] leading-snug text-[var(--lp-ink-2)]">{text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="relative pb-[18%] min-[900px]:mt-4">
+              <Shot name="pc-coach" onZoom={onZoom} className="lp-pc w-[86%]" />
+              <Shot name="phone-clock" onZoom={onZoom} className="lp-phone absolute bottom-0 right-[25%] w-[26%]" />
+              <Shot name="phone-board" onZoom={onZoom} className="lp-phone absolute bottom-[6%] right-0 w-[26%]" />
+            </div>
+          </div>
+          <h3 className="mt-10 text-sm font-bold text-[var(--lp-ink-3)]">Pelipäivä kulkee näin</h3>
+          <ol className="mt-3 grid grid-cols-2 gap-2.5 min-[700px]:grid-cols-4">
+            {DAY_STEPS.map(([t, d], i) => (
+              <li key={t} className="flex items-start gap-3 rounded-2xl bg-[var(--lp-raised)] p-3.5 ring-1 ring-[var(--lp-line)]">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--lp-deep)] text-sm font-bold text-[var(--lp-on-deep)]">{i + 1}</span>
+                <span className="min-w-0">
+                  <b className="block text-[15px] font-bold">{t}</b>
+                  <span className="block text-sm leading-snug text-[var(--lp-ink-2)]">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--lp-line)] pt-4">
+            <p className="flex items-start gap-2 text-sm leading-snug text-[var(--lp-ink-2)]">
+              <span className="mt-0.5 shrink-0">
+                <IconLock size="0.95rem" />
+              </span>
+              Pelaajien tiedot pysyvät omalla laitteellasi. Jakokuvissa näkyvät vain etunimi ja numero, taidot eivät koskaan.
+            </p>
+            <button type="button" onClick={onClose} className="lp-btn lp-btn-line h-10 px-4 text-sm">
+              Piilota
+              <IconChevronDown size="1rem" className="rotate-180" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 

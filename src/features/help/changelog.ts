@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.165',
+    date: '2.12.2026',
+    items: [
+      'Kahden pelaajan keskikenttä (esim. muodostelmassa 1-2-1) näkyy nyt kentällä laitureina lähellä sivurajoja, kuten kolmen pelaajan linjojen laiturit.',
+      'Alkusivulla on uusi Valmentajalle-osio: Jalkapallo-osion alta avautuvat valmennuksen työkalut (peluutus, pelikello, taktiikkataulu, joukkue ja pelaajat) ja pelipäivän kulku.',
+    ],
+  },
+  {
     version: '1.1.164',
     date: '2.12.2026',
     items: [
