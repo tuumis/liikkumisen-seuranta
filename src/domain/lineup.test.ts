@@ -6,6 +6,7 @@ import {
   formationsForEmphasis,
   lineupStats,
   parseFormation,
+  parseGameFormations,
   planLineup,
   roleIn,
   segmentLengths,
@@ -107,6 +108,18 @@ describe('kokoonpanot', () => {
     const s = planLineup({ players: two, games: [10], format: '3v3', intervalMin: 0, formation: [1, 0, 1], develop: false })[0].segments[0];
     expect(s.fwd).toEqual(['a']);
     expect(s.def).toEqual(['b']);
+  });
+
+  it('pelikohtainen muodostelma korvaa ehdotuksen ja yhteisen valinnan vain siinä pelissä (1.1.163)', () => {
+    const gf = parseGameFormations([null, '2-1-1', '9-9-9'], '5v5');
+    expect(gf).toEqual([undefined, [2, 1, 1], undefined]);
+    expect(parseGameFormations([null, null], '5v5')).toBeUndefined();
+    const r = computeLineup({ players: squad, games: [15, 15, 15], format: '5v5', intervalMin: 5, formation: [1, 2, 1], develop: false, gameFormations: gf });
+    expect(r.formations.map((f) => f.join('-'))).toEqual(['1-2-1', '2-1-1', '1-2-1']);
+    expect(r.games[1].segments.every((s) => s.def.length === 2 && s.mid.length === 1 && s.fwd.length === 1)).toBe(true);
+    expect(r.games[0].segments.every((s) => s.mid.length === 2)).toBe(true);
+    const sug = computeLineup({ players: squad, games: [15, 15], format: '5v5', intervalMin: 5, develop: false, emphasis: ['defend', undefined], gameFormations: [[1, 1, 2], undefined] });
+    expect(sug.formations[0]).toEqual([1, 1, 2]);
   });
 
   it('painotus: muodostelmaehdotus ja vahvimmat painotetulle linjalle', () => {

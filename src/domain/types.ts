@@ -501,6 +501,8 @@ export interface Lineup extends SyncFields {
   intervalMin?: number;
   /** Muodostelma "puolustus-keskikenttä-hyökkäys", esim. 1-2-1; puuttuu = sovelluksen ehdotus. */
   formation?: string;
+  /** Pelikohtainen muodostelma käsin (1.1.163), esim. "2-3-1"; null = ehdotus tai yhteinen valinta. */
+  gameFormations?: (string | null)[];
   /** Pelikohtainen maalivahti käsin; null = automaattinen. */
   keepers?: (UUID | null)[];
   /** Pelikuvion painotus pelikohtaisesti (1.12.2026); null = tasapainoinen. */

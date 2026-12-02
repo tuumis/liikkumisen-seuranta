@@ -4,7 +4,7 @@ import { repo } from '../../db/repositories';
 import { clockTime, lineupKeyPlan, loadClock, staleLineupKeys } from '../../domain/gameClock';
 import { addDays } from '../../domain/dates';
 import { DEMO } from '../../demo/demoMode';
-import { computeLineup, FIELD_COUNT, parseFormation } from '../../domain/lineup';
+import { computeLineup, FIELD_COUNT, parseFormation, parseGameFormations } from '../../domain/lineup';
 import { replanRest, swapNow, type PlanPoint, type SplitResult } from '../../domain/lineupReplan';
 export { ackAfter } from '../../domain/lineupReplan';
 import { advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, restartedDay, rewindProgress } from '../../domain/lineupActual';
@@ -19,7 +19,7 @@ export function dayPointNow(lineup: Lineup | undefined, planId: UUID, now = Date
   return dayPoint(lineup.games, lineup.progress, c ? { game: c.game, t: clockTime(c, now) } : undefined, today());
 }
 
-type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'keepers' | 'emphasis' | 'develop' | 'season'>>;
+type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'develop' | 'season'>>;
 
 /** Kauden aiemmat peluutukset pelaajittain (1.1.153, vaihe 4c). */
 export async function loadSeasonRows(planId: UUID, teamId: UUID): Promise<Map<UUID, SeasonRow>> {
@@ -56,6 +56,7 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
       format,
       intervalMin: next.intervalMin,
       formation: parseFormation(next.formation, format),
+      gameFormations: parseGameFormations(next.gameFormations, format),
       keepers: next.keepers?.map((k) => k ?? undefined),
       emphasis: next.emphasis?.map((e) => e ?? undefined),
       develop: next.develop,
@@ -110,6 +111,7 @@ export async function savePresent(lineup: Lineup, players: Player[], format: Gam
       format,
       intervalMin: base.intervalMin,
       formation,
+      gameFormations: parseGameFormations(base.gameFormations, format),
       keepers: base.keepers?.map((k) => k ?? undefined),
       emphasis: base.emphasis?.map((e) => e ?? undefined),
       develop: base.develop,

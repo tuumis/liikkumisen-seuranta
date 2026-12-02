@@ -417,7 +417,13 @@ export interface LineupSettings extends Omit<LineupInput, 'intervalMin' | 'forma
   intervalMin?: number;
   /** Puuttuu = ehdotus. */
   formation?: Formation;
+  /** Pelikohtainen muodostelma käsin (1.1.163); korvaa ehdotuksen ja yhteisen valinnan kyseisessä pelissä. */
+  gameFormations?: (Formation | undefined)[];
 }
+
+/** Tallennetut pelikohtaiset muodostelmat (1.1.163); pelimuotoon sopimattomat ohitetaan. */
+export const parseGameFormations = (v: (string | null)[] | undefined, format: GameFormat): (Formation | undefined)[] | undefined =>
+  v?.some(Boolean) ? v.map((s) => parseFormation(s ?? undefined, format)) : undefined;
 
 export interface LineupResult {
   games: LineupGame[];
@@ -454,6 +460,7 @@ export function computeLineup(s: LineupSettings): LineupResult {
     for (const [em, sg] of byEm) parts.push(`${EMPHASIS_LABEL[em]}-painotteisissa peleissä ${formationLabel(sg.value)}${em === 'defend' ? ' (puolustajia enemmän kuin hyökkääjiä)' : ' (hyökkääjiä enemmän kuin puolustajia)'}.`);
     formation = { value: formations[0] ?? balanced.value, reason: parts.join(' ') };
   }
+  if (s.gameFormations?.some(Boolean)) formations = formations.map((f, gi) => s.gameFormations?.[gi] ?? f);
   return {
     games: planLineup({ ...base, prior: s.prior, priorGk: s.priorGk, formation: formation.value, formations }),
     intervalMin: interval.value,

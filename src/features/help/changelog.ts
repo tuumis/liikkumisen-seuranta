@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.163',
+    date: '2.12.2026',
+    items: [
+      'Peluutuksen Pelit-kohdassa voi valita jokaiselle pelille oman muodostelman. Oletuksena on Ehdotus (tai yhteinen muodostelma), ja oma valinta koskee vain sitä peliä. Kesken pelipäivän muutos laskee vain loppupäivän uudelleen.',
+    ],
+  },
+  {
     version: '1.1.162',
     date: '2.12.2026',
     items: [

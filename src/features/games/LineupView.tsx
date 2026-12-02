@@ -18,6 +18,7 @@ import {
   LINES,
   lineupStats,
   parseFormation,
+  parseGameFormations,
   roleIn,
   segmentRanges,
   swapInSegment,
@@ -185,7 +186,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     return p ? playerNumber(p, profile) : undefined;
   };
 
-  type Settings = Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'keepers' | 'emphasis' | 'develop' | 'format' | 'season'>;
+  type Settings = Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'develop' | 'format' | 'season'>;
   const current: Settings = {
     present,
     left: lineup?.left,
@@ -194,6 +195,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     formation: lineup?.formation,
     keepers: lineup?.keepers,
     emphasis: lineup?.emphasis,
+    gameFormations: lineup?.gameFormations,
     develop: lineup?.develop ?? true,
     format: lineup?.format,
     season: lineup?.season,
@@ -233,6 +235,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       format: fmt,
       intervalMin: next.intervalMin,
       formation,
+      gameFormations: parseGameFormations(next.gameFormations, fmt),
       keepers: next.keepers?.map((k) => k ?? undefined),
       emphasis: next.emphasis?.map((e) => e ?? undefined),
       develop: next.develop,
@@ -280,6 +283,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       formation,
       keepers: undefined,
       emphasis: undefined,
+      gameFormations: undefined,
       develop: t.develop,
       season: t.season,
       format: current.format ?? t.format,
@@ -389,6 +393,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const formationNow = [...new Set((plan ?? preview?.games ?? []).map(formationOf).filter(Boolean))].join(' / ');
   const emphasized = (current.emphasis ?? []).filter(Boolean).length;
   const fixedKeepers = (current.keepers ?? []).filter(Boolean).length;
+  const fixedFormations = format ? (parseGameFormations(current.gameFormations, format) ?? []).filter(Boolean).length : 0;
   const ICON = '1.3rem';
   const railItems: { id: string; title: string; short: string; summary: string; icon: ReactNode }[] = [
     {
@@ -420,7 +425,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
             id: 'games',
             title: 'Pelit',
             short: 'Pelit',
-            summary: [`${games.length} ${games.length === 1 ? 'peli' : 'peliä'}`, emphasized ? `painotus ${emphasized}` : '', fixedKeepers ? `MV ${fixedKeepers}` : ''].filter(Boolean).join(' · '),
+            summary: [`${games.length} ${games.length === 1 ? 'peli' : 'peliä'}`, fixedFormations ? `muodostelma ${fixedFormations}` : '', emphasized ? `painotus ${emphasized}` : '', fixedKeepers ? `MV ${fixedKeepers}` : ''].filter(Boolean).join(' · '),
             icon: <IconBall size={ICON} />,
           },
         ]
@@ -544,7 +549,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   <div className="mb-1 text-sm font-medium text-slate-700">Pelimuoto</div>
                   <div className="flex flex-wrap gap-2">
                     {GAME_FORMATS.map((f) => (
-                      <ToggleChip compact key={f} on={format === f} onChange={() => change({ format: f, formation: undefined })}>
+                      <ToggleChip compact key={f} on={format === f} onChange={() => change({ format: f, formation: undefined, gameFormations: undefined })}>
                         {f}
                       </ToggleChip>
                     ))}
@@ -640,10 +645,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     ))}
                   </div>
                   {!current.formation && preview?.formationReason && <p className="mt-1 text-xs text-slate-600">Ehdotus {preview.formationReason}</p>}
+                  <p className="mt-1 text-xs text-slate-500">Yksittäiselle pelille voi valita oman muodostelman kohdasta Pelit.</p>
                 </PanelSection>
               )}
               {format && (
-                <PanelSection id="games" title={hasKeeper(format) ? 'Pelit: painotus ja maalivahti' : 'Pelit: painotus'} summary={railById.games.summary} icon={railById.games.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
+                <PanelSection id="games" title="Pelit" summary={railById.games.summary} icon={railById.games.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
                   <div className="space-y-3">
                     {games.map((g, gi) => (
                       <div key={gi} className="space-y-1.5 rounded-xl bg-[var(--surface-sunk)] p-2.5">
@@ -651,7 +657,29 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           <span className="truncate font-medium text-slate-800">{g.label}</span>
                           {plan?.[gi] && <span className="shrink-0 text-xs tabular-nums text-slate-500">{formationOf(plan[gi])}</span>}
                         </div>
-                        <label className="grid grid-cols-[4.25rem_1fr] items-center gap-1.5 text-sm">
+                        <label className="grid grid-cols-[5.25rem_1fr] items-center gap-1.5 text-sm">
+                          <span className="text-xs text-slate-600">Muodostelma</span>
+                          <select
+                            className="min-h-9 w-full min-w-0 rounded-lg bg-[var(--surface)] px-2 text-sm text-slate-900 ring-1 ring-[var(--line)]"
+                            value={parseFormation(current.gameFormations?.[gi] ?? undefined, format) ? current.gameFormations![gi]! : ''}
+                            onChange={(ev) => {
+                              const f = games.map((_, i) => current.gameFormations?.[i] ?? null);
+                              f[gi] = ev.target.value || null;
+                              change({ gameFormations: f });
+                            }}
+                          >
+                            <option value="">
+                              {current.formation ? 'Yhteinen' : 'Ehdotus'}
+                              {preview?.formations[gi] ? ` (${formationLabel(preview.formations[gi])})` : ''}
+                            </option>
+                            {formations.map((f: Formation) => (
+                              <option key={formationLabel(f)} value={formationLabel(f)}>
+                                {formationLabel(f)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="grid grid-cols-[5.25rem_1fr] items-center gap-1.5 text-sm">
                           <span className="text-xs text-slate-600">Painotus</span>
                           <select
                             className="min-h-9 w-full min-w-0 rounded-lg bg-[var(--surface)] px-2 text-sm text-slate-900 ring-1 ring-[var(--line)]"
@@ -668,7 +696,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           </select>
                         </label>
                         {hasKeeper(format) && (
-                      <label className="grid grid-cols-[4.25rem_1fr] items-center gap-1.5 text-sm">
+                      <label className="grid grid-cols-[5.25rem_1fr] items-center gap-1.5 text-sm">
                         <span className="text-xs text-slate-600">Maalivahti</span>
                         <select
                           className="min-h-9 w-full min-w-0 rounded-lg bg-[var(--surface)] px-2 text-sm text-slate-900 ring-1 ring-[var(--line)]"
@@ -692,7 +720,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     ))}
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    Puolustus tai Hyökkääminen muuttaa ehdotettua muodostelmaa ja sijoittaa linjalle siihen vahvimmat.
+                    Muodostelma: oma valinta koskee vain tätä peliä. Puolustus tai Hyökkääminen muuttaa ehdotettua muodostelmaa ja sijoittaa linjalle siihen vahvimmat.
                     {hasKeeper(format) ? ' Vuorotellen: maalivahdiksi sopivat kiertävät. Maalivahtiaikaa ei lasketa kenttäaikaan.' : ''}
                   </p>
                 </PanelSection>
@@ -940,7 +968,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       )}
       <Sheet open={templateOpen} onClose={() => setTemplateOpen(false)} title="Käytä pohjana" layer="z-[75]">
         <p className="mb-3 text-sm text-slate-600">
-          Aiemman peluutuksen pelaajat (jotka ovat yhä joukkueessa), painotukset, vaihtoväli, muodostelma ja valinnat kopioidaan, ja suunnitelma lasketaan näille peleille. Maalivahdit ja pelikohtainen painotus valitaan uudelleen.
+          Aiemman peluutuksen pelaajat (jotka ovat yhä joukkueessa), painotukset, vaihtoväli, muodostelma ja valinnat kopioidaan, ja suunnitelma lasketaan näille peleille. Maalivahdit, pelikohtainen muodostelma ja painotus valitaan uudelleen.
         </p>
         <ul className="space-y-1.5">
           {(templates ?? []).map((t) => {
