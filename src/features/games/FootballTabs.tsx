@@ -11,6 +11,7 @@ import { repo } from '../../db/repositories';
 import { today as todayFn } from '../../ui/today';
 import { useFootball } from '../football/useFootball';
 import { IconCalendarClock, IconNotebook, IconPlus, IconTrophy, IconUsers } from '../../ui/icons';
+import { missingLabel } from './useMissingPositions';
 
 export type FootballView = 'diary' | 'calendar' | 'results' | 'teams';
 
@@ -35,6 +36,7 @@ export function FootballTabs({
   onChange,
   onAdd,
   onPlayers,
+  missing = 0,
 }: {
   profile: Profile;
   value: FootballView;
@@ -42,6 +44,8 @@ export function FootballTabs({
   onAdd: () => void;
   /** Valmentajan Pelaajat-näkymä (2.12.2026). */
   onPlayers?: () => void;
+  /** Pelaajat ilman pelipaikkaa (1.1.174): määrä Pelaajat-painikkeessa. */
+  missing?: number;
 }) {
   const counts = useTabCounts(profile);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -102,9 +106,11 @@ export function FootballTabs({
         <button
           type="button"
           onClick={onPlayers}
+          title={missing ? missingLabel(missing) : undefined}
           className="press inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]"
         >
           <IconUsers size="1rem" /> Pelaajat
+          {missing > 0 && <PositionsBadge n={missing} />}
         </button>
       )}
       <button
@@ -115,5 +121,15 @@ export function FootballTabs({
         <IconPlus size="1rem" /> Lisää kalenteriin
       </button>
     </div>
+  );
+}
+
+/** Pelaajat ilman pelipaikkaa: pieni määrä painikkeessa (1.1.174). */
+export function PositionsBadge({ n }: { n: number }) {
+  return (
+    <span className="rounded-full bg-amber-100 px-1.5 py-px text-[11px] font-bold tabular-nums text-amber-900 dark:bg-[#3a2a10] dark:text-amber-200">
+      <span aria-hidden>{n}</span>
+      <span className="sr-only">, {missingLabel(n)}</span>
+    </span>
   );
 }

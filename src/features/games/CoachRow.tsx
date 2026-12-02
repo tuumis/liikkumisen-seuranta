@@ -1,22 +1,21 @@
-// Valmentajan rivi kauden kortissa (2.12.2026, käyttäjän hyväksymä): ei uutta korttia, vaan kauden kortin alareunaan
-// yksi matala rivi valmentajaprofiilille. Rivillä vain tehtävää vaativat asiat (Tee peluutus, pelaajat ilman
-// pelipaikkaa) ja Pelaajat; kun peluutus on laskettu ja tallennettu, "Peluutus tehty" (1.1.171; ei erillistä kuittausta). Aloitusopas (joukkue → pelaajat → ensimmäinen
-// peluutus) on sirussa "Aloitus 2/3 · Jatka", joka avaa askeleet paneeliin; askeleet kuittautuvat tiedoista
-// itsestään, ja opas poistuu, kun ne on tehty (tai Piilota opas, laitteella profiilikohtaisesti).
+// Valmentajan aloitusopas kauden kortissa (2.12.2026; 1.1.174 käyttäjän palautteesta vain oppaan ajaksi): rivi näkyy
+// vain, kunnes aloitus on tehty tai piilotettu. Tee peluutus / Peluutus ✓ ovat seuraavan pelin painikkeissa, Pelaajat
+// välilehtien rivissä (PC) ja Joukkueet-näkymässä, ja pelaajat ilman pelipaikkaa merkitään niihin. Aloitusopas
+// (joukkue → pelaajat → ensimmäinen peluutus) on sirussa "Aloitus 2/3 · Jatka", joka avaa askeleet paneeliin;
+// askeleet kuittautuvat tiedoista itsestään (Piilota opas: laitteella profiilikohtaisesti).
 
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
-import { coachSetup, missingPositions, ownTeams, type SetupStepId } from '../../domain/coachSetup';
-import type { Player, Profile, UUID } from '../../domain/types';
+import { coachSetup, type SetupStepId } from '../../domain/coachSetup';
+import type { Profile, UUID } from '../../domain/types';
 import { dayLabel } from '../../ui/format';
-import { IconCheck, IconUsers } from '../../ui/icons';
+import { IconCheck } from '../../ui/icons';
 import { Sheet } from '../../ui/Sheet';
 import { useStoredFlag } from '../../ui/storedPref';
 
 const chip = 'press hit inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-bold';
 const accent = `${chip} bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] hover:brightness-105`;
-const glass = `${chip} hero-glass hover:brightness-110`;
 
 export function CoachRow({
   profile,
@@ -40,52 +39,8 @@ export function CoachRow({
   const [hidden, setHidden] = useStoredFlag(`coachSetupHidden:${profile.id}`, false);
   const [open, setOpen] = useState(false);
   const setup = teams && counts && lineupIds ? coachSetup(teams, counts, lineupIds.size) : undefined;
-  // Seuraavan pelin joukkue (tai ainoa oma joukkue): sen pelaajista lasketaan puuttuvat pelipaikat.
-  const own = teams ? ownTeams(teams) : [];
-  const teamId = own.find((t) => t.id === next?.fixture?.teamId)?.id ?? setup?.team?.id;
-  const players = useLiveQuery(() => (teamId ? repo.listPlayers(teamId) : Promise.resolve([] as Player[])), [teamId]);
-  if (!setup || !players) return null;
-
-  const guide = !setup.complete && !hidden;
-  const hasLineup = !!next && !!lineupIds?.has(next.plan.id);
-  const missing = setup.team ? missingPositions(players) : 0;
-  const items: React.ReactNode[] = [];
-  if (guide) {
-    items.push(
-      <button key="setup" type="button" onClick={() => setOpen(true)} className={accent}>
-        Aloitus {setup.done}/{setup.steps.length} · Jatka
-      </button>,
-    );
-  } else if (setup.team) {
-    if (next && hasLineup) {
-      items.push(
-        <span key="ok" className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-xs font-bold text-[var(--hero-accent)]">
-          <IconCheck size="0.95rem" /> Peluutus tehty
-        </span>,
-      );
-    } else if (next) {
-      items.push(
-        <button key="lineup" type="button" onClick={() => onLineup(next)} className={accent}>
-          Tee peluutus
-        </button>,
-      );
-    }
-    if (missing > 0 && onPlayers) {
-      items.push(
-        <button key="pos" type="button" onClick={onPlayers} className={glass}>
-          {missing} ilman pelipaikkaa
-        </button>,
-      );
-    }
-  }
-  if (setup.team && onPlayers) {
-    items.push(
-      <button key="players" type="button" onClick={onPlayers} className={glass}>
-        <IconUsers size="0.95rem" /> Pelaajat
-      </button>,
-    );
-  }
-  if (!items.length) return null;
+  // Rivi vain aloitusoppaan ajaksi; muuten kortti pysyy matalana (1.1.174).
+  if (!setup || setup.complete || hidden) return null;
 
   const act = (fn?: () => void) => () => {
     setOpen(false);
@@ -106,7 +61,9 @@ export function CoachRow({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-t border-[var(--hero-line)] pt-2.5 @min-[40rem]/fh:col-span-full @min-[40rem]/fh:order-last" aria-label="Valmentaja">
       <span className="mr-1 text-[10.5px] font-bold uppercase tracking-wider text-[var(--hero-ink-soft)]">Valmentaja</span>
-      {items}
+      <button type="button" onClick={() => setOpen(true)} className={accent}>
+        Aloitus {setup.done}/{setup.steps.length} · Jatka
+      </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Valmentajan aloitus">
         <p className="text-sm text-slate-600">Kolme askelta, ja peluutus, pelikello ja taktiikkataulu ovat käytössä. Askeleet kuittautuvat itsestään.</p>
         <ol className="mt-3 grid gap-2">

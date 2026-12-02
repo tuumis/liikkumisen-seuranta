@@ -37,7 +37,8 @@ import { TeamNameFields, useTeamNameSuggestions } from './TeamNameFields';
 import { FootballHero } from './FootballHero';
 import { CoachDayCard } from './CoachDayCard';
 import { TacticsBoard } from './TacticsBoard';
-import { FootballTabs } from './FootballTabs';
+import { FootballTabs, PositionsBadge } from './FootballTabs';
+import { missingLabel, useMissingPositions } from './useMissingPositions';
 import { TeamBreakdownCard } from '../football/TeamBreakdownCard';
 import { UnassignedTrainings } from '../football/TrainingTeam';
 import { PlayersSheet } from './PlayersSheet';
@@ -103,6 +104,7 @@ export function GamesTab({ profile }: { profile?: Profile }) {
   // Pelaajat-näkymä (2.12.2026): välilehtien rivistä, Joukkueet-näkymästä ja komentovalikosta.
   const [playersPanel, setPlayersPanel] = useState(false);
   const coach = profile?.coach === true;
+  const missing = useMissingPositions(profile);
   // Valmentajan Pelipäivä-kortissa näkyvien pelien pikakirjaus avautuu siitä (2.12.2026): tämän päivän pelit, joilla
   // on peluutus peleineen (sama ehto kuin Pelipäivä-kortilla), eivät näy erillisenä pikakirjauskorttina.
   const today = todayFn();
@@ -155,7 +157,7 @@ export function GamesTab({ profile }: { profile?: Profile }) {
         className="sticky top-[var(--mobile-header-h,0px)] z-10 order-first lg:top-[var(--titlebar-h,0px)] -mx-4 lg:order-none bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] px-4 py-2 backdrop-blur-xl lg:-mx-3 lg:rounded-b-2xl lg:px-3 lg:pb-1 lg:pt-1.5"
       >
         <div className="hidden lg:block">
-          <FootballTabs profile={profile} value={view} onChange={setView} onAdd={() => setAdding(true)} onPlayers={coach ? () => setPlayersPanel(true) : undefined} />
+          <FootballTabs profile={profile} value={view} onChange={setView} onAdd={() => setAdding(true)} onPlayers={coach ? () => setPlayersPanel(true) : undefined} missing={missing} />
         </div>
         <div className="lg:hidden">
         <Segmented<View>
@@ -166,7 +168,19 @@ export function GamesTab({ profile }: { profile?: Profile }) {
             { value: 'diary', label: 'Päiväkirja' },
             { value: 'calendar', label: 'Kalenteri' },
             { value: 'results', label: 'Tulokset' },
-            { value: 'teams', label: 'Joukkueet' },
+            {
+              value: 'teams',
+              // Puhelimella Pelaajat on Joukkueet-näkymässä: pelaajat ilman pelipaikkaa merkitään pisteellä (1.1.174).
+              label: missing ? (
+                <span className="relative">
+                  Joukkueet
+                  <span className="absolute -top-1.5 right-0 size-2 rounded-full bg-amber-500" aria-hidden />
+                  <span className="sr-only">, {missingLabel(missing)}</span>
+                </span>
+              ) : (
+                'Joukkueet'
+              ),
+            },
           ]}
         />
         </div>
@@ -577,6 +591,7 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
   const [editing, setEditing] = useState<Team | 'new' | null>(null);
   // Valmentaja (1.12.2026): joukkueen pelaajat; oma lapsi lasketaan aina mukaan.
   const coach = profile.coach === true;
+  const missing = useMissingPositions(profile);
   const counts = useLiveQuery(() => (coach ? repo.playerCounts(profile.id) : undefined), [coach, profile.id]);
   const [playersOf, setPlayersOf] = useState<Team | null>(null);
   // Vapaa taktiikkataulu joukkueelle ilman peliä (2.12.2026).
@@ -649,8 +664,9 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
       action={
         <span className="flex shrink-0 items-center gap-1">
           {coach && (
-            <Button variant="ghost" className="px-2.5 sm:px-4" onClick={onPlayers} aria-label="Pelaajat">
+            <Button variant="ghost" className="px-2.5 sm:px-4" onClick={onPlayers} aria-label={missing ? `Pelaajat, ${missingLabel(missing)}` : 'Pelaajat'} title={missing ? missingLabel(missing) : undefined}>
               <IconUsers size="1rem" /> <span className="hidden sm:inline">Pelaajat</span>
+              {missing > 0 && <PositionsBadge n={missing} />}
             </Button>
           )}
           <Button variant="ghost" onClick={() => open('new')}>

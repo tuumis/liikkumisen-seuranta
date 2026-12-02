@@ -20,7 +20,8 @@ import { previewCard } from '../../domain/previewCard';
 import type { ISODate, Profile, Session } from '../../domain/types';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import { dayLabel } from '../../ui/format';
-import { IconExternal, IconEye, IconEyeOff, IconPlus, IconShare, IconSparkle, IconTrophy, IconUsers } from '../../ui/icons';
+import { IconCheck, IconExternal, IconEye, IconEyeOff, IconPlus, IconShare, IconSparkle, IconTrophy, IconUsers } from '../../ui/icons';
+import { ownTeams } from '../../domain/coachSetup';
 import { useLineupIds } from './LineupView';
 import { LineupHost, type LineupOpen } from './CoachDayCard';
 import { CoachRow } from './CoachRow';
@@ -180,6 +181,8 @@ export function FootballHero({
   const next = upcoming?.[0];
   // Valmentaja: tehty peluutus avautuu suoraan kortista (1.12.2026).
   const lineupIds = useLineupIds(profile);
+  // Valmentaja (1.1.174): Tee peluutus seuraavan pelin painikkeissa, kun omia joukkueita on (ei erillistä riviä).
+  const coachTeams = useLiveQuery(async () => (profile.coach === true ? ownTeams(await repo.listTeams(profile.id)).length : 0), [profile.id, profile.coach]);
   const [lineupOpen, setLineupOpen] = useState<LineupOpen>(null);
   const rest = upcoming?.slice(1) ?? [];
   // Omat maalit piiloon tarvittaessa (junnupeleissä maalintekijöitä on vaikea seurata); laitekohtainen.
@@ -294,9 +297,14 @@ export function FootballHero({
                     <IconExternal size="0.85rem" /> <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">Tiedot</span>
                   </a>
                   )}
+                  {lineupIds && !lineupIds.has(next.plan.id) && !!coachTeams && (
+                    <button type="button" onClick={() => setLineupOpen({ entry: next, mode: 'lineup' })} title="Peluutusta ei ole vielä tehty" className="press hit inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-[var(--hero-accent)] px-2.5 text-[11.5px] font-bold text-[var(--hero-accent-ink)] hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
+                      <IconPlus size="0.85rem" /> <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">Tee peluutus</span>
+                    </button>
+                  )}
                   {lineupIds?.has(next.plan.id) && (
-                    <button type="button" onClick={() => setLineupOpen({ entry: next, mode: next.plan.date === todayFn() ? 'clock' : 'lineup' })} title={next.plan.date === todayFn() ? 'Avaa pelikello' : 'Avaa peluutussuunnitelma'} className="press hit inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-[var(--hero-accent)] px-2.5 text-[11.5px] font-bold text-[var(--hero-accent-ink)] hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
-                      <IconUsers size="0.85rem" /> <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">{next.plan.date === todayFn() ? 'Pelikello' : 'Peluutus'}</span>
+                    <button type="button" onClick={() => setLineupOpen({ entry: next, mode: next.plan.date === todayFn() ? 'clock' : 'lineup' })} title={next.plan.date === todayFn() ? 'Avaa pelikello' : 'Peluutus tehty: avaa suunnitelma'} className="press hit inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-[var(--hero-accent)] px-2.5 text-[11.5px] font-bold text-[var(--hero-accent-ink)] hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
+                      {next.plan.date === todayFn() ? <IconUsers size="0.85rem" /> : <IconCheck size="0.85rem" />} <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">{next.plan.date === todayFn() ? 'Pelikello' : 'Peluutus'}</span>
                     </button>
                   )}
                   <button type="button" onClick={() => openPreviewShare(next.plan.id)} title="Ennakko kuvana tai videona (esim. Instagram)" className="press hit hero-glass inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-bold hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">

@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.174',
+    date: '2.12.2026',
+    items: [
+      'Kauden kortti on taas matalampi: valmentajan rivi näkyy vain aloitusoppaan ajan. Seuraavan pelin painikkeissa on Tee peluutus, kun peluutusta ei ole vielä tehty, ja tehdyn peluutuksen Peluutus-painikkeessa on ✓.',
+      'Pelaajat ilman pelipaikkaa näkyvät nyt määränä Pelaajat-painikkeessa (PC) ja Joukkueet-näkymässä; puhelimella Joukkueet-valinnassa on oranssi piste.',
+      'Lukitut paikat: valikoiden tekstit (esim. Vapaa) näkyvät kokonaan myös iPhonella.',
+    ],
+  },
+  {
     version: '1.1.173',
     date: '2.12.2026',
     items: [

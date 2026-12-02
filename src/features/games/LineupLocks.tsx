@@ -11,7 +11,7 @@ type GameLocks = NonNullable<Lineup['gameLocks']>;
 
 const NAME: Record<FieldPosition, string> = { gk: 'Maalivahti', def: 'Puolustus', mid: 'Keskikenttä', fwd: 'Hyökkäys' };
 const select =
-  'min-h-9 w-full min-w-0 rounded-lg bg-[var(--surface)] px-1.5 text-sm text-slate-900 ring-1 ring-[var(--line)]';
+  'min-h-9 w-full min-w-0 rounded-lg bg-[var(--surface)] pl-2 pr-1 text-sm text-slate-900 ring-1 ring-[var(--line)]';
 
 /** Pelaajan lukitus pelissä `gi` (pelikohtainen korvaa kaikkien pelien; 'free' = ei lukitusta). */
 export function lockIn(locks: Lineup['locks'], gameLocks: Lineup['gameLocks'], gi: number, id: UUID): FieldPosition | undefined {
@@ -97,10 +97,10 @@ export function LineupLocks({
             <thead>
               <tr className="text-left text-[11px] font-semibold text-slate-500">
                 <th className="sticky left-0 z-[1] bg-[var(--surface)] py-1 pr-2 font-semibold">Pelaaja</th>
-                <th className="w-[4.5rem] min-w-[4.5rem] px-0.5 py-1 font-semibold">{multi ? 'Kaikki pelit' : 'Paikka'}</th>
+                <th className="w-[5.75rem] min-w-[5.75rem] px-0.5 py-1 font-semibold">{multi ? 'Kaikki pelit' : 'Paikka'}</th>
                 {showGames &&
                   games.map((g, gi) => (
-                    <th key={gi} className="w-[4rem] min-w-[4rem] truncate px-0.5 py-1 font-semibold" title={g.label}>
+                    <th key={gi} className="w-[5.5rem] min-w-[5.5rem] truncate px-0.5 py-1 font-semibold" title={g.label}>
                       Peli {gi + 1}
                     </th>
                   ))}
