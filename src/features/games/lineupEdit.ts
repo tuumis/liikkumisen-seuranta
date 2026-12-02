@@ -90,6 +90,45 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
   return result!;
 }
 
+/**
+ * Paikalla? (1.1.159, Pelipäivä-kortti): ennen päivän ensimmäistä peliä mukana olevat muuttuvat, ja koko päivä lasketaan
+ * uudelleen tallennetuilla valinnoilla samoin kuin peluutuksessa (käsin tehdyt vaihdot korvautuvat; Kumoa palauttaa).
+ * `players` samassa järjestyksessä kuin peluutusnäkymässä (sortPlayers), jotta tulos on sama.
+ */
+export async function savePresent(lineup: Lineup, players: Player[], format: GameFormat, present: UUID[]): Promise<void> {
+  const rows = lineup.season ? await loadSeasonRows(lineup.plannedSessionId, lineup.teamId) : undefined;
+  await repo.updateLineup(lineup.plannedSessionId, (cur) => {
+    const base = cur ?? lineup;
+    const ps = players.filter((p) => present.includes(p.id));
+    if (!ps.length) throw new Error('Mukana ei ole pelaajia');
+    const lengths = base.gameLengths.length ? base.gameLengths : base.games.map((g) => g.segments.reduce((a, s) => a + s.minutes, 0));
+    const formation = parseFormation(base.formation, format);
+    const r = computeLineup({
+      players: ps,
+      weights: base.weights,
+      games: lengths,
+      format,
+      intervalMin: base.intervalMin,
+      formation,
+      keepers: base.keepers?.map((k) => k ?? undefined),
+      emphasis: base.emphasis?.map((e) => e ?? undefined),
+      develop: base.develop,
+      ...(base.season && rows ? seasonPriorOf(rows, ps.map((p) => p.id), lengths, format) : {}),
+    });
+    return {
+      ...base,
+      present: ps.map((p) => p.id),
+      left: undefined,
+      formation: formation ? base.formation : undefined,
+      gameLengths: lengths,
+      games: r.games,
+      edited: false,
+      actual: undefined,
+      progress: undefined,
+    };
+  });
+}
+
 /** Nopea vaihto pelikellosta: vain käynnissä olevan jakson loppuosa. */
 export async function saveSwapNow(lineup: Lineup, at: PlanPoint, a: UUID, b: UUID): Promise<SplitResult> {
   let result: SplitResult | undefined;

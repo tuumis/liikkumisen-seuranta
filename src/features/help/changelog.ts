@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.159',
+    date: '2.12.2026',
+    items: [
+      'Pelipäivä-kortissa on uusi Paikalla?-rivi ennen päivän ensimmäistä peliä: napauta pelaajaa, jos hän ei tule, niin koko päivän suunnitelma lasketaan heti uudelleen ilman häntä. Uusi napautus ottaa takaisin mukaan, ja Kumoa palauttaa edellisen. Rivillä näkyy, montako on paikalla.',
+      'Kapealla puhelimella Pelipäivä-kortin Pelikello-, Peluutus- ja Taulu-painikkeet mahtuvat taas riville.',
+    ],
+  },
+  {
     version: '1.1.158',
     date: '2.12.2026',
     items: [

@@ -1,6 +1,8 @@
 // Pelipäivä-kortti (1.1.153, jatkosuunnitelman vaihe 2): valmentajan peli- tai turnauspäivänä Jalkapallo-välilehden
 // ylimpänä. Näyttää käynnissä olevan tai seuraavan pelin ajan ja aloituskokoonpanon minikentällä, isot Pelikello- ja
 // Peluutus-painikkeet sekä päivän pelit ja missä mennään (pelikellon tallennetusta tilasta tai otteluohjelmasta).
+// Paikalla? (1.1.159): ennen päivän ensimmäistä peliä pelaajasirun napautus merkitsee poissa olevaksi (tai takaisin),
+// ja suunnitelma lasketaan uudelleen kuten peluutuksessa; Kumoa palauttaa edellisen.
 
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -8,13 +10,14 @@ import { repo, type FixtureEntry } from '../../db/repositories';
 import { gameSeconds, loadClock, mmss } from '../../domain/gameClock';
 import { dayGameStatus, gameDayState, untilLabel, type DayState } from '../../domain/gameDay';
 import { displayTeamName } from '../../domain/opponent';
-import { playerName, playerNumber } from '../../domain/players';
-import type { Lineup, Player, Profile } from '../../domain/types';
+import { playerName, playerNumber, sortPlayers } from '../../domain/players';
+import type { GameFormat, Lineup, Player, Profile, UUID } from '../../domain/types';
 import { IconBoard, IconCheck, IconUsers } from '../../ui/icons';
 import { today as todayFn } from '../../ui/today';
+import { useToast } from '../../ui/Toast';
 import { GameClock } from './GameClock';
 import { TacticsBoard } from './TacticsBoard';
-import { pruneLineupStorage } from './lineupEdit';
+import { dayPointNow, pruneLineupStorage, savePresent } from './lineupEdit';
 import { gamesOf, LineupView, useLineupIds } from './LineupView';
 import { PitchBoard, positionsFor, type SimPlayer } from './LineupSimulation';
 
@@ -159,17 +162,22 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
             <button
               type="button"
               onClick={() => onOpen({ entry, mode: 'clock', game: state.phase === 'done' ? undefined : gi })}
-              className="press min-h-14 rounded-2xl bg-[#22c55e] px-4 text-base font-extrabold text-[#052e16] shadow-[0_10px_24px_-12px_rgb(34_197_94/0.9)]"
+              className="press min-h-14 min-w-0 rounded-2xl bg-[#22c55e] px-2 text-base min-[400px]:px-4 font-extrabold text-[#052e16] shadow-[0_10px_24px_-12px_rgb(34_197_94/0.9)]"
             >
               Pelikello
             </button>
-            <button type="button" onClick={() => onOpen({ entry, mode: 'lineup' })} className="press inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#ffffff]/[0.1] px-4 text-base font-bold ring-1 ring-[#ffffff]/20 hover:bg-[#ffffff]/[0.16]">
-              <IconUsers size="1.15rem" /> Peluutus
+            <button type="button" onClick={() => onOpen({ entry, mode: 'lineup' })} className="press inline-flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-2xl bg-[#ffffff]/[0.1] px-2 text-base font-bold ring-1 ring-[#ffffff]/20 hover:bg-[#ffffff]/[0.16] min-[400px]:px-4">
+              {/* Kapealla puhelimella (alle 400 px) ilman kuvaketta, jotta kolme painiketta mahtuu riville. */}
+              <span className="hidden min-[400px]:inline-flex"><IconUsers size="1.15rem" /></span> Peluutus
             </button>
-            <button type="button" onClick={() => onOpen({ entry, mode: 'board' })} className="press inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#ffffff]/[0.1] px-3 text-base font-bold ring-1 ring-[#ffffff]/20 hover:bg-[#ffffff]/[0.16]" aria-label="Taktiikkataulu">
-              <IconBoard size="1.2rem" /> Taulu
+            <button type="button" onClick={() => onOpen({ entry, mode: 'board' })} className="press inline-flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-2xl bg-[#ffffff]/[0.1] px-2 text-base font-bold ring-1 ring-[#ffffff]/20 hover:bg-[#ffffff]/[0.16] min-[400px]:px-3" aria-label="Taktiikkataulu">
+              <span className="hidden min-[400px]:inline-flex"><IconBoard size="1.2rem" /></span> Taulu
             </button>
           </div>
+
+          {state.phase === 'before' && state.current === 0 && !dayPointNow(lineup, planId) && (
+            <PresentRow profile={profile} lineup={lineup} players={playersRaw} format={entry.fixture?.format ?? team?.format ?? lineup.format} />
+          )}
 
           {!single && (
             <ol className="grid gap-1.5" aria-label="Päivän pelit">
@@ -202,6 +210,68 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
         )}
       </div>
     </section>
+  );
+}
+
+/** Paikalla?: kaikki joukkueen pelaajat; poissa olevat yliviivattuina. Napautus laskee päivän uudelleen. */
+function PresentRow({ profile, lineup, players, format }: { profile: Profile; lineup: Lineup; players: Player[]; format?: GameFormat }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const sorted = useMemo(() => sortPlayers(players, profile), [players, profile]);
+  const present = new Set(lineup.present);
+  const inCount = sorted.filter((p) => present.has(p.id)).length;
+  const toggle = async (id: UUID) => {
+    if (busy || !format) return;
+    const on = present.has(id);
+    const next = on ? lineup.present.filter((x) => x !== id) : [...lineup.present, id];
+    const p = sorted.find((x) => x.id === id);
+    const nm = p ? playerName(p, profile) : '';
+    const prev = lineup;
+    setBusy(true);
+    try {
+      await savePresent(lineup, sorted, format, next);
+      toast(on ? `${nm} pois · suunnitelma laskettu uudelleen` : `${nm} mukana · suunnitelma laskettu uudelleen`, { label: 'Kumoa', run: () => void repo.saveLineup(prev) });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rounded-2xl bg-[#ffffff]/[0.04] p-3 ring-1 ring-[#ffffff]/12" aria-label="Paikalla?">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-sm font-bold">Paikalla?</span>
+        <span className="text-xs font-semibold tabular-nums text-[#ffffff]/65">
+          {inCount}/{sorted.length} paikalla
+        </span>
+      </div>
+      <p className="mt-0.5 text-xs text-[#ffffff]/55">Napauta, jos joku ei tule. Suunnitelma lasketaan uudelleen.</p>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {sorted.map((p) => {
+          const on = present.has(p.id);
+          const n = playerNumber(p, profile);
+          const nm = playerName(p, profile);
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => void toggle(p.id)}
+              disabled={busy}
+              aria-pressed={on}
+              aria-label={`${nm}: ${on ? 'paikalla, merkitse poissa olevaksi' : 'poissa, merkitse paikalla olevaksi'}`}
+              className={`press flex h-9 items-center gap-1.5 rounded-full pl-0.5 pr-2.5 text-[13px] font-semibold ring-1 disabled:opacity-60 ${
+                on ? 'bg-[#ffffff]/[0.08] text-[#f8fafc] ring-[#ffffff]/15' : 'bg-[#f87171]/[0.12] text-[#f8fafc]/55 line-through ring-[#f87171]/45'
+              }`}
+            >
+              <span className={`clock-face grid size-7 place-items-center rounded-full pt-[0.08em] text-base leading-none no-underline ${on ? 'bg-[#e2e8f0] text-[#1e293b]' : 'bg-[#f87171]/30 text-[#fecaca]'}`}>
+                {n ?? nm.slice(0, 1)}
+              </span>
+              {nm}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
