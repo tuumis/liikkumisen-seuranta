@@ -23,9 +23,10 @@ export function Switch({ on, onChange, label, text, disabled, children }: { on: 
           aria-label={label}
           disabled={disabled}
           onClick={() => onChange(!on)}
-          className={`press relative mt-0.5 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${on ? 'bg-green-700' : 'bg-[var(--surface-sunk)] shadow-[inset_0_0_0_1px_var(--line)]'}`}
+          className={`press relative mt-0.5 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${on ? 'bg-green-700' : 'bg-slate-300 shadow-[inset_0_0_0_1px_var(--line)] dark:bg-[#3a4a44]'}`}
         >
-          <span className={`absolute left-1 size-5 rounded-full bg-white shadow transition-transform duration-200 ${on ? 'translate-x-5' : ''}`} aria-hidden />
+          {/* Kiinteä valkoinen: tumman tilan `.dark .bg-white` muuttaisi nupin taustan väriseksi (2.12.2026). */}
+          <span className={`absolute left-1 size-5 rounded-full bg-[#ffffff] shadow transition-transform duration-200 ${on ? 'translate-x-5' : ''}`} aria-hidden />
         </button>
       </div>
       {children && on && !disabled && <div className="mt-2">{children}</div>}

@@ -191,6 +191,7 @@ export default function App() {
   /** Komento pikanäppäimestä, komentovalikosta tai tehtäväpalkista: Viikko-komennot avaavat Viikko-näkymän. */
   const runCommand = (cmd: AppCommand) => {
     if (cmd.kind === 'add' || cmd.kind === 'review' || cmd.kind === 'week') setTab('week');
+    if (cmd.kind === 'players') setTab('games');
     dispatchCommand(cmd);
   };
   // Tehtäväpalkin pikakuvake (?action=…) kerran käynnistyksessä, kun profiilit on ladattu.

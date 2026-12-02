@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
 import { POSITION_LABEL, POSITIONS } from '../../domain/football';
+import { invertedHint } from '../../domain/playerInsights';
 import { displayTeamName } from '../../domain/opponent';
 import {
   MAX_PLAYERS,
@@ -33,11 +34,11 @@ import { useToast } from '../../ui/Toast';
 /** Oman lapsen rivi ennen ensimmäistä tallennusta (ei vielä tietokannassa). */
 const SELF_DRAFT_ID = 'self-draft';
 
-type Draft = { id?: string; self: boolean; name: string; number: string; positions: FieldPosition[]; skills: Partial<Record<PlayerSkill, SkillLevel>>; foot?: PlayerFoot; note: string };
+type Draft = { id?: string; self: boolean; name: string; number: string; positions: FieldPosition[]; skills: Partial<Record<PlayerSkill, SkillLevel>>; foot?: PlayerFoot; inverted?: boolean; note: string };
 
 const draftOf = (p: Player | null, profile: Profile, self = false): Draft =>
   p
-    ? { id: p.id === SELF_DRAFT_ID ? undefined : p.id, self: !!p.self, name: p.name, number: String(playerNumber(p, profile) ?? ''), positions: p.positions, skills: p.skills, foot: p.foot, note: p.note ?? '' }
+    ? { id: p.id === SELF_DRAFT_ID ? undefined : p.id, self: !!p.self, name: p.name, number: String(playerNumber(p, profile) ?? ''), positions: p.positions, skills: p.skills, foot: p.foot, inverted: p.inverted, note: p.note ?? '' }
     : { self, name: '', number: self ? String(profile.shirtNumber ?? '') : '', positions: [], skills: {}, note: '' };
 
 /** Avaus suoraan muokkaukseen tai uuden lisäämiseen (peluutuksesta, 1.1.152). */
@@ -98,7 +99,7 @@ export function PlayersSheet({
         if (num !== undefined && !(Number.isInteger(num) && num >= 0 && num <= 99)) throw new Error('Pelinumero on 0–99');
         if (num !== profile.shirtNumber) await repo.updateProfile(profile.id, { shirtNumber: num });
       }
-      const input = { self: draft.self, name: draft.name, number: draft.self ? undefined : num, positions: draft.positions, skills: draft.skills, foot: draft.foot, note: draft.note };
+      const input = { self: draft.self, name: draft.name, number: draft.self ? undefined : num, positions: draft.positions, skills: draft.skills, foot: draft.foot, inverted: draft.inverted, note: draft.note };
       const saved = await repo.savePlayer(team.id, input, draft.id);
       toast(draft.id ? 'Pelaaja tallennettu' : 'Pelaaja lisätty');
       onSaved?.(saved, !draft.id);
@@ -166,6 +167,14 @@ export function PlayersSheet({
                 </ToggleChip>
               ))}
             </div>
+            {(draft.foot === 'left' || draft.foot === 'right') && (
+              <div className="mt-2">
+                <ToggleChip on={!!draft.inverted} onChange={(on) => setDraft({ ...draft, inverted: on || undefined })}>
+                  Käänteinen laituri
+                </ToggleChip>
+                <p className="mt-1 text-xs text-slate-500">{invertedHint(draft.foot)}</p>
+              </div>
+            )}
           </div>
           <div>
             <div className="mb-1 text-sm font-medium text-slate-700">Taidot</div>

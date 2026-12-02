@@ -1,7 +1,7 @@
 // Pelit-välilehti: pelikalenteri (tulevat pelit ja turnaukset), tulosta odottavat, tulokset ja
 // analyysi sekä omat joukkueet. Tulokset ovat joukkueen tuloksia eivätkä vaikuta lapsen arvioihin.
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Sheet } from '../../ui/Sheet';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { GAME_FORMATS, HOME_AWAY_LABEL, LEVEL_LABEL } from '../../domain/football';
@@ -41,6 +41,10 @@ import { FootballTabs } from './FootballTabs';
 import { TeamBreakdownCard } from '../football/TeamBreakdownCard';
 import { UnassignedTrainings } from '../football/TrainingTeam';
 import { PlayersSheet } from './PlayersSheet';
+import { PlayersPanel } from './PlayersPanel';
+import { subscribeCommands } from '../desktop/commands';
+import { DEMO } from '../../demo/demoMode';
+import { DemoCoachCard } from '../../demo/DemoCoachCard';
 import { IconBoard, IconCalendarClock, IconPencil, IconPlus, IconReport, IconShare, IconUsers, IconWarning } from '../../ui/icons';
 import { InfoLink, SHARE_PILL } from '../../ui/InfoLink';
 import { openPreviewShare } from '../share/PreviewShare';
@@ -96,11 +100,17 @@ export function GamesTab({ profile }: { profile?: Profile }) {
   };
   const [draft, setDraft] = useState<FixtureDraft | null>(null);
   const [adding, setAdding] = useState(false);
+  // Pelaajat-näkymä (2.12.2026): välilehtien rivistä, Joukkueet-näkymästä ja komentovalikosta.
+  const [playersPanel, setPlayersPanel] = useState(false);
+  const coach = profile?.coach === true;
+  useEffect(() => subscribeCommands(['players'], () => (coach ? setPlayersPanel(true) : false)), [coach]);
   if (!profile) return <Card>Lisää profiili Asetukset-välilehdellä.</Card>;
   return (
     <div className="flex flex-col gap-5">
       {/* Valmentajan pelipäivä ylimpänä (1.1.153). */}
       <CoachDayCard profile={profile} />
+      {/* Esimerkkitilassa opas valmentajan työkaluihin (2.12.2026). */}
+      {DEMO && coach && <DemoCoachCard name={profile.name} onPlayers={() => setPlayersPanel(true)} />}
       <FootballHero profile={profile} onOpen={(entry) => setDraft({ kind: 'game', entry })} onAdd={() => setDraft({ kind: 'game' })} />
       {/* Pelipäivän pikakirjaus myös täällä (24.11.2026, käyttäjän valinta). */}
       <GameDayCard profile={profile} today={todayFn()} />
@@ -126,7 +136,7 @@ export function GamesTab({ profile }: { profile?: Profile }) {
         className="sticky top-[var(--mobile-header-h,0px)] z-10 order-first lg:top-[var(--titlebar-h,0px)] -mx-4 lg:order-none bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] px-4 py-2 backdrop-blur-xl lg:-mx-3 lg:rounded-b-2xl lg:px-3 lg:pb-1 lg:pt-1.5"
       >
         <div className="hidden lg:block">
-          <FootballTabs profile={profile} value={view} onChange={setView} onAdd={() => setAdding(true)} />
+          <FootballTabs profile={profile} value={view} onChange={setView} onAdd={() => setAdding(true)} onPlayers={coach ? () => setPlayersPanel(true) : undefined} />
         </div>
         <div className="lg:hidden">
         <Segmented<View>
@@ -162,7 +172,7 @@ export function GamesTab({ profile }: { profile?: Profile }) {
         )}
         {visited.has('teams') && (
           <div hidden={view !== 'teams'} className="space-y-5">
-            <TeamsView profile={profile} />
+            <TeamsView profile={profile} onPlayers={() => setPlayersPanel(true)} />
             <TeamBreakdownCard profile={profile} />
             <OpponentLibrary profile={profile} />
           </div>
@@ -170,6 +180,7 @@ export function GamesTab({ profile }: { profile?: Profile }) {
       </div>
 
       <FixtureSheet profile={profile} draft={draft} onClose={() => setDraft(null)} />
+      {playersPanel && coach && <PlayersPanel profile={profile} onClose={() => setPlayersPanel(false)} />}
     </div>
   );
 }
@@ -541,7 +552,7 @@ function FixtureRow({
   );
 }
 
-function TeamsView({ profile }: { profile: Profile }) {
+function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => void }) {
   const toast = useToast();
   const teams = useLiveQuery(() => repo.listTeams(profile.id, { includeArchived: true, groups: true }), [profile.id]);
   const [editing, setEditing] = useState<Team | 'new' | null>(null);
@@ -614,9 +625,16 @@ function TeamsView({ profile }: { profile: Profile }) {
     <Card
       title={`Omat joukkueet ja ryhmät · ${profile.name}`}
       action={
-        <Button variant="ghost" onClick={() => open('new')}>
-          <IconPlus size="1rem" /> Lisää
-        </Button>
+        <span className="flex items-center gap-1">
+          {coach && (
+            <Button variant="ghost" onClick={onPlayers}>
+              <IconUsers size="1rem" /> Pelaajat
+            </Button>
+          )}
+          <Button variant="ghost" onClick={() => open('new')}>
+            <IconPlus size="1rem" /> Lisää
+          </Button>
+        </span>
       }
     >
       {editing && (

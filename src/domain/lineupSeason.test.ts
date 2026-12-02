@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeLineup, type LineupPlayer } from './lineup';
-import { dayShare, seasonPrior, seasonPriorGk, seasonRatio, seasonRows, type SeasonDay, type SeasonRow } from './lineupSeason';
+import { dayShare, playPercent, playRows, seasonPrior, seasonPriorGk, seasonRatio, seasonRows, type SeasonDay, type SeasonRow } from './lineupSeason';
 
 const seg = (minutes: number, on: string[], gk?: string) => ({ minutes, def: on.slice(0, 1), mid: on.slice(1, 2), fwd: on.slice(2), ...(gk ? { gk } : {}) });
 
@@ -83,5 +83,21 @@ describe('kauden lähdedata (M4)', () => {
     expect(r.has('c')).toBe(false);
     expect(r.get('a')).toMatchObject({ days: 1, field: 10, fair: 5 });
     expect(r.get('b')).toMatchObject({ days: 1, field: 0, fair: 5 });
+  });
+});
+
+// Peliaika (kenttä + maali) samana lukuna Pelaajat-näkymässä ja peluutuksen Kausi-osiossa (1.1.166, B1).
+describe('playRows', () => {
+  it('maalivahdin aika lasketaan peliaikaan; kesken lähtenyt ei vaikuta tasaosuuteen', () => {
+    const days: SeasonDay[] = [
+      { present: ['a', 'b', 'g'], left: ['x'], games: [{ segments: [seg(10, ['a', 'b'], 'g'), seg(10, ['a', 'x'], 'g')] }] },
+    ];
+    const r = playRows(days);
+    // Päivän peliaika: a 20 + b 10 + g 20 = 50 min kolmelle → tasaosuus 17 min.
+    expect(r.get('g')).toMatchObject({ field: 0, gk: 20, play: 20, fairPlay: 17 });
+    expect(playPercent(r.get('g'))).toBe(118);
+    expect(playPercent(r.get('b'))).toBe(59);
+    expect(seasonRatio(r.get('g'))).toBe(0); // tasaus käyttää edelleen kenttäaikaa
+    expect(playPercent(undefined)).toBeUndefined();
   });
 });

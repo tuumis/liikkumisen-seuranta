@@ -16,6 +16,8 @@ export interface SimPlayer {
   name: string;
   number?: number;
   foot?: PlayerFoot;
+  /** Käänteinen laituri: keskikentällä ja hyökkäyksessä vastakkaiselle laidalle (2.12.2026). */
+  inverted?: boolean;
 }
 
 const SPEEDS = [1, 2, 4, 8, 16, 32] as const;
@@ -26,6 +28,12 @@ const PITCH_TOP = 4;
 const PITCH_BOTTOM = 76;
 const BENCH_Y = 88.5;
 const FOOT_RANK: Record<PlayerFoot | 'none', number> = { left: 0, both: 1, none: 1, right: 2 };
+/** Paikka linjassa (0 = vasen laita hyökkäyssuuntaan katsottuna): vasenjalkainen vasemmalle, käänteinen laituri toisin päin. */
+export function sideRank(p: Pick<SimPlayer, 'foot' | 'inverted'> | undefined, line: FieldPosition): number {
+  const f = p?.foot ?? 'none';
+  const r = FOOT_RANK[f];
+  return p?.inverted && line !== 'def' && line !== 'gk' && (f === 'left' || f === 'right') ? 2 - r : r;
+}
 /**
  * Linjan pelaajien paikat leveyssuunnassa (0–1 kentän leveydestä). Laitapelaajat lähellä sivurajaa (1.1.164, käyttäjän
  * toive: laiturit hakevat palloa leveydestä). Kahden pelaajan keskikenttä on laitureita (esim. 1-2-1) ja levenee
@@ -57,7 +65,7 @@ export function positionsFor(s: LineupSegment, players: SimPlayer[], order: Map<
   if (s.gk) out.set(s.gk, { x: LINE_X.gk, y: spread(1, 0), role: 'gk' });
   for (const line of LINES) {
     const ids = [...s[line]].sort(
-      (a, b) => FOOT_RANK[byId.get(a)?.foot ?? 'none'] - FOOT_RANK[byId.get(b)?.foot ?? 'none'] || (order.get(a) ?? 0) - (order.get(b) ?? 0),
+      (a, b) => sideRank(byId.get(a), line) - sideRank(byId.get(b), line) || (order.get(a) ?? 0) - (order.get(b) ?? 0),
     );
     ids.forEach((id, i) => out.set(id, { x: LINE_X[line], y: spread(ids.length, i, line), role: line }));
   }

@@ -458,7 +458,10 @@ export type PlayerSkill =
   | 'oneVsOne'
   | 'winningBall'
   | 'speed'
-  | 'gameReading';
+  | 'gameReading'
+  // 2.12.2026: vapaaksi liikkuminen (pelaaminen ilman palloa) ja kommunikointi (puhuminen ja ohjaaminen kentällä).
+  | 'movement'
+  | 'communication';
 /** Taidon taso; puuttuva taito = perustaso. */
 export type SkillLevel = 'strength' | 'develop';
 
@@ -481,6 +484,11 @@ export interface Player extends SyncFields {
   skills: Partial<Record<PlayerSkill, SkillLevel>>;
   /** Vahvempi jalka (1.12.2026); puuttuu = ei merkitty. */
   foot?: PlayerFoot;
+  /**
+   * Käänteinen laituri (2.12.2026): keskikentällä ja hyökkäyksessä vastakkaisella laidalla kuin vahvempi jalka
+   * (kääntyy sisään laukaukseen). Vain, kun jalka on vasen tai oikea; puolustukseen ei vaikuta.
+   */
+  inverted?: boolean;
   note?: string;
   createdAt: Timestamp;
 }

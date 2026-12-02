@@ -48,10 +48,16 @@ export const STROKE_COLOR: Record<StrokeColor, string> = { white: '#ffffff', yel
 const MAX_STROKES = 200;
 const MAX_PTS = 600;
 
-/** Kokoonpanon tunniste: peli, jakso ja kentällä olevat pelaajat paikoittain. */
-export function basisKey(game: number, seg: number, s: LineupSegment | undefined): string {
+/**
+ * Kokoonpanon tunniste: peli, jakso ja kentällä olevat pelaajat paikoittain. Kentällä olevat käänteiset laiturit
+ * (1.1.166, auditoinnin B6) kuuluvat tunnisteeseen, joten merkintä siirtää omat merkit uusille paikoille
+ * (piirrokset säilyvät). Ilman käänteisiä tunniste on sama kuin ennen, joten aiemmin tallennetut taulut säilyvät.
+ */
+export function basisKey(game: number, seg: number, s: LineupSegment | undefined, inverted?: ReadonlySet<string>): string {
   if (!s) return `${game}:${seg}:-`;
-  return `${game}:${seg}:${[s.gk ?? '', s.def.join(','), s.mid.join(','), s.fwd.join(',')].join('|')}`;
+  const key = `${game}:${seg}:${[s.gk ?? '', s.def.join(','), s.mid.join(','), s.fwd.join(',')].join('|')}`;
+  const inv = inverted?.size ? [...s.mid, ...s.fwd].filter((id) => inverted.has(id)) : [];
+  return inv.length ? `${key}|inv:${inv.join(',')}` : key;
 }
 
 export interface OwnStart {

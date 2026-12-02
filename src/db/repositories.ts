@@ -85,6 +85,20 @@ const live = <T extends Partial<SyncFields>>(rows: T[]): T[] => rows.filter((r) 
 
 export type DeviceRole = 'pc' | 'phone';
 
+/** Joukkueen peluutus tapahtuman tietoineen (Pelaajat-näkymä, 2.12.2026). */
+export interface TeamEvent {
+  planId: UUID;
+  date: ISODate;
+  startTime?: string;
+  eventName?: string;
+  opponent?: string;
+  /** Tapahtuma merkitty väliin jääneeksi. */
+  skipped: boolean;
+  /** Pelatuksi tiedetty: kuitattu tai pelikellolla pelattu. */
+  played: boolean;
+  lineup: Lineup;
+}
+
 /** Kerran tallennettavat tiedot (pikalisäys ja muokkaus). */
 /** Kuittauksen lisätiedot (24.11.2026): puuttuva kenttä = oletus (suunniteltu kesto, lajin arvio ja oletukset). */
 export interface ConfirmDetails {
@@ -2160,7 +2174,7 @@ export function createRepositories(db: AppDB = defaultDb) {
       const current = await db.players.get(id);
       if (!current || current.deletedAt) throw new Error('Pelaajaa ei löydy');
       const next: Player = await stamp({ ...current, ...fields });
-      for (const k of ['self', 'number', 'foot', 'note'] as const) if (!(k in fields)) delete next[k];
+      for (const k of ['self', 'number', 'foot', 'inverted', 'note'] as const) if (!(k in fields)) delete next[k];
       await db.players.put(next);
       return next;
     }
@@ -2256,6 +2270,35 @@ export function createRepositories(db: AppDB = defaultDb) {
       for (const [id, note] of Object.entries(r.notes ?? {})) if (ids.has(id) && note) out.push({ playerId: id, date: p.date, eventName: fixtures[i]?.eventName, opponent: fixtures[i]?.opponent, note });
     });
     return out.sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  /**
+   * Pelaajat-näkymä (2.12.2026, vaihe 2): joukkueen kaikki peluutukset tapahtuman tietoineen, uusin ensin.
+   * Suodatin (peli tai turnaus), kauden luvut ja kaikkien pelaajien pelimuistiinpanot.
+   */
+  async function listTeamEvents(teamId: UUID): Promise<TeamEvent[]> {
+    const team = await db.teams.get(teamId);
+    if (!team) return [];
+    const rows = (await db.lineups.where('profileId').equals(team.profileId).toArray()).filter((r) => !r.deletedAt && r.teamId === teamId);
+    const plans = await db.plannedSessions.bulkGet(rows.map((r) => r.plannedSessionId));
+    const fixtures = await db.fixtures.bulkGet(rows.map((r) => r.plannedSessionId));
+    const out: TeamEvent[] = [];
+    rows.forEach((r, i) => {
+      const p = plans[i];
+      if (!p || p.deletedAt) return;
+      const f = fixtures[i];
+      out.push({
+        planId: p.id,
+        date: p.date,
+        startTime: p.startTime,
+        eventName: f && !f.deletedAt ? f.eventName : undefined,
+        opponent: f && !f.deletedAt ? f.opponent : undefined,
+        skipped: p.status === 'skipped',
+        played: p.status === 'done' || !!r.progress,
+        lineup: r,
+      });
+    });
+    return out.sort((a, b) => b.date.localeCompare(a.date) || (b.startTime ?? '').localeCompare(a.startTime ?? ''));
   }
 
   /** Tapahtumien päivät (poistetut ja puuttuvat jäävät pois); laitteen muistin siivoukseen (auditoinnin L7). */
@@ -3282,6 +3325,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     listSeasonLineups,
     listTeamLineups,
     listGameNotes,
+    listTeamEvents,
     saveLineup,
     updateLineup,
     deleteLineup,

@@ -160,7 +160,7 @@ export function TacticsBoard({
   const freeSeg = useMemo(() => (free && format ? freeSegment(pool, format) : undefined), [free, format, pool]);
   const segment = freeSeg ?? game?.segments[Math.min(si, game.segments.length - 1)];
 
-  const players: SimPlayer[] = useMemo(() => pool.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot })), [pool, profile]);
+  const players: SimPlayer[] = useMemo(() => pool.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted })), [pool, profile]);
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const own: OwnStart[] = useMemo(() => {
     if (!segment) return players.map((p) => ({ id: p.id }));
@@ -172,7 +172,8 @@ export function TacticsBoard({
     });
   }, [segment, players]);
   const oppCount = format ? FIELD_COUNT[format] + 1 : Math.max(1, own.filter((o) => o.x !== undefined).length);
-  const basis = free ? `free:${basisKey(0, 0, segment)}` : basisKey(gi, si, segment);
+  const invertedIds = useMemo(() => new Set(players.filter((p) => p.inverted).map((p) => p.id)), [players]);
+  const basis = free ? `free:${basisKey(0, 0, segment, invertedIds)}` : basisKey(gi, si, segment, invertedIds);
 
   // Taulu: tallennettu (sama kokoonpano) tai uusi; tallennus jokaisesta muutoksesta.
   const [board, setBoard] = useState<BoardState>();
@@ -462,9 +463,11 @@ export function TacticsBoard({
             onChange={(e) => setPick(Number(e.target.value))}
             aria-label="Kokoonpano pelistä"
             className="h-11 max-w-[9rem] shrink-0 rounded-xl bg-white/[0.07] px-2 text-sm font-semibold ring-1 ring-white/15"
+            style={{ colorScheme: 'dark' }}
           >
+            {/* Valikko tummana myös vaaleassa teemassa: aiemmin musta teksti tummalla pohjalla (2.12.2026). */}
             {lineup.games.map((_, i) => (
-              <option key={i} value={i} className="text-black">
+              <option key={i} value={i} className="bg-[#0f1d17] text-[#ffffff]">
                 Peli {i + 1}
               </option>
             ))}

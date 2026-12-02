@@ -8,6 +8,8 @@ import { createRepositories } from '../db/repositories';
 import { activityTypeId } from '../domain/ids';
 import { recommendationGroup } from '../domain/groups';
 import { seedDemo } from './seedDemo';
+import { demoGameDayIsToday, demoGameDayToday } from './demoCoach';
+import { teamSeason } from '../domain/playersOverview';
 
 const dbs: AppDB[] = [];
 let n = 0;
@@ -117,5 +119,29 @@ describe('esimerkkitilan aineisto', () => {
       'päällekkäiset menot',
       future.some((a) => future.some((b) => a.profileId !== b.profileId && a.date === b.date && Math.abs(Number(a.startTime!.slice(0, 2)) - Number(b.startTime!.slice(0, 2))) <= 1)),
     );
+  });
+
+  // Valmentajan esimerkki (1.1.166): menneet peluutukset muistiinpanoineen, käänteinen laituri, pelipäivä tänään.
+  it('valmentajan työkalujen esimerkki', async () => {
+    const today = '2026-11-25';
+    const { db, repo, ids } = await seeded(today);
+    const venla = (await db.players.toArray()).find((p) => p.name === 'Venla')!;
+    expect(venla).toMatchObject({ foot: 'left', inverted: true });
+    const events = await repo.listTeamEvents(venla.teamId);
+    expect(events.map((e) => e.date)).toEqual([...events.map((e) => e.date)].sort().reverse());
+    expect(events.some((e) => e.played && Object.values(e.lineup.notes ?? {}).some(Boolean))).toBe(true);
+    expect(events.some((e) => e.eventName === 'Talviturnaus' && !e.played)).toBe(true);
+    expect(teamSeason(events, today).size).toBeGreaterThan(0);
+
+    // Pelipäivä tänään: turnaus ja sisaruksen samana päivänä ollut peli siirtyvät tälle päivälle päällekkäin (B7).
+    expect(await demoGameDayIsToday(today, db)).toBe(false);
+    const planId = await demoGameDayToday(today, new Date(2026, 10, 25, 10, 2), db);
+    const plan = await db.plannedSessions.get(planId!);
+    expect(plan).toMatchObject({ date: today, startTime: '10:05' });
+    expect((await db.fixtures.get(planId!))!.games!.map((g) => g.time)).toEqual(['10:35', '12:15', '13:55']);
+    const fixtureIds = new Set((await db.fixtures.toArray()).map((f) => f.plannedSessionId));
+    const sibling = (await db.plannedSessions.toArray()).filter((p) => p.profileId === ids.early && p.date === today && fixtureIds.has(p.id));
+    expect(sibling.map((p) => p.startTime)).toEqual(['11:35']);
+    expect(await demoGameDayIsToday(today, db)).toBe(true);
   });
 });

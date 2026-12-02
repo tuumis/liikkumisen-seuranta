@@ -133,7 +133,8 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
   ];
   // Vahvempi jalka osalle (näkyy simulaatiossa: vasenjalkaiset vasemmalle laidalle).
   const feet: Record<string, 'left' | 'right' | 'both'> = { Sofia: 'left', Venla: 'left', Lumi: 'right', Helmi: 'right', Iida: 'both' };
-  for (const [name, number, positions, skills] of squad) await repo.savePlayer(team.id, { name, number, positions, skills, foot: feet[name] });
+  // Venla käänteisenä laiturina (2.12.2026): vasenjalkainen oikealla laidalla.
+  for (const [name, number, positions, skills] of squad) await repo.savePlayer(team.id, { name, number, positions, skills, foot: feet[name], inverted: name === 'Venla' || undefined });
   // Einolla oma joukkue: perheen kalenterissa sisarusten pelit ja niiden päällekkäisyys.
   const einoTeam = await repo.saveTeam(eino.id, { name: `${CLUB} · Keltainen · ${year - 5}`, format: '5v5', kind: 'team' });
 
@@ -236,6 +237,21 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
   // ---------- pelit, turnaukset ja harjoituspelit ----------
   const fixture = (date: ISODate, extra: Partial<Parameters<Repo['createFixture']>[1]> & { kind: 'game' | 'tournament' | 'friendly' }) =>
     repo.createFixture(aino.id, { date, startTime: '11:00', durationMin: 60, teamId: team.id, level: 'kilpa', format: '7v7', series: 'T10', ...extra });
+  // Menneiden pelien peluutukset (2.12.2026): Pelaajat-näkymän Kausi-luvut ja muistiinpanot peleistä esimerkissä.
+  // Yksi pelaaja poissa kerran, jotta pelipäivät ja tasaosuus eroavat.
+  const pastLineup = async (planId: UUID, games: number, notes: Record<string, string>, absent?: string) => {
+    const all = sortPlayers(await repo.listPlayers(team.id), aino);
+    const rows = all.filter((p) => p.name !== absent);
+    const gameLengths = Array.from({ length: games }, () => defaultGameLength('7v7'));
+    const r = computeLineup({ players: rows, games: gameLengths, format: '7v7', develop: true });
+    const byName = new Map(all.map((p) => [p.self ? DEMO_NAMES.school : p.name, p.id]));
+    const ids = Object.fromEntries(Object.entries(notes).map(([n, v]) => [byName.get(n) ?? n, v]));
+    await repo.saveLineup({ plannedSessionId: planId, teamId: team.id, present: rows.map((p) => p.id), develop: true, gameLengths, games: r.games, notes: ids });
+  };
+  const PAST_NOTES: Record<number, [Record<string, string>, string?]> = {
+    2: [{ Venla: 'Rohkeita 1v1-tilanteita laidalla, pari hienoa keskitystä.', Lumi: 'Hyvä sijoittuminen, puhui paljon takalinjassa.' }, 'Kerttu'],
+    3: [{ Helmi: 'Kaksi maalia, nopeus pääsi oikeuksiinsa.', Iida: 'Rauhallinen pallon kanssa, löysi syöttöjä läpi.', [DEMO_NAMES.school]: 'Teki töitä myös puolustuksessa.' }],
+  };
   // Menneet sarjapelit tuloksineen.
   const results: [number, number, number][] = [
     [3, 1, 1],
@@ -251,6 +267,8 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
     const [gf, ga, own] = results[i];
     const { sessionId } = await repo.recordGameResult({ planId: plan.id }, { goalsFor: gf, goalsAgainst: ga, playerGoals: own, played: 'full' }, today);
     if (i === 3) await repo.setResultNote(sessionId, 'Hieno joukkuepeli, kaksi omaa maalia!');
+    const n = PAST_NOTES[i];
+    if (n) await pastLineup(plan.id, 1, n[0], n[1]);
   }
   // Mennyt turnaus pelikohtaisine tuloksineen.
   const cupDay = wd(-2, 7);
@@ -269,6 +287,7 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
     let sessionId: UUID | undefined;
     for (const [i, r] of res.entries()) sessionId = (await repo.recordTournamentGame(sessionId ? { sessionId } : { planId: plan.id }, i, { ...games[i], ...r }, today)).sessionId;
     if (sessionId) await repo.setGameComment(sessionId, 2, 'Voittomaali viime minuutilla');
+    await pastLineup(plan.id, 3, { Ella: 'Varmat torjunnat koko päivän.', Sofia: 'Johti puolustusta, hyvät avaussyötöt.' }, 'Nella');
   }
   // Mennyt harjoituspeli (pikakirjaus: pelien määrä, pituus ja lämmittely).
   const friendlyDay = wd(-5, 4);

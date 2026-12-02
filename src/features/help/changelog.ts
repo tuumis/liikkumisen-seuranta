@@ -9,6 +9,26 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.166',
+    date: '2.12.2026',
+    items: [
+      'Uusi Pelaajat-näkymä valmentajalle: koko joukkue yhdellä silmäyksellä (numero, nimi, pelipaikat, jalka, vahvuudet, kehityskohteet, kommentti ja muistiinpanojen määrä). Pelipaikat ja jalan voi vaihtaa suoraan riviltä, ja pelaajan valinta avaa kaikki tiedot sivupaneeliin. Muutokset tallentuvat heti, ja Kumoa palauttaa edellisen. Näkymä avautuu Jalkapallo-välilehden Pelaajat-painikkeesta, Joukkueet-näkymästä, peluutuksen Kaikki pelaajat -painikkeesta ja komentovalikosta (Ctrl K).',
+      'Pelaajan tiedoissa on Huomiot: sovellus ehdottaa vahvuuksista luontevaa pelipaikkaa, kertoo vahvemman jalan merkityksen laidalla ja puolustuksessa ja nostaa esiin kehityskohteen, joka on pelipaikan päätaito.',
+      'Pelaajat-näkymässä on kolme näkymää: Yleiskuva, Taidot ja Kausi. Taidot-taulukossa ovat kaikki pelaajat ja taidot; napautus vaihtaa tason (perustaso → vahvuus → kehityskohde), ja alarivi näyttää joukkueen vahvuudet ja kehityskohteet taidoittain. Kausi näyttää pelipäivät, kenttä- ja maalivahtiminuutit sekä peliajan suhteessa tasaosuuteen. Suodattimella näkyvät vain yhden pelin tai turnauksen pelaajat.',
+      'Pelaajalle voi valita Käänteinen laituri: vasenjalkainen pelaa keskikentällä ja hyökkäyksessä oikealla laidalla (ja oikeajalkainen vasemmalla), josta hän kääntyy sisään laukaukseen. Kenttäkuvat, Pelipäivä-kortti ja taktiikkataulu sijoittavat hänet sinne.',
+      'Kaksi uutta taitoa: vapaaksi liikkuminen (painottaa keskikenttää ja hyökkäystä) ja kommunikointi (painottaa puolustusta ja keskikenttää).',
+      'Esimerkkitilassa Jalkapallo-välilehden ylimpänä on opas valmentajan työkaluihin: Pelaajat-näkymä ja Pelipäivä tänään, joka siirtää esimerkin Talviturnauksen tälle päivälle, jotta peluutusta, pelikelloa ja taulua voi kokeilla. Esimerkissä on myös menneiden pelien peluutuksia ja muistiinpanoja.',
+      'Asetusten valintakytkimet (esim. Valmennan joukkuetta) näkyvät nyt selvästi myös tummassa teemassa.',
+      'Taktiikkataulun ja pelikellon pelivalikon tekstit (Peli 1, Peli 2 …) näkyvät nyt selvästi myös tummassa teemassa.',
+      'Peluutuksen Kausi-osio näyttää nyt saman peliajan (kenttä + maali) kuin Pelaajat-näkymän Kausi, joten maalivahtina pelannut ei näytä pelanneen vähän. Tasaus jakaa edelleen kenttäaikaa, ja maalivuorot kiertävät erikseen.',
+      'Peluutuksen Kaikki pelaajat -näkymästä lisätty pelaaja tulee nyt mukaan peluutukseen samoin kuin Lisää pelaaja -painikkeesta lisätty.',
+      'Pelaajat-näkymän kesken kirjoitettu nimi, numero tai kommentti tallentuu myös, kun näkymän sulkee puhelimen takaisin-eleellä suoraan kentästä.',
+      'Pelaajat-näkymän Kumoa palauttaa vain kyseisen muutoksen; samalle pelaajalle sen jälkeen tehdyt muut muutokset säilyvät. Jos numero on jo toisella pelaajalla, ilmoitus kertoo sen.',
+      'Taktiikkataulu siirtää käänteiseksi laituriksi merkityn pelaajan uudelle laidalle myös jo tallennetussa taulussa (piirrokset säilyvät).',
+      'Esimerkin Pelipäivä tänään siirtää myös sisaruksen samana päivänä olleen pelin, joten perheen kalenterin päällekkäisyysesimerkki säilyy.',
+    ],
+  },
+  {
     version: '1.1.165',
     date: '2.12.2026',
     items: [

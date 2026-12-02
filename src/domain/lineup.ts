@@ -79,7 +79,8 @@ export const hasKeeper = (format: GameFormat): boolean => format !== '3v3';
  * Taitojen linjat: päälinjalla vahvuus +2 ja kehityskohde −1, sivulinjalla vahvuus +1. Puolustaminen → puolustus;
  * syöttäminen, pallonhallinta, laitapeli → keskikenttä; maalinteko → hyökkäys; 1v1-hyökkääminen → hyökkäys
  * (keskikenttä/laita); pallonriisto → puolustus (keskikenttä); nopeus → hyökkäys (puolustus); pelinluku →
- * keskikenttä (puolustus). Maalivahtipeli vaikuttaa vain maalivahtivuoroihin.
+ * keskikenttä (puolustus); vapaaksi liikkuminen → keskikenttä (hyökkäys) ja kommunikointi → puolustus (keskikenttä)
+ * (2.12.2026). Maalivahtipeli vaikuttaa vain maalivahtivuoroihin.
  */
 export const SKILL_LINES: Readonly<Partial<Record<PlayerSkill, { primary: Line; secondary?: Line }>>> = Object.freeze({
   defending: { primary: 'def' },
@@ -91,6 +92,8 @@ export const SKILL_LINES: Readonly<Partial<Record<PlayerSkill, { primary: Line; 
   winningBall: { primary: 'def', secondary: 'mid' },
   speed: { primary: 'fwd', secondary: 'def' },
   gameReading: { primary: 'mid', secondary: 'def' },
+  movement: { primary: 'mid', secondary: 'fwd' },
+  communication: { primary: 'def', secondary: 'mid' },
 });
 
 /** Linjan päätaidot (SKILL_LINES-taulukosta). */

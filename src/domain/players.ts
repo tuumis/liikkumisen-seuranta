@@ -17,6 +17,9 @@ export const PLAYER_SKILLS: readonly { id: PlayerSkill; label: string }[] = Obje
   { id: 'winningBall', label: 'Pallonriisto' },
   { id: 'speed', label: 'Nopeus' },
   { id: 'gameReading', label: 'Pelinluku' },
+  // 2.12.2026.
+  { id: 'movement', label: 'Vapaaksi liikkuminen' },
+  { id: 'communication', label: 'Kommunikointi' },
 ]);
 
 /** Vahvempi jalka (1.12.2026). */
@@ -45,10 +48,40 @@ export interface PlayerInput {
   positions?: FieldPosition[];
   skills?: Partial<Record<PlayerSkill, SkillLevel>>;
   foot?: PlayerFoot;
+  /** Käänteinen laituri (2.12.2026); tallentuu vain vasemman tai oikean jalan kanssa. */
+  inverted?: boolean;
   note?: string;
 }
 
-export type PlayerFields = Pick<Player, 'name' | 'positions' | 'skills'> & Partial<Pick<Player, 'self' | 'number' | 'foot' | 'note'>>;
+/**
+ * Kumoa vain oma muutos (1.1.166, auditoinnin B4): palauttaa ne kentät, jotka muuttuivat `before` → `after`,
+ * nykyiseen riviin `cur`. Pelipaikoista ja taidoista palautetaan vain muuttuneet kohdat, joten myöhempi muutos
+ * toiseen taitoon tai paikkaan säilyy.
+ */
+export function revertPlayerChange(before: PlayerInput, after: PlayerInput, cur: PlayerInput): PlayerInput {
+  const out: PlayerInput = { ...cur };
+  for (const k of ['name', 'number', 'foot', 'inverted', 'note'] as const) if ((before[k] ?? undefined) !== (after[k] ?? undefined)) (out as Record<string, unknown>)[k] = before[k];
+  const bp = before.positions ?? [];
+  const ap = after.positions ?? [];
+  const added = ap.filter((x) => !bp.includes(x));
+  const removed = bp.filter((x) => !ap.includes(x));
+  if (added.length || removed.length) out.positions = [...(cur.positions ?? []).filter((x) => !added.includes(x)), ...removed.filter((x) => !(cur.positions ?? []).includes(x))];
+  const bs = before.skills ?? {};
+  const as = after.skills ?? {};
+  const changed = [...new Set([...Object.keys(bs), ...Object.keys(as)])].filter((k) => bs[k as PlayerSkill] !== as[k as PlayerSkill]) as PlayerSkill[];
+  if (changed.length) {
+    const skills = { ...(cur.skills ?? {}) };
+    for (const k of changed) {
+      const v = bs[k];
+      if (v === undefined) delete skills[k];
+      else skills[k] = v;
+    }
+    out.skills = skills;
+  }
+  return out;
+}
+
+export type PlayerFields = Pick<Player, 'name' | 'positions' | 'skills'> & Partial<Pick<Player, 'self' | 'number' | 'foot' | 'inverted' | 'note'>>;
 
 /** Siistitty pelaaja tai virheteksti. */
 export function cleanPlayerInput(input: PlayerInput): PlayerFields | string {
@@ -65,6 +98,7 @@ export function cleanPlayerInput(input: PlayerInput): PlayerFields | string {
   if (self) out.self = true;
   else if (input.number !== undefined) out.number = input.number;
   if (input.foot === 'right' || input.foot === 'left' || input.foot === 'both') out.foot = input.foot;
+  if (input.inverted === true && (out.foot === 'left' || out.foot === 'right')) out.inverted = true;
   if (note) out.note = note;
   return out;
 }

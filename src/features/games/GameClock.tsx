@@ -442,9 +442,10 @@ export function GameClock({
               update(() => newClock(Number(e.target.value)));
             }}
             aria-label="Peli"
+            style={{ colorScheme: 'dark' }}
           >
             {games.map((_, i) => (
-              <option key={i} value={i} className="text-black">
+              <option key={i} value={i} className="bg-[#0f1d17] text-[#ffffff]">
                 {labels[i] ?? `Peli ${i + 1}`}
               </option>
             ))}

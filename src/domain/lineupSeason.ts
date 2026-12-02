@@ -79,6 +79,39 @@ export function seasonRows(days: SeasonDay[]): Map<UUID, SeasonRow> {
   return out;
 }
 
+export interface PlayRow extends SeasonRow {
+  /** Peliaika yhteensä (kenttä + maali, min). */
+  play: number;
+  /** Peliajan tasaosuus: päivän peliaika jaettuna mukana olleille, summattuna. */
+  fairPlay: number;
+}
+
+/**
+ * Kauden rivit ja peliaika (kenttä + maali) suhteessa tasaosuuteen (1.1.166, auditoinnin B1): sama luku näkyy
+ * Pelaajat-näkymässä ja peluutuksen Kausi-osiossa, joten maalivahtina pelannut ei näytä pelanneen vähän.
+ * Peluutuksen tasaus käyttää edelleen kenttäaikaa (seasonRatio), ja maalivuorot kiertävät erikseen.
+ */
+export function playRows(days: SeasonDay[]): Map<UUID, PlayRow> {
+  const out = new Map<UUID, PlayRow>();
+  for (const [id, r] of seasonRows(days)) out.set(id, { ...r, play: 0, fairPlay: 0 });
+  for (const d of days) {
+    const counted = [...seasonRows([d]).entries()].filter(([, r]) => r.days > 0);
+    if (!counted.length) continue;
+    const share = counted.reduce((a, [, r]) => a + r.field + r.gk, 0) / counted.length;
+    for (const [id, r] of counted) {
+      const o = out.get(id);
+      if (!o) continue;
+      o.play += r.field + r.gk;
+      o.fairPlay += share;
+    }
+  }
+  for (const o of out.values()) o.fairPlay = Math.round(o.fairPlay);
+  return out;
+}
+
+/** Peliaika (kenttä + maali) prosentteina tasaosuudesta (100 = tasan); undefined ilman vertailua. */
+export const playPercent = (r: PlayRow | undefined): number | undefined => (r && r.fairPlay > 0 ? Math.round((100 * r.play) / r.fairPlay) : undefined);
+
 /** Kenttäaika suhteessa tasaosuuteen (1 = tasan); undefined, jos pelaaja ei ole ollut mukana. */
 export const seasonRatio = (r: SeasonRow | undefined): number | undefined => (r && r.fair > 0 ? r.field / r.fair : undefined);
 

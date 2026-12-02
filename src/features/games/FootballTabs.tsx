@@ -34,11 +34,14 @@ export function FootballTabs({
   value,
   onChange,
   onAdd,
+  onPlayers,
 }: {
   profile: Profile;
   value: FootballView;
   onChange: (v: FootballView) => void;
   onAdd: () => void;
+  /** Valmentajan Pelaajat-näkymä (2.12.2026). */
+  onPlayers?: () => void;
 }) {
   const counts = useTabCounts(profile);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -95,6 +98,15 @@ export function FootballTabs({
           );
         })}
       </div>
+      {onPlayers && (
+        <button
+          type="button"
+          onClick={onPlayers}
+          className="press inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]"
+        >
+          <IconUsers size="1rem" /> Pelaajat
+        </button>
+      )}
       <button
         type="button"
         onClick={onAdd}

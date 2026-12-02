@@ -7,7 +7,9 @@ export type AppCommand =
   | { kind: 'sync' }
   | { kind: 'review' }
   | { kind: 'week'; delta: -1 | 0 | 1 }
-  | { kind: 'story' };
+  | { kind: 'story' }
+  /** Pelaajat-näkymä (2.12.2026, valmentajille). */
+  | { kind: 'players' };
 
 type Kind = AppCommand['kind'];
 const EVENT = 'app-command';

@@ -118,5 +118,9 @@ describe('taktiikkataulu', () => {
     expect(basisKey(0, 1, s)).toBe(basisKey(0, 1, { ...s }));
     expect(basisKey(0, 1, s)).not.toBe(basisKey(0, 1, { ...s, def: ['b'], mid: ['a'] }));
     expect(basisKey(0, 1, undefined)).toBe('0:1:-');
+    // Käänteinen laituri kentällä (keskikenttä tai hyökkäys) muuttaa tunnisteen; muuten tunniste ennallaan (B6).
+    expect(basisKey(0, 1, s, new Set())).toBe(basisKey(0, 1, s));
+    expect(basisKey(0, 1, s, new Set(['zz']))).toBe(basisKey(0, 1, s));
+    expect(basisKey(0, 1, s, new Set(['b', 'a']))).toBe(`${basisKey(0, 1, s)}|inv:b`);
   });
 });

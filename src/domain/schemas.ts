@@ -229,6 +229,7 @@ export const playerSchema = either(
     positions: z.array(z.string()).max(10),
     skills: z.record(z.string(), z.string()),
     foot: z.string().max(10).optional(),
+    inverted: z.boolean().optional(),
     note: z.string().max(400).optional(),
     createdAt: ts,
     ...sync,

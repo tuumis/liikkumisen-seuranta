@@ -41,11 +41,12 @@ import { drawLineupImage, type LineupImage } from '../share/drawLineup';
 import { ShareImageSheet } from '../share/ShareSheet';
 import { plannedChanges } from '../../domain/gameClock';
 import { actualAdjust, dayPointNow, loadSeasonRows, restartDay, saveReplan, seasonPriorOf } from './lineupEdit';
-import { seasonRatio, type SeasonRow } from '../../domain/lineupSeason';
+import { playPercent, type PlayRow } from '../../domain/lineupSeason';
 import { NotesPanel } from './GameNotes';
 import { GameClock } from './GameClock';
 import { TacticsBoard } from './TacticsBoard';
 import { PlayersSheet, type PlayersSheetStart } from './PlayersSheet';
+import { PlayersPanel } from './PlayersPanel';
 import { IconBall, IconBoard, IconChart, IconChevronDown, IconHistory, IconNotebook, IconChevronLeft, IconChevronRight, IconClock, IconPlus, IconRepeat, IconShare, IconTarget, IconUsers } from '../../ui/icons';
 import { Collapse, useCollapsible } from '../../ui/Collapse';
 import { Button } from '../../ui/components';
@@ -121,6 +122,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   useBackClose(true, onClose);
   // Pelaajien muokkaus peluutuksen päällä (1.1.152); auki ollessa Escape sulkee vain paneelin.
   const [playersSheet, setPlayersSheet] = useState<PlayersSheetStart | null>(null);
+  // Koko joukkueen Pelaajat-näkymä peluutuksen päällä (2.12.2026).
+  const [playersPanel, setPlayersPanel] = useState(false);
   // Jaa ja tulosta (1.1.153): PDF-suunnitelma, penkkilista ja jakokuva pelistä.
   const [outOpen, setOutOpen] = useState(false);
   const [printMode, setPrintMode] = useState<'bench' | 'plan'>('bench');
@@ -147,7 +150,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const [noteEdit, setNoteEdit] = useState<UUID | null>(null);
   const sheetOpen = useRef(false);
   // Pelikello ja taulu hoitavat Escapen itse (muuten peluutus sulkeutuisi niiden alta).
-  sheetOpen.current = playersSheet !== null || outOpen || shareGame !== null || templateOpen || noteEdit !== null || clockOpen || boardOpen;
+  sheetOpen.current = playersSheet !== null || playersPanel || outOpen || shareGame !== null || templateOpen || noteEdit !== null || clockOpen || boardOpen;
   useEffect(() => {
     document.body.classList.add('print-report-open');
     // Kaappausvaiheessa: Escape sulkee vain tämän näkymän, ei alla olevaa pelin tiedot -paneelia.
@@ -201,7 +204,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     season: lineup?.season,
   };
   // Kauden aiemmat peluutukset (1.1.153, vaihe 4c): näkyvät Kausi-osiossa ja tasaavat, kun valinta on päällä.
-  const season = useLiveQuery(() => (team ? loadSeasonRows(planId, team.id) : Promise.resolve(new Map<UUID, SeasonRow>())), [planId, team?.id]);
+  const season = useLiveQuery(() => (team ? loadSeasonRows(planId, team.id) : Promise.resolve(new Map<UUID, PlayRow>())), [planId, team?.id]);
   const seasonCount = season ? Math.max(0, ...[...season.values()].map((r) => r.days)) : 0;
   const templates = useLiveQuery(() => (team ? repo.listTeamLineups(planId, team.id) : Promise.resolve([])), [planId, team?.id]);
 
@@ -352,7 +355,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
 
   const formations = format ? formationsFor(format) : [];
   const times = games.map((_, i) => entry.fixture?.games?.[i]?.time ?? (i === 0 ? entry.plan.startTime : undefined));
-  const simPlayers: SimPlayer[] = presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot }));
+  const simPlayers: SimPlayer[] = presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted }));
   const lineupImageOf = (g: LineupGame, gi: number): LineupImage => {
     const order = new Map(simPlayers.map((p, i) => [p.id, i]));
     const pos = g.segments[0] ? positionsFor(g.segments[0], simPlayers, order) : new Map();
@@ -582,6 +585,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   </button>
                   <button type="button" onClick={() => setPlayersSheet('list')} className="press inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]">
                     <IconUsers size="0.95rem" /> Muokkaa pelaajia
+                  </button>
+                  <button type="button" onClick={() => setPlayersPanel(true)} className="press inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]">
+                    Kaikki pelaajat
                   </button>
                 </div>
               </PanelSection>
@@ -887,7 +893,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   <p className="text-xs text-slate-500">Napauta ruutua vaihtaaksesi pelaajan paikkaa tai tuodaksesi vaihdosta pelaajan tilalle. MV = maalivahti, P = puolustus, KK = keskikenttä, H = hyökkäys, – = vaihdossa.</p>
                     </>
                   ) : (
-                    <LineupSimulation games={plan} labels={games.map((g) => g.label)} players={presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot }))} />
+                    <LineupSimulation games={plan} labels={games.map((g) => g.label)} players={presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted }))} />
                   )}
                   <details className="card p-3 text-sm text-slate-700">
                     <summary className="cursor-pointer font-medium text-slate-900">Miten suunnitelma lasketaan?</summary>
@@ -1041,6 +1047,19 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       )}
       {clockOpen && <GameClock profile={profile} entry={entry} onClose={() => setClockOpen(false)} onLineup={() => setClockOpen(false)} />}
       {boardOpen && <TacticsBoard profile={profile} entry={entry} onClose={() => setBoardOpen(false)} />}
+      {playersPanel && team && (
+        <PlayersPanel
+          profile={profile}
+          teamId={team.id}
+          onClose={() => setPlayersPanel(false)}
+          // Uusi pelaaja mukaan peluutukseen kuten Lisää pelaaja -sirusta (1.1.166, auditoinnin B2).
+          onAdded={(p, teamId) => {
+            if (teamId !== team.id) return false;
+            if (!present.includes(p.id)) change({ present: [...present, p.id] });
+            return true;
+          }}
+        />
+      )}
       {playersSheet !== null && team && (
         <PlayersSheet
           team={team}
@@ -1110,14 +1129,18 @@ function SeasonPanel({
   on,
   onChange,
 }: {
-  rows: Map<UUID, SeasonRow> | undefined;
+  rows: Map<UUID, PlayRow> | undefined;
   count: number;
   players: { id: UUID; name: string }[];
   on: boolean;
   onChange: (on: boolean) => void;
 }) {
   const list = players
-    .map((p) => ({ ...p, row: rows?.get(p.id), ratio: seasonRatio(rows?.get(p.id)) }))
+    // Peliaika (kenttä + maali) kuten Pelaajat-näkymässä (1.1.166, auditoinnin B1).
+    .map((p) => {
+      const pct = playPercent(rows?.get(p.id));
+      return { ...p, row: rows?.get(p.id), ratio: pct === undefined ? undefined : pct / 100 };
+    })
     .sort((a, b) => (a.ratio ?? 9) - (b.ratio ?? 9) || a.name.localeCompare(b.name, 'fi'));
   return (
     <div className="space-y-2.5">
@@ -1131,7 +1154,7 @@ function SeasonPanel({
         <p className="text-sm text-slate-600">Tämän kauden aiempia peluutuksia ei vielä ole. Pelatut peluutukset kertyvät tähän.</p>
       ) : (
         <>
-          <ul className="space-y-1" aria-label="Kauden kenttäaika">
+          <ul className="space-y-1" aria-label="Kauden peliaika">
             {list.map((p) => (
               <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_5.5rem_3rem] items-center gap-2 text-sm">
                 <span className="truncate font-medium text-slate-800">{p.name}</span>
@@ -1143,14 +1166,14 @@ function SeasonPanel({
                     />
                   )}
                 </span>
-                <span className="text-right text-xs font-semibold tabular-nums text-slate-700" title={p.row ? `${p.row.field} min kentällä, tasaosuus ${p.row.fair} min, ${p.row.days} pv${p.row.gk ? `, MV ${p.row.gk} min` : ''}` : undefined}>
+                <span className="text-right text-xs font-semibold tabular-nums text-slate-700" title={p.row ? `${p.row.play} min peliaikaa (kentällä ${p.row.field}${p.row.gk ? `, maalissa ${p.row.gk}` : ''}), tasaosuus ${p.row.fairPlay} min, ${p.row.days} pv` : undefined}>
                   {p.ratio !== undefined ? `${Math.round(p.ratio * 100)} %` : 'uusi'}
                 </span>
               </li>
             ))}
           </ul>
           <p className="text-xs text-slate-500">
-            Kenttäaika kauden {count} aiemmassa peluutuksessa suhteessa tasaosuuteen (100 % = tasan; toteuma, kun pelikello on kirjannut vaihdot). Maalivahtiaikaa ei lasketa.
+            Peliaika (kenttä + maali) kauden {count} aiemmassa peluutuksessa suhteessa tasaosuuteen (100 % = tasan; toteuma, kun pelikello on kirjannut vaihdot). Sama luku näkyy Pelaajat-näkymän Kausi-kohdassa. Tasaus jakaa kenttäaikaa, ja maalivuorot kiertävät erikseen.
           </p>
         </>
       )}

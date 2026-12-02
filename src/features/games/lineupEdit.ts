@@ -8,7 +8,7 @@ import { computeLineup, FIELD_COUNT, parseFormation, parseGameFormations } from 
 import { replanRest, swapNow, type PlanPoint, type SplitResult } from '../../domain/lineupReplan';
 export { ackAfter } from '../../domain/lineupReplan';
 import { advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, restartedDay, rewindProgress } from '../../domain/lineupActual';
-import { dayShare, seasonPrior, seasonPriorGk, seasonRows, type SeasonRow } from '../../domain/lineupSeason';
+import { dayShare, playRows, seasonPrior, seasonPriorGk, type PlayRow, type SeasonRow } from '../../domain/lineupSeason';
 import { today } from '../../ui/today';
 import type { GameFormat, ISODate, Lineup, Player, UUID } from '../../domain/types';
 
@@ -21,10 +21,10 @@ export function dayPointNow(lineup: Lineup | undefined, planId: UUID, now = Date
 
 type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'develop' | 'season'>>;
 
-/** Kauden aiemmat peluutukset pelaajittain (1.1.153, vaihe 4c). */
-export async function loadSeasonRows(planId: UUID, teamId: UUID): Promise<Map<UUID, SeasonRow>> {
+/** Kauden aiemmat peluutukset pelaajittain (1.1.153, vaihe 4c); peliaika mukana (1.1.166, B1). */
+export async function loadSeasonRows(planId: UUID, teamId: UUID): Promise<Map<UUID, PlayRow>> {
   const rows = await repo.listSeasonLineups(planId, teamId, today());
-  return seasonRows(rows.map((r) => ({ games: r.lineup.games, actual: r.lineup.actual, present: r.lineup.present, left: r.lineup.left, playedTo: r.lineup.progress?.game })));
+  return playRows(rows.map((r) => ({ games: r.lineup.games, actual: r.lineup.actual, present: r.lineup.present, left: r.lineup.left, playedTo: r.lineup.progress?.game })));
 }
 
 /** Kauden tasauksen lähtöminuutit ja maalivahtivuorot päivän pelaajille. */

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AppDB } from './schema';
 import { createRepositories, type Repositories } from './repositories';
 import { buildSyncFile, mergeSyncFile, purgeProfile, toJson } from './backup';
-import { cleanPlayerInput, numberTakenBy, skillSummary, sortPlayers } from '../domain/players';
+import { cleanPlayerInput, numberTakenBy, revertPlayerChange, skillSummary, sortPlayers } from '../domain/players';
 import { playerSchema, profileSchema } from '../domain/schemas';
 
 let n = 0;
@@ -38,6 +38,8 @@ describe('pelaajan tiedot', () => {
     expect(cleanPlayerInput({ self: true, name: 'ei käytetä', number: 5 })).toEqual({ name: '', self: true, positions: [], skills: {} });
     // Vahvempi jalka (1.12.2026): vain sallitut arvot.
     expect(cleanPlayerInput({ name: 'Ella', foot: 'left' })).toMatchObject({ foot: 'left' });
+    expect(cleanPlayerInput({ name: 'Ella', foot: 'left', inverted: true })).toMatchObject({ inverted: true });
+    expect(cleanPlayerInput({ name: 'Ella', foot: 'both', inverted: true })).not.toHaveProperty('inverted');
     expect(cleanPlayerInput({ name: 'Ella', foot: 'kumpi' as never })).not.toHaveProperty('foot');
     expect(skillSummary({ skills: { finishing: 'strength', passing: 'strength', defending: 'develop' } })).toBe('2 vahvuutta · 1 kehityskohde');
   });
@@ -100,5 +102,45 @@ describe('joukkueen pelaajat', () => {
     const row = await pc.db.players.get(pl.id);
     expect(row).toMatchObject({ id: pl.id, deletedAt: expect.any(String) });
     expect(row && 'name' in row).toBe(false);
+  });
+});
+
+// Pelaajat-näkymän auditoinnin korjaukset (1.1.166).
+describe('Kumoa vain oma muutos (B4)', () => {
+  const base = { name: 'Ella', positions: ['mid' as const], skills: { passing: 'strength' as const } };
+  it('taidosta palautuu vain kumottu taito, myöhempi muutos säilyy', () => {
+    const afterA = { ...base, skills: { passing: 'develop' as const } };
+    const cur = { ...base, skills: { passing: 'develop' as const, finishing: 'strength' as const } };
+    expect(revertPlayerChange(base, afterA, cur).skills).toEqual({ passing: 'strength', finishing: 'strength' });
+    // Perustasolle palaava taito poistetaan.
+    expect(revertPlayerChange({ ...base, skills: {} }, base, { ...base, skills: { passing: 'strength', finishing: 'develop' } }).skills).toEqual({ finishing: 'develop' });
+  });
+  it('pelipaikoista palautuu vain lisätty tai poistettu paikka; muut kentät koskematta', () => {
+    const cur = { ...base, positions: ['mid' as const, 'fwd' as const, 'def' as const], note: 'uusi' };
+    const out = revertPlayerChange(base, { ...base, positions: ['mid', 'fwd'] }, cur);
+    expect(out.positions).toEqual(['mid', 'def']);
+    expect(out.note).toBe('uusi');
+    expect(revertPlayerChange({ ...base, positions: ['mid', 'gk'] }, base, base).positions).toEqual(['mid', 'gk']);
+  });
+  it('jalka ja käänteinen laituri palautuvat yhdessä, nimi säilyy', () => {
+    const before = { ...base, foot: 'left' as const, inverted: true };
+    const after = { ...base, foot: 'both' as const };
+    expect(revertPlayerChange(before, after, { ...after, name: 'Ella K' })).toMatchObject({ name: 'Ella K', foot: 'left', inverted: true });
+  });
+});
+
+describe('käänteinen laituri tallessa (B8)', () => {
+  it('säilyy synkronoinnissa toiselle laitteelle ja muokkauksessa, joka antaa kaikki kentät', async () => {
+    const pc = await device();
+    const phone = await device();
+    const p = await pc.repo.createProfile(child);
+    const team = await pc.repo.saveTeam(p.id, { name: 'FC Testi P2017' });
+    const pl = await pc.repo.savePlayer(team.id, { name: 'Venla', positions: ['mid'], skills: {}, foot: 'left', inverted: true });
+    await mergeSyncFile(phone.db, toJson(await buildSyncFile(pc.db, pc.id, 'pc')), phone.id);
+    expect(await phone.db.players.get(pl.id)).toMatchObject({ foot: 'left', inverted: true });
+    expect(playerSchema.parse({ ...(await phone.db.players.get(pl.id)) }).inverted).toBe(true);
+    // Vanha versio tallentaa ilman kenttää: rivi yhdistetään ({ ...current, ...fields }), joten tieto ei katoa.
+    const merged = { ...(await pc.db.players.get(pl.id))!, name: 'Venla K' };
+    expect(merged.inverted).toBe(true);
   });
 });

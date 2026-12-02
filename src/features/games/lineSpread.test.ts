@@ -15,3 +15,36 @@ describe('linjan leveys', () => {
     expect(lineSpread(2, 0, 'def')).toBe(0.3);
   });
 });
+
+describe('laita jalan mukaan', () => {
+  it('vasenjalkainen vasemmalle, käänteinen laituri oikealle; puolustuksessa ei käännetä', async () => {
+    const { sideRank } = await import('./LineupSimulation');
+    expect(sideRank({ foot: 'left' }, 'mid')).toBe(0);
+    expect(sideRank({ foot: 'left', inverted: true }, 'mid')).toBe(2);
+    expect(sideRank({ foot: 'right', inverted: true }, 'fwd')).toBe(0);
+    expect(sideRank({ foot: 'left', inverted: true }, 'def')).toBe(0);
+    expect(sideRank({ foot: 'both', inverted: true }, 'mid')).toBe(1);
+    expect(sideRank(undefined, 'mid')).toBe(1);
+  });
+});
+
+// Koko sijoittelu (1.1.166, auditoinnin puuttuva testi): käänteinen laituri päätyy vastakkaiselle laidalle.
+describe('sijoittelu jalan mukaan', () => {
+  it('vasenjalkainen keskikentän vasemmalle (pieni y), käänteisenä oikealle; puolustuksessa ei käännetä', async () => {
+    const { positionsFor } = await import('./LineupSimulation');
+    const s = { minutes: 10, gk: 'g', def: ['d1', 'L'], mid: ['m1', 'V', 'm2'], fwd: ['f'] };
+    const order = new Map(['g', 'd1', 'L', 'm1', 'V', 'm2', 'f'].map((id, i) => [id, i]));
+    const ps = (inverted: boolean) => [
+      { id: 'V', name: 'V', foot: 'left' as const, inverted },
+      { id: 'L', name: 'L', foot: 'left' as const, inverted: true },
+      ...['g', 'd1', 'm1', 'm2', 'f'].map((id) => ({ id, name: id })),
+    ];
+    const plain = positionsFor(s, ps(false), order);
+    const inv = positionsFor(s, ps(true), order);
+    const ys = (m: typeof plain, ids: string[]) => ids.map((id) => m.get(id)!.y);
+    expect(Math.min(...ys(plain, ['m1', 'V', 'm2']))).toBe(plain.get('V')!.y);
+    expect(Math.max(...ys(inv, ['m1', 'V', 'm2']))).toBe(inv.get('V')!.y);
+    // Puolustaja L (vasen jalka, käänteinen) pysyy vasemmalla.
+    expect(inv.get('L')!.y).toBeLessThan(inv.get('d1')!.y);
+  });
+});
