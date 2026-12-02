@@ -334,7 +334,7 @@ function DayChart({ pal, days, target }: { pal: ReportPalette; days: WeekReportD
               <>
                 {logH > 0 && <Bar x={cx - bw / 2} y={base - logH} w={bw} h={logH} fill={pal.logged} round={estH <= 0} />}
                 {estH > 0 && <Bar x={cx - bw / 2} y={base - logH - gap - estH} w={bw} h={estH} fill={d.arki?.confirmed ? pal.estimate : 'url(#wr-hatch)'} round />}
-                <text x={cx} y={base - logH - gap - estH - 7} textAnchor="middle" fontSize={13} fontWeight={700} fill={pal.ink} stroke="#fff" strokeWidth={4} paintOrder="stroke">
+                <text x={cx} y={base - logH - gap - estH - 7} textAnchor="middle" fontSize={13} fontWeight={700} fill={pal.ink} stroke="#fff" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke">
                   {mins(d.mvpa)}
                 </text>
               </>

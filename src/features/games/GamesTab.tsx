@@ -642,12 +642,15 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
 
   return (
     <Card
-      title={`Omat joukkueet ja ryhmät · ${profile.name}`}
+      // Puhelimella (2.12.2026): profiilin nimi yläotsikkona ja Pelaajat pelkkänä kuvakkeena, jotta otsikko ei jakaudu
+      // neljälle riville.
+      eyebrow={profile.name}
+      title="Omat joukkueet ja ryhmät"
       action={
-        <span className="flex items-center gap-1">
+        <span className="flex shrink-0 items-center gap-1">
           {coach && (
-            <Button variant="ghost" onClick={onPlayers}>
-              <IconUsers size="1rem" /> Pelaajat
+            <Button variant="ghost" className="px-2.5 sm:px-4" onClick={onPlayers} aria-label="Pelaajat">
+              <IconUsers size="1rem" /> <span className="hidden sm:inline">Pelaajat</span>
             </Button>
           )}
           <Button variant="ghost" onClick={() => open('new')}>
@@ -739,13 +742,14 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
       )}
       <ul className="divide-y divide-slate-100">
         {teams && [...teams.filter((t) => t.kind !== 'group'), ...teams.filter((t) => t.kind === 'group')].map((t) => (
-          <li key={t.id} className={`flex items-center gap-3 py-3 ${t.archived ? 'opacity-50' : ''}`}>
-            <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => open(t)} aria-label={`Muokkaa: ${t.name}`}>
+          // Puhelimella painikkeet nimen alle omalle rivilleen (2.12.2026: nimelle ei jäänyt tilaa).
+          <li key={t.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-3 sm:flex-nowrap ${t.archived ? 'opacity-50' : ''}`}>
+            <button type="button" className="flex min-w-0 flex-[1_1_100%] items-center gap-3 text-left sm:flex-1" onClick={() => open(t)} aria-label={`Muokkaa: ${t.name}`}>
               <TeamLogo logo={(t.kind === 'group' ? undefined : logoFor(t.name)) ?? t.photo} name={t.name} size="lg" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <Flag code={t.kind === 'group' ? undefined : clubFor(clubs, t.name)?.country} />
-                  <span className="truncate font-medium text-slate-900">{displayTeamName(t.name)}</span>
+                  <span className="line-clamp-2 break-words font-medium text-slate-900 sm:line-clamp-none sm:truncate">{displayTeamName(t.name)}</span>
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-slate-500">
                   {t.kind === 'group'
@@ -757,6 +761,7 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
                 <IconPencil size="1rem" />
               </span>
             </button>
+            <div className="ml-auto flex shrink-0 items-center gap-1">
             {coach && t.kind !== 'group' && !t.archived && (
               <Button variant="ghost" className="px-2" onClick={() => setPlayersOf(t)} aria-label={`Pelaajat: ${t.name}`}>
                 <IconUsers size="1rem" /> <span className="tabular-nums">{(counts?.get(t.id) ?? 0) + 1}</span>
@@ -774,6 +779,7 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
               }}>
               {t.archived ? 'Palauta' : 'Arkistoi'}
             </Button>
+            </div>
           </li>
         ))}
       </ul>

@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.172',
+    date: '2.12.2026',
+    items: [
+      'Taktiikkataulun nimissä ei enää ole teräviä piikkejä kirjainten kulmissa (esim. N ja V).',
+      'Joukkueet puhelimella: joukkueen nimi näkyy kokonaan (tarvittaessa kahdella rivillä), ja Pelaajat-, taulu- ja Arkistoi-painikkeet ovat nimen alla. Kortin otsikko ei enää jakaudu neljälle riville, ja vastustajakirjaston logoteksti on yhdellä rivillä.',
+    ],
+  },
+  {
     version: '1.1.171',
     date: '2.12.2026',
     items: ['Valmentajan rivillä lukee nyt Peluutus tehty (aiemmin Peluutus valmis): merkintä tarkoittaa, että seuraavalle pelille on laskettu ja tallennettu suunnitelma. Erillistä kuittausta ei tarvita.'],

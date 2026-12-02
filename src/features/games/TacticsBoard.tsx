@@ -411,7 +411,7 @@ export function TacticsBoard({
         <text x={x} y={y + 0.15} textAnchor="middle" dominantBaseline="central" className="clock-face" fontSize={4.4} fill={col.ink} style={{ pointerEvents: 'none' }}>
           {p.number ?? p.name.slice(0, 1)}
         </text>
-        <text x={x} y={y + R_OWN + 2.3} textAnchor="middle" fontSize={2.3} fontWeight={600} fill="#ffffff" stroke="#06140d" strokeWidth={0.7} paintOrder="stroke" style={{ pointerEvents: 'none' }}>
+        <text x={x} y={y + R_OWN + 2.3} textAnchor="middle" fontSize={2.3} fontWeight={600} fill="#ffffff" stroke="#06140d" strokeWidth={0.7} strokeLinejoin="round" strokeLinecap="round" paintOrder="stroke" style={{ pointerEvents: 'none' }}>
           {p.name}
         </text>
         </g>

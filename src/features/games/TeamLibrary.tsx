@@ -138,7 +138,8 @@ export function OpponentLibrary({ profile }: { profile: Profile }) {
       )}
       {missing.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-[var(--surface-sunk)] px-3 py-2">
-          <span className="min-w-0 flex-1 text-sm text-slate-700">
+          {/* Teksti ei jakaudu kapeaksi palstaksi (2.12.2026): painike rivittyy tarvittaessa alle. */}
+          <span className="min-w-0 flex-1 basis-40 whitespace-nowrap text-sm text-slate-700">
             <strong className="tabular-nums">{missing.length}</strong> {missing.length === 1 ? 'seura ilman logoa' : 'seuraa ilman logoa'}
           </span>
           <Button
