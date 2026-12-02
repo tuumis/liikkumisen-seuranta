@@ -2,6 +2,8 @@
 // aikana kentällä oleva), vaihtopelaajat kentän alla, vastustaja ja pallo; merkkejä siirretään vetämällä ja
 // piirretään kynällä, syöttönuolella ja juoksunuolella. Avataan pelikellosta (kello käy taustalla ja sen tila näkyy
 // yläreunassa), peluutuksesta ja Pelipäivä-kortista. Taulu säilyy laitteella tapahtumakohtaisesti.
+// Vaihe 2 (2.12.2026): nimetyt tilanteet joukkueelle (synkronoituvat), taulu jakokuvana ja vapaa taulu
+// Joukkueet-näkymästä ilman peliä (joukkueen pelaajat pelimuodon tavallisimpaan muodostelmaan).
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -10,12 +12,15 @@ import { repo, type FixtureEntry } from '../../db/repositories';
 import { roleOf, segmentStarts } from '../../domain/gameClock';
 import { FIELD_COUNT } from '../../domain/lineup';
 import { displayTeamName } from '../../domain/opponent';
-import { playerName, playerNumber } from '../../domain/players';
+import { playerName, playerNumber, sortPlayers } from '../../domain/players';
 import {
   addStroke,
+  applySituation,
   arrowHead,
   basisKey,
+  boardKey,
   eraseAt,
+  freeSegment,
   loadBoard,
   moveToken,
   PITCH_H,
@@ -23,7 +28,9 @@ import {
   rebase,
   resetOwn,
   saveBoard,
+  situationOf,
   STROKE_COLOR,
+  teamBoardKey,
   VIEW_BOX,
   type BoardState,
   type BoardStroke,
@@ -32,10 +39,15 @@ import {
   type StrokeColor,
   type StrokeKind,
 } from '../../domain/tacticsBoard';
-import type { Profile } from '../../domain/types';
+import type { Profile, Team } from '../../domain/types';
+import { TACTIC_BOARD_NAME_MAX } from '../../db/repositories';
 import { useBackClose } from '../../ui/backClose';
-import { IconArrow, IconArrowDashed, IconClose, IconEraser, IconPencil, IconTrash, IconUndo, IconUsers } from '../../ui/icons';
+import { IconArrow, IconArrowDashed, IconBookmark, IconClose, IconEraser, IconPencil, IconShare, IconTrash, IconUndo, IconUsers } from '../../ui/icons';
 import { lockScroll, unlockScroll } from '../../ui/Sheet';
+import { useToast } from '../../ui/Toast';
+import { drawBoardImage, type BoardImageToken } from '../share/drawBoard';
+import { ShareImageSheet } from '../share/ShareSheet';
+import { Switch } from '../settings/DesktopSection';
 import { dayPointNow } from './lineupEdit';
 import { gamesOf } from './LineupView';
 import { PitchMarkings, positionsFor, TOKEN_COLOR, type SimPlayer } from './LineupSimulation';
@@ -66,25 +78,45 @@ const HISTORY_MAX = 60;
 export function TacticsBoard({
   profile,
   entry,
+  team,
   start,
   strip,
   onClose,
 }: {
   profile: Profile;
-  entry: FixtureEntry;
+  /** Peli tai turnaus (kokoonpano peluutuksesta); ilman sitä `team` = vapaa taulu. */
+  entry?: FixtureEntry;
+  team?: Team;
   /** Kokoonpano pelikellosta (peli ja kentällä oleva jakso); muuten valitaan peli taulussa. */
   start?: { game: number; seg: number };
   /** Pelikellon tila yläreunaan (napautus palaa kelloon). */
   strip?: ReactNode;
   onClose: () => void;
 }) {
-  const planId = entry.plan.id;
-  const lineup = useLiveQuery(() => repo.getLineup(planId), [planId]);
-  const playersRaw = useLiveQuery(() => (lineup ? repo.listPlayers(lineup.teamId) : Promise.resolve(undefined)), [lineup?.teamId]);
+  const planId = entry?.plan.id;
+  const free = !entry && !!team;
+  const lineup = useLiveQuery(() => (planId ? repo.getLineup(planId) : Promise.resolve(undefined)), [planId]);
+  const teamId = team?.id ?? lineup?.teamId;
+  const playersRaw = useLiveQuery(() => (teamId ? repo.listPlayers(teamId) : Promise.resolve(undefined)), [teamId]);
   const teams = useLiveQuery(() => repo.listTeams(profile.id), [profile.id]);
-  const labels = gamesOf(entry).map((g) => g.label);
-  const title = entry.fixture?.eventName ?? (entry.fixture?.opponent ? `vs ${displayTeamName(entry.fixture.opponent)}` : 'Peli');
+  const saved = useLiveQuery(() => (teamId ? repo.listTacticBoards(teamId) : Promise.resolve(undefined)), [teamId]);
+  const teamRow = team ?? teams?.find((t) => t.id === teamId);
+  const labels = entry ? gamesOf(entry).map((g) => g.label) : [];
+  const title = entry
+    ? (entry.fixture?.eventName ?? (entry.fixture?.opponent ? `vs ${displayTeamName(entry.fixture.opponent)}` : 'Peli'))
+    : displayTeamName(team?.name ?? '');
+  const storeKey = planId ? boardKey(planId) : teamBoardKey(team?.id ?? '-');
+  const toast = useToast();
+  // Vapaa taulu: oma lapsi joukkueen pelaajaksi (kuten peluutuksessa).
+  useEffect(() => {
+    if (free && team) void repo.ensureSelfPlayer(team.id).catch(() => undefined);
+  }, [free, team]);
 
+  // Tilanteet-paneeli tai jakokuva taulun päällä.
+  const [layer, setLayer] = useState<'saved' | 'share' | null>(null);
+  const layerRef = useRef(layer);
+  layerRef.current = layer;
+  useBackClose(layer === 'saved', () => setLayer(null));
   useBackClose(true, onClose);
   useEffect(() => {
     lockScroll();
@@ -94,8 +126,11 @@ export function TacticsBoard({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // Jakokuvan paneeli sulkee itse itsensä.
+      if (layerRef.current === 'share') return;
       e.stopImmediatePropagation();
-      onClose();
+      if (layerRef.current === 'saved') setLayer(null);
+      else onClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -104,7 +139,7 @@ export function TacticsBoard({
   // Peli ja jakso: pelikellosta, tai pelipäivän kohdasta, tai ensimmäinen peli.
   const [pick, setPick] = useState<number | null>(null);
   const auto = useMemo(() => {
-    const at = lineup ? dayPointNow(lineup, planId) : undefined;
+    const at = lineup && planId ? dayPointNow(lineup, planId) : undefined;
     if (!at || !lineup) return { game: 0, seg: 0 };
     const starts = segmentStarts(lineup.games[at.game]);
     let seg = 0;
@@ -117,17 +152,15 @@ export function TacticsBoard({
   const gi = start?.game ?? pick ?? auto.game;
   const si = start ? start.seg : pick !== null && pick !== auto.game ? 0 : auto.seg;
   const game = lineup?.games[Math.min(gi, Math.max(0, (lineup?.games.length ?? 1) - 1))];
-  const segment = game?.segments[Math.min(si, game.segments.length - 1)];
-
-  const players: SimPlayer[] = useMemo(
-    () =>
-      lineup && playersRaw
-        ? playersRaw
-            .filter((p) => lineup.present.includes(p.id) && !lineup.left?.includes(p.id))
-            .map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot }))
-        : [],
-    [lineup, playersRaw, profile],
+  const pool = useMemo(
+    () => (playersRaw ? (free ? sortPlayers(playersRaw, profile) : lineup ? playersRaw.filter((p) => lineup.present.includes(p.id) && !lineup.left?.includes(p.id)) : []) : []),
+    [free, lineup, playersRaw, profile],
   );
+  const format = entry?.fixture?.format ?? teamRow?.format ?? lineup?.format ?? (free ? '7v7' : undefined);
+  const freeSeg = useMemo(() => (free && format ? freeSegment(pool, format) : undefined), [free, format, pool]);
+  const segment = freeSeg ?? game?.segments[Math.min(si, game.segments.length - 1)];
+
+  const players: SimPlayer[] = useMemo(() => pool.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot })), [pool, profile]);
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const own: OwnStart[] = useMemo(() => {
     if (!segment) return players.map((p) => ({ id: p.id }));
@@ -138,21 +171,20 @@ export function TacticsBoard({
       return at?.role ? { id: p.id, x: Math.round(at.x * 15) / 10, y: Math.round(at.y * 10) / 10 } : { id: p.id };
     });
   }, [segment, players]);
-  const format = entry.fixture?.format ?? teams?.find((t) => t.id === lineup?.teamId)?.format ?? lineup?.format;
   const oppCount = format ? FIELD_COUNT[format] + 1 : Math.max(1, own.filter((o) => o.x !== undefined).length);
-  const basis = basisKey(gi, si, segment);
+  const basis = free ? `free:${basisKey(0, 0, segment)}` : basisKey(gi, si, segment);
 
   // Taulu: tallennettu (sama kokoonpano) tai uusi; tallennus jokaisesta muutoksesta.
   const [board, setBoard] = useState<BoardState>();
   const ownKey = JSON.stringify(own);
   useEffect(() => {
-    if (!lineup || !playersRaw) return;
-    setBoard((prev) => rebase(prev ?? loadBoard(planId), basis, own, oppCount));
+    if ((!lineup && !free) || !playersRaw) return;
+    setBoard((prev) => rebase(prev ?? loadBoard(storeKey), basis, own, oppCount));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [basis, ownKey, oppCount, !!lineup, !!playersRaw, planId]);
+  }, [basis, ownKey, oppCount, !!lineup, free, !!playersRaw, storeKey]);
   useEffect(() => {
-    if (board) saveBoard(planId, board);
-  }, [board, planId]);
+    if (board) saveBoard(storeKey, board);
+  }, [board, storeKey]);
   const boardRef = useRef(board);
   boardRef.current = board;
   const history = useRef<BoardState[]>([]);
@@ -275,7 +307,63 @@ export function TacticsBoard({
     setDraft(null);
   };
 
-  const ready = !!board && !!lineup && !!playersRaw;
+  const ready = !!board && (!!lineup || free) && !!playersRaw;
+
+  // ---------- tallennetut tilanteet ----------
+  const [name, setName] = useState('');
+  /** Viimeksi tallennettu tai avattu tilanne (jakokuvan alaotsikko ja tallennuksen oletusnimi). */
+  const [current, setCurrent] = useState<string>();
+  const trimmed = name.trim();
+  const replaces = !!trimmed && !!saved?.some((s) => s.name.toLocaleLowerCase('fi') === trimmed.toLocaleLowerCase('fi'));
+  const saveSituation = async () => {
+    if (!board || !teamId || !trimmed) return;
+    try {
+      const row = await repo.saveTacticBoard(teamId, { name: trimmed, ...situationOf(board) });
+      setCurrent(row.name);
+      setName('');
+      toast(replaces ? `Tilanne päivitetty: ${row.name}` : `Tilanne tallennettu: ${row.name}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const openSituation = (s: NonNullable<typeof saved>[number]) => {
+    if (!board) return;
+    commit(applySituation(board, s, own, oppCount));
+    setCurrent(s.name);
+    setLayer(null);
+    toast(`Avattu: ${s.name}`, { label: 'Kumoa', run: undo });
+  };
+  const removeSituation = async (s: NonNullable<typeof saved>[number]) => {
+    await repo.deleteTacticBoard(s.id);
+    if (current === s.name) setCurrent(undefined);
+    toast(`Poistettu: ${s.name}`, { label: 'Kumoa', run: () => repo.restoreTacticBoard(s.id) });
+  };
+
+  // ---------- jakokuva ----------
+  const [shareNames, setShareNamesState] = useState(() => {
+    try {
+      return localStorage.getItem('lineupShareNames') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setShareNames = (on: boolean) => {
+    setShareNamesState(on);
+    try {
+      localStorage.setItem('lineupShareNames', on ? '1' : '0');
+    } catch {
+      // Ilman laitteen muistia valinta on voimassa tämän kerran.
+    }
+  };
+  const imageTokens = (): BoardImageToken[] =>
+    (board?.tokens ?? []).flatMap((t): BoardImageToken[] => {
+      if (t.x === undefined || t.y === undefined || (t.kind === 'opp' && !board?.opp)) return [];
+      if (t.kind !== 'own') return [{ kind: t.kind, x: t.x, y: t.y }];
+      const p = byId.get(t.id);
+      if (!p) return [];
+      return [{ kind: 'own', x: t.x, y: t.y, label: p.number !== undefined ? String(p.number) : p.name.slice(0, 1), name: shareNames ? p.name : undefined, role: segment ? roleOf(segment, t.id) : undefined }];
+    });
+  const imageSub = [current, !free && lineup && lineup.games.length > 1 ? (labels[gi] ?? `Peli ${gi + 1}`) : undefined].filter(Boolean).join(' · ') || undefined;
   const tokens = board?.tokens ?? [];
   const bench = tokens.filter((t) => t.kind === 'own' && t.x === undefined && byId.has(t.id) && drag?.id !== t.id);
   const onPitch = tokens.filter((t) => t.x !== undefined && (t.kind !== 'opp' || board?.opp) && drag?.id !== t.id);
@@ -335,7 +423,7 @@ export function TacticsBoard({
     );
   };
 
-  const pill = (on: boolean) => `press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ring-1 ${on ? 'bg-white text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white ring-white/15 hover:bg-white/[0.1]'}`;
+  const pill = (on: boolean) => `press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ring-1 ${on ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white ring-white/15 hover:bg-white/[0.1]'}`;
 
   return createPortal(
     <div
@@ -343,12 +431,13 @@ export function TacticsBoard({
       role="dialog"
       aria-modal="true"
       aria-label="Taktiikkataulu"
+      data-tb-layer={layer ? '' : undefined}
       style={{ paddingTop: 'max(env(safe-area-inset-top), var(--titlebar-h, 0px))', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <header className="flex items-center gap-2 px-3 pb-2 pt-2.5 sm:px-4">
         <div className={`min-w-0 ${strip ? 'hidden sm:block sm:max-w-[16rem]' : 'flex-1'}`}>
           <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Taulu</div>
-          <div className="truncate text-sm font-semibold">{lineup && lineup.games.length > 1 ? (labels[gi] ?? `Peli ${gi + 1}`) : title}</div>
+          <div className="truncate text-sm font-semibold">{current ?? (lineup && lineup.games.length > 1 ? (labels[gi] ?? `Peli ${gi + 1}`) : title)}</div>
         </div>
         {!start && lineup && lineup.games.length > 1 && (
           <select
@@ -365,6 +454,25 @@ export function TacticsBoard({
           </select>
         )}
         {strip && <div className="min-w-0 flex-1">{strip}</div>}
+        {ready && teamId && (
+          <button
+            type="button"
+            onClick={() => setLayer(layer === 'saved' ? null : 'saved')}
+            aria-pressed={layer === 'saved'}
+            aria-label="Tilanteet"
+            title="Tallennetut tilanteet"
+            className={`${pill(layer === 'saved')} shrink-0 px-2.5 sm:px-3`}
+          >
+            <IconBookmark size="1.2rem" />
+            <span className="hidden md:inline">Tilanteet</span>
+          </button>
+        )}
+        {ready && (
+          <button type="button" onClick={() => setLayer('share')} aria-label="Jaa kuvana" title="Jaa kuvana" className={`${pill(false)} shrink-0 px-2.5 sm:px-3`}>
+            <IconShare size="1.2rem" />
+            <span className="hidden md:inline">Jaa</span>
+          </button>
+        )}
         <button type="button" onClick={onClose} aria-label="Sulje taulu" title="Sulje" className="press grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.07] ring-1 ring-white/15">
           <IconClose size="1.3rem" />
         </button>
@@ -378,7 +486,7 @@ export function TacticsBoard({
             ref={svgRef}
             viewBox={viewBox.join(' ')}
             preserveAspectRatio="xMidYMid meet"
-            className="h-full w-full touch-none select-none"
+            className="h-full w-full touch-none select-none overflow-hidden"
             style={{ cursor: tool === 'erase' ? 'cell' : 'crosshair' }}
             onPointerDown={onDown}
             onPointerMove={onMove}
@@ -388,18 +496,38 @@ export function TacticsBoard({
           >
             <g ref={pitchGroup} transform={portrait ? 'matrix(0,-1,1,0,0,150)' : undefined}>
               <clipPath id="tb-clip">
-                <rect x={0} y={0} width={150} height={PITCH_H} rx={1.8} />
+                <rect x={vb[0]} y={0} width={vb[2]} height={PITCH_H} rx={1.8} />
+              </clipPath>
+              {/* Puolikas näkymä: vain valittu pää näkyy, keskellä ja koko alueen korkuisena (PC:n leveä ruutu). */}
+              <clipPath id="tb-view">
+                <rect x={vb[0]} y={-6} width={vb[2]} height={PITCH_H + 12} />
               </clipPath>
               <g clipPath="url(#tb-clip)">
                 <PitchMarkings />
               </g>
               <rect ref={pitchRect} x={0} y={0} width={150} height={PITCH_H} fill="none" />
-              {board.strokes.map((s, i) => stroke(s, i))}
-              {draft && stroke(draft, 'draft')}
-              {onPitch.map((t) => token(t, t.x!, t.y!))}
-              {dragged && drag && token(dragged, drag.x!, drag.y!, true)}
+              <g clipPath={view === 'full' ? undefined : 'url(#tb-view)'}>
+                {board.strokes.map((s, i) => stroke(s, i))}
+                {draft && stroke(draft, 'draft')}
+                {onPitch.map((t) => token(t, t.x!, t.y!))}
+                {dragged && drag && token(dragged, drag.x!, drag.y!, true)}
+              </g>
             </g>
           </svg>
+        )}
+        {layer === 'saved' && (
+          <SavedPanel
+            teamName={teamRow ? displayTeamName(teamRow.name) : undefined}
+            items={saved ?? []}
+            current={current}
+            name={name}
+            onName={setName}
+            replaces={replaces}
+            onSave={() => void saveSituation()}
+            onOpen={openSituation}
+            onDelete={(s) => void removeSituation(s)}
+            onClose={() => setLayer(null)}
+          />
         )}
       </div>
 
@@ -487,7 +615,113 @@ export function TacticsBoard({
           </div>
         </>
       )}
+      {layer === 'share' && board && (
+        <ShareImageSheet
+          open
+          onClose={() => setLayer(null)}
+          title="Jaa taulu"
+          alt="Taktiikkataulun jakokuvan esikatselu"
+          teamName={teamRow?.name}
+          layer="z-[98]"
+          render={async (o) => drawBoardImage({ kicker: 'Taktiikkataulu', title, sub: imageSub, view: board.view, tokens: imageTokens(), strokes: board.strokes }, o)}
+          renderKey={JSON.stringify([board, shareNames, imageSub, title, players])}
+          fileName={`taulu-${(current ?? title).toLocaleLowerCase('fi').replace(/[^a-z0-9åäö]+/g, '-').replace(/^-|-$/g, '') || 'taulu'}.png`}
+          prefsKey="boardSharePrefs"
+        >
+          <Switch on={shareNames} onChange={setShareNames} label="Näytä nimet" text="Kuva on julkinen, kun jaat sen. Ilman nimiä kuvassa ovat vain pelinumerot." />
+        </ShareImageSheet>
+      )}
     </div>,
     document.body,
+  );
+}
+
+type SavedRow = { id: string; name: string; updatedAt: string };
+
+/** Tallennetut tilanteet: tallennus nimellä, avaus ja poisto (taulun päällä; puhelimella alhaalla, PC:llä oikealla). */
+function SavedPanel<T extends SavedRow>({
+  teamName,
+  items,
+  current,
+  name,
+  onName,
+  replaces,
+  onSave,
+  onOpen,
+  onDelete,
+  onClose,
+}: {
+  teamName?: string;
+  items: T[];
+  current?: string;
+  name: string;
+  onName: (v: string) => void;
+  replaces: boolean;
+  onSave: () => void;
+  onOpen: (s: T) => void;
+  onDelete: (s: T) => void;
+  onClose: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // PC:llä kirjoitus heti; puhelimella näppäimistö ei aukea itsestään.
+    if (window.matchMedia?.('(pointer: fine)').matches) input.current?.focus();
+  }, []);
+  return (
+    <div
+      role="dialog"
+      aria-label="Tilanteet"
+      className="absolute inset-x-2 bottom-2 z-10 flex max-h-[min(30rem,85%)] flex-col rounded-2xl bg-[#0f1d17]/95 shadow-2xl ring-1 ring-white/15 backdrop-blur-md sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-0 sm:w-[22rem]"
+    >
+      <div className="flex items-center gap-2 px-4 pb-1 pt-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Tilanteet</div>
+          {teamName && <div className="truncate text-sm font-semibold">{teamName}</div>}
+        </div>
+        <button type="button" onClick={onClose} aria-label="Sulje tilanteet" className="press grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.07] ring-1 ring-white/15">
+          <IconClose size="1.1rem" />
+        </button>
+      </div>
+      <form
+        className="flex gap-2 px-4 pt-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave();
+        }}
+      >
+        <input
+          ref={input}
+          value={name}
+          onChange={(e) => onName(e.target.value)}
+          maxLength={TACTIC_BOARD_NAME_MAX}
+          placeholder={current ? `esim. ${current}` : 'Nimi, esim. Kulmapotku'}
+          aria-label="Tilanteen nimi"
+          enterKeyHint="done"
+          className="h-11 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-3 text-[16px] text-white ring-1 ring-white/15 placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 sm:text-sm"
+        />
+        <button type="submit" disabled={!name.trim()} className="press h-11 shrink-0 rounded-xl bg-[#ffffff] px-4 text-sm font-semibold text-[#0b1712] disabled:opacity-40">
+          {replaces ? 'Korvaa' : 'Tallenna'}
+        </button>
+      </form>
+      <p className="px-4 pt-1.5 text-xs leading-snug text-white/55">Tallentaa merkit ja viivat joukkueelle. Tilanteet siirtyvät synkronoinnissa toiselle laitteelle.</p>
+      <ul className="scroll-thin mt-2 min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        {items.length === 0 ? (
+          <li className="px-2 py-3 text-sm text-white/55">Ei vielä tallennettuja tilanteita.</li>
+        ) : (
+          items.map((s) => (
+            <li key={s.id} className="flex items-center gap-1">
+              <button type="button" onClick={() => onOpen(s)} className="press flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left hover:bg-white/[0.06]">
+                <IconBookmark size="1rem" />
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.name}</span>
+                {current === s.name && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/70">auki</span>}
+              </button>
+              <button type="button" onClick={() => onDelete(s)} aria-label={`Poista: ${s.name}`} title="Poista" className="press grid size-11 shrink-0 place-items-center rounded-xl text-white/60 hover:bg-white/[0.06] hover:text-white">
+                <IconTrash size="1.05rem" />
+              </button>
+            </li>
+          ))
+        )}
+      </ul>
+    </div>
   );
 }

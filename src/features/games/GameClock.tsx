@@ -101,6 +101,8 @@ export function GameClock({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // Taulun päällä oleva paneeli (tilanteet, jakokuva) sulkeutuu ensin taulun omalla käsittelyllä.
+      if (boardOpenRef.current && document.querySelector('[data-tb-layer]')) return;
       e.stopImmediatePropagation();
       if (boardOpenRef.current) setBoardOpen(false);
       else if (changeOpenRef.current) setChangeOpen(false);

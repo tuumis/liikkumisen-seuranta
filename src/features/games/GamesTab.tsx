@@ -36,11 +36,12 @@ import { OpponentLibrary } from './TeamLibrary';
 import { TeamNameFields, useTeamNameSuggestions } from './TeamNameFields';
 import { FootballHero } from './FootballHero';
 import { CoachDayCard } from './CoachDayCard';
+import { TacticsBoard } from './TacticsBoard';
 import { FootballTabs } from './FootballTabs';
 import { TeamBreakdownCard } from '../football/TeamBreakdownCard';
 import { UnassignedTrainings } from '../football/TrainingTeam';
 import { PlayersSheet } from './PlayersSheet';
-import { IconCalendarClock, IconPencil, IconPlus, IconReport, IconShare, IconUsers, IconWarning } from '../../ui/icons';
+import { IconBoard, IconCalendarClock, IconPencil, IconPlus, IconReport, IconShare, IconUsers, IconWarning } from '../../ui/icons';
 import { InfoLink, SHARE_PILL } from '../../ui/InfoLink';
 import { openPreviewShare } from '../share/PreviewShare';
 import { playSound } from '../../ui/sound';
@@ -548,6 +549,8 @@ function TeamsView({ profile }: { profile: Profile }) {
   const coach = profile.coach === true;
   const counts = useLiveQuery(() => (coach ? repo.playerCounts(profile.id) : undefined), [coach, profile.id]);
   const [playersOf, setPlayersOf] = useState<Team | null>(null);
+  // Vapaa taktiikkataulu joukkueelle ilman peliä (2.12.2026).
+  const [boardOf, setBoardOf] = useState<Team | null>(null);
   // Joukkue (pelit ja treenit) vai treeniryhmä (vain treenit, oma nimi), 19.11.2026.
   const [kind, setKind] = useState<'team' | 'group'>('team');
   const group = kind === 'group';
@@ -722,6 +725,11 @@ function TeamsView({ profile }: { profile: Profile }) {
                 <IconUsers size="1rem" /> <span className="tabular-nums">{(counts?.get(t.id) ?? 0) + 1}</span>
               </Button>
             )}
+            {coach && t.kind !== 'group' && !t.archived && (
+              <Button variant="ghost" className="px-2" onClick={() => setBoardOf(t)} aria-label={`Taktiikkataulu: ${t.name}`} title="Taktiikkataulu">
+                <IconBoard size="1.1rem" />
+              </Button>
+            )}
             <Button variant="ghost" className="px-2" onClick={async () => {
                 const next = !t.archived;
                 await repo.setTeamArchived(t.id, next);
@@ -734,6 +742,7 @@ function TeamsView({ profile }: { profile: Profile }) {
       </ul>
       <UnassignedTrainings profile={profile} />
       {coach && <PlayersSheet team={playersOf} profile={profile} onClose={() => setPlayersOf(null)} />}
+      {boardOf && <TacticsBoard profile={profile} team={boardOf} onClose={() => setBoardOf(null)} />}
     </Card>
   );
 }

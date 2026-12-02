@@ -28,6 +28,7 @@ const TABLE_LABEL: Record<SyncedTable, string> = {
   calendarNotes: 'Kalenterimerkintä',
   players: 'Pelaaja',
   lineups: 'Peluutus',
+  tacticBoards: 'Taulun tilanne',
 };
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);

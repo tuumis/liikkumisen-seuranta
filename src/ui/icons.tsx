@@ -320,6 +320,11 @@ export const IconBoard = (p: IconProps) => (
     <circle cx="12" cy="12" r="2.4" />
   </svg>
 );
+export const IconBookmark = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M6.5 4.5A1.5 1.5 0 0 1 8 3h8a1.5 1.5 0 0 1 1.5 1.5V21L12 17l-5.5 4Z" />
+  </svg>
+);
 export const IconArrow = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M4.5 19.5 18 6M11 6h7v7" />

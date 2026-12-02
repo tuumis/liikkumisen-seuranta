@@ -9,6 +9,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.158',
+    date: '2.12.2026',
+    items: [
+      'Taktiikkataulun tilanteet: tallenna taulu nimellä (esim. Kulmapotku) Tilanteet-painikkeesta ja avaa se myöhemmin missä tahansa joukkueen pelissä. Tilanteet ovat joukkuekohtaisia ja siirtyvät synkronoinnissa PC:n ja puhelimen välillä. Sama nimi korvaa aiemman; poiston voi kumota.',
+      'Jaa-painike tekee taulusta jakokuvan (tarina tai julkaisu, tyylit ja värit kuten peluutuksen jakokuvassa). Nimet ovat oletuksena pois.',
+      'Vapaa taulu ilman peliä: Joukkueet-näkymässä valmentajan joukkueen rivillä on taulukuvake. Joukkueen pelaajat asettuvat pelimuodon tavallisimpaan muodostelmaan.',
+      'Hyökkäys- ja Puolustus-näkymä näyttää nyt vain valitun pään keskellä ja koko korkeudelta (PC:llä kenttä siirtyi aiemmin ruudun laitaan).',
+      'Tummassa teemassa valitun työkalun kuvake erottuu taas selvästi.',
+    ],
+  },
+  {
     version: '1.1.157',
     date: '2.12.2026',
     items: [

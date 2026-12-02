@@ -251,6 +251,23 @@ export const lineupSchema = either(
   'plannedSessionId',
 );
 
+// Taktiikkataulun tallennettu tilanne (skeema v7, 2.12.2026).
+const boardNum = z.number().finite();
+export const tacticBoardSchema = either(
+  z.looseObject({
+    id: z.string().min(1),
+    profileId: z.string().min(1),
+    teamId: z.string().min(1),
+    name: z.string().max(60),
+    view: z.enum(['full', 'attack', 'defend']).catch('full'),
+    opp: z.boolean(),
+    tokens: z.array(z.looseObject({ id: z.string().min(1), kind: z.enum(['own', 'opp', 'ball']), x: boardNum.optional(), y: boardNum.optional() })).max(80),
+    strokes: z.array(z.looseObject({ kind: z.enum(['pen', 'pass', 'run']), color: z.enum(['white', 'yellow', 'red']), pts: z.array(boardNum).max(1200) })).max(200),
+    createdAt: ts,
+    ...sync,
+  }),
+);
+
 export const metaSchema = z.looseObject({ key: z.string().min(1), value: z.unknown() });
 
 const syncedData = {
@@ -274,6 +291,8 @@ const syncedData = {
   players: z.array(playerSchema).default([]),
   // Skeema v6.
   lineups: z.array(lineupSchema).default([]),
+  // Skeema v7.
+  tacticBoards: z.array(tacticBoardSchema).default([]),
 };
 
 const header = {

@@ -18,6 +18,7 @@ import type {
   Fixture,
   FootballDetails,
   Lineup,
+  TacticBoard,
   MetaRow,
   PlannedSession,
   Player,
@@ -46,6 +47,7 @@ export class AppDB extends Dexie {
   calendarNotes!: EntityTable<CalendarNote, 'id'>;
   players!: EntityTable<Player, 'id'>;
   lineups!: EntityTable<Lineup, 'plannedSessionId'>;
+  tacticBoards!: EntityTable<TacticBoard, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
 
   constructor(name = DB_NAME) {
@@ -95,6 +97,12 @@ export class AppDB extends Dexie {
       .stores({ lineups: 'plannedSessionId, profileId, updatedAt' })
       .upgrade(async (tx) => {
         await tx.table('meta').put({ key: 'schemaVersion', value: 6 });
+      });
+    // Versio 7: taktiikkataulun tallennetut tilanteet (2.12.2026). Uusi taulu alkaa tyhjänä (migrateV6ToV7).
+    this.version(7)
+      .stores({ tacticBoards: 'id, teamId, profileId, updatedAt' })
+      .upgrade(async (tx) => {
+        await tx.table('meta').put({ key: 'schemaVersion', value: 7 });
       });
   }
 }

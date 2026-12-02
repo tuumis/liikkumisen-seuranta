@@ -18,6 +18,7 @@ import { activeEstimate, ESTIMATE_ONLY_CATEGORIES, isDaycareLabel, isEstimateCon
 import { clubIdOf, clubKey, formatTeamName, parseTeamName, squadKey, type TeamParts } from '../domain/opponent';
 import type {
   Lineup,
+  TacticBoard,
   Player,
   ActivityType,
   Category,
@@ -76,6 +77,9 @@ export interface ClubPatch {
 }
 
 export { nowTimestamp };
+
+export const TACTIC_BOARD_NAME_MAX = 40;
+export const MAX_TACTIC_BOARDS = 60;
 
 const live = <T extends Partial<SyncFields>>(rows: T[]): T[] => rows.filter((r) => !r.deletedAt);
 
@@ -2314,6 +2318,53 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (await db.lineups.get(plannedSessionId)) await softDelete(db.lineups, plannedSessionId);
   }
 
+  // ---------- taktiikkataulun tallennetut tilanteet (skeema v7, 2.12.2026) ----------
+
+  /** Joukkueen tallennetut tilanteet nimen mukaan. */
+  async function listTacticBoards(teamId: UUID): Promise<TacticBoard[]> {
+    return live(await db.tacticBoards.where('teamId').equals(teamId).toArray()).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+  }
+
+  /** Tallentaa tilanteen; sama nimi (kirjainkoosta riippumatta) korvaa joukkueen aiemman tilanteen. */
+  async function saveTacticBoard(teamId: UUID, input: Pick<TacticBoard, 'name' | 'view' | 'opp' | 'tokens' | 'strokes'>): Promise<TacticBoard> {
+    const team = await db.teams.get(teamId);
+    if (!team || team.deletedAt) throw new Error('Joukkuetta ei löydy');
+    const name = input.name.trim().slice(0, TACTIC_BOARD_NAME_MAX);
+    if (!name) throw new Error('Anna tilanteelle nimi');
+    const all = await listTacticBoards(teamId);
+    const same = all.find((b) => b.name.toLocaleLowerCase('fi') === name.toLocaleLowerCase('fi'));
+    if (!same && all.length >= MAX_TACTIC_BOARDS) throw new Error(`Joukkueella voi olla enintään ${MAX_TACTIC_BOARDS} tilannetta`);
+    const ts = nowTimestamp();
+    const row: TacticBoard = {
+      id: same?.id ?? newId(),
+      profileId: team.profileId,
+      teamId,
+      name,
+      view: input.view,
+      opp: input.opp,
+      tokens: input.tokens,
+      strokes: input.strokes,
+      createdAt: same?.createdAt ?? ts,
+      updatedAt: ts,
+      updatedBy: await deviceId(),
+    };
+    await db.tacticBoards.put(row);
+    return row;
+  }
+
+  async function deleteTacticBoard(id: UUID): Promise<void> {
+    if (await db.tacticBoards.get(id)) await softDelete(db.tacticBoards, id);
+  }
+
+  /** Poiston kumoaminen. */
+  async function restoreTacticBoard(id: UUID): Promise<void> {
+    const current = await db.tacticBoards.get(id);
+    if (!current || !current.deletedAt) return;
+    const next = await stamp({ ...current });
+    delete next.deletedAt;
+    await db.tacticBoards.put(next);
+  }
+
   // ---------- pelikalenteri: tulevat pelit ja turnaukset (skeema v2) ----------
 
   const FIXTURE_TYPE = { game: 't:football_game', tournament: 't:football_tournament', friendly: 't:football_friendly' } as const;
@@ -3233,6 +3284,10 @@ export function createRepositories(db: AppDB = defaultDb) {
     saveLineup,
     updateLineup,
     deleteLineup,
+    listTacticBoards,
+    saveTacticBoard,
+    deleteTacticBoard,
+    restoreTacticBoard,
     listFixtures,
     calendarTrainings,
     createFixture,

@@ -2,8 +2,8 @@
 // piirrokset (kynä, syöttönuoli, juoksunuoli). Koordinaatit kentän yksiköissä: x 0–150 (hyökkäys oikealle),
 // y 0–78 (kenttäviivat 3–75), samat kuin peluutuksen Kenttä-näkymässä. Tila säilyy laitteella tapahtumakohtaisesti.
 
-import type { LineupSegment } from './lineup';
-import type { UUID } from './types';
+import { FIELD_COUNT, formationsFor, hasKeeper, type LineupSegment } from './lineup';
+import type { FieldPosition, GameFormat, TacticBoard, UUID } from './types';
 
 export type BoardView = 'full' | 'attack' | 'defend';
 export type StrokeKind = 'pen' | 'pass' | 'run';
@@ -177,9 +177,51 @@ export function arrowHead(pts: number[], size = 2.6): string | undefined {
   return `${round(x2)},${round(y2)} ${p(0.45)} ${p(-0.45)}`;
 }
 
+// ---------- tallennetut tilanteet (2.12.2026, vaihe 2) ----------
+
+export type Situation = Pick<TacticBoard, 'view' | 'opp' | 'tokens' | 'strokes'>;
+
+/** Taulun tallennettava osa (kokoonpanon tunniste jää pois: tilanne toimii missä tahansa saman joukkueen pelissä). */
+export const situationOf = (b: BoardState): Situation => ({ view: b.view, opp: b.opp, tokens: b.tokens, strokes: b.strokes });
+
+/**
+ * Tallennettu tilanne nykyiseen tauluun: merkit, piirrokset, vastustaja ja näkymä tilanteesta. Poissa olevien
+ * pelaajien merkit jäävät pois, ja tilanteeseen kuulumattomat paikalla olevat pelaajat ovat vaihdossa.
+ */
+export function applySituation(cur: BoardState, s: Situation, own: OwnStart[], oppCount: number): BoardState {
+  return rebase({ ...cur, view: s.view, opp: s.opp, tokens: s.tokens, strokes: s.strokes }, cur.basis, own, oppCount);
+}
+
+/**
+ * Vapaan taulun (Joukkueet, ilman peliä) aloituskokoonpano: pelimuodon tavallisin muodostelma, maalivahdiksi MV-
+ * pelipaikan merkinnän pelaaja (tai ensimmäinen) ja linjoihin ensin pelaajat, joille linja on merkitty.
+ */
+export function freeSegment(players: { id: UUID; positions: FieldPosition[] }[], format: GameFormat): LineupSegment {
+  const rest = [...players];
+  const take = (pos: FieldPosition | undefined) => {
+    const i = pos ? rest.findIndex((p) => p.positions.includes(pos)) : -1;
+    return rest.splice(i >= 0 ? i : 0, 1)[0]?.id;
+  };
+  const gk = hasKeeper(format) && rest.length ? take('gk') : undefined;
+  const f = formationsFor(format)[0] ?? [FIELD_COUNT[format], 0, 0];
+  const lines = { def: [] as UUID[], mid: [] as UUID[], fwd: [] as UUID[] };
+  const order = [['def', f[0]], ['mid', f[1]], ['fwd', f[2]]] as const;
+  // Ensin linjaan merkityt, sitten loput paikat järjestyksessä.
+  for (const [pos, n] of order)
+    while (lines[pos].length < n) {
+      const i = rest.findIndex((p) => p.positions.includes(pos));
+      if (i < 0) break;
+      lines[pos].push(rest.splice(i, 1)[0].id);
+    }
+  for (const [pos, n] of order) while (lines[pos].length < n && rest.length) lines[pos].push(rest.shift()!.id);
+  return { minutes: 0, gk, ...lines };
+}
+
 // ---------- tallennus laitteelle ----------
 
 export const boardKey = (planId: UUID) => `tacticsBoard:${planId}`;
+/** Vapaa taulu joukkueelle (Joukkueet-näkymästä, ei peliä). */
+export const teamBoardKey = (teamId: UUID) => `tacticsBoard:team:${teamId}`;
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -204,17 +246,17 @@ export function parseBoard(raw: string | null): BoardState | undefined {
   }
 }
 
-export function loadBoard(planId: UUID): BoardState | undefined {
+export function loadBoard(key: string): BoardState | undefined {
   try {
-    return parseBoard(localStorage.getItem(boardKey(planId)));
+    return parseBoard(localStorage.getItem(key));
   } catch {
     return undefined;
   }
 }
 
-export function saveBoard(planId: UUID, b: BoardState): void {
+export function saveBoard(key: string, b: BoardState): void {
   try {
-    localStorage.setItem(boardKey(planId), JSON.stringify(b));
+    localStorage.setItem(key, JSON.stringify(b));
   } catch {
     // Ei muistia: taulu toimii tämän kerran.
   }

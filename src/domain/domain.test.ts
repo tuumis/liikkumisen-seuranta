@@ -186,14 +186,15 @@ describe('tunnisteet ja siemendata', () => {
   });
 
   it('migraatioketju v1 → nykyinen; uudempi hylätään', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(6);
+    expect(CURRENT_SCHEMA_VERSION).toBe(7);
     const data = { profiles: [] };
-    expect(migrateToCurrent(data, 6)).toBe(data);
-    expect(migrateToCurrent(data, 5)).toEqual({ profiles: [], lineups: [] });
-    expect(migrateToCurrent(data, 4)).toEqual({ profiles: [], players: [], lineups: [] });
-    expect(migrateToCurrent(data, 3)).toEqual({ profiles: [], calendarNotes: [], players: [], lineups: [] });
-    expect(migrateToCurrent(data, 2)).toEqual({ profiles: [], clubs: [], calendarNotes: [], players: [], lineups: [] });
-    expect(migrateToCurrent(data, 1)).toEqual({ profiles: [], teams: [], fixtures: [], clubs: [], calendarNotes: [], players: [], lineups: [] });
-    expect(() => migrateToCurrent(data, 7)).toThrow('Päivitä sovellus tällä laitteella ensin');
+    expect(migrateToCurrent(data, 7)).toBe(data);
+    expect(migrateToCurrent(data, 6)).toEqual({ profiles: [], tacticBoards: [] });
+    expect(migrateToCurrent(data, 5)).toEqual({ profiles: [], lineups: [], tacticBoards: [] });
+    expect(migrateToCurrent(data, 4)).toEqual({ profiles: [], players: [], lineups: [], tacticBoards: [] });
+    expect(migrateToCurrent(data, 3)).toEqual({ profiles: [], calendarNotes: [], players: [], lineups: [], tacticBoards: [] });
+    expect(migrateToCurrent(data, 2)).toEqual({ profiles: [], clubs: [], calendarNotes: [], players: [], lineups: [], tacticBoards: [] });
+    expect(migrateToCurrent(data, 1)).toEqual({ profiles: [], teams: [], fixtures: [], clubs: [], calendarNotes: [], players: [], lineups: [], tacticBoards: [] });
+    expect(() => migrateToCurrent(data, 8)).toThrow('Päivitä sovellus tällä laitteella ensin');
   });
 });

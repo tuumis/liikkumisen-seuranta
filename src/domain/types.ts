@@ -1,6 +1,7 @@
 // Domain types – SPEC.md section 6 (tietomalli) and 7.11 (funktiorajapinnat).
 // Pure type definitions: no runtime dependencies.
 import type { Holiday } from './holidays';
+import type { BoardStroke, BoardToken, BoardView } from './tacticsBoard';
 
 // ---------- perustyypit ----------
 export type UUID = string; // crypto.randomUUID() or a derived id (see ids.ts)
@@ -526,6 +527,22 @@ export interface Lineup extends SyncFields {
   progress?: { date: ISODate; game: number; sec: number };
   /** Valmentajan muistiinpanot pelaajittain tästä pelistä tai turnauksesta (1.1.153); eivät näy jaoissa eivätkä tulosteissa. */
   notes?: Partial<Record<UUID, string>>;
+  createdAt: Timestamp;
+}
+
+/**
+ * Taktiikkataulun tallennettu tilanne (skeema v7, 2.12.2026): joukkueen nimetty taulu (esim. "Kulmapotku
+ * puolustus"), joka synkronoituu laitteiden välillä. Omat merkit ovat joukkueen pelaajia (Player.id).
+ */
+export interface TacticBoard extends SyncFields {
+  id: UUID;
+  profileId: UUID;
+  teamId: UUID;
+  name: string;
+  view: BoardView;
+  opp: boolean;
+  tokens: BoardToken[];
+  strokes: BoardStroke[];
   createdAt: Timestamp;
 }
 

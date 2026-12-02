@@ -1,6 +1,6 @@
 // Taktiikkataulu (1.1.157): merkit, piirrokset, kumi ja tallennetun taulun säilyminen.
 import { describe, expect, it } from 'vitest';
-import { addStroke, arrowHead, basisKey, distToStroke, eraseAt, freshBoard, moveToken, opponentStart, parseBoard, pushPoint, rebase, resetOwn, type BoardState } from './tacticsBoard';
+import { addStroke, applySituation, arrowHead, basisKey, distToStroke, eraseAt, freeSegment, freshBoard, moveToken, opponentStart, parseBoard, pushPoint, rebase, resetOwn, situationOf, type BoardState } from './tacticsBoard';
 
 const own = [
   { id: 'g', x: 10, y: 39 },
@@ -83,6 +83,35 @@ describe('taktiikkataulu', () => {
     const bad = parseBoard(JSON.stringify({ ...b, strokes: [{ kind: 'x', color: 'white', pts: [] }], tokens: [...b.tokens, { id: 1 }] }))!;
     expect(bad.strokes).toHaveLength(0);
     expect(bad.tokens).toHaveLength(b.tokens.length);
+  });
+  it('tallennettu tilanne: poissa olevat pois, muut paikalla olevat vaihtoon, piirrokset ja näkymä tilanteesta', () => {
+    let saved: BoardState = { ...freshBoard('k1', own, 5), view: 'attack', opp: true };
+    saved = moveToken(saved, 'a', { x: 120, y: 20 });
+    saved = moveToken(saved, 'x', { x: 1, y: 1 });
+    saved = { ...saved, tokens: [...saved.tokens, { id: 'gone', kind: 'own', x: 100, y: 50 }] };
+    saved = addStroke(saved, { kind: 'run', color: 'red', pts: [100, 20, 130, 20] });
+    const s = situationOf(saved);
+    expect(s).not.toHaveProperty('basis');
+    const cur = freshBoard('k2', [...own, { id: 'n', x: 50, y: 50 }], 5);
+    const r = applySituation(cur, s, [...own, { id: 'n', x: 50, y: 50 }], 5);
+    expect(r.basis).toBe('k2');
+    expect(r).toMatchObject({ view: 'attack', opp: true });
+    expect(r.strokes).toHaveLength(1);
+    expect(r.tokens.find((t) => t.id === 'a')).toMatchObject({ x: 120, y: 20 });
+    expect(r.tokens.some((t) => t.id === 'gone')).toBe(false);
+    expect(r.tokens.find((t) => t.id === 'n')).toEqual({ id: 'n', kind: 'own' });
+  });
+  it('vapaa taulu: maalivahti MV-merkinnästä, linjat pelipaikkojen mukaan, loput vaihtoon', () => {
+    const ps = [
+      { id: 'a', positions: ['fwd' as const] },
+      { id: 'b', positions: [] },
+      { id: 'k', positions: ['gk' as const] },
+      { id: 'd', positions: ['def' as const] },
+      { id: 'e', positions: [] },
+      { id: 'f', positions: [] },
+    ];
+    expect(freeSegment(ps, '5v5')).toEqual({ minutes: 0, gk: 'k', def: ['d'], mid: ['b', 'e'], fwd: ['a'] });
+    expect(freeSegment(ps.slice(0, 2), '3v3')).toEqual({ minutes: 0, gk: undefined, def: ['b'], mid: [], fwd: ['a'] });
   });
   it('kokoonpanon tunniste muuttuu pelaajien ja paikkojen mukaan', () => {
     const s = { minutes: 5, gk: 'g', def: ['a'], mid: ['b'], fwd: ['c'] };

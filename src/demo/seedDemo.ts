@@ -301,6 +301,32 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
     const emphasis = gameLengths.map((_, i) => (i === 1 ? ('defend' as const) : null));
     const r = computeLineup({ players: squadRows, games: gameLengths, format: '7v7', develop: true, emphasis: emphasis.map((e) => e ?? undefined) });
     await repo.saveLineup({ plannedSessionId: winterCup.plan.id, teamId: team.id, present: squadRows.map((p) => p.id), develop: true, emphasis, gameLengths, games: r.games });
+    // Taktiikkataulun tallennetut tilanteet (2.12.2026): kulmapotku hyökkäyspäässä ja aloituksen liikkeet.
+    const ids = squadRows.map((p) => p.id);
+    const at = (i: number, x: number, y: number) => ({ id: ids[i % ids.length], kind: 'own' as const, x, y });
+    const opp = (i: number, x: number, y: number) => ({ id: `opp-${i}`, kind: 'opp' as const, x, y });
+    await repo.saveTacticBoard(team.id, {
+      name: 'Kulmapotku',
+      view: 'attack',
+      opp: true,
+      tokens: [at(1, 146, 4), at(2, 128, 30), at(3, 131, 46), at(4, 118, 39), at(5, 104, 22), opp(0, 145, 39), opp(1, 136, 34), opp(2, 136, 45), opp(3, 126, 39), { id: 'ball', kind: 'ball', x: 144.5, y: 5.5 }],
+      strokes: [
+        { kind: 'pass', color: 'yellow', pts: [144, 7, 138, 20, 136, 31] },
+        { kind: 'run', color: 'white', pts: [128, 30, 134, 32] },
+        { kind: 'run', color: 'white', pts: [131, 46, 138, 42] },
+      ],
+    });
+    await repo.saveTacticBoard(team.id, {
+      name: 'Aloitus',
+      view: 'full',
+      opp: false,
+      tokens: [at(0, 12, 39), at(1, 40, 24), at(2, 40, 54), at(3, 60, 39), at(4, 74, 39), at(5, 70, 18), at(6, 70, 60), { id: 'ball', kind: 'ball', x: 75, y: 39 }],
+      strokes: [
+        { kind: 'pass', color: 'white', pts: [74, 39, 61, 39] },
+        { kind: 'pass', color: 'yellow', pts: [60, 39, 72, 62] },
+        { kind: 'run', color: 'yellow', pts: [70, 60, 92, 66] },
+      ],
+    });
   }
   await fixture(addDays(nextSat, 12), { kind: 'friendly', startTime: '18:00', durationMin: 90, games: [{ opponent: OPPONENTS[1] }], infoMissing: true, missingNote: 'Kenttä tarkentuu' });
 
