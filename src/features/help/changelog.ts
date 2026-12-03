@@ -9,6 +9,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.183',
+    date: '3.12.2026',
+    items: [
+      'Puhelin vaakatasossa: yläpalkki vierii pois näkyvistä ja alavalikko on matalampi, joten sisällölle jää selvästi enemmän tilaa. Taktiikkataulun työkalut mahtuvat yhdelle riville, ja kenttä on isompi.',
+      'Viikkoraportin kellonajat ovat samassa muodossa kuin muualla (esim. 17.30).',
+      'Jaksoraportti kertoo, mitä treenien tunnit sisältävät (verryttely, omatoimiset), joten eri taulukoiden luvut eivät näytä ristiriitaisilta. Viimeiselle sivulle ei jää pelkkää alaviitettä.',
+      'Pelikalenterin tulosteessa pelipaikan nimi näkyy kokonaan.',
+    ],
+  },
+  {
     version: '1.1.182',
     date: '3.12.2026',
     items: [

@@ -1888,3 +1888,33 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - 375 px: tumma teema, peluutus ja taulu.
   - 768 ja 1024 px: kuukausiruudukko, Jalkapallon välilehdet ja tuntimittari.
   - 1500 px: ennallaan.
+
+- **1.1.183 (3.12.2026) Tarkistuskierroksen osan 3 korjaukset.** Käyttäjä pyysi tarkistamaan vielä tarkistamatta jääneet kohdat:
+  - tumman teeman liukuväritaustat
+  - puhelimen vaakatason
+  - taktiikkataulun piirtotyökalut
+  - kaikki kuusi tulostetta.
+
+  Tulosteista tehtiin PDF demossa Edge-taustaselaimella: `window.print` korvattiin ja `Page.printToPDF` tuotti tiedoston. Raportti on `auditointi-2026-12-03-kokonaisuus.md`, osa 3 (ei versionhallinnassa). Käyttäjä hyväksyi kaikkien korjaamisen:
+  - **M7 (puhelin vaakatasossa):** uusi Tailwind-variantti `short` = `(orientation: landscape) and (max-height: 30rem)` (index.css).
+    - Puhelimen yläpalkki on matalalla vaakanäytöllä `static`, eli se vierii pois. `--mobile-header-h` on silloin 0 (`trackHeader` lukee position), joten Jalkapallon välilehdet kiinnittyvät yläreunaan.
+    - Alavalikko on matalampi (`short:min-h-10`) ja ilman tekstejä (`short:sr-only`, ruudunlukija lukee yhä nimet). Viikon lisäyspainike nousee vähemmän.
+    - Mittaus 812 × 375 px: sisällölle jää Viikossa 85 % (ennen 49 %) ja Jalkapallossa vieritettynä 67 % (ennen 32 %).
+    - Pystyasento ja PC ovat ennallaan.
+  - **M8:** WeekReport: Viikon tapahtumat -taulukon kellonaika näytetään `clockText`-muodossa (17.30, ennen 17:30).
+  - **M9:** SeasonReport: kolme eri sääntöä selitetään luvun yhteydessä.
+    - Lajit-taulukon alla: "Treenin tunteihin sisältyy treeniin liitetty verryttely."
+    - Treenit-kortti: "29,7 h, sis. omatoimiset".
+    - Joukkuetaulukon alla: "Joukkueen treenit ilman verryttelyä ja omatoimisia."
+    - Laskentaan ei koskettu: Treenit sisältää omatoimiset käyttäjän 1.12. päätöksen mukaisesti.
+  - **L7:** Jaksoraportin alaviite on `break-before: avoid-page`, joten se ei jää yksin viimeiselle sivulle.
+  - **L8:** Taktiikkataulu matalalla vaakanäytöllä:
+    - Työkalut ovat ilman nimiä (aria-label ja title kertovat nimen), ja painikkeet ovat matalampia.
+    - Vaihdossa-rivi ja otsikkorivi ovat tiiviimpiä, joten työkalut mahtuvat yhdelle riville.
+    - Kenttä on 455 × 237 px (ennen 265 × 141 px).
+  - **L9:** CalendarPrint: tapahtuman lisätiedot (saapumisaika, sarja, koti/vieras, paikka) näkyvät kahdella rivillä, joten paikka ei katkea.
+
+  Tarkistettu:
+  - Vaakataso 812 × 375 px: yläpalkki, alavalikko ja taulu.
+  - Pystyasento 375 px: ennallaan.
+  - PDF:t uusittu: viikkoraportti, jaksoraportti ja pelikalenteri.

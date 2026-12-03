@@ -441,7 +441,9 @@ export function TacticsBoard({
     if (tool === 'erase') setTool('pen');
     setColorOpen(false);
   };
-  const pill = (on: boolean) => `press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ring-1 ${on ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white ring-white/15 hover:bg-white/[0.1]'}`;
+  // 1.1.183 (L8): matalalla vaakanäytöllä (puhelin vaakatasossa) painikkeet matalampina ja ilman nimiä, jotta
+  // työkalut mahtuvat yhdelle riville ja kentälle jää korkeutta.
+  const pill = (on: boolean) => `press inline-flex min-h-11 short:min-h-9 items-center gap-1.5 rounded-xl px-3 short:px-2.5 text-sm font-semibold ring-1 ${on ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white ring-white/15 hover:bg-white/[0.1]'}`;
 
   return createPortal(
     <div
@@ -452,7 +454,7 @@ export function TacticsBoard({
       data-tb-layer={layer ? '' : undefined}
       style={{ paddingTop: 'max(env(safe-area-inset-top), var(--titlebar-h, 0px))', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <header className="flex items-center gap-2 px-3 pb-2 pt-2.5 sm:px-4">
+      <header className="flex items-center gap-2 px-3 pb-2 pt-2.5 short:pb-1 short:pt-1.5 sm:px-4">
         <div className={`min-w-0 ${strip ? 'hidden sm:block sm:max-w-[16rem]' : 'flex-1'}`}>
           <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Taulu</div>
           {/* 1.1.182 (L5): pitkä pelin nimi (esim. vastustaja) kahdelle riville katkeamisen sijaan. */}
@@ -574,7 +576,7 @@ export function TacticsBoard({
       {ready && (
         <>
           {/* Vaihtopelaajat: veto kentälle tai napautus; kentältä vedetty alas palaa tänne. */}
-          <div className="flex min-h-14 items-center gap-2 overflow-x-auto px-3 py-1.5 sm:px-4" aria-label="Vaihdossa">
+          <div className="flex min-h-14 short:min-h-10 items-center gap-2 overflow-x-auto px-3 py-1.5 short:py-0.5 sm:px-4" aria-label="Vaihdossa">
             <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-white/50">Vaihdossa</span>
             {bench.length === 0 ? (
               <span className="text-xs text-white/45">Vedä pelaaja tänne kentän alle</span>
@@ -586,7 +588,7 @@ export function TacticsBoard({
                     key={t.id}
                     type="button"
                     onPointerDown={(e) => startDrag(t.id, e)}
-                    className="press flex h-11 shrink-0 touch-none items-center gap-1.5 rounded-full bg-white/[0.08] pl-1 pr-3 text-sm font-semibold ring-1 ring-white/15"
+                    className="press flex h-11 short:h-9 shrink-0 touch-none items-center gap-1.5 rounded-full bg-white/[0.08] pl-1 pr-3 text-sm font-semibold ring-1 ring-white/15"
                     aria-label={`${p.name}: vie kentälle`}
                   >
                     <span className="clock-face grid size-8 place-items-center rounded-full text-lg leading-none" style={{ background: TOKEN_COLOR.bench.bg, color: TOKEN_COLOR.bench.ink }}>
@@ -660,12 +662,12 @@ export function TacticsBoard({
           </div>
 
           {/* Työkalut PC:llä ja tabletilla yhdellä rivillä */}
-          <div className="hidden flex-wrap items-center justify-center sm:flex gap-x-3 gap-y-2 border-t border-white/10 px-3 py-2.5">
+          <div className="hidden flex-wrap items-center justify-center sm:flex gap-x-3 short:gap-x-2 gap-y-2 border-t border-white/10 px-3 py-2.5 short:py-1">
             <div className="flex gap-1" role="group" aria-label="Työkalu">
               {TOOLS.map((t) => (
-                <button key={t.id} type="button" onClick={() => setTool(t.id)} aria-pressed={tool === t.id} className={pill(tool === t.id)}>
+                <button key={t.id} type="button" onClick={() => setTool(t.id)} aria-pressed={tool === t.id} aria-label={t.label} title={t.label} className={pill(tool === t.id)}>
                   {t.icon}
-                  <span className="hidden sm:inline">{t.label}</span>
+                  <span className="hidden sm:inline short:hidden">{t.label}</span>
                   <span className="sr-only sm:hidden">{t.label}</span>
                 </button>
               ))}
@@ -682,27 +684,27 @@ export function TacticsBoard({
                   aria-pressed={color === c.id}
                   aria-label={c.label}
                   title={c.label}
-                  className={`press grid size-11 place-items-center rounded-full ${color === c.id ? 'ring-2 ring-white' : 'ring-1 ring-white/15'}`}
+                  className={`press grid size-11 short:size-9 place-items-center rounded-full ${color === c.id ? 'ring-2 ring-white' : 'ring-1 ring-white/15'}`}
                 >
-                  <span className="size-6 rounded-full" style={{ background: STROKE_COLOR[c.id] }} />
+                  <span className="size-6 short:size-5 rounded-full" style={{ background: STROKE_COLOR[c.id] }} />
                 </button>
               ))}
             </div>
             <div className="flex gap-1">
               <button type="button" onClick={undo} disabled={!history.current.length} className={`${pill(false)} disabled:opacity-40`} aria-label="Kumoa" title="Kumoa">
                 <IconUndo size="1.2rem" />
-                <span className="hidden md:inline">Kumoa</span>
+                <span className="hidden md:inline short:hidden">Kumoa</span>
               </button>
               <button type="button" onClick={() => commit({ ...board!, strokes: [] })} disabled={!board!.strokes.length} className={`${pill(false)} disabled:opacity-40`} aria-label="Pyyhi viivat" title="Pyyhi viivat">
                 <IconTrash size="1.2rem" />
-                <span className="hidden md:inline">Pyyhi viivat</span>
+                <span className="hidden md:inline short:hidden">Pyyhi viivat</span>
               </button>
               <button type="button" onClick={() => commit(resetOwn(board!, own))} className={pill(false)} aria-label="Palauta kokoonpano" title="Palauta kokoonpano: omat pelaajat peluutuksen paikoille">
                 <IconUsers size="1.2rem" />
-                <span className="hidden md:inline">Palauta</span>
+                <span className="hidden md:inline short:hidden">Palauta</span>
               </button>
-              <button type="button" onClick={() => commit({ ...board!, opp: !board!.opp })} aria-pressed={board!.opp} className={pill(board!.opp)}>
-                <span className="size-3.5 rounded-full bg-[#1e293b] ring-2 ring-[#f8fafc]" /> Vastustaja
+              <button type="button" onClick={() => commit({ ...board!, opp: !board!.opp })} aria-pressed={board!.opp} aria-label="Vastustaja" title="Vastustaja" className={pill(board!.opp)}>
+                <span className="size-3.5 rounded-full bg-[#1e293b] ring-2 ring-[#f8fafc]" /> <span className="short:hidden">Vastustaja</span>
               </button>
             </div>
             <div className="flex gap-1" role="group" aria-label="Näkymä">

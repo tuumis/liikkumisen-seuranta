@@ -256,12 +256,15 @@ export function SeasonReport({ profile, s, p, onClose }: { profile: Profile; s: 
               </tbody>
             </table>
           )}
+          {s.football && s.byType.length > 0 && <p className="mt-1 text-[11px] text-[#5a645d]">Treenin tunteihin sisältyy treeniin liitetty verryttely.</p>}
         </Section>
 
         {fb && (
           <Section title="Jalkapallo">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Tile label="Treenit" value={String(fb.training.count)} sub={hours(fb.training.minutes)} />
+              {/* 1.1.183 (M9): luvut kertovat sisältönsä; lajitaulukko (verryttely mukana) ja joukkuetaulukko
+                  (pelkät joukkueen treenit) laskevat eri tavalla, joten tunnit eivät näytä ristiriitaisilta. */}
+              <Tile label="Treenit" value={String(fb.training.count)} sub={`${hours(fb.training.minutes)}${fb.selfTraining.count ? ', sis. omatoimiset' : ''}`} />
               <Tile label="Pelit" value={String(g!.games)} sub={g!.wins + g!.draws + g!.losses ? `V–T–H ${g!.wins}–${g!.draws}–${g!.losses}` : 'ei tuloksia'} />
               <Tile label="Maalit" value={g!.wins + g!.draws + g!.losses ? `${g!.goalsFor}–${g!.goalsAgainst}` : '–'} sub="joukkue" />
               <Tile label={`${profile.name}: maalit`} value={g!.playerGoalsGames ? String(g!.playerGoals) : '–'} sub={g!.playerGoalsGames ? `${g!.playerGoalsGames} pelistä kirjattu` : 'ei kirjattu'} />
@@ -331,7 +334,9 @@ export function SeasonReport({ profile, s, p, onClose }: { profile: Profile; s: 
                 </tbody>
               </table>
             )}
-            <p className="mt-1 text-[11px] text-[#5a645d]">Tulokset ovat joukkueen tuloksia; ne eivät arvioi lasta.</p>
+            <p className="mt-1 text-[11px] text-[#5a645d]">
+              {extras?.tb && 'Joukkueen treenit ilman verryttelyä ja omatoimisia. '}Tulokset ovat joukkueen tuloksia; ne eivät arvioi lasta.
+            </p>
           </Section>
         )}
 
@@ -351,7 +356,7 @@ export function SeasonReport({ profile, s, p, onClose }: { profile: Profile; s: 
           </Section>
         )}
 
-        <footer className="mt-6 border-t border-[#e5e2d8] pt-2 text-[10.5px] leading-snug text-[#5a645d]">
+        <footer className="mt-6 [break-before:avoid-page] border-t border-[#e5e2d8] pt-2 text-[10.5px] leading-snug text-[#5a645d]">
           Minuutit ovat lajien tyypillisistä tehoista laskettuja arvioita, ja arkiliikunta (esim. välitunnit) on vanhemman perusarvio. Luvuista voi päätellä kirjatun
           liikunnan määrän ja jakauman muutoksia, ei kuntoa, terveyttä eikä vertailua muihin lapsiin. Vertailu: UKK-instituutin liikkumissuositukset.
         </footer>

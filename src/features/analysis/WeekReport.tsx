@@ -10,6 +10,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, isoWeek, isoWeekday, weekPeriod } from '../../domain/dates';
 import { DAY_TARGET } from '../../domain/dayTarget';
 import { formatHours } from '../../domain/hours';
+import { clockText } from '../../domain/clock';
 import type { ActivityType, ISODate, Profile, RecommendationGroup } from '../../domain/types';
 import { weekReport, type WeekReport as WeekReportData, type WeekReportDay } from '../../domain/weekReport';
 import { repo } from '../../db/repositories';
@@ -444,7 +445,8 @@ function EventTable({ pal, days, total }: { pal: ReportPalette; days: WeekReport
             {d.entries.map((e) => (
               <tr key={e.id} style={rowLine}>
                 <td className="px-2 py-1 align-top tabular-nums" style={{ color: pal.soft }}>
-                  {e.time ?? ''}
+                  {/* 1.1.183: sama kellonajan muoto kuin muualla (17.30). */}
+                  {clockText(e.time) ?? ''}
                 </td>
                 <td className="px-2 py-1 align-top">
                   <span className="mr-1.5 inline-block size-2 rounded-[2px] align-middle" style={{ background: pal.logged }} aria-hidden />

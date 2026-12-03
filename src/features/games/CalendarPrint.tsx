@@ -350,7 +350,8 @@ function CellEvent({ e, opts, pal, teamPrefix, color }: { e: CalEvent; opts: Opt
         {eventTitle(e, 'short')}
         {e.infoMissing && ' ⚠'}
       </div>
-      {!training && details.length > 0 && <div className="truncate text-[8px]">{details.join(' · ')}</div>}
+      {/* 1.1.183 (L9): saapumisaika, sarja, koti/vieras ja paikka kahdelle riville, ettei paikka katkea. */}
+      {!training && details.length > 0 && <div className="line-clamp-2 text-[8px] leading-tight">{details.join(' · ')}</div>}
       {opts.results && e.result && <div className="truncate text-[8.5px] font-bold">{e.result}</div>}
       {skipped && <div className="text-[8px]">ei pelattu</div>}
     </div>

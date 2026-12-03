@@ -73,7 +73,8 @@ function trackHeader(el: HTMLElement | null) {
   headerObserver?.disconnect();
   headerObserver = null;
   if (!el || typeof ResizeObserver === 'undefined') return;
-  const set = () => document.documentElement.style.setProperty('--mobile-header-h', `${el.offsetHeight}px`);
+  // Matalalla vaakanäytöllä palkki ei ole kiinnitetty (1.1.183), jolloin sen alle ei tarvitse jättää tilaa.
+  const set = () => document.documentElement.style.setProperty('--mobile-header-h', `${getComputedStyle(el).position === 'sticky' ? el.offsetHeight : 0}px`);
   set();
   headerObserver = new ResizeObserver(set);
   headerObserver.observe(el);
@@ -462,7 +463,7 @@ export default function App() {
       <header
         ref={trackHeader}
         style={{ marginBottom: headerCompact ? brandH : 0 }}
-        className="sticky top-0 z-20 bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl transition-[margin] duration-200 ease-out motion-reduce:transition-none lg:hidden"
+        className="sticky top-0 z-20 short:static bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl transition-[margin] duration-200 ease-out motion-reduce:transition-none lg:hidden"
       >
         <div
           style={{ height: headerCompact ? 0 : brandH, opacity: headerCompact ? 0 : 1 }}
@@ -586,11 +587,11 @@ export default function App() {
       )}
 
       {/* Puhelin: kelluva alanavigaatio, aktiivinen kohta liukuu paikalleen. */}
-      <nav className="bottom-nav fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Päävalikko">
+      <nav className="bottom-nav fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Päävalikko">
         {/* Lasipalkki (25.11.2026, index.css .glass-nav): aktiivinen kohta kirkkaampana lasilinssinä. */}
-        <div className="glass-nav relative mx-auto grid max-w-md rounded-[1.75rem] p-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+        <div className="glass-nav relative mx-auto grid max-w-md rounded-[1.75rem] p-1.5 short:rounded-[1.25rem]" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           <span
-            className="glass-lens absolute inset-y-1.5 left-1.5 rounded-[1.35rem] transition-transform duration-500 [transition-timing-function:var(--ease-out)]"
+            className="glass-lens absolute inset-y-1.5 left-1.5 rounded-[1.35rem] short:rounded-[1rem] transition-transform duration-500 [transition-timing-function:var(--ease-out)]"
             style={{ width: `calc((100% - 0.75rem) / ${tabs.length})`, transform: `translateX(${tabIndex * 100}%)` }}
             aria-hidden
           />
@@ -603,7 +604,7 @@ export default function App() {
                 onClick={() => setTab(t.id)}
                 aria-current={active ? 'page' : undefined}
                 data-active={active || undefined}
-                className={`press relative z-10 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.35rem] text-[11px] transition-colors ${active ? 'font-bold' : 'font-semibold text-slate-600'}`}
+                className={`press relative z-10 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.35rem] text-[11px] short:min-h-10 short:rounded-[1rem] transition-colors ${active ? 'font-bold' : 'font-semibold text-slate-600'}`}
               >
                 <span className="relative">
                   <t.Icon size="1.4rem" />
@@ -613,7 +614,7 @@ export default function App() {
                     </span>
                   )}
                 </span>
-                {t.label}
+                <span className="short:sr-only">{t.label}</span>
                 {t.id === 'week' && pendingTotal > 0 && <span className="sr-only">, {pendingTotal} kuittaamatta</span>}
               </button>
             );

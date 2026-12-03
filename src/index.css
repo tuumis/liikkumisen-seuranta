@@ -9,6 +9,8 @@
 
 /* Tumma tila html.dark-luokalla (valinta Asetuksissa: järjestelmä / vaalea / tumma). */
 @custom-variant dark (&:where(.dark, .dark *));
+/* 1.1.183 (M7): matala vaakanäyttö (puhelin vaakatasossa): yläpalkki vierii pois ja alavalikko on matalampi. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 30rem));
 
 /* Fontit sovelluksen mukana (ei verkkoliikennettä, SPEC 11). Vain latin-osajoukko: ä, ö ja å mukana. */
 @font-face {

@@ -857,7 +857,7 @@ export function WeekView({
             type="button"
             onClick={() => setQuickAdd({})}
             tabIndex={scrolling || fabCovers ? -1 : 0}
-            className={`fixed bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.5rem)] right-5 z-20 flex size-13 items-center justify-center rounded-full bg-green-700 text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.35)] ring-1 ring-black/5 transition-[transform,opacity] duration-300 [transition-timing-function:var(--ease-out)] hover:bg-green-800 active:scale-95 sm:right-[max(1.25rem,calc(50%-19rem))] md:right-[max(1.25rem,calc(50%-21rem))] lg:hidden ${
+            className={`fixed bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.5rem)] short:bottom-[calc(max(0.375rem,env(safe-area-inset-bottom))+4rem)] right-5 z-20 flex size-13 items-center justify-center rounded-full bg-green-700 text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.35)] ring-1 ring-black/5 transition-[transform,opacity] duration-300 [transition-timing-function:var(--ease-out)] hover:bg-green-800 active:scale-95 sm:right-[max(1.25rem,calc(50%-19rem))] md:right-[max(1.25rem,calc(50%-21rem))] lg:hidden ${
               scrolling || fabCovers ? 'pointer-events-none translate-y-6 scale-90 opacity-0' : 'opacity-100'
             }`}
             aria-label="Lisää kerta"
