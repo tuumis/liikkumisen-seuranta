@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.178',
+    date: '3.12.2026',
+    items: [
+      'Vähemmän vahinkopainalluksia puhelimella: Pelaajat-näkymän Taidot-taulukko on lukittu, kunnes painat Muokkaa (Valmis lukitsee taas). Muokkaustilassa taulukon ympärillä on vihreä reunus.',
+      'Pelaajat-näkymässä ja peluutuksessa kosketus, joka osuu vierityksen aikana tai heti sen jälkeen, ei enää paina mitään. Pyyhkäisy taulukon yli ei siis muuta taitoja eikä vaihda pelaajia.',
+    ],
+  },
+  {
     version: '1.1.177',
     date: '3.12.2026',
     items: ['Toista joka viikko -lomakkeessa voi antaa kellonajan (esim. 13.30) ja keston. Kerran oma aika ja kesto ovat valmiina, jos ne on merkitty.'],

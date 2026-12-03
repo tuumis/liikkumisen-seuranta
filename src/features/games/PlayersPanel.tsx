@@ -6,6 +6,9 @@
 // suoraan riviltä. Rivin valinta avaa sivupaneeliin kaikki tiedot (PC: taulukon vieressä, puhelin: paneeli).
 // Jokainen muutos tallentuu heti samaan pelaajariviin kuin Pelaajat-paneelissa (PlayersSheet), ja ilmoituksen Kumoa
 // palauttaa edellisen. Oma lapsi on listalla aina: nimi ja pelinumero tulevat profiilista.
+// 1.1.178 (käyttäjän toive, vahinkopainallukset puhelimella): kosketusnäytöllä Taidot-taulukko ja Yleiskuvan
+// pelipaikka- ja jalkasirut ovat lukittuina, kunnes painetaan Muokkaa (Valmis lukitsee taas), ja koko näkymässä on
+// napautussuoja: vierityksen aikana tai heti sen jälkeen osunut kosketus ei paina mitään (ui/tapGuard).
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -37,7 +40,8 @@ import { dayLabel } from '../../ui/format';
 import { useStoredChoice } from '../../ui/storedPref';
 import { today as todayFn } from '../../ui/today';
 import { inputClass } from '../../ui/components';
-import { IconClose, IconPlus, IconUsers } from '../../ui/icons';
+import { IconCheck, IconClose, IconPencil, IconPlus, IconUsers } from '../../ui/icons';
+import { useTapGuard } from '../../ui/tapGuard';
 import { lockScroll, Sheet, unlockScroll } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 import { GameNotesList, type GameNote } from './GameNotes';
@@ -84,6 +88,11 @@ export function PlayersPanel({
   const wide = useMedia('(min-width: 64rem)');
   // Kommentti-sarake vasta leveällä näytöllä (1280 px:llä kommentti näkyy sivupaneelissa).
   const noteCol = useMedia('(min-width: 90rem)');
+  // Kosketusnäytöllä suorat muutokset taulukosta vasta Muokkaa-painikkeen jälkeen (1.1.178).
+  const touch = useMedia('(pointer: coarse)');
+  const [editing, setEditing] = useState(false);
+  const locked = touch && !editing;
+  const guard = useTapGuard();
   const teams = useLiveQuery(() => repo.listTeams(profile.id), [profile.id]);
   const ownTeams = useMemo(() => (teams ?? []).filter((t) => t.kind !== 'group' && !t.archived), [teams]);
   const [pickedTeam, setPickedTeam] = useState<UUID | undefined>(teamId);
@@ -217,6 +226,9 @@ export function PlayersPanel({
   }
 
   const full = (stored?.length ?? 0) >= MAX_PLAYERS;
+  /** Näkymässä voi muuttaa tietoja suoraan taulukosta (Taidot; Yleiskuva leveällä näytöllä). */
+  const inlineEdit = view === 'skills' || (view === 'overview' && wide);
+  const onLocked = () => toast('Paina ensin Muokkaa, niin voit vaihtaa suoraan taulukosta.');
   const detail =
     current === NEW ? (
       <NewPlayer players={allPlayers ?? []} profile={profile} full={full} onAdd={add} onCancel={() => setSelected(null)} />
@@ -225,7 +237,7 @@ export function PlayersPanel({
     ) : null;
 
   return createPortal(
-    <div className="scroll-thin fixed inset-0 z-[80] flex flex-col overflow-y-auto overscroll-contain bg-[var(--bg)] lg:overflow-hidden" role="dialog" aria-modal="true" aria-label="Pelaajat">
+    <div ref={guard} className="scroll-thin fixed inset-0 z-[80] flex flex-col overflow-y-auto overscroll-contain bg-[var(--bg)] lg:overflow-hidden" role="dialog" aria-modal="true" aria-label="Pelaajat">
       {/* PC-sovelluksessa (window-controls-overlay) yläpalkki alkaa ikkunapainikkeiden alta; tumma tausta jatkuu niiden taakse (2.12.2026). */}
       <div className="sticky top-0 z-10 shrink-0 bg-[#173c48] pt-[var(--titlebar-h,0px)] text-[#ffffff] shadow-lg">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
@@ -307,17 +319,28 @@ export function PlayersPanel({
                     {players?.length ?? 0}/{allPlayers?.length ?? 0} mukana
                   </span>
                 )}
+                {touch && inlineEdit && (
+                  <button
+                    type="button"
+                    aria-pressed={editing}
+                    onClick={() => setEditing(!editing)}
+                    className={`press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold ${editing ? 'bg-green-700 text-[#ffffff]' : 'bg-[var(--surface)] text-slate-800 ring-1 ring-[var(--line)]'}`}
+                  >
+                    {editing ? <IconCheck size="1rem" /> : <IconPencil size="1rem" />}
+                    {editing ? 'Valmis' : 'Muokkaa'}
+                  </button>
+                )}
               </div>
               {events && events.length === 0 && view !== 'overview' && (
                 <p className="text-xs text-slate-500">Peli- ja turnaussuodatin sekä kauden luvut täyttyvät, kun peleille tehdään peluutus.</p>
               )}
-              <div className="card scroll-thin min-h-0 flex-1 overflow-auto">
+              <div className={`card scroll-thin min-h-0 flex-1 overflow-auto ${touch && editing && inlineEdit ? 'ring-2 ring-green-700' : ''}`}>
                 {view === 'skills' ? (
-                  <SkillsMatrix players={players ?? []} profile={profile} selected={selected} onSelect={setSelected} onCycle={cycleSkill} />
+                  <SkillsMatrix players={players ?? []} profile={profile} selected={selected} onSelect={setSelected} onCycle={locked ? onLocked : cycleSkill} />
                 ) : view === 'season' ? (
                   <SeasonTable players={players ?? []} profile={profile} season={season} seasonName={seasonName} notesBy={notesBy} selected={selected} onSelect={setSelected} />
                 ) : wide ? (
-                  <PlayersTable players={players ?? []} profile={profile} notesBy={notesBy} noteCol={noteCol} selected={selected} onSelect={setSelected} onPosition={togglePosition} onFoot={setFoot} />
+                  <PlayersTable players={players ?? []} profile={profile} notesBy={notesBy} noteCol={noteCol} selected={selected} onSelect={setSelected} onPosition={locked ? onLocked : togglePosition} onFoot={locked ? onLocked : setFoot} locked={locked} />
                 ) : (
                   <PlayersList players={players ?? []} profile={profile} onSelect={setSelected} />
                 )}
@@ -325,7 +348,7 @@ export function PlayersPanel({
               {/* Selite taulukon alla eikä sen sisällä: puhelimella taulukko vierii sivuttain ja teksti katkesi reunaan (2.12.2026). */}
               {view === 'skills' && (
                 <p className="px-1 text-xs text-slate-500">
-                  V = vahvuus, K = kehityskohde, · = perustaso. Napautus kiertää perustaso → vahvuus → kehityskohde ja tallentaa heti. Alarivillä vahvuudet / kehityskohteet joukkueessa.
+                  V = vahvuus, K = kehityskohde, · = perustaso. {locked ? 'Paina Muokkaa, niin napautus kiertää' : 'Napautus kiertää'} perustaso → vahvuus → kehityskohde ja tallentaa heti. Alarivillä vahvuudet / kehityskohteet joukkueessa.
                 </p>
               )}
             </div>
@@ -406,6 +429,7 @@ function PlayersTable({
   onSelect,
   onPosition,
   onFoot,
+  locked,
 }: {
   players: Player[];
   profile: Profile;
@@ -415,6 +439,8 @@ function PlayersTable({
   onSelect: (id: string) => void;
   onPosition: (p: Player, pos: FieldPosition) => void;
   onFoot: (p: Player, f: PlayerFoot) => void;
+  /** Kosketusnäytöllä ennen Muokkaa-painiketta (1.1.178). */
+  locked: boolean;
 }) {
   return (
     <table className="w-full table-fixed border-collapse text-sm">
@@ -498,7 +524,7 @@ function PlayersTable({
       <tfoot>
         <tr>
           <td colSpan={noteCol ? 8 : 7} className="px-3 py-2.5 text-xs text-slate-500">
-            MV = maalivahti, P = puolustus, KK = keskikenttä, H = hyökkäys · Jalka: V = vasen, O = oikea, M = molemmat. Napautus vaihtaa ja tallentaa heti.
+            MV = maalivahti, P = puolustus, KK = keskikenttä, H = hyökkäys · Jalka: V = vasen, O = oikea, M = molemmat. {locked ? 'Paina Muokkaa, niin napautus vaihtaa ja tallentaa heti.' : 'Napautus vaihtaa ja tallentaa heti.'}
           </td>
         </tr>
       </tfoot>
@@ -806,8 +832,10 @@ function PlayerDetail({
   const [numDraft, setNumDraft] = useState<number | undefined>(num);
   const taken = numberTakenBy(players, profile, numDraft, p.id);
   const insights = playerInsights(p);
+  // Puhelimella tiedot ovat paneelissa (portaali), joten napautussuoja liitetään tähänkin (1.1.178).
+  const guard = useTapGuard();
   return (
-    <div className="space-y-4">
+    <div ref={guard} className="space-y-4">
       <div className="flex items-center gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-green-700 text-base font-bold tabular-nums text-white">{num ?? '–'}</span>
         <div className="min-w-0">

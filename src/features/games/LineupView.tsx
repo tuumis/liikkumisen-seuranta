@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useTapGuard } from '../../ui/tapGuard';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import {
@@ -104,6 +105,8 @@ const formationOf = (g: LineupGame): string => {
 
 export function LineupView({ profile, entry, onClose }: { profile: Profile; entry: FixtureEntry; onClose: () => void }) {
   const toast = useToast();
+  // Napautussuoja (1.1.178): vierityksen aikana tai heti sen jälkeen osunut kosketus ei vaihda pelaajia.
+  const guard = useTapGuard();
   const planId = entry.plan.id;
   const teams = useLiveQuery(() => repo.listTeams(profile.id), [profile.id]);
   const team = teams?.find((t) => t.id === entry.fixture?.teamId) ?? (teams?.length === 1 ? teams[0] : undefined);
@@ -475,7 +478,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   }, []);
 
   return createPortal(
-    <div className="print-report scroll-thin fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[var(--bg)] lg:flex lg:flex-col lg:overflow-hidden" role="dialog" aria-modal="true" aria-label={`Peluutus – ${title}`}>
+    <div ref={guard} className="print-report scroll-thin fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[var(--bg)] lg:flex lg:flex-col lg:overflow-hidden" role="dialog" aria-modal="true" aria-label={`Peluutus – ${title}`}>
       <div className="print-hide sticky top-0 z-10 shadow-lg lg:shrink-0" style={{ background: pal.header }}>
         {/* Puhelimella otsikko omalla rivillään ja painikkeet sen alla, jotta ne eivät mene päällekkäin (1.1.151). */}
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-[#ffffff]">
