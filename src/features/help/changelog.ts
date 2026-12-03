@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.177',
+    date: '3.12.2026',
+    items: ['Toista joka viikko -lomakkeessa voi antaa kellonajan (esim. 13.30) ja keston. Kerran oma aika ja kesto ovat valmiina, jos ne on merkitty.'],
+  },
+  {
     version: '1.1.176',
     date: '3.12.2026',
     items: [

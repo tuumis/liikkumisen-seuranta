@@ -1,6 +1,7 @@
 // Toistuu joka viikko (1.1.175, käyttäjän toive): kerran voi lisätä suoraan viikkorytmiin lisäysikkunasta tai
 // jo lisätystä kerrasta; 1.1.176 myös kuitatusta tai suoraan kirjatusta kerrasta (RepeatCard), ja jos sama laji ja
-// tarkenne on jo viikkorytmissä samana viikonpäivänä, näytetään "On jo viikkorytmissä" (ei tuplariviä). Viikonpäivät ja valinnainen päättymispäivä; muut viikkorytmin asetukset (teho valmiiksi,
+// tarkenne on jo viikkorytmissä samana viikonpäivänä, näytetään "On jo viikkorytmissä" (ei tuplariviä). 1.1.177:
+// kellonaika ja kesto muokattavina (esim. kirjatulla kerralla ei ollut aikaa, tai todellinen kesto poikkesi). Viikonpäivät ja valinnainen päättymispäivä; muut viikkorytmin asetukset (teho valmiiksi,
 // jalkapallotreenin verryttely) säädetään edelleen kohdassa Asetukset → Viikkorytmi.
 
 import { useState } from 'react';
@@ -12,6 +13,8 @@ import { dayLabel, formatDate } from '../../ui/format';
 import { IconCheck, IconClose } from '../../ui/icons';
 import { useToast } from '../../ui/Toast';
 import { today as todayFn } from '../../ui/today';
+import { TimeField } from '../../ui/TimeField';
+import { durationSchema } from './sessionForm';
 import { addDays, isoWeekday, maxDate } from '../../domain/dates';
 import type { HHmm, ISODate, TemplateItem, UUID, Weekday } from '../../domain/types';
 
@@ -65,6 +68,8 @@ export function RepeatCard({ source, onDone }: { source: RepeatSource; onDone: (
   const [open, setOpen] = useState(false);
   const [weekdays, setWeekdays] = useState<Weekday[]>([isoWeekday(source.date)]);
   const [until, setUntil] = useState('');
+  const [time, setTime] = useState<string>(source.startTime ?? '');
+  const [duration, setDuration] = useState(String(source.durationMin));
   const [error, setError] = useState<string>();
   if (!items) return null;
   const match = rhythmMatch(items, source, today);
@@ -77,18 +82,20 @@ export function RepeatCard({ source, onDone }: { source: RepeatSource; onDone: (
     );
   const from = maxDate(addDays(source.date, 1), today);
   const next = firstOccurrence(from, weekdays);
-  const parts = ['laji', 'kesto', source.startTime ? 'kellonaika' : '', source.label ? 'tarkenne' : ''].filter(Boolean);
 
   async function save() {
     const err = repeatError(weekdays, from, until);
     if (err) return setError(err);
+    const d = durationSchema.safeParse(duration);
+    if (!d.success) return setError(d.error.issues[0].message);
+    const startTime = (time || undefined) as HHmm | undefined;
     try {
       const item = await repo.createTemplateItem(
         source.profileId,
-        { activityTypeId: source.activityTypeId, weekdays, startTime: source.startTime, durationMin: source.durationMin, validFrom: from, validTo: until || undefined, label: source.label, teamId: source.teamId },
+        { activityTypeId: source.activityTypeId, weekdays, startTime, durationMin: d.data, validFrom: from, validTo: until || undefined, label: source.label, teamId: source.teamId },
         todayFn(),
       );
-      toast(`Lisätty viikkorytmiin: ${repeatSummary(weekdays, from, source.startTime)}`, { label: 'Kumoa', run: () => repo.deleteTemplateItem(item.id, todayFn()).then(() => {}) });
+      toast(`Lisätty viikkorytmiin: ${repeatSummary(weekdays, from, startTime)}`, { label: 'Kumoa', run: () => repo.deleteTemplateItem(item.id, todayFn()).then(() => {}) });
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -104,9 +111,17 @@ export function RepeatCard({ source, onDone }: { source: RepeatSource; onDone: (
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-slate-700">
-            Sama {parts.slice(0, -1).join(', ')} ja {parts[parts.length - 1]} joka viikko. Tämä kerta pysyy ennallaan
+            Sama laji{source.label ? ' ja tarkenne' : ''} joka viikko. Tämä kerta pysyy ennallaan
             {next ? `; seuraava kerta ${dayLabel(next).replace(/\.$/, '')}.` : '.'}
           </p>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Kellonaika (valinnainen)">
+              <TimeField label="Kellonaika" value={time} onChange={setTime} />
+            </Field>
+            <Field label="Kesto (min)">
+              <input className={inputClass} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} />
+            </Field>
+          </div>
           <RepeatFields weekdays={weekdays} onWeekdays={setWeekdays} until={until} onUntil={setUntil} from={from} />
           {error && (
             <p className="text-sm font-medium text-red-700" role="alert">
