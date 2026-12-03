@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.188',
+    date: '3.12.2026',
+    items: ['Anna palautetta: Ohjeen alussa (ja PC:n komentovalikossa) avautuu sähköposti valmiilla pohjalla. Kerro, mikä toimii, mikä ei ja mitä toivoisit.'],
+  },
+  {
     version: '1.1.187',
     date: '3.12.2026',
     items: ['iPhone: aloitussivun Tuo tiedosto -painike avaa taas tiedostonvalinnan, joten varmuuskopion voi palauttaa heti kutsukoodin jälkeen.'],

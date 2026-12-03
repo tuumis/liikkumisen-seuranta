@@ -13,6 +13,7 @@ import { setThemeChoice, useIsDark } from '../../ui/theme';
 import { today as todayFn } from '../../ui/today';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from '../settings/SettingsView';
 import type { AppCommand } from './commands';
+import { openFeedback } from '../help/feedback';
 
 export type PaletteTab = 'week' | 'games' | 'analysis' | 'settings';
 
@@ -146,6 +147,7 @@ function Palette({ ctx, onClose }: { ctx: PaletteContext; onClose: () => void })
         : []),
       { id: 'theme', group: 'Ulkoasu', label: dark ? 'Vaihda vaaleaan teemaan' : 'Vaihda tummaan teemaan', words: 'tumma vaalea teema yö', run: go(() => setThemeChoice(dark ? 'light' : 'dark')) },
       { id: 'help', group: 'Ohje', label: 'Ohje', keys: '?', words: 'apua käyttöohje', run: go(ctx.openHelp) },
+      { id: 'feedback', group: 'Ohje', label: 'Anna palautetta', words: 'palaute toive vika ongelma sähköposti tuki', run: go(openFeedback) },
     ];
     for (const e of ctx.football ? (fixtures ?? []) : []) {
       const f = e.fixture;

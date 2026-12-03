@@ -66,7 +66,7 @@ export function PrivacyContent() {
               {address}
             </a>
           )}
-          . Viestejä käytetään vain niihin vastaamiseen.
+          . Viestejä käytetään vain niihin vastaamiseen. Ohjeen Anna palautetta -pohjassa on valmiina sovelluksen versio ja laitetyyppi (esim. iPhone, selain), jotta mahdollisen vian voi selvittää; ne voi poistaa viestistä ennen lähettämistä.
         </p>
       </section>
       <p className="text-xs text-slate-500">Päivitetty {PRIVACY_UPDATED}</p>

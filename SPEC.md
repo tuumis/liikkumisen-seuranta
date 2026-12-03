@@ -1949,3 +1949,12 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Korjaus:** `pickTextFile()` kutsutaan ensimmäisenä, ja laiterooli tallennetaan vasta, kun tiedosto on valittu. Peruttu valinta ei enää aseta roolia.
   - **Muut tiedostonvalinnat tarkistettu:** Asetusten tuonti, synkronoinnin `importFile` (`run` kutsuu sitä odottamatta ennen valitsinta), kansionvalinta sekä kuva- ja logovalinnat avaavat valitsimen heti.
   - **Testattu kehityspalvelimella** tyhjällä tietokannalla: valitsimen avauskutsu mitattiin klikkauksen käsittelyn aikana. Vanha koodi avasi valitsimen viiveellä ja uusi heti napautuksessa.
+
+- **1.1.188 (3.12.2026) Anna palautetta.** Käyttäjän päätös: pilotti omassa piirissä, jonka jälkeen laajempi jakelu valmentajien ja seurojen kautta. Käyttäjä aikoo käyttää aikaa myyntiin ja tukeen, joten palautteen pitää olla helppo antaa.
+  - **Toteutus (help/feedback.ts):** `openFeedback()` avaa sähköpostin (`mailto:`). Vastaanottaja tulee `contactAddress()`-funktiosta, aiheena on "Palaute: Liikkumisen seuranta", ja rungossa on kolme kysymystä: mikä toimii, mikä ei toimi tai on hankalaa, mitä toivoisit lisää. Rungon lopussa on rivi "Versio x · laitetyyppi" (`deviceText`: iPhone, iPad, Android, Windows, Mac, Linux tai muu laite sekä selain tai asennettu sovellus). Lapsen tai käyttäjän tietoja ei ole mukana. Sovellus ei tee verkkopyyntöjä; viesti lähtee vasta käyttäjän sähköpostiohjelmasta.
+  - **Paikat:**
+    - Ohjeen alussa kortti "Anna palautetta" ja painike Kirjoita palaute.
+    - PC:n komentovalikossa (Ctrl K) Ohje-ryhmässä komento "Anna palautetta".
+  - **Tietosuoja:** Yhteystiedot-kohta kertoo, että pohjassa on versio ja laitetyyppi ja että ne voi poistaa ennen lähetystä.
+  - **Testit:** feedback.test.ts (laitetyypin tunnistus, runko, mailto-koodaus).
+  - **Tarkistettu:** 375 px ja PC-leveys, vaalea ja tumma teema; ei ylivuotoa.

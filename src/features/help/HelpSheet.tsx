@@ -2,8 +2,11 @@
 
 import { useState } from 'react';
 import { APP_VERSION } from '../../domain/version';
+import { Button } from '../../ui/components';
+import { IconComment } from '../../ui/icons';
 import { Sheet } from '../../ui/Sheet';
 import { CHANGELOG } from './changelog';
+import { openFeedback } from './feedback';
 import { PrivacyContent } from './Privacy';
 
 const TOPICS: { q: string; a: string[] }[] = [
@@ -157,6 +160,19 @@ export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => voi
       )}
       {view === 'help' && (
       <>
+      {/* Anna palautetta (3.12.2026): sähköposti valmiilla rungolla, ks. feedback.ts. */}
+      <div className="card-sunk mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--surface)] text-green-800">
+          <IconComment size="1.1rem" />
+        </span>
+        <span className="min-w-0 flex-1 basis-48">
+          <b className="block text-sm font-semibold text-slate-900">Anna palautetta</b>
+          <span className="block text-sm leading-snug text-slate-600">Mikä toimii, mikä ei, mitä toivoisit? Jokainen viesti luetaan.</span>
+        </span>
+        <Button variant="secondary" onClick={openFeedback}>
+          Kirjoita palaute
+        </Button>
+      </div>
       <ul className="space-y-2">
         {TOPICS.map((t, i) => (
           <li key={t.q} className="rounded-xl ring-1 ring-slate-200">
