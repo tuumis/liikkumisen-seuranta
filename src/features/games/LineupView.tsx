@@ -867,8 +867,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                             Pelaaja
                           </th>
                           {plan.map((g, gi) => (
-                            <th key={gi} colSpan={g.segments.length} className="truncate border-l border-[var(--line)] px-1.5 pt-2 text-left text-xs font-semibold text-slate-700" title={games[gi]?.label}>
-                              {games[gi]?.label ?? `Peli ${gi + 1}`} · {formationOf(g)}
+                            <th key={gi} colSpan={g.segments.length} className="border-l border-[var(--line)] px-1.5 pt-2 text-left align-bottom text-xs font-semibold leading-tight text-slate-700" title={games[gi]?.label}>
+                              {/* 1.1.182 (L5): kapeassa sarakkeessa pelin nimi ja muodostelma kahdelle riville. */}
+                              <span className="line-clamp-2 [overflow-wrap:anywhere]">
+                                {games[gi]?.label ?? `Peli ${gi + 1}`} · {formationOf(g)}
+                              </span>
                             </th>
                           ))}
                           <th className="border-l border-[var(--line)] px-2 pt-2 text-right text-xs font-semibold text-slate-700" rowSpan={2}>

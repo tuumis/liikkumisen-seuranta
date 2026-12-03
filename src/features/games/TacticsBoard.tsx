@@ -455,7 +455,8 @@ export function TacticsBoard({
       <header className="flex items-center gap-2 px-3 pb-2 pt-2.5 sm:px-4">
         <div className={`min-w-0 ${strip ? 'hidden sm:block sm:max-w-[16rem]' : 'flex-1'}`}>
           <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Taulu</div>
-          <div className="truncate text-sm font-semibold">{current ?? (lineup && lineup.games.length > 1 ? (labels[gi] ?? `Peli ${gi + 1}`) : title)}</div>
+          {/* 1.1.182 (L5): pitkä pelin nimi (esim. vastustaja) kahdelle riville katkeamisen sijaan. */}
+          <div className="line-clamp-2 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{current ?? (lineup && lineup.games.length > 1 ? (labels[gi] ?? `Peli ${gi + 1}`) : title)}</div>
         </div>
         {!start && lineup && lineup.games.length > 1 && (
           <select

@@ -78,7 +78,7 @@ export function DayStrip({
                   ? 'bg-green-700 text-white shadow-[0_6px_14px_-6px_rgb(var(--accent-rgb)/0.7)]'
                   : isToday
                     ? 'bg-[var(--surface-sunk)] text-slate-900 ring-2 ring-inset ring-green-700/60'
-                    : `${future ? 'text-slate-500' : 'text-slate-800'} hover:bg-[var(--surface-sunk)]`
+                    : `${future ? 'text-slate-600' : 'text-slate-800'} hover:bg-[var(--surface-sunk)]`
               }`}
             >
               <span className="text-[11px] font-bold tracking-wider opacity-75">{wd}</span>

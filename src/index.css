@@ -983,6 +983,11 @@ html[data-bg] body::before {
 .dark .text-amber-950 {
   color: #ecc898;
 }
+/* 1.1.182 (H3): voimakkaan keltainen pallo (laskurit, Taidot-taulukon K) pysyy tummassakin teemassa vaaleana, joten
+   sen teksti pysyy tummana; muuten yllä oleva vaalennus tekisi siitä lähes näkymättömän. */
+.dark .bg-amber-400.text-amber-950 {
+  color: var(--color-amber-950);
+}
 .dark .text-red-700 {
   color: #f08a85;
 }

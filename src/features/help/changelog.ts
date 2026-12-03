@@ -9,6 +9,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.182',
+    date: '3.12.2026',
+    items: [
+      'Tummassa teemassa kuittaamatta-laskurit ja Taidot-taulukon K-merkki erottuvat taas: teksti pysyy tummana keltaisella pohjalla.',
+      'Tabletilla ja kapeammalla PC-näytöllä Jalkapallon välilehtien nimet näkyvät kokonaan (Pelaajat ja Lisää kalenteriin siirtyvät tarvittaessa alle), samoin Liikuntaa viikossa -tasojen nimet.',
+      'Kuukausinäkymässä merkinnät näkyvät tabletillakin kahdella rivillä, ja kuvake pysyy nimen kanssa samalla rivillä.',
+      'Peluutuksen taulukossa ja taktiikkataulun otsikossa pitkä pelin nimi jakautuu kahdelle riville.',
+      'Tulevat päivät, viikon tuntiarvio ja vanhemman arvion ohjeteksti ovat helpompia lukea.',
+    ],
+  },
+  {
     version: '1.1.181',
     date: '3.12.2026',
     items: [

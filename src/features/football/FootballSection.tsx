@@ -144,7 +144,7 @@ export function FootballSection({ profileId, week, onOpenGames }: { profileId: s
         <section>
           <h3 className="mb-1 text-sm font-semibold text-slate-800">Vanhemman arvio suorituksesta</h3>
           <TrendLine trend={rating} format={(m) => RATING_LABEL[Math.round(m) as 1 | 2 | 3 | 4 | 5].toLowerCase()} scale="1–5" season={seasonKey(ref)} />
-          <p className="text-xs text-slate-400">Vanhemman arvio, ei mittaus. Suhteessa lapsen omaan tavalliseen tasoon.</p>
+          <p className="text-xs text-slate-500">Vanhemman arvio, ei mittaus. Suhteessa lapsen omaan tavalliseen tasoon.</p>
         </section>
 
         <section>

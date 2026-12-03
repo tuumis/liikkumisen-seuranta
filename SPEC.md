@@ -1875,3 +1875,16 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **L4:** Jalkapallo-kortin "Nimi: maalit" saa kaksi riviä `truncate`-katkaisun sijaan.
 
   Testit: clock.test.ts (1), monthView.test.ts (+1), teamName.test.ts (+1); RepeatFields-testi päivitetty uuteen muotoon. Mittaus uusittu demossa testitiedoilla: pelin aika näkyy, vastustaja näkyy, Koko perhe -näkymässä ei katkeavia tekstejä, "Aino:"-etuliite, tämän päivän Kuittaamatta ja pelin joukkue "Sininen 2017". Testitiedot siivottu.
+
+- **1.1.182 (3.12.2026) Tarkistuskierroksen osan 2 korjaukset.** Käyttäjä pyysi tarkistamaan 1.1.181-kierroksella tarkistamatta jääneet näkymät: peluutus, pelikello, taktiikkataulu, tabletin leveydet (768 ja 1024 px) ja tumma teema (kontrastimittaus). Raportti `auditointi-2026-12-03-kokonaisuus.md`, osa 2 (ei versionhallinnassa). Käyttäjä hyväksyi kaikkien korjaamisen:
+  - **H3:** Tummassa teemassa `.dark .text-amber-950` vaalensi myös voimakkaan keltaisten pallojen (`bg-amber-400`) tekstin, jolloin kontrasti oli 1,33:1. Tämä koski kuittaamatta-laskureita (profiilivalinta, alavalikko, päivänauha) ja Taidot-taulukon K-merkkiä. Uusi sääntö `.dark .bg-amber-400.text-amber-950` palauttaa tumman tekstin (index.css), ja kontrasti on nyt 7,6:1.
+  - **M4:** FootballTabs: rivi `flex-wrap`, ja välilehtiryhmä saa `flex-[1_1_30rem]`. Pelaajat ja Lisää kalenteriin siirtyvät välilehtien alle, jos ne eivät mahdu samalle riville. 1024 px leveydellä sivupalkki auki välilehdille jäi aiemmin 45 px tekstitilaa; nyt nimet näkyvät kokonaan. 1500 px leveydellä kaikki on edelleen yhdellä rivillä.
+  - **M5:** HoursGauge: tasojen nimet rivittyvät (`leading-snug`, ei `truncate`), ja kaksi saraketta alkaa vasta `@lg`-leveydeltä.
+  - **M6:** MonthView: kahden rivin raja laskettu 5rem → 4rem, joten tabletilla on kaksi riviä. Lisäksi `hyphens-auto` ja `[overflow-wrap:anywhere]`. Kuvake ja nimi on sidottu sitovalla välilyönnillä (`&nbsp;`), koska kuvake jäi muuten yksin ensimmäiselle riville.
+  - **L5:** Peluutuksen taulukon pelisarakkeen otsikko ja taktiikkataulun otsikko jakautuvat kahdelle riville (`line-clamp-2`) katkaisun sijaan.
+  - **L6:** "Vanhemman arvio, ei mittaus" (FootballSection, FootballPanel), viikon tuntiarvio ja tulevat viikonpäivät (HoursCard, Dashboard) slate-400 → slate-500. Päivänauhan tulevat päivät slate-500 → slate-600 (kontrasti 2,06 → 3,5:1).
+
+  Tarkistettu demossa:
+  - 375 px: tumma teema, peluutus ja taulu.
+  - 768 ja 1024 px: kuukausiruudukko, Jalkapallon välilehdet ja tuntimittari.
+  - 1500 px: ennallaan.

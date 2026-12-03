@@ -183,7 +183,7 @@ export function DailyChart({ report, today, target: dayTarget, title }: { report
                       ))}
                       {/* Päivän luku jokaisen palkin yläpuolella (24.11.2026); tulevien päivien arvio himmeämpänä. */}
                       <span
-                        className={`absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-0.5 text-[11px] tabular-nums ${future ? 'font-semibold text-slate-400' : 'font-bold text-slate-700'}`}
+                        className={`absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-0.5 text-[11px] tabular-nums ${future ? 'font-semibold text-slate-500' : 'font-bold text-slate-700'}`}
                       >
                         {Math.round(d.total)}
                       </span>
@@ -293,7 +293,7 @@ export function RhythmCard({ report, today }: { report: PeriodReport; today: ISO
                     <div
                       key={d.date}
                       className={`anim-pop flex h-8 items-center justify-center rounded-xl text-[11px] font-bold ${
-                        on ? 'bg-green-700 text-white shadow-[0_4px_10px_-4px_rgb(var(--accent-rgb)/0.6)]' : future ? 'border border-dashed border-slate-300 text-slate-400' : 'bg-[var(--surface-sunk)] text-slate-500'
+                        on ? 'bg-green-700 text-white shadow-[0_4px_10px_-4px_rgb(var(--accent-rgb)/0.6)]' : future ? 'border border-dashed border-slate-300 text-slate-500' : 'bg-[var(--surface-sunk)] text-slate-500'
                       }`}
                       style={{ animationDelay: `${ri * 120 + i * 40 + 200}ms` }}
                       title={`${dayLabel(d.date)}: ${on ? 'kyllä' : 'ei'}`}

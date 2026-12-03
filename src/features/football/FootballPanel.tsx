@@ -368,7 +368,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
             ))}
           </div>
           <p className="mt-1 text-xs text-slate-600">{rating ? `${rating} – ${RATING_LABEL[rating]}` : 'Ei arviota. 3 = tavallinen oma taso.'}</p>
-          <p className="text-xs text-slate-400">Vanhemman arvio, ei mittaus. Ei vertailua muihin pelaajiin.</p>
+          <p className="text-xs text-slate-500">Vanhemman arvio, ei mittaus. Ei vertailua muihin pelaajiin.</p>
         </div>
 
         {kind === 'training' && (

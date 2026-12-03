@@ -98,15 +98,16 @@ export function HoursGauge({ hours, isCurrentWeek, className = '' }: { hours: We
         </div>
       </div>
 
-      {/* Luokat taulukkona; korostettuna kesken viikon arvion luokka, muuten toteuman. */}
-      <ul className="mt-2 grid grid-cols-1 gap-1 @md:grid-cols-2">
+      {/* Luokat taulukkona; korostettuna kesken viikon arvion luokka, muuten toteuman. 1.1.182 (M5): nimet rivittyvät
+          katkeamisen sijaan, ja kaksi saraketta vasta leveämmässä paneelissa. */}
+      <ul className="mt-2 grid grid-cols-1 gap-1 @lg:grid-cols-2">
         {HOURS_BANDS.map((b, i) => {
           const on = i === shownIdx;
           return (
             <li key={b.key} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${on ? 'bg-slate-100 font-semibold text-slate-900 ring-1 ring-slate-300' : 'text-slate-600'}`} aria-current={on || undefined}>
               <span className="size-3 shrink-0 rounded-sm" style={{ background: bandColor(i) }} aria-hidden />
               <span className="w-14 shrink-0 tabular-nums text-xs text-slate-500">{b.range}</span>
-              <span className="min-w-0 flex-1 truncate">{b.label}</span>
+              <span className="min-w-0 flex-1 leading-snug">{b.label}</span>
               {showExpected && i === actualIdx && i !== expectedIdx && <span className="shrink-0 rounded-full border border-slate-400 px-1.5 text-[11px] font-medium text-slate-500">nyt</span>}
               {showExpected && i === expectedIdx && <span className="shrink-0 rounded-full border border-dashed border-slate-400 px-1.5 text-[11px] font-medium text-slate-500">arvio</span>}
             </li>

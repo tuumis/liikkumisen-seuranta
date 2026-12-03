@@ -110,7 +110,7 @@ export function HoursCard({ report, isCurrentWeek }: { report: PeriodReport; isC
               {!pastWeek && (
                 <div className="text-right">
                   <div className="text-xs font-semibold text-slate-500">Arvio koko viikolle</div>
-                  <div className="stat text-[2.5rem] font-semibold leading-none text-slate-400">{formatHours(h.forecastMin)}</div>
+                  <div className="stat text-[2.5rem] font-semibold leading-none text-slate-500">{formatHours(h.forecastMin)}</div>
                 </div>
               )}
             </div>
@@ -244,7 +244,7 @@ export function HoursDetailCard({ report, isCurrentWeek }: { report: PeriodRepor
                         ))}
                       </div>
                     </div>
-                    <span className={`text-xs ${d.future ? 'text-slate-400' : 'text-slate-700'} ${d.flagged ? 'line-through' : ''}`}>{WD[isoWeekday(d.date) - 1]}</span>
+                    <span className={`text-xs ${d.future ? 'text-slate-500' : 'text-slate-700'} ${d.flagged ? 'line-through' : ''}`}>{WD[isoWeekday(d.date) - 1]}</span>
                   </div>
                 );
               })}

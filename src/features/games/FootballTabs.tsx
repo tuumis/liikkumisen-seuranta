@@ -68,8 +68,10 @@ export function FootballTabs({
   };
 
   return (
-    <div className="flex items-center gap-3">
-      <div role="tablist" aria-label="Jalkapallon näkymä" className="@container/tb grid min-w-0 flex-1 grid-cols-4 border-b border-[var(--line)]">
+    // 1.1.182 (M4): välilehdet tarvitsevat vähintään 30rem; jos painikkeet eivät mahdu samalle riville (esim. 1024 px
+    // sivupalkki auki), ne siirtyvät välilehtien alle eivätkä katkaise välilehtien nimiä.
+    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+      <div role="tablist" aria-label="Jalkapallon näkymä" className="@container/tb grid min-w-0 flex-[1_1_30rem] grid-cols-4 border-b border-[var(--line)]">
         {tabs.map((t, i) => {
           const on = t.value === value;
           return (
@@ -102,6 +104,7 @@ export function FootballTabs({
           );
         })}
       </div>
+      <div className="flex shrink-0 items-center gap-3">
       {onPlayers && (
         <button
           type="button"
@@ -120,6 +123,7 @@ export function FootballTabs({
       >
         <IconPlus size="1rem" /> Lisää kalenteriin
       </button>
+      </div>
     </div>
   );
 }
