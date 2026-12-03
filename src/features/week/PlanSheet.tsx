@@ -3,7 +3,9 @@
 
 import { presetText } from '../../domain/intensity';
 import { useEffect, useState } from 'react';
-import type { ActivityType, Fixture, PlannedSession, Session } from '../../domain/types';
+import type { ActivityType, Fixture, PlannedSession, Session, Weekday } from '../../domain/types';
+import { addDays, isoWeekday, maxDate } from '../../domain/dates';
+import { firstOccurrence, RepeatFields, repeatError, repeatSummary } from './RepeatFields';
 import { repo } from '../../db/repositories';
 import { Button, Field, inputClass } from '../../ui/components';
 import { TimeField } from '../../ui/TimeField';
@@ -77,6 +79,10 @@ export function PlanSheet({
   const [error, setError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [skipOnly, setSkipOnly] = useState(skipMode);
+  // Toista joka viikko (1.1.175): yksittäisestä kerrasta viikkorytmin rivi; tämä kerta pysyy ennallaan.
+  const [repeatOpen, setRepeatOpen] = useState(false);
+  const [weekdays, setWeekdays] = useState<Weekday[]>([]);
+  const [until, setUntil] = useState('');
   const stopwatch = useLiveQuery(async () => (plan ? ((await repo.listStopwatches()).find((x) => x.profileId === plan.profileId) ?? null) : null), [plan?.profileId]);
 
   useEffect(() => {
@@ -89,6 +95,9 @@ export function PlanSheet({
     setError(undefined);
     setConfirmDelete(false);
     setSkipOnly(skipMode);
+    setRepeatOpen(false);
+    setWeekdays(plan ? [isoWeekday(plan.date)] : []);
+    setUntil('');
   }, [plan, skipMode]);
   if (!plan) return null;
   const future = plan.date > todayFn();
@@ -104,6 +113,26 @@ export function PlanSheet({
       await repo.deletePlanned(id);
       onClose();
       toast(`Poistettu: ${type?.name ?? 'suunnitelma'} ${dayLabel(plan!.date)}`, { label: 'Kumoa', run: () => repo.restorePlanned(id) });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  // Toisto alkaa kerran jälkeisestä päivästä (tämä kerta on jo suunnitelmissa), kuitenkin aikaisintaan tänään.
+  const repeatFrom = maxDate(addDays(plan.date, 1), todayFn());
+  const canRepeat = !plan.templateItemId && !onEditFixture && !fixture && !type?.usesPlayedMinutes;
+  async function saveRepeat() {
+    const err = repeatError(weekdays, repeatFrom, until);
+    if (err) return setError(err);
+    try {
+      const p = plan!;
+      const item = await repo.createTemplateItem(
+        p.profileId,
+        { activityTypeId: p.activityTypeId, weekdays, startTime: p.startTime, durationMin: p.durationMin, validFrom: repeatFrom, validTo: until || undefined, label: p.label, teamId: p.teamId },
+        todayFn(),
+      );
+      toast(`Lisätty viikkorytmiin: ${repeatSummary(weekdays, repeatFrom, p.startTime)}`, { label: 'Kumoa', run: () => repo.deleteTemplateItem(item.id, todayFn()).then(() => {}) });
+      onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -282,6 +311,41 @@ export function PlanSheet({
                     Tallenna suunnitelma
                   </Button>
                   <Button variant="ghost" onClick={() => setEditing(false)}>
+                    Peruuta
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+
+        {canRepeat && (
+          <div className="card-sunk p-3">
+            {!repeatOpen ? (
+              <button type="button" className="w-full text-left text-sm font-medium text-green-800" onClick={() => setRepeatOpen(true)}>
+                Toista joka viikko (lisää viikkorytmiin)
+              </button>
+            ) : (
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void saveRepeat();
+                }}
+              >
+                <p className="text-sm text-slate-700">
+                  {(() => {
+                    const parts = ['laji', 'kesto', plan.startTime ? 'kellonaika' : '', plan.label ? 'tarkenne' : ''].filter(Boolean);
+                    return `Sama ${parts.slice(0, -1).join(', ')} ja ${parts[parts.length - 1]} joka viikko.`;
+                  })()} Tämä kerta pysyy ennallaan
+                  {firstOccurrence(repeatFrom, weekdays) ? `; seuraava kerta ${dayLabel(firstOccurrence(repeatFrom, weekdays)!).replace(/\.$/, '')}.` : '.'}
+                </p>
+                <RepeatFields weekdays={weekdays} onWeekdays={setWeekdays} until={until} onUntil={setUntil} from={repeatFrom} />
+                <div className="flex gap-2">
+                  <Button type="submit" className="flex-1">
+                    Lisää viikkorytmiin
+                  </Button>
+                  <Button variant="ghost" onClick={() => setRepeatOpen(false)}>
                     Peruuta
                   </Button>
                 </div>

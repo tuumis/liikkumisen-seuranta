@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.175',
+    date: '3.12.2026',
+    items: [
+      'Toistuva harrastus suoraan viikkorytmiin: Suunniteltu kerta -ikkunassa on valinta Toistuu joka viikko (viikonpäivät ja valinnainen päättymispäivä). Ensimmäinen kerta on valittuna päivänä, ja seuraavat viikot tulevat viikolle itsestään. Mukana myös -profiileille tehdään oma rivi.',
+      'Jo lisätyn yksittäisen kerran voi muuttaa toistuvaksi: avaa kerta viikolta ja valitse Toista joka viikko. Kerta itse pysyy ennallaan, ja toisto alkaa seuraavasta valitusta päivästä.',
+    ],
+  },
+  {
     version: '1.1.174',
     date: '2.12.2026',
     items: [

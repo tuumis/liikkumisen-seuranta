@@ -3,8 +3,8 @@
 
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { addDays } from '../../domain/dates';
-import type { HHmm, ISODate, Profile } from '../../domain/types';
+import { addDays, isoWeekday } from '../../domain/dates';
+import type { HHmm, ISODate, Profile, Weekday } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Button, Field, inputClass } from '../../ui/components';
 import { DateInput } from '../../ui/DateInput';
@@ -20,6 +20,8 @@ import { CompanionsPicker, companionDuration, type Companion } from './Companion
 import { isClubTraining } from '../../domain/football';
 import { TrainingTeamField } from '../football/TrainingTeam';
 import { IconCalendarClock } from '../../ui/icons';
+import { Switch } from '../settings/DesktopSection';
+import { RepeatFields, repeatError, repeatSummary } from './RepeatFields';
 
 export function PlanOnceSheet({
   profile,
@@ -49,6 +51,10 @@ export function PlanOnceSheet({
   const [saving, setSaving] = useState(false);
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [teamId, setTeamId] = useState('');
+  // Toistuu joka viikko (1.1.175): tallennus viikkorytmiin; ensimmäinen kerta valittuna päivänä.
+  const [repeat, setRepeat] = useState(false);
+  const [weekdays, setWeekdays] = useState<Weekday[]>([]);
+  const [until, setUntil] = useState('');
   const clubTraining = isClubTraining(types?.find((t) => t.id === typeId));
 
   useEffect(() => {
@@ -59,8 +65,16 @@ export function PlanOnceSheet({
     setLabel('');
     setCompanions([]);
     setTeamId('');
+    setRepeat(false);
+    setWeekdays([]);
+    setUntil('');
     setError(undefined);
   }, [date]);
+  /** Päivän vaihto: yhden päivän toisto seuraa valittua päivää. */
+  const pickDay = (d: ISODate) => {
+    setDay(d);
+    if (repeat && weekdays.length <= 1) setWeekdays([isoWeekday(d)]);
+  };
   const firstId = types?.[0]?.id;
   useEffect(() => {
     if (date && !typeId && firstId) setTypeId(firstId);
@@ -72,8 +86,23 @@ export function PlanOnceSheet({
     if (!Number.isInteger(d) || d < 1 || d > 1440) return setError('Tarkista kesto (min)');
     const mins = companions.map((c) => companionDuration(c, d));
     if (mins.some((m) => m === null)) return setError('Tarkista mukana olevien kesto (min)');
+    if (repeat) {
+      const err = repeatError(weekdays, day, until);
+      if (err) return setError(err);
+    }
     setSaving(true);
     try {
+      if (repeat) {
+        const input = { activityTypeId: typeId, weekdays, startTime: (time || undefined) as HHmm | undefined, validFrom: day, validTo: until || undefined, label };
+        const items = [await repo.createTemplateItem(profile.id, { ...input, durationMin: d, teamId: clubTraining ? teamId || undefined : undefined }, today)];
+        for (const [i, c] of companions.entries()) items.push(await repo.createTemplateItem(c.profileId, { ...input, durationMin: mins[i]! }, today));
+        toast(`Lisätty viikkorytmiin: ${repeatSummary(weekdays, day, time)}${items.length > 1 ? ` (${items.length} profiilille)` : ''}`, {
+          label: 'Kumoa',
+          run: () => Promise.all(items.map((it) => repo.deleteTemplateItem(it.id, todayFn()))).then(() => {}),
+        });
+        onClose();
+        return;
+      }
       const base = { activityTypeId: typeId, date: day, startTime: (time || undefined) as HHmm | undefined, label };
       const p = await repo.createPlannedOnce(profile.id, { ...base, durationMin: d, teamId: clubTraining ? teamId || undefined : undefined });
       // Mukana myös: jokaiselle oma suunnitelma (kesto profiileittain), kuitataan kukin erikseen.
@@ -116,7 +145,7 @@ export function PlanOnceSheet({
           </Field>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)]">
             <Field label="Päivä">
-              <DateInput className={inputClass} value={day} min={today} onChange={setDay} aria-label="Päivä" />
+              <DateInput className={inputClass} value={day} min={today} onChange={pickDay} aria-label="Päivä" />
             </Field>
             <div className="grid grid-cols-2 gap-3 sm:contents">
               <Field label="Kello (valinnainen)">
@@ -130,6 +159,19 @@ export function PlanOnceSheet({
           {clubTraining && <TrainingTeamField profileId={profile.id} value={teamId} onChange={setTeamId} />}
           {typeId && <LabelField profileId={profile.id} activityTypeId={typeId} value={label} onChange={setLabel} placeholder="esim. Uintikoulu, Leiri" />}
           <CompanionsPicker mainProfileId={profile.id} value={companions} onChange={setCompanions} defaults={{ effort: 0, muscle: false, bone: false }} mainDuration={duration} />
+          <div className="-my-1 border-t border-[var(--line)]">
+            <Switch
+              on={repeat}
+              onChange={(on) => {
+                setRepeat(on);
+                if (on && !weekdays.length) setWeekdays([isoWeekday(day)]);
+              }}
+              label="Toistuu joka viikko"
+              text="Lisätään viikkorytmiin: kerta näkyy viikolla joka viikko valittuina päivinä."
+            >
+              <RepeatFields weekdays={weekdays} onWeekdays={setWeekdays} until={until} onUntil={setUntil} from={day} />
+            </Switch>
+          </div>
           {error && (
             <p className="text-sm font-medium text-red-700" role="alert">
               {error}
@@ -137,7 +179,7 @@ export function PlanOnceSheet({
           )}
           <div className="flex gap-2">
             <Button type="submit" className="flex-1" disabled={saving}>
-              Lisää suunnitelmiin
+              {repeat ? 'Lisää viikkorytmiin' : 'Lisää suunnitelmiin'}
             </Button>
             <Button variant="secondary" onClick={onClose}>
               Peruuta
