@@ -1926,3 +1926,15 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     - Vaakapyyhkäisy sirun päältä vieritti rivin loppuun (vierityskohta 0 → 113), eikä pelaajia siirtynyt.
     - Vanhalla koodilla vierityskohta pysyi 0:ssa.
     - Ylöspäin veto ja napautus veivät pelaajan kentälle.
+
+- **1.1.185 (3.12.2026) Esittelysivun kuvat ja tekstit, jakokuvien kellonajat.** Käyttäjä kysyi, vaatiiko esittelysivu päivitystä viime muutosten jälkeen, ja valitsi "Päivitä kuvat ja tekstit".
+  - **Tekstit (Landing.tsx):** Kirjaaminen-kohdan listaan "Kerran voi lisätä viikkorytmiin suoraan viikolta: Toista joka viikko" (1.1.175–1.1.177). Valmentajalle-osion Peluutus-teksti mainitsee lukitut paikat (1.1.173).
+  - **Kuvat:** kaikki 20 kuvaa uusittu esimerkkitilasta (`npm run shots`): esittelysivun kuvat ja asennuskuvat (screenshot-wide, screenshot-narrow). Vanhassa Jalkapallo-kuvassa näkyi 1.1.181:ssä korjattu katkennut otsikko "AINO: …".
+  - **Kuvausskripti (scripts/landing-shots.mjs):**
+    - Esimerkin turnaus siirretään kuvauspäivälle vasta muiden kuvien jälkeen, juuri ennen valmentajan kuvia (pc-coach, phone-clock, phone-board). Ennen siirto tehtiin heti alussa, jolloin Jalkapallo-kuvissa näkyi Pelipäivä-kortti kausikortin sijaan ja perhekalenterista katosi päällekkäisten menojen esimerkki.
+    - Turnauksen kellonaika pyöristetään tasavarttiin (ennen esim. 15.26).
+    - Esimerkkitilan valmentajaopas (DemoCoachCard, `sessionStorage demoCoachHidden`) piilotetaan, jottei se peitä kausikorttia.
+  - **Jakokuvien kellonajat** (1.1.181:n M1-yhtenäistyksen aukko, löytyi uusista kuvista): otteluennakon aikalaatikot ja turnauksen peliluettelo sekä tuloskuvan "Peli alkoi" näkyivät muodossa 09:45.
+    - `previewTimeBoxes` palauttaa nyt `clockText`-muodon.
+    - drawPreview, drawBrand (peliluettelo; korostus tunnistetaan otsikosta `previewBoxLabel('kickoff')`, ei arvosta) ja drawResult käyttävät `clockText`-muotoa.
+    - Testit päivitetty (previewCard.test.ts).

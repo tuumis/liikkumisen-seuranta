@@ -681,7 +681,7 @@ export function drawResultCard(card: ResultCard, opts: DrawOptions): HTMLCanvasE
   // Alareunan laatikot kuten ennakossa: pelin alku ja paikka (jos tiedossa); lapsen maalit niiden yläpuolella.
   const boxH = story ? 180 : 140;
   const placeH = story ? 190 : 150;
-  const times: [string, string][] = card.kickoff ? [['Peli alkoi', card.kickoff]] : [];
+  const times: [string, string][] = card.kickoff ? [['Peli alkoi', clockText(card.kickoff)]] : [];
   const playerH = opts.player && card.playerGoals > 0 ? (story ? 96 : 80) : 0;
   let boxesTop = H - (story ? 140 : 84);
   if (card.location) boxesTop -= placeH;

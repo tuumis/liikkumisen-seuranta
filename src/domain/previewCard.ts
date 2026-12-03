@@ -1,6 +1,7 @@
 // Otteluennakko (SPEC 16, 14.11.2026): tulevan pelin tai turnauksen tiedot jaettavaksi kuvaksi
 // samalla tyylillä kuin tuloskuva. Puhdas funktio kalenterin tapahtumasta; piirto features/share/drawPreview.
 
+import { clockText } from './clock';
 import { LEVEL_LABEL } from './football';
 import { gameDaySchedule, tournamentStart } from './tournamentTime';
 import type { Fixture, GameFormat, HHmm, HomeAway, ISODate, PlannedSession } from './types';
@@ -54,12 +55,13 @@ export function availableBoxes(card: PreviewCard): PreviewBox[] {
   );
 }
 
-/** Aikalaatikot (otsikko, arvo) piilotukset huomioiden; paikka piirretään omana laatikkonaan. */
+/** Aikalaatikot (otsikko, arvo) piilotukset huomioiden; paikka piirretään omana laatikkonaan. Kellonaika
+ * suomalaisittain (clockText, 3.12.2026: "13.30", ennen "13:30"). */
 export function previewTimeBoxes(card: PreviewCard, hidden: ReadonlySet<PreviewBox> = new Set()): [string, string][] {
   const out: [string, string][] = [];
   for (const b of availableBoxes(card)) {
     if (hidden.has(b) || b === 'place') continue;
-    out.push([previewBoxLabel(b, card), b === 'arrival' ? card.arrival! : b === 'kickoff' ? card.kickoff! : b === 'end' ? card.end! : String(card.games.length)]);
+    out.push([previewBoxLabel(b, card), b === 'arrival' ? clockText(card.arrival!) : b === 'kickoff' ? clockText(card.kickoff!) : b === 'end' ? clockText(card.end!) : String(card.games.length)]);
   }
   return out;
 }

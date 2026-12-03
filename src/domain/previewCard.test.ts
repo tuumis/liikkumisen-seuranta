@@ -43,14 +43,14 @@ describe('ennakon laatikot ja kommentti (17.11.2026)', () => {
     const c = previewCard({ activityTypeId: 't:football_game', date: '2026-11-21', startTime: '14:00' }, fx({ location: 'Tali', previewNote: '  Tervetuloa   kannustamaan! ' }));
     expect(c.comment).toBe('Tervetuloa kannustamaan!');
     expect(availableBoxes(c)).toEqual(['arrival', 'kickoff', 'place']);
-    expect(previewTimeBoxes(c)).toEqual([['Paikalla', '13:30'], ['Peli alkaa', '14:00']]);
-    expect(previewTimeBoxes(c, new Set(['arrival']))).toEqual([['Peli alkaa', '14:00']]);
+    expect(previewTimeBoxes(c)).toEqual([['Paikalla', '13.30'], ['Peli alkaa', '14.00']]);
+    expect(previewTimeBoxes(c, new Set(['arrival']))).toEqual([['Peli alkaa', '14.00']]);
   });
 
   it('turnaus: 1. peli ja Pelit; tuntemattomat laatikot puuttuvat', () => {
     const c = previewCard({ activityTypeId: 't:football_tournament', date: '2026-11-22' }, fx({ games: [{ opponent: 'A', time: '09:00' }, { opponent: 'B' }] }));
     expect(availableBoxes(c)).toEqual(['arrival', 'kickoff', 'games']);
-    expect(previewTimeBoxes(c, new Set(['kickoff']))).toEqual([['Paikalla', '08:30'], ['Pelit', '2']]);
+    expect(previewTimeBoxes(c, new Set(['kickoff']))).toEqual([['Paikalla', '8.30'], ['Pelit', '2']]);
     const empty = previewCard({ activityTypeId: 't:football_game', date: '2026-11-21' }, undefined);
     expect(availableBoxes(empty)).toEqual([]);
     expect(empty.comment).toBeUndefined();
@@ -67,7 +67,7 @@ describe('harjoituspelin ennakko (17.11.2026)', () => {
     expect(c.arrival).toBeUndefined();
     expect(previewKicker(c)).toBe('Harjoituspeli · Haaste');
     expect(availableBoxes(c)).toEqual(['kickoff', 'end', 'place']);
-    expect(previewTimeBoxes(c)).toEqual([['Alkaa', '17:30'], ['Päättyy', '19:00']]);
+    expect(previewTimeBoxes(c)).toEqual([['Alkaa', '17.30'], ['Päättyy', '19.00']]);
   });
 
   it('ilman vastustajia ja aikaa yksi tyhjä rivi; yli puolenyön ei loppuaikaa', () => {

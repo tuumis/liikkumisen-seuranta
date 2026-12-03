@@ -130,7 +130,8 @@ try {
   await send('Runtime.enable');
   await send('Page.navigate', { url: URL_ });
   await sleep(2500);
-  await evaluate(`(() => { localStorage.setItem('inviteAccepted', '1'); sessionStorage.setItem('demoMode', '1'); return 1; })()`);
+  // Esimerkin valmentajaopas (DemoCoachCard) piilotetaan, jottei se peitä Jalkapallo-kuvien kausikorttia (3.12.2026).
+  await evaluate(`(() => { localStorage.setItem('inviteAccepted', '1'); sessionStorage.setItem('demoMode', '1'); sessionStorage.setItem('demoCoachHidden', '1'); return 1; })()`);
   await send('Page.reload');
   await sleep(1000);
   // Aineisto luodaan ensimmäisellä käynnistyksellä; odotetaan, että molemmat lapset ovat valmiina.
@@ -140,15 +141,6 @@ try {
   // Viikon juhlinta ei peitä kuvia: tämä viikko merkitään jo juhlituksi.
   await evaluate(`(async () => { const { startOfIsoWeek } = await import('/src/domain/dates.ts'); const { today } = await import('/src/ui/today.ts'); const w = startOfIsoWeek(today());
     localStorage.setItem('celebratedWeeks', JSON.stringify(Object.fromEntries(${JSON.stringify(ids)}.map((id) => [id, w])))); localStorage.setItem('selectedProfileId', '${ids[0]}'); return 1; })()`);
-  // Valmentajan kuvat (2.12.2026): esimerkin turnaus siirretään kuvauspäivälle (pelit tunnin päästä alkaen), jotta
-  // Pelipäivä-kortti avaa peluutuksen, pelikellon ja taulun.
-  const planId = await evaluate(`(async () => { const { db } = await import('/src/db/schema.ts'); const { today } = await import('/src/ui/today.ts');
-    const f = (await db.fixtures.toArray()).find((r) => r.eventName === 'Talviturnaus'); if (!f) throw new Error('turnausta ei löydy');
-    const n = new Date(); const base = Math.min(n.getHours() * 60 + n.getMinutes() + 60, 17 * 60);
-    const t = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-    await db.plannedSessions.update(f.plannedSessionId, { date: today(), startTime: t(base - 30) });
-    await db.fixtures.update(f.plannedSessionId, { games: f.games.map((g, i) => ({ ...g, time: t(base + i * 100) })) });
-    return f.plannedSessionId; })()`);
   const role = (r) => evaluate(`(async () => { const { repo } = await import('/src/db/repositories.ts'); ${r ? `await repo.setDeviceRole('${r}')` : `await repo.db.meta.delete('deviceRole')`}; return 1; })()`);
 
   // ---------- PC ----------
@@ -179,11 +171,6 @@ try {
   // Jalkapallo PC:llä: kausikortti (seuraava peli laskurilla, tulevat pelit, tilastot), välilehdet ja päiväkirja.
   await open(1280, 800, false, 'games');
   await shot('pc-football');
-  // Valmentajalle: peluutus PC:llä (turnauspäivän taulukko).
-  await open(1280, 800, false, 'games');
-  await click(`b.textContent.trim() === 'Peluutus'`);
-  await sleep(2500);
-  await shot('pc-coach');
 
   // ---------- puhelin (ei laiteroolia: puhelimen asettelu) ----------
   await role(undefined);
@@ -200,21 +187,6 @@ try {
   await click(`b.textContent.trim() === 'Ennakko'`);
   await sleep(2500);
   await shot('phone-preview');
-  // Valmentajalle: pelikello kesken ensimmäisen pelin (tauolla, 7.30) ja taulu Aloitus-tilanteella.
-  await open(390, 844, true, 'games');
-  await evaluate(`(() => { localStorage.setItem('gameClock:${planId}', JSON.stringify({ game: 0, elapsed: 450, acked: 1, runningSince: null })); return 1; })()`);
-  await click(`b.textContent.trim() === 'Pelikello'`);
-  await sleep(1800);
-  await shot('phone-clock');
-  await open(390, 844, true, 'games');
-  await evaluate(`(() => { localStorage.removeItem('gameClock:${planId}'); return 1; })()`);
-  await click(`b.getAttribute('aria-label') === 'Taktiikkataulu'`);
-  await sleep(1500);
-  await click(`b.textContent.trim().startsWith('Tilanteet')`);
-  await sleep(900);
-  await click(`b.textContent.trim().startsWith('Aloitus')`);
-  await sleep(7000); // Avattu-ilmoitus ehtii poistua.
-  await shot('phone-board');
   await open(390, 844, true, 'analysis');
   await radio('Kausi');
   await sleep(2000);
@@ -236,6 +208,40 @@ try {
   await toGrid(-170);
   await sleep(600);
   await shot('phone-family');
+
+  // ---------- valmentajan kuvat (turnaus kuvauspäivälle) ----------
+  // Valmentajan kuvat (2.12.2026): esimerkin turnaus siirretään kuvauspäivälle (pelit tunnin päästä alkaen, tasavarttiin), jotta
+  // Pelipäivä-kortti avaa peluutuksen, pelikellon ja taulun. 3.12.2026: siirto vasta muiden kuvien jälkeen, jottei
+  // Jalkapallo-kuvissa näy Pelipäivä-korttia ja perhekalenterin päällekkäiset menot säilyvät.
+  const planId = await evaluate(`(async () => { const { db } = await import('/src/db/schema.ts'); const { today } = await import('/src/ui/today.ts');
+    const f = (await db.fixtures.toArray()).find((r) => r.eventName === 'Talviturnaus'); if (!f) throw new Error('turnausta ei löydy');
+    const n = new Date(); const base = Math.min(Math.ceil((n.getHours() * 60 + n.getMinutes() + 60) / 15) * 15, 17 * 60);
+    const t = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    await db.plannedSessions.update(f.plannedSessionId, { date: today(), startTime: t(base - 30) });
+    await db.fixtures.update(f.plannedSessionId, { games: f.games.map((g, i) => ({ ...g, time: t(base + i * 100) })) });
+    return f.plannedSessionId; })()`);
+  await role('pc');
+  // Valmentajalle: peluutus PC:llä (turnauspäivän taulukko).
+  await open(1280, 800, false, 'games');
+  await click(`b.textContent.trim() === 'Peluutus'`);
+  await sleep(2500);
+  await shot('pc-coach');
+  await role(undefined);
+  // Valmentajalle: pelikello kesken ensimmäisen pelin (tauolla, 7.30) ja taulu Aloitus-tilanteella.
+  await open(390, 844, true, 'games');
+  await evaluate(`(() => { localStorage.setItem('gameClock:${planId}', JSON.stringify({ game: 0, elapsed: 450, acked: 1, runningSince: null })); return 1; })()`);
+  await click(`b.textContent.trim() === 'Pelikello'`);
+  await sleep(1800);
+  await shot('phone-clock');
+  await open(390, 844, true, 'games');
+  await evaluate(`(() => { localStorage.removeItem('gameClock:${planId}'); return 1; })()`);
+  await click(`b.getAttribute('aria-label') === 'Taktiikkataulu'`);
+  await sleep(1500);
+  await click(`b.textContent.trim().startsWith('Tilanteet')`);
+  await sleep(900);
+  await click(`b.textContent.trim().startsWith('Aloitus')`);
+  await sleep(7000); // Avattu-ilmoitus ehtii poistua.
+  await shot('phone-board');
 } finally {
   ws.close();
   browser.kill();

@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.185',
+    date: '3.12.2026',
+    items: [
+      'Otteluennakon ja tuloksen jakokuvissa kellonajat ovat samassa muodossa kuin muualla sovelluksessa (esim. 9.45).',
+      'Esittelysivun kuvat ja asennuskuvat päivitetty vastaamaan nykyistä sovellusta. Esittelysivulla mainitaan myös Toista joka viikko ja peluutuksen lukitut paikat.',
+    ],
+  },
+  {
     version: '1.1.184',
     date: '3.12.2026',
     items: ['Taktiikkataulun vaihtopenkin rivi vierii puhelimella sivuttain pyyhkäisemällä myös pelaajan nimen päältä. Ylöspäin veto tai napautus vie pelaajan kentälle kuten ennenkin.'],

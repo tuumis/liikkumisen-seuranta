@@ -5,7 +5,7 @@
 
 import { clockText } from '../../domain/clock';
 import { HOME_AWAY_LABEL, type GameOutcome } from '../../domain/football';
-import { previewKicker, previewTimeBoxes, type PreviewBox, type PreviewCard } from '../../domain/previewCard';
+import { previewBoxLabel, previewKicker, previewTimeBoxes, type PreviewBox, type PreviewCard } from '../../domain/previewCard';
 import { isResultList, OUTCOME_WORD, playedCount, resultKindLabel, resultListTitle, type ResultCard } from '../../domain/resultCard';
 import { drawFlag } from '../../ui/flags';
 import { formatDate } from '../../ui/format';
@@ -230,7 +230,7 @@ export function drawBrandPreview(card: PreviewCard, opts: PreviewOptions): HTMLC
   const hidden = opts.hidden ?? new Set<PreviewBox>();
   const place = hidden.has('place') ? undefined : card.location;
   const origins = opts.origins;
-  const times = previewTimeBoxes(card, hidden).map(([label, value]) => ({ label, value, accent: value === card.kickoff }));
+  const times = previewTimeBoxes(card, hidden).map(([label, value]) => ({ label, value, accent: label === previewBoxLabel('kickoff', card) }));
   const bottom = H - (story ? 120 : 72);
 
   let y = story ? 150 : 100;
@@ -271,7 +271,7 @@ export function drawBrandPreview(card: PreviewCard, opts: PreviewOptions): HTMLC
         card.games.map((g, i) => ({
           opponent: g.opponent,
           logo: opts.logos.opponents[i],
-          lead: g.time ?? `${i + 1}.`,
+          lead: g.time ? clockText(g.time) : `${i + 1}.`,
           sub: [g.internal ? 'Sisäinen' : undefined, opts.homeAway !== false && g.homeAway ? HOME_AWAY_LABEL[g.homeAway] : undefined, g.location].filter((s): s is string => !!s),
           origin: origins?.opponents[i],
         })),

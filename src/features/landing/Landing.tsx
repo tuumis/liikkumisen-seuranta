@@ -90,7 +90,7 @@ const FACTS = [
 
 // Valmentajalle-osio (2.12.2026): avautuu Jalkapallo-osion alle samalle sivulle.
 const COACH_TOOLS = [
-  { icon: IconUsers, title: 'Peluutus', text: 'Tasainen peliaika koko päivälle: vaihtovälit, muodostelmat myös pelikohtaisesti, maalivahtikierto ja kauden tasaus. Suunnitelma tulosteena tai kuvana.' },
+  { icon: IconUsers, title: 'Peluutus', text: 'Tasainen peliaika koko päivälle: vaihtovälit, muodostelmat ja lukitut paikat myös pelikohtaisesti, maalivahtikierto ja kauden tasaus. Suunnitelma tulosteena tai kuvana.' },
   { icon: IconClock, title: 'Pelikello', text: 'Kertoo vaihdot ajallaan kentän laidalla, kirjaa toteutuneet minuutit ja laskee loppupäivän uudelleen, jos joku lähtee kesken.' },
   { icon: IconBoard, title: 'Taktiikkataulu', text: 'Oma kokoonpano kentällä, syötöt ja juoksut piirtäen. Tilanteet talteen ja kuvana joukkueelle.' },
   { icon: IconNotebook, title: 'Joukkue ja pelaajat', text: 'Pelipaikat, vahvuudet ja kehityskohteet, vahvempi jalka sekä muistiinpanot pelaajittain.' },
@@ -200,6 +200,7 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
             'Arkiliikunta, kuten välitunnit ja koulumatkat, arvioidaan kerran ja lasketaan mukaan',
             'Kuittaa tiedoilla: toteutunut kesto, teho ja omatoiminen verryttely samalla kertaa',
             'Sekuntikello: kellota treenin tai lenkin todellinen aika, ja kerta kirjautuu valmiiksi',
+            'Kerran voi lisätä viikkorytmiin suoraan viikolta: Toista joka viikko',
             'Poissaolot ja peruutukset merkitään syineen',
             'Muut menot, kuten hammaslääkäri tai mummolan kyläily, kalenterimerkintöinä viikolle ja pelikalenteriin',
           ]}

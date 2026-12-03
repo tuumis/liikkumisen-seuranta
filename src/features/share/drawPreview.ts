@@ -2,6 +2,7 @@
 // Ottelu: logo – VS – logo, nimet, liput ja kotipaikkakunnat, aloitusaika, paikalla-aika ja paikka.
 // Turnaus: nimi, päivä, oma joukkue ja otteluohjelma (kellonaika, vastustaja, lippu, paikka).
 
+import { clockText } from '../../domain/clock';
 import { previewTimeBoxes, previewTitleOf, type PreviewBox, type PreviewCard } from '../../domain/previewCard';
 import { HOME_AWAY_LABEL } from '../../domain/football';
 import { commentLayout, dateLabelOf, drawComment, drawLogo, drawMatchup, drawOrigin, fit, heavyOf, homeAwayTags, infoBoxes, levelBadges, nameFont, PAD, placeBox, rr, setup, spaced, W, wrap, type DrawOptions } from './drawResult';
@@ -108,7 +109,7 @@ export function drawPreviewCard(card: PreviewCard, opts: PreviewOptions): HTMLCa
         ctx.fill();
         // Kellonaika vasemmalla
         ctx.fillStyle = g.time ? p.ink : p.soft;
-        const tText = g.time ?? `${k + 1}.`;
+        const tText = g.time ? clockText(g.time) : `${k + 1}.`;
         ctx.font = display(Math.round(Math.min(rowH * 0.4, story ? 58 : 48)));
         ctx.fillText(fit(ctx, tText, timeW - 40, display, Math.round(Math.min(rowH * 0.4, story ? 58 : 48)), 28), PAD + 28, top + rowH / 2 + rowH * 0.14);
         const lsz = Math.min(rowH - 32, story ? 104 : 84);
