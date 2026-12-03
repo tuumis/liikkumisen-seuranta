@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.176',
+    date: '3.12.2026',
+    items: [
+      'Toista joka viikko myös kuitatulle tai suoraan kirjatulle kerralle: avaa kerta viikolta (Muokkaa kertaa), niin siitä saa viikkorytmin rivin samoilla tiedoilla. Toisto alkaa aikaisintaan tänään, eikä menneitä viikkoja täytetä.',
+      'Jos sama laji ja tarkenne on jo viikkorytmissä samana viikonpäivänä, painikkeen tilalla lukee On jo viikkorytmissä, joten tuplariviä ei synny.',
+    ],
+  },
+  {
     version: '1.1.175',
     date: '3.12.2026',
     items: [

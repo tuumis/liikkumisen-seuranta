@@ -1,13 +1,19 @@
 // Toistuu joka viikko (1.1.175, käyttäjän toive): kerran voi lisätä suoraan viikkorytmiin lisäysikkunasta tai
-// jo lisätystä kerrasta. Viikonpäivät ja valinnainen päättymispäivä; muut viikkorytmin asetukset (teho valmiiksi,
+// jo lisätystä kerrasta; 1.1.176 myös kuitatusta tai suoraan kirjatusta kerrasta (RepeatCard), ja jos sama laji ja
+// tarkenne on jo viikkorytmissä samana viikonpäivänä, näytetään "On jo viikkorytmissä" (ei tuplariviä). Viikonpäivät ja valinnainen päättymispäivä; muut viikkorytmin asetukset (teho valmiiksi,
 // jalkapallotreenin verryttely) säädetään edelleen kohdassa Asetukset → Viikkorytmi.
 
-import { Field, inputClass } from '../../ui/components';
+import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { repo } from '../../db/repositories';
+import { Button, Field, inputClass } from '../../ui/components';
 import { DateInput } from '../../ui/DateInput';
-import { formatDate } from '../../ui/format';
-import { IconClose } from '../../ui/icons';
-import { addDays, isoWeekday } from '../../domain/dates';
-import type { HHmm, ISODate, Weekday } from '../../domain/types';
+import { dayLabel, formatDate } from '../../ui/format';
+import { IconCheck, IconClose } from '../../ui/icons';
+import { useToast } from '../../ui/Toast';
+import { today as todayFn } from '../../ui/today';
+import { addDays, isoWeekday, maxDate } from '../../domain/dates';
+import type { HHmm, ISODate, TemplateItem, UUID, Weekday } from '../../domain/types';
 
 export const WEEKDAY_SHORT: readonly string[] = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
 
@@ -17,12 +23,108 @@ export function firstOccurrence(from: ISODate, weekdays: Weekday[]): ISODate | u
   return undefined;
 }
 
+/** Esim. "ti ja to klo 17.00". */
+export function daysText(weekdays: Weekday[], time?: HHmm | string): string {
+  const days = [...weekdays].sort((a, b) => a - b).map((d) => WEEKDAY_SHORT[d - 1].toLocaleLowerCase('fi'));
+  const list = days.length > 1 ? `${days.slice(0, -1).join(', ')} ja ${days[days.length - 1]}` : (days[0] ?? '');
+  return `${list}${time ? ` klo ${time.replace(':', '.')}` : ''}`;
+}
+
 /** Esim. "ti ja to klo 17.00 alkaen 9.12." (alku = ensimmäinen toistokerta). */
 export function repeatSummary(weekdays: Weekday[], from: ISODate, time?: HHmm | string): string {
   from = firstOccurrence(from, weekdays) ?? from;
-  const days = [...weekdays].sort((a, b) => a - b).map((d) => WEEKDAY_SHORT[d - 1].toLocaleLowerCase('fi'));
-  const list = days.length > 1 ? `${days.slice(0, -1).join(', ')} ja ${days[days.length - 1]}` : (days[0] ?? '');
-  return `${list}${time ? ` klo ${time.replace(':', '.')}` : ''} alkaen ${formatDate(from, 'd.M.')}`;
+  return `${daysText(weekdays, time)} alkaen ${formatDate(from, 'd.M.')}`;
+}
+
+/** Viikkorytmin rivi, joka jo toistaa kerran: sama laji ja tarkenne, sama viikonpäivä, voimassa vielä tänään. */
+export function rhythmMatch(items: readonly TemplateItem[], src: { activityTypeId: UUID; date: ISODate; label?: string }, today: ISODate): TemplateItem | undefined {
+  const wd = isoWeekday(src.date);
+  const label = src.label?.trim() ?? '';
+  return items.find((i) => i.active && !i.deletedAt && i.activityTypeId === src.activityTypeId && (i.label ?? '') === label && i.weekdays.includes(wd) && (!i.validTo || i.validTo >= today));
+}
+
+/** Kerran tiedot viikkorytmin riviksi. */
+export interface RepeatSource {
+  profileId: UUID;
+  activityTypeId: UUID;
+  date: ISODate;
+  startTime?: HHmm;
+  durationMin: number;
+  label?: string;
+  teamId?: UUID;
+}
+
+/**
+ * Toista joka viikko jo lisätylle tai kirjatulle kerralle (PlanSheet, SessionEditor): rivi kerran tiedoilla; kerta
+ * itse pysyy ennallaan, ja toisto alkaa kerran jälkeisestä päivästä (aikaisintaan tänään).
+ */
+export function RepeatCard({ source, onDone }: { source: RepeatSource; onDone: () => void }) {
+  const toast = useToast();
+  const today = todayFn();
+  const items = useLiveQuery(() => repo.listTemplateItems(source.profileId), [source.profileId]);
+  const [open, setOpen] = useState(false);
+  const [weekdays, setWeekdays] = useState<Weekday[]>([isoWeekday(source.date)]);
+  const [until, setUntil] = useState('');
+  const [error, setError] = useState<string>();
+  if (!items) return null;
+  const match = rhythmMatch(items, source, today);
+  if (match)
+    return (
+      <p className="card-sunk flex items-center gap-2 p-3 text-sm text-slate-600">
+        <IconCheck size="1rem" className="shrink-0 text-green-700" />
+        <span>On jo viikkorytmissä: {daysText(match.weekdays, match.startTime)}</span>
+      </p>
+    );
+  const from = maxDate(addDays(source.date, 1), today);
+  const next = firstOccurrence(from, weekdays);
+  const parts = ['laji', 'kesto', source.startTime ? 'kellonaika' : '', source.label ? 'tarkenne' : ''].filter(Boolean);
+
+  async function save() {
+    const err = repeatError(weekdays, from, until);
+    if (err) return setError(err);
+    try {
+      const item = await repo.createTemplateItem(
+        source.profileId,
+        { activityTypeId: source.activityTypeId, weekdays, startTime: source.startTime, durationMin: source.durationMin, validFrom: from, validTo: until || undefined, label: source.label, teamId: source.teamId },
+        todayFn(),
+      );
+      toast(`Lisätty viikkorytmiin: ${repeatSummary(weekdays, from, source.startTime)}`, { label: 'Kumoa', run: () => repo.deleteTemplateItem(item.id, todayFn()).then(() => {}) });
+      onDone();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  return (
+    <div className="card-sunk p-3">
+      {!open ? (
+        <button type="button" className="w-full text-left text-sm font-medium text-green-800" onClick={() => setOpen(true)}>
+          Toista joka viikko (lisää viikkorytmiin)
+        </button>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-sm text-slate-700">
+            Sama {parts.slice(0, -1).join(', ')} ja {parts[parts.length - 1]} joka viikko. Tämä kerta pysyy ennallaan
+            {next ? `; seuraava kerta ${dayLabel(next).replace(/\.$/, '')}.` : '.'}
+          </p>
+          <RepeatFields weekdays={weekdays} onWeekdays={setWeekdays} until={until} onUntil={setUntil} from={from} />
+          {error && (
+            <p className="text-sm font-medium text-red-700" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button className="flex-1" onClick={() => void save()}>
+              Lisää viikkorytmiin
+            </Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Peruuta
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Tarkistus ennen tallennusta; palauttaa virheen tai undefined. */

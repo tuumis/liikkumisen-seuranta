@@ -22,6 +22,10 @@ import { useToast } from '../../ui/Toast';
 import { today as todayFn } from '../../ui/today';
 import { dateSchema, durationSchema, manualSchema, optionalMinutes, showStrength } from './sessionForm';
 import { DateInput } from '../../ui/DateInput';
+import { RepeatCard } from './RepeatFields';
+
+/** Pelit, turnaukset ja harjoituspelit lisätään pelikalenteriin, joten niitä ei toisteta viikkorytmissä. */
+const NO_REPEAT = new Set(['t:football_game', 't:football_tournament', 't:football_friendly']);
 
 
 export function SessionEditor({
@@ -290,6 +294,16 @@ export function SessionEditor({
             >
               ⚽ Jalkapallon lisätiedot
             </Button>
+          )}
+
+          {/* Toista joka viikko (1.1.176): myös kuitatusta tai suoraan kirjatusta kerrasta; viikkorytmistä tulleet
+              (suunnitelman tunniste p:<rivi>:<päivä>), verryttely ja pelit eivät. Tallennetut tiedot, ei lomakkeen. */}
+          {!session.linkedTo && !session.plannedSessionId?.startsWith('p:') && !NO_REPEAT.has(session.activityTypeId) && !allTypes?.find((t) => t.id === session.activityTypeId)?.usesPlayedMinutes && (
+            <RepeatCard
+              key={session.id}
+              source={{ profileId: session.profileId, activityTypeId: session.activityTypeId, date: session.date, startTime: session.startTime, durationMin: session.durationMin, label: session.label, teamId: session.teamId }}
+              onDone={onClose}
+            />
           )}
 
           {errors._ && <p className="text-sm text-red-700">{errors._}</p>}
