@@ -7,7 +7,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { maxDate } from '../../domain/dates';
 import { farWeekPlanning, planningThroughForWeek } from '../../domain/planning';
 import { familyClashes, itemWindowText, monthItemDetail, monthItems, type MonthItem } from '../../domain/monthView';
-import { teamNameResolver } from '../../domain/teamName';
+import { itemTeamName, teamNameResolver } from '../../domain/teamName';
 import type { ActivityType, Fixture, ISODate, Profile, UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Avatar } from '../../ui/Avatar';
@@ -151,7 +151,7 @@ export function FamilyWeek({
                             <span className="min-w-0 line-clamp-2">{i.title}</span>
                           </span>
                           <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-600">
-                            <span className="min-w-0">{monthItemDetail(i, team?.(i, i.kind === 'open'))}</span>
+                            <span className="min-w-0">{monthItemDetail(i, itemTeamName(team, i, i.typeId ? types.get(i.typeId) : undefined))}</span>
                             {badge && <span className={`rounded-full px-1.5 py-px text-[10px] font-semibold ring-1 ${badge.cls}`}>{badge.text}</span>}
                           </span>
                         </button>

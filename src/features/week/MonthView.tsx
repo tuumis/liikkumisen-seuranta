@@ -7,7 +7,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, maxDate } from '../../domain/dates';
 import { addMonths, gridRange, monthGrid, monthKeyOf, type MonthKey } from '../../domain/monthCalendar';
 import { mergeMonthItems, monthItemDetail, monthItems, type MonthItem } from '../../domain/monthView';
-import { teamNameResolver } from '../../domain/teamName';
+import { itemTeamName, teamNameResolver } from '../../domain/teamName';
 import { farWeekPlanning, planningThroughForWeek } from '../../domain/planning';
 import type { ActivityType, CalendarNote, DayFlag, Fixture, FootballDetails, ISODate, PlannedSession, Profile, Session, UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
@@ -365,7 +365,7 @@ export function MonthView({
                               <span className={`truncate font-medium ${i.kind === 'skipped' ? 'text-slate-500 line-through' : i.kind === 'note' ? 'text-slate-600' : 'text-slate-900'}`}>{i.title}</span>
                               {badge && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${badge.cls}`}>{badge.text}</span>}
                             </span>
-                            <span className="block text-xs text-slate-600">{monthItemDetail(i, team?.(i, i.kind === 'open'))}</span>
+                            <span className="block text-xs text-slate-600">{monthItemDetail(i, itemTeamName(team, i, i.typeId ? types.get(i.typeId) : undefined))}</span>
                             {i.memo && <span className="block text-xs italic text-slate-500">{i.memo}</span>}
                           </span>
                         </li>
