@@ -237,9 +237,11 @@ export function TacticsBoard({
   const inView = (p: { x: number; y: number }) => p.x >= vb[0] && p.x <= vb[0] + vb[2] && p.y >= 0 && p.y <= PITCH_H;
 
   /** Merkin veto (kentältä tai vaihdosta); lyhyt napautus vaihtopelaajaan tuo hänet kentälle. */
-  const startDrag = (id: string, e: ReactPointerEvent) => {
+  const startDrag = (id: string, e: ReactPointerEvent, scrollable = false) => {
     if (!e.isPrimary) return;
-    e.preventDefault();
+    // Vaihtopenkin sirulla (1.1.184) ei estetä selaimen vaakavieritystä: sivuttainen pyyhkäisy vierittää riviä
+    // (selain lähettää pointercancel, jolloin veto perutaan), ylöspäin veto vie pelaajan kentälle.
+    if (!scrollable) e.preventDefault();
     e.stopPropagation();
     const x0 = e.clientX;
     const y0 = e.clientY;
@@ -576,7 +578,7 @@ export function TacticsBoard({
       {ready && (
         <>
           {/* Vaihtopelaajat: veto kentälle tai napautus; kentältä vedetty alas palaa tänne. */}
-          <div className="flex min-h-14 short:min-h-10 items-center gap-2 overflow-x-auto px-3 py-1.5 short:py-0.5 sm:px-4" aria-label="Vaihdossa">
+          <div className="flex min-h-14 short:min-h-10 items-center gap-2 overflow-x-auto overscroll-x-contain px-3 py-1.5 short:py-0.5 sm:px-4" aria-label="Vaihdossa">
             <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-white/50">Vaihdossa</span>
             {bench.length === 0 ? (
               <span className="text-xs text-white/45">Vedä pelaaja tänne kentän alle</span>
@@ -587,8 +589,8 @@ export function TacticsBoard({
                   <button
                     key={t.id}
                     type="button"
-                    onPointerDown={(e) => startDrag(t.id, e)}
-                    className="press flex h-11 short:h-9 shrink-0 touch-none items-center gap-1.5 rounded-full bg-white/[0.08] pl-1 pr-3 text-sm font-semibold ring-1 ring-white/15"
+                    onPointerDown={(e) => startDrag(t.id, e, true)}
+                    className="press flex h-11 short:h-9 shrink-0 touch-pan-x items-center gap-1.5 rounded-full bg-white/[0.08] pl-1 pr-3 text-sm font-semibold ring-1 ring-white/15"
                     aria-label={`${p.name}: vie kentälle`}
                   >
                     <span className="clock-face grid size-8 place-items-center rounded-full text-lg leading-none" style={{ background: TOKEN_COLOR.bench.bg, color: TOKEN_COLOR.bench.ink }}>

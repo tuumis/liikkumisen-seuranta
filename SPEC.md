@@ -1918,3 +1918,11 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Vaakataso 812 × 375 px: yläpalkki, alavalikko ja taulu.
   - Pystyasento 375 px: ennallaan.
   - PDF:t uusittu: viikkoraportti, jaksoraportti ja pelikalenteri.
+
+- **1.1.184 (3.12.2026) Vaihtopenkin vieritys taktiikkataulussa puhelimella.** Käyttäjän havainto: taulun vaihtopenkin riviä (Vaihdossa) ei saanut vedettyä sivuille.
+  - **Syy:** penkin sirut olivat `touch-none`, ja `startDrag` esti oletustoiminnon. Sirun päältä alkanut kosketus aloitti aina pelaajan vedon, ja sirut peittivät lähes koko rivin, joten riviä sai vieritettyä vain sirujen välistä.
+  - **Korjaus (TacticsBoard):** penkin sirut ovat `touch-pan-x`, ja `startDrag(id, e, scrollable)` ei estä oletusta penkillä. Selain vierittää sivuttaisen pyyhkäisyn ja lähettää `pointercancel`, jolloin veto perutaan; ylöspäin veto ja napautus toimivat kuten ennen. Rivi on lisäksi `overscroll-x-contain`, ettei pyyhkäisy rivin päässä vieritä sivua tai siirry selaimessa taaksepäin.
+  - **Testattu kosketuksella** (Edge-taustaselain, 375 px, CDP `Input.dispatchTouchEvent`), neljä pelaajaa penkillä:
+    - Vaakapyyhkäisy sirun päältä vieritti rivin loppuun (vierityskohta 0 → 113), eikä pelaajia siirtynyt.
+    - Vanhalla koodilla vierityskohta pysyi 0:ssa.
+    - Ylöspäin veto ja napautus veivät pelaajan kentälle.
