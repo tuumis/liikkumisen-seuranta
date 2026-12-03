@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.186',
+    date: '3.12.2026',
+    items: ['Sovelluksella on oma osoite: liikkumisenseuranta.fi. Vanha osoite ohjaa uuteen. Tiedot siirtyvät uuteen osoitteeseen varmuuskopiolla tai yhdistämällä sama synkronointikansio.'],
+  },
+  {
     version: '1.1.185',
     date: '3.12.2026',
     items: [

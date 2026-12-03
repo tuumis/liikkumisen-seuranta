@@ -1938,3 +1938,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     - `previewTimeBoxes` palauttaa nyt `clockText`-muodon.
     - drawPreview, drawBrand (peliluettelo; korostus tunnistetaan otsikosta `previewBoxLabel('kickoff')`, ei arvosta) ja drawResult käyttävät `clockText`-muotoa.
     - Testit päivitetty (previewCard.test.ts).
+
+- **1.1.186 (3.12.2026) Oma verkkotunnus liikkumisenseuranta.fi.** Käyttäjä hankki verkkotunnuksen Zonerilta. Julkaisu pysyy GitHub Pagesissa; verkkotunnus kytketään sivuston asetuksista (custom domain, HTTPS pakotettu).
+  - **DNS (Zoner, nimipalvelimet zoner.g1-dns.com ja zoner.g1-dns.one):** pääosoitteelle GitHubin A-tietueet 185.199.108–111.153 ja AAAA 2606:50c0:8000–8003::153; www on CNAME tuumis.github.io. Verkkotunnus on vahvistettu GitHub-tilille TXT-tietueella `_github-pages-challenge-tuumis`, joten kukaan muu ei voi ottaa sitä käyttöön GitHubissa. Sähköpostin MX- ja SPF-tietueet jätettiin ennalleen.
+  - **Koodi:** `index.html` linkin esikatselun og:url ja og:image osoittavat uuteen osoitteeseen; README päivitetty. Sovellus käyttää suhteellisia polkuja (`base: './'`, manifestin start_url ja scope '.'), joten se toimii juuriosoitteessa ilman muita muutoksia. CSP ennallaan.
+  - **Tiedot ovat osoitekohtaisia** (IndexedDB, localStorage, synkronointikansion käyttöoikeus, asennettu sovellus). Uudessa osoitteessa sovellus aukeaa tyhjänä: jokaisella laitteella otetaan varmuuskopio ennen kytkentää, ja uudessa osoitteessa syötetään kutsukoodi, palautetaan varmuuskopio tai yhdistetään sama synkronointikansio, ja asennetaan sovellus uudelleen. GitHub ohjaa vanhan osoitteen uuteen heti kytkennän jälkeen.
