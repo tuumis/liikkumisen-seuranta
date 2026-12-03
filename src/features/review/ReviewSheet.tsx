@@ -2,6 +2,7 @@
 // Rivillä ✓ kuten suunniteltu, ✗ ei tehty → valinnainen syy, ✎ kuittaa tiedoilla (kesto, teho, lihas/luusto,
 // treenin omatoiminen verryttely; 24.11.2026). Ilmoituksesta avattaessa päättyneen kerran lomake on valmiiksi auki.
 
+import { clockText } from '../../domain/clock';
 import { TypeGlyph } from '../../ui/TypeGlyph';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -106,7 +107,7 @@ function ReviewRow({
           <span className="block truncate text-sm font-medium text-slate-900">{type?.name ?? 'Laji'}</span>
           <span className="block text-xs text-slate-600">
             {dayLabel(plan.date)}
-            {plan.startTime && ` klo ${plan.startTime}`} · {plan.durationMin} min
+            {plan.startTime && ` klo ${clockText(plan.startTime)}`} · {plan.durationMin} min
           </span>
         </span>
         {mode === 'idle' && (

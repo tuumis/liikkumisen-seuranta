@@ -1,6 +1,7 @@
 // Pelit-välilehti: pelikalenteri (tulevat pelit ja turnaukset), tulosta odottavat, tulokset ja
 // analyysi sekä omat joukkueet. Tulokset ovat joukkueen tuloksia eivätkä vaikuta lapsen arvioihin.
 
+import { clockText } from '../../domain/clock';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Sheet } from '../../ui/Sheet';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -487,12 +488,16 @@ function FixtureSummary({ e, team, history }: { e: FixtureEntry; team?: Team; hi
       <div className="flex flex-wrap items-center gap-2">
         <span aria-hidden>{tournament ? '🏆' : friendly ? '🤝' : '⚽'}</span>
         {friendly && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-sky-950 ring-1 ring-sky-200">Harjoituspeli</span>}
-        <span className="truncate font-medium text-slate-900">
-          {tournament
-            ? f?.eventName ?? 'Turnaus'
-            : friendly
-              ? `${team?.name ?? 'Oma joukkue'} – ${opponentsText || 'vastustaja ?'}`
-              : `${team?.name ?? 'Oma joukkue'} – ${f?.opponent ?? 'vastustaja ?'}`}
+        {/* Vastustaja ensin, oma joukkue perään himmeämpänä: puhelimella pitkä joukkueen nimi katkaisi vastustajan (1.1.181). */}
+        <span className="min-w-0 truncate font-medium text-slate-900">
+          {tournament ? (
+            f?.eventName ?? 'Turnaus'
+          ) : (
+            <>
+              vs {(friendly ? opponentsText : f?.opponent) || 'vastustaja ?'}
+              <span className="font-normal text-slate-500"> · {team ? displayTeamName(team.name) : 'Oma joukkue'}</span>
+            </>
+          )}
         </span>
         <LevelBadge level={level} />
         <MissingBadge f={f} />
@@ -502,11 +507,11 @@ function FixtureSummary({ e, team, history }: { e: FixtureEntry; team?: Team; hi
         {e.plan.startTime &&
           (tournament
             ? f?.games?.some((g) => g.time) && !f.durationManual
-              ? ` · paikalla ${e.plan.startTime}`
-              : ` klo ${e.plan.startTime}`
+              ? ` · paikalla ${clockText(e.plan.startTime)}`
+              : ` klo ${clockText(e.plan.startTime)}`
             : friendly
-              ? ` klo ${e.plan.startTime}–${endText}`
-              : ` klo ${e.plan.startTime} (paikalla ${gameDaySchedule(e.plan.startTime, f?.warmupMin).arrival})`)}{' '}
+              ? ` klo ${clockText(e.plan.startTime)}–${clockText(endText)}`
+              : ` klo ${clockText(e.plan.startTime)} (paikalla ${clockText(gameDaySchedule(e.plan.startTime, f?.warmupMin).arrival)})`)}{' '}
         · {e.plan.durationMin} min
         {tournament && team && ` · ${team.name}`}
         {tournament && f?.gamesCount && ` · ${f.gamesCount} peliä`}
@@ -520,7 +525,7 @@ function FixtureSummary({ e, team, history }: { e: FixtureEntry; team?: Team; hi
         <ol className="mt-1 space-y-0.5 text-xs text-slate-600">
           {f.games.map((g, i) => (
             <li key={i}>
-              {i + 1}. {g.time && `klo ${g.time} · `}
+              {i + 1}. {g.time && `klo ${clockText(g.time)} · `}
               {g.opponent ?? 'vastustaja ?'}
               {g.location && ` · ${g.location}`}
               {g.homeAway && ` · ${HOME_AWAY_LABEL[g.homeAway]}`}

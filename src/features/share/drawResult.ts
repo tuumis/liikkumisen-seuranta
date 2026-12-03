@@ -1,6 +1,7 @@
 // Tuloskuva canvasille (SPEC 16): tarina 1080 × 1920 tai julkaisu 1080 × 1350, sovelluksen teemalla
 // tai neutraalilla urheilutyylillä. Logot ovat käyttäjän lisäämiä kuvia (data URL); ei verkkoa.
 
+import { clockText } from '../../domain/clock';
 import { HOME_AWAY_LABEL, type GameOutcome } from '../../domain/football';
 import type { HomeAway } from '../../domain/types';
 import { initials, isResultList, OUTCOME_WORD, playedCount, resultKindLabel, resultListTitle, type ResultCard } from '../../domain/resultCard';
@@ -623,7 +624,7 @@ export function drawResultCard(card: ResultCard, opts: DrawOptions): HTMLCanvasE
       const name = fit(ctx, g.opponent ?? 'Vastustaja', tw, nameFont(p), Math.round(Math.min(44, rowH * 0.3)), 24);
       ctx.fillText(name, tx, top + rowH / 2 - 2);
       const ha = opts.homeAway !== false && g.homeAway ? HOME_AWAY_LABEL[g.homeAway] : undefined;
-      const sub = [`${k + 1}. peli`, g.internal && 'Sisäinen', g.time && `klo ${g.time}`, ha, opts.player && g.playerGoals ? `⚽ ${g.playerGoals}` : undefined].filter(Boolean).join('  ·  ');
+      const sub = [`${k + 1}. peli`, g.internal && 'Sisäinen', g.time && `klo ${clockText(g.time)}`, ha, opts.player && g.playerGoals ? `⚽ ${g.playerGoals}` : undefined].filter(Boolean).join('  ·  ');
       const subPx = Math.round(Math.min(30, rowH * 0.21));
       const subY = top + rowH / 2 + Math.min(40, rowH * 0.3);
       ctx.font = `500 ${subPx}px ${p.sans}`;

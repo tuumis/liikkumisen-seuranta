@@ -4,6 +4,7 @@
 // Paikalla? (1.1.159): ennen päivän ensimmäistä peliä pelaajasirun napautus merkitsee poissa olevaksi (tai takaisin),
 // ja suunnitelma lasketaan uudelleen kuten peluutuksessa; Kumoa palauttaa edellisen.
 
+import { clockText } from '../../domain/clock';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
@@ -39,7 +40,7 @@ const nowMin = () => {
   const d = new Date();
   return d.getHours() * 60 + d.getMinutes();
 };
-const timeLabel = (t?: string) => (t ? t.replace(':', '.') : undefined);
+const timeLabel = (t?: string) => clockText(t);
 
 export function CoachDayCard({ profile }: { profile: Profile }) {
   // Päivä luetaan minuutin välein, jotta kortti vaihtuu keskiyöllä, vaikka sovellus olisi auki (auditoinnin L6).

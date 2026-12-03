@@ -19,3 +19,12 @@ describe('itemTeamName', () => {
     expect(itemTeamName(resolve, { kind: 'open', teamId: 't1' }, gym)).toBeTruthy();
   });
 });
+
+describe('lyhyt joukkueen nimi (1.1.181)', () => {
+  it('saman seuran joukkueet: ryhmä ja ikäluokka', () => {
+    const a = { id: 'a', name: 'Järvikylän Pallo · Sininen · 2017 syntyneet', kind: 'team', archived: false } as unknown as Team;
+    const b = { id: 'b', name: 'Järvikylän Pallo · Keltainen · 2017 syntyneet', kind: 'team', archived: false } as unknown as Team;
+    const r = teamNameResolver([a, b], [])!;
+    expect(r({ teamId: 'a' })).toMatch(/^Sininen/);
+  });
+});

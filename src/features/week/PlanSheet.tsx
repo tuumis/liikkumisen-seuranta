@@ -1,6 +1,7 @@
 // Yksittäisen suunnitelman toiminnot Viikko-näkymästä: kuittaus (kuten suunniteltu tai muulla
 // kestolla), tämän kerran muutos (kesto, kellonaika) myös etukäteen, ohitus syineen.
 
+import { clockText } from '../../domain/clock';
 import { presetText } from '../../domain/intensity';
 import { useEffect, useState } from 'react';
 import type { ActivityType, Fixture, PlannedSession, Session } from '../../domain/types';
@@ -131,7 +132,7 @@ export function PlanSheet({
         <div className="space-y-4">
           <p className="text-sm text-slate-700">
             Suunniteltu {dayLabel(plan.date)}
-            {plan.startTime && ` klo ${plan.startTime}`} · <strong>{plan.durationMin} min</strong>
+            {plan.startTime && ` klo ${clockText(plan.startTime)}`} · <strong>{plan.durationMin} min</strong>
           </p>
           {error && <p className="text-sm text-red-700">{error}</p>}
           <div>
@@ -153,7 +154,7 @@ export function PlanSheet({
       <div className="space-y-4">
         <p className="text-sm text-slate-700">
           Suunniteltu {dayLabel(plan.date)}
-          {plan.startTime && ` klo ${plan.startTime}`} · <strong>{plan.durationMin} min</strong>
+          {plan.startTime && ` klo ${clockText(plan.startTime)}`} · <strong>{plan.durationMin} min</strong>
           {plan.overridden && <span className="text-slate-500"> (muutettu tälle kerralle)</span>}
           {plan.status === 'skipped' && (
             <>

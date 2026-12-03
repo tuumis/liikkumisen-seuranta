@@ -2,6 +2,7 @@
 // Harjoituspeli (17.11.2026): yksi tai useampi vastustaja, alku ja loppu, paikka, taso ja muistiinpano;
 // tulos kirjataan halutessa kuittauksen jälkeen eikä se tule V–T–H-tilastoon.
 
+import { clockText } from '../../domain/clock';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { isISODate } from '../../domain/dates';
@@ -331,7 +332,7 @@ export function FixtureSheet({
         </div>
         {gameDay && kickoff && (
           <p className="-mt-2 text-sm tabular-nums text-slate-600">
-            Paikalla <strong className="text-slate-800">{gameDay.arrival}</strong> · lämmittely alkaa {gameDay.warmup} · {kind === 'game' ? 'peli' : '1. peli'} {kickoff}
+            Paikalla <strong className="text-slate-800">{clockText(gameDay.arrival)}</strong> · lämmittely alkaa {clockText(gameDay.warmup)} · {kind === 'game' ? 'peli' : '1. peli'} {kickoff}
           </p>
         )}
 

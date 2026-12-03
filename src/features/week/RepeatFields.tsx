@@ -4,6 +4,7 @@
 // kellonaika ja kesto muokattavina (esim. kirjatulla kerralla ei ollut aikaa, tai todellinen kesto poikkesi). Viikonpäivät ja valinnainen päättymispäivä; muut viikkorytmin asetukset (teho valmiiksi,
 // jalkapallotreenin verryttely) säädetään edelleen kohdassa Asetukset → Viikkorytmi.
 
+import { clockText } from '../../domain/clock';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
@@ -30,7 +31,7 @@ export function firstOccurrence(from: ISODate, weekdays: Weekday[]): ISODate | u
 export function daysText(weekdays: Weekday[], time?: HHmm | string): string {
   const days = [...weekdays].sort((a, b) => a - b).map((d) => WEEKDAY_SHORT[d - 1].toLocaleLowerCase('fi'));
   const list = days.length > 1 ? `${days.slice(0, -1).join(', ')} ja ${days[days.length - 1]}` : (days[0] ?? '');
-  return `${list}${time ? ` klo ${time.replace(':', '.')}` : ''}`;
+  return `${list}${time ? ` klo ${clockText(time)}` : ''}`;
 }
 
 /** Esim. "ti ja to klo 17.00 alkaen 9.12." (alku = ensimmäinen toistokerta). */

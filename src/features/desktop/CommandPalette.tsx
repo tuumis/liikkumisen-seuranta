@@ -1,6 +1,7 @@
 // Komentovalikko (Ctrl+K) ja pikanäppäimet (SPEC 16): haku toimintoihin, näkymiin, profiileihin,
 // asetuksiin ja tuleviin peleihin. Näppäimet toimivat, kun kirjoituskenttä tai paneeli ei ole auki.
 
+import { clockText } from '../../domain/clock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -154,7 +155,7 @@ function Palette({ ctx, onClose }: { ctx: PaletteContext; onClose: () => void })
         id: `f-${e.plan.id}`,
         group: 'Tulevat pelit',
         label: name,
-        hint: `${formatDate(e.plan.date, 'EEEEEE d.M.')}${e.plan.startTime ? ` klo ${e.plan.startTime}` : ''}`,
+        hint: `${formatDate(e.plan.date, 'EEEEEE d.M.')}${e.plan.startTime ? ` klo ${clockText(e.plan.startTime)}` : ''}`,
         words: 'peli turnaus ottelu',
         run: go(() => ctx.setTab('games')),
       });

@@ -68,3 +68,17 @@ describe('perheen viikon päällekkäisyydet', () => {
     expect(familyClashes([note, game, fam]).map(([x, y]) => `${x.key}${y.key}`)).toEqual(['ng']);
   });
 });
+
+describe('pelin joukkue (1.1.181)', () => {
+  it('tulevan pelin joukkue pelin tiedoista, pelatun lisätiedoista', () => {
+    const fixtures = new Map<string, Fixture>([['g', { plannedSessionId: 'g', opponent: 'HJK', teamId: 'T1', ...sync } as Fixture]]);
+    const items = monthItems({
+      sessions: [session({ id: 'played', activityTypeId: 't:football_game', startTime: '09:00' })],
+      plans: [plan({ id: 'g', activityTypeId: 't:football_game', startTime: '10:00' })],
+      fixtures,
+      details: new Map([['played', { teamId: 'T2' }]]),
+      types,
+    }).get('2026-11-21')!;
+    expect(items.map((i) => `${i.key}:${i.teamId}`)).toEqual(['played:T2', 'g:T1']);
+  });
+});

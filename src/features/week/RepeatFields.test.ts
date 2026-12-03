@@ -9,7 +9,7 @@ describe('Toistuu joka viikko', () => {
   it('yhteenveto: päivät järjestyksessä, kellonaika ja alku', () => {
     expect(repeatSummary([4, 2], '2026-12-08', '17:00')).toBe('ti ja to klo 17.00 alkaen 8.12.');
     expect(repeatSummary([1, 3, 5], '2026-12-07')).toBe('ma, ke ja pe alkaen 7.12.');
-    expect(repeatSummary([6], '2026-12-12', '09:30')).toBe('la klo 09.30 alkaen 12.12.');
+    expect(repeatSummary([6], '2026-12-12', '09:30')).toBe('la klo 9.30 alkaen 12.12.');
     // Alkupäivä su 6.12., valittuna la: ensimmäinen kerta la 12.12.
     expect(repeatSummary([6], '2026-12-06')).toBe('la alkaen 12.12.');
   });

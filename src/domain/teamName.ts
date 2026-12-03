@@ -2,14 +2,15 @@
 // tai ainoa aktiivinen joukkue tai ryhmä (sama kuin kuitattaessa). Käytössä Viikko-näkymässä ja kuukausikalenterissa.
 
 import { isClubFootball } from './football';
-import { displayTeamName } from './opponent';
+import { shortTeamName } from './teamBreakdown';
 import type { ActivityType, Team, TemplateItem, UUID } from './types';
 
 export type TeamNameFn = (x: { teamId?: UUID; templateItemId?: UUID }, planned?: boolean) => string | undefined;
 
 export function teamNameResolver(teams: readonly Team[] | undefined, templateItems: readonly TemplateItem[] | undefined): TeamNameFn | undefined {
   if (!teams?.length) return undefined;
-  const names = new Map(teams.map((t) => [t.id, t.kind === 'group' ? t.name : displayTeamName(t.name)]));
+  // Lyhyt nimi (1.1.181): pitkä seuran nimi katkaisi rivillä joukkueen erottavan osan ("Sininen 2017") pois.
+  const names = new Map(teams.map((t) => [t.id, shortTeamName(t, teams as Team[])]));
   const itemTeam = new Map((templateItems ?? []).filter((i) => i.teamId).map((i) => [i.id, i.teamId!]));
   const active = teams.filter((t) => !t.archived);
   const sole = active.length === 1 ? active[0].id : undefined;

@@ -65,7 +65,9 @@ export function FamilyWeek({
               repo.listTeams(id, { includeArchived: true, groups: true }),
               repo.listTemplateItems(id),
             ]);
+            const details = sessions.length ? await repo.footballDetailsFor(sessions.map((s) => s.id)) : undefined;
             const items = monthItems({
+              details,
               sessions,
               plans,
               notes,

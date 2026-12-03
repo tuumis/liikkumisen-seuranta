@@ -2,6 +2,7 @@
 // Päivä, ponnistelu, lihas/luusto ja muistiinpano ovat valinnaisia ja
 // valitaan samassa paneelissa ennen kestoa.
 
+import { clockText } from '../../domain/clock';
 import { OtherNoteLink } from '../week/PlanOnceSheet';
 import { TypeGlyph } from '../../ui/TypeGlyph';
 import { useMemo, useState } from 'react';
@@ -407,7 +408,7 @@ export function QuickAdd({
             <div className="flex items-start gap-2.5 rounded-2xl bg-[var(--surface-sage)] p-3.5 text-sm text-slate-800">
               <IconClock size="1.15rem" className="mt-px shrink-0 text-green-800" />
               <p>
-                Kellotettu <strong>{formatTimed(timer.seconds)}</strong>, alkaen klo {timer.stopwatch.startTime.replace(':', '.')}. Kestoksi kirjataan {timedMin} min; tarkka aika
+                Kellotettu <strong>{formatTimed(timer.seconds)}</strong>, alkaen klo {clockText(timer.stopwatch.startTime)}. Kestoksi kirjataan {timedMin} min; tarkka aika
                 näkyy kerran tiedoissa.
                 {timer.stopwatch.plannedSessionId && ' Suunniteltu kerta oli jo kuitattu tai poistettu, joten tämä tallennetaan erillisenä kertana.'}
               </p>
@@ -417,7 +418,7 @@ export function QuickAdd({
             <div className="space-y-2 rounded-2xl bg-amber-100 p-3.5">
               <p className="text-sm text-amber-900">
                 Päivälle {dayLabel(date)} on suunniteltu {type.name.toLowerCase()}
-                {openPlan.startTime && ` klo ${openPlan.startTime}`} ({openPlan.durationMin} min).
+                {openPlan.startTime && ` klo ${clockText(openPlan.startTime)}`} ({openPlan.durationMin} min).
               </p>
               <Button className="w-full" disabled={saving} onClick={confirmPlan}>
                 Kuittaa suunniteltu

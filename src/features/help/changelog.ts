@@ -9,6 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.181',
+    date: '3.12.2026',
+    items: [
+      'Viikolla suunnitellun pelin rivillä kellonaika ja kesto näkyvät nyt ensimmäisinä. Aiemmin pitkä vastustajan nimi tai paikka katkaisi ne pois näkyvistä.',
+      'Jalkapallon Kalenteri- ja Tulokset-listoissa vastustaja näkyy ensin ja oma joukkue sen perässä, joten puhelimellakin näkee, ketä vastaan peli on.',
+      'Kellonajat näkyvät kaikkialla samassa muodossa (esim. 9.30 ja 17.30).',
+      'Joukkueen nimi näkyy riveillä lyhyesti (esim. Sininen 2017), jolloin saman seuran joukkueet erottuvat toisistaan.',
+      'Koko perheen viikko: otsikon luvut kertovat, kenen ne ovat. Tänään jo päättynyt kerta merkitään Kuittaamatta kuten yläreunan laskurissa, ja pelin joukkue näkyy myös tässä ja kuukausinäkymässä.',
+      'Päivät-otsikon viikkoyhteenveto mahtuu kapealla näytöllä, ja Jalkapallo-kortin maalit-otsikko jakautuu tarvittaessa kahdelle riville.',
+    ],
+  },
+  {
     version: '1.1.180',
     date: '3.12.2026',
     items: ['Koko perheen viikossa koko perheen merkinnät (esim. päiväkodin joulujuhla) näkyvät nyt omana rivinään lasten sarakkeiden levyisenä nimen, kellonajan ja paikan kanssa. Aiemmin kapeaan päiväsarakkeeseen mahtui vain kuvake.'],

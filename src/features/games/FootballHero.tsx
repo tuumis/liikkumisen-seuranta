@@ -3,6 +3,7 @@
 // tulevat | luvut); kapeammalla tulevat avautuvat "+n tulevaa" -painikkeesta, ja puhelimella kortti on kompakti.
 // Tulokset ovat joukkueen tuloksia; luvut eivät vaikuta liikunta-arvioihin.
 
+import { clockText } from '../../domain/clock';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { seasonPeriod } from '../../domain/dates';
@@ -42,7 +43,7 @@ import { playSound } from '../../ui/sound';
 
 const OUTCOME_LETTER = { W: 'V', D: 'T', L: 'H' } as const;
 const OUTCOME_WORD = { W: 'voitto', D: 'tasapeli', L: 'häviö' } as const;
-const clock = (t?: string) => t?.replace(/^0(\d)/, '$1').replace(':', '.');
+const clock = (t?: string) => clockText(t);
 
 /** Kellonaika, joka päivittyy annetuin välein (laskuri). */
 function useNow(ms: number): Date {
@@ -396,7 +397,8 @@ export function FootballHero({
                 className="press block w-full px-1 py-1.5 text-center @min-[40rem]/fh:flex @min-[40rem]/fh:h-full @min-[40rem]/fh:flex-col @min-[40rem]/fh:items-center @min-[40rem]/fh:justify-center @min-[40rem]/fh:px-6 @min-[40rem]/fh:py-2"
               >
                 <span className="flex max-w-full items-center justify-center gap-1">
-                  <span className="truncate text-[9.5px] font-bold uppercase tracking-wide text-[var(--hero-ink-soft)] @min-[15rem]/st:text-[10.5px] @min-[22rem]/st:text-[11.5px] @min-[30rem]/st:text-[12.5px]">
+                  {/* Kahdelle riville katkaisun sijaan: PC:llä "Nimi: maalit" ei mahtunut kapeaan ruutuun (1.1.181). */}
+                  <span className="line-clamp-2 min-w-0 text-[9.5px] font-bold uppercase leading-tight tracking-wide text-[var(--hero-ink-soft)] [overflow-wrap:anywhere] @min-[15rem]/st:text-[10.5px] @min-[22rem]/st:text-[11.5px] @min-[30rem]/st:text-[12.5px]">
                     <span className="@min-[40rem]/fh:hidden">{profile.name || 'Maalit'}</span>
                     <span className="hidden @min-[40rem]/fh:inline">{goalsLabel(profile.name)}</span>
                   </span>

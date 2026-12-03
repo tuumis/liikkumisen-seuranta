@@ -2,6 +2,7 @@
 // kerroista, avoimista ja väliin jääneistä suunnitelmista (viikkorytmi, yksittäiset, pelit) ja kalenterimerkinnöistä.
 // Puhdas laskenta; näkymä (features/week/MonthView) piirtää ruudut ja valitun päivän kortin.
 
+import { clockText } from './clock';
 import { noteTimeText } from './calendarNotes';
 import { foldTrainingSelves } from './football';
 import { isEstimateConfirmation } from './hours';
@@ -41,6 +42,8 @@ export interface MonthItemsInput {
   types: ReadonlyMap<UUID, ActivityType>;
   /** Perhenäkymä (27.11.2026): rivit merkitään profiilille (ei koko perheen merkintöjä). */
   profileId?: UUID;
+  /** Pelattujen pelien joukkue jalkapallon lisätiedoista (1.1.181; sama kuin Viikko-näkymässä). */
+  details?: ReadonlyMap<UUID, { teamId?: UUID }>;
 }
 
 /** Tulevan pelin nimi: vastustaja ("vs HJK Musta") tai tapahtuman nimi; muuten lajin nimi. */
@@ -68,7 +71,8 @@ export function monthItems(input: MonthItemsInput): Map<ISODate, MonthItem[]> {
       typeId: s.activityTypeId,
       durationMin: s.durationMin,
       ...(s.startTime ? { time: s.startTime } : {}),
-      ...(s.teamId ? { teamId: s.teamId } : {}),
+      // Pelin joukkue on lisätiedoissa, treenin kerralla (1.1.181).
+      ...((s.teamId ?? input.details?.get(s.id)?.teamId) ? { teamId: s.teamId ?? input.details?.get(s.id)?.teamId } : {}),
     });
   }
   for (const p of input.plans) {
@@ -80,7 +84,8 @@ export function monthItems(input: MonthItemsInput): Map<ISODate, MonthItem[]> {
       typeId: p.activityTypeId,
       durationMin: p.durationMin,
       ...(p.startTime ? { time: p.startTime } : {}),
-      ...(p.teamId ? { teamId: p.teamId } : {}),
+      // Tulevan pelin joukkue on pelin tiedoissa (1.1.181; sama kuin Viikko-näkymässä).
+      ...((p.teamId ?? input.fixtures?.get(p.id)?.teamId) ? { teamId: p.teamId ?? input.fixtures?.get(p.id)?.teamId } : {}),
       ...(p.templateItemId ? { templateItemId: p.templateItemId } : {}),
       ...(input.fixtures?.get(p.id)?.location ? { location: input.fixtures.get(p.id)!.location } : {}),
     });
@@ -120,7 +125,7 @@ export function mergeMonthItems(maps: ReadonlyMap<ISODate, MonthItem[]>[]): Map<
 }
 
 const GAME_LABEL: Record<string, string> = { 't:football_game': 'Ottelu', 't:football_tournament': 'Turnaus', 't:football_friendly': 'Harjoituspeli' };
-const clock = (t: string) => t.replace(/^0(\d)/, '$1').replace(':', '.');
+const clock = (t: string) => clockText(t);
 
 /**
  * Valitun päivän rivin lisätiedot (27.11.2026) kuten Jalkapallo-välilehden kalenterissa:

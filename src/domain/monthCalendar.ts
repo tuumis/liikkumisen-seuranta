@@ -2,6 +2,7 @@
 // ja päivän tapahtumat pelikalenterista, kirjatuista peleistä ja (valinnaisesti) treeneistä.
 // Puhdas laskenta: näkymä ja tuloste käyttävät samaa.
 
+import { clockText } from './clock';
 import { addDays, datesBetween, endOfIsoWeek, isoWeek, lastDayOfMonth, startOfIsoWeek, toISODate } from './dates';
 import { OUTCOME_LABEL } from './football';
 import { displayTeamName, parseTeamName } from './opponent';
@@ -322,7 +323,7 @@ export function eventTitle(e: Pick<CalEvent, 'title' | 'opponents'>, mode: NameM
 }
 
 /** Kellonaika suomalaisittain: "09:30" → "9.30". */
-export const clockText = (t?: string): string | undefined => t?.replace(/^0(\d)/, '$1').replace(':', '.');
+export { clockText } from './clock';
 
 // ---------- perhekalenteri (19.11.2026) ----------
 

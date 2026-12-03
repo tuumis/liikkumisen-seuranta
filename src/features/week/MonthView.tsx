@@ -2,6 +2,8 @@
 // kalenterimerkinnät kuukauden ruudukossa. Päivän valinta näyttää saman päiväkortin kuin viikolla (kuittaus,
 // lisäys, merkinnät). Kuukautta vaihdetaan nuolilla tai puhelimella pyyhkäisemällä.
 
+import { clockText } from '../../domain/clock';
+import { hhmmToMin } from '../../domain/reminders';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, maxDate } from '../../domain/dates';
@@ -24,13 +26,15 @@ import { useFamilyShown } from '../../ui/FamilyPicker';
 
 const WEEKDAYS = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
 /** Muiden profiilien rivin tila: kirjattu, ei tehty tai kuittaamatta (mennyt suunnitelma). */
-export function stateBadge(i: MonthItem, date: ISODate, today: ISODate): { text: string; cls: string } | undefined {
+export function stateBadge(i: MonthItem, date: ISODate, today: ISODate, nowMin = new Date().getHours() * 60 + new Date().getMinutes()): { text: string; cls: string } | undefined {
   if (i.kind === 'done') return { text: 'Kirjattu', cls: 'bg-green-50 text-green-900 ring-green-200' };
   if (i.kind === 'skipped') return { text: 'Ei tehty', cls: 'text-slate-500 ring-slate-200' };
-  if (i.kind === 'open' && date < today) return { text: 'Kuittaamatta', cls: 'bg-amber-50 text-amber-900 ring-amber-200' };
+  // Sama sääntö kuin yläreunan laskurissa (unconfirmedNow, 1.1.181): myös tänään jo päättynyt kerta on kuittaamatta.
+  const endedToday = date === today && i.time !== undefined && hhmmToMin(i.time) + (i.durationMin ?? 0) <= nowMin;
+  if (i.kind === 'open' && (date < today || endedToday)) return { text: 'Kuittaamatta', cls: 'bg-amber-50 text-amber-900 ring-amber-200' };
   return undefined;
 }
-export const hhmm = (t?: string) => t?.replace(/^0(\d)/, '$1').replace(':', '.');
+export const hhmm = (t?: string) => clockText(t);
 
 /** Rivin tyyli: kirjattu (vihreä pinta), suunniteltu (katkoviiva), ei tehty (yliviivattu), merkintä (himmeä). */
 export function itemClass(i: MonthItem): string {
@@ -119,7 +123,8 @@ export function MonthView({
               repo.listTeams(id, { includeArchived: true, groups: true }),
               repo.listTemplateItems(id),
             ]);
-            return { profileId: id, sessions, plans, notes, fixtures, team: teamNameResolver(teams, templateItems) };
+            const details = sessions.length ? await repo.footballDetailsFor(sessions.map((s) => s.id)) : undefined;
+            return { profileId: id, sessions, plans, notes, fixtures, details, team: teamNameResolver(teams, templateItems) };
           }),
       ),
     [otherIds, range.from, range.to],
@@ -148,7 +153,7 @@ export function MonthView({
   const fixtureByPlan = useMemo(() => new Map((shownData?.fixtures ?? []).filter((e) => e.fixture).map((e) => [e.plan.id, e.fixture!] as [UUID, Fixture])), [shownData]);
   const items = useMemo(() => {
     if (!shownData) return new Map<ISODate, MonthItem[]>();
-    const own = monthItems({ sessions: shownData.sessions, plans: shownData.plans, notes: shownData.notes, fixtures: fixtureByPlan, types, ...(family ? { profileId: profile.id } : {}) });
+    const own = monthItems({ sessions: shownData.sessions, plans: shownData.plans, notes: shownData.notes, fixtures: fixtureByPlan, types, details: shownData.details, ...(family ? { profileId: profile.id } : {}) });
     if (!family) return own;
     const rest = (otherData ?? []).map((o) =>
       monthItems({
@@ -157,6 +162,7 @@ export function MonthView({
         notes: o.notes,
         fixtures: new Map(o.fixtures.filter((e) => e.fixture).map((e) => [e.plan.id, e.fixture!] as [UUID, Fixture])),
         types,
+        details: o.details,
         profileId: o.profileId,
       }),
     );

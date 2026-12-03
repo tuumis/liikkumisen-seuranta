@@ -1,6 +1,7 @@
 // Etusivun kortit: päivittäinen jakauma, viikon rytmi (rasittava, lihas, luusto), tulevat
 // suunnitellut kerrat ja viimeisimmät kirjaukset. Pelkkää esitystä; luvut tulevat raportista.
 
+import { clockText } from '../../domain/clock';
 import { TypeGlyph } from '../../ui/TypeGlyph';
 import { isEstimateConfirmation } from '../../domain/hours';
 import { useState } from 'react';
@@ -375,7 +376,7 @@ export function UpcomingCard({
                     <span className="block truncate text-xs text-slate-500">
                       {f?.infoMissing && <span className="font-semibold text-amber-800"><IconWarning size="0.8rem" className="mr-0.5 inline-block align-[-2px]" />tietoja puuttuu · </span>}
                       {f || p.label ? `${t?.name ?? ''} · ` : ''}
-                      {p.startTime ? `klo ${p.startTime} · ` : ''}
+                      {p.startTime ? `klo ${clockText(p.startTime)} · ` : ''}
                       {p.durationMin} min
                     </span>
                   </span>

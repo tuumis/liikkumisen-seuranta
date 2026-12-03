@@ -1,5 +1,6 @@
 // Kalenterimerkinnät (27.11.2026): arjen muut tapahtumat liikunnan rinnalla. Eivät vaikuta mihinkään lukuun.
 
+import { clockText } from './clock';
 import { addDays, diffDays, isISODate, parseISODate } from './dates';
 import type { CalendarNote, ISODate, UUID } from './types';
 
@@ -84,6 +85,6 @@ export const compareNotes = (a: CalendarNote, b: CalendarNote): number =>
 /** "klo 14.30–15.15" tai "klo 14.30"; ilman aikaa tyhjä. */
 export function noteTimeText(n: Pick<CalendarNote, 'startTime' | 'endTime'>): string {
   if (!n.startTime) return '';
-  const f = (t: string) => t.replace(':', '.');
+  const f = (t: string) => clockText(t);
   return `klo ${f(n.startTime)}${n.endTime ? `–${f(n.endTime)}` : ''}`;
 }

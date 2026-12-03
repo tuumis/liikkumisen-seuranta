@@ -1,5 +1,6 @@
 // Viikkopohjan hallinta (SPEC 12 Asetukset; SPEC 10 pohjan muokkaus koskee vain tulevia avoimia suunnitelmia).
 
+import { clockText } from '../../domain/clock';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
@@ -122,7 +123,7 @@ export function TemplateSection({ profile }: { profile: Profile }) {
                 )}
                 <span className="block text-xs text-slate-600">
                   {i.weekdays.map((d) => WEEKDAYS[d - 1].label).join(', ')}
-                  {i.startTime && ` klo ${i.startTime}`} · {i.durationMin} min
+                  {i.startTime && ` klo ${clockText(i.startTime)}`} · {i.durationMin} min
                   {i.intensityPreset && ` · ${presetText(i.intensityPreset)}`}
                   {(i.selfBeforeMin || i.selfAfterMin) && isClubTraining(types?.find((t) => t.id === i.activityTypeId)) ? ` · 🥾 ${trainingSelfText(i)}` : ''}
                 </span>

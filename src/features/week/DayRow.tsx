@@ -1,3 +1,4 @@
+import { clockText } from '../../domain/clock';
 import type { ActivityType, CalendarNote, DayFlag, DayTotals, Fixture, FootballDetails, ISODate, PlannedSession, Session, UUID } from '../../domain/types';
 import { noteTimeText, repeatText } from '../../domain/calendarNotes';
 import { formatClock } from '../../domain/stopwatch';
@@ -6,16 +7,16 @@ import { InfoTip } from '../../ui/InfoTip';
 import { foldTrainingSelves, isClubFootball, isClubTraining, LEVEL_LABEL, OUTCOME_LABEL, outcomeOf, trainingSelfText } from '../../domain/football';
 
 /** "vs HJK · Elite · " tulevan pelin suunnitelmariville; "⚠ tietoja puuttuu" ensin (17.11.2026). */
-function fixtureText(f?: Fixture, typeId?: UUID): string {
+/** Pelin lisätiedot riville (vastustaja, taso, paikka); aika ja kesto tulevat rivin alkuun (1.1.181). */
+function fixtureParts(f?: Fixture, typeId?: UUID): string[] {
   const friendly = typeId === 't:football_friendly';
-  if (!f) return '';
-  const parts = [
+  if (!f) return [];
+  return [
     f.infoMissing ? `tietoja puuttuu${f.missingNote ? ` (${f.missingNote})` : ''}` : undefined,
     f.opponent ? `vs ${f.opponent}` : f.eventName ?? (friendly && f.games?.some((g) => g.opponent) ? `vs ${f.games.map((g) => g.opponent).filter(Boolean).join(', ')}` : undefined),
     f.level ? LEVEL_LABEL[f.level] : undefined,
     f.location,
-  ].filter(Boolean);
-  return parts.length ? `${parts.join(' · ')} · ` : '';
+  ].filter((x): x is string => !!x);
 }
 import { mvpaOf } from '../../domain/intensity';
 import { displayTeamName } from '../../domain/opponent';
@@ -350,7 +351,8 @@ export function DayRow({
                     <span className="block truncate text-xs text-slate-500">
                       {skipped
                         ? `Ei tehty${p.skipReason ? ` · ${SKIP_REASON_LABEL[p.skipReason].toLowerCase()}` : ''}${p.skipNote ? ` · “${p.skipNote}”` : ''}`
-                        : fixtureText(fixtures?.get(p.id), p.activityTypeId) + `Suunniteltu${p.startTime ? ` klo ${p.startTime}` : ''} · ${p.durationMin} min`}
+                        : // Aika ja kesto ensin: pitkä vastustaja tai paikka katkaisi ne aiemmin pois näkyvistä (1.1.181).
+                          [`Suunniteltu${p.startTime ? ` klo ${clockText(p.startTime)}` : ''}`, `${p.durationMin} min`, ...fixtureParts(fixtures?.get(p.id), p.activityTypeId)].join(' · ')}
                     </span>
                   </span>
                 </button>

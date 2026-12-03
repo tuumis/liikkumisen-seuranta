@@ -3,6 +3,7 @@
 // erotinviivat laatikoiden sijaan ja yksi korostusväri tummalla pohjalla. Fontit ja värit kuten
 // Kapea-tyylissä (palette 'brand'); seurojen tunnuksia ei käytetä, logot ovat käyttäjän omia.
 
+import { clockText } from '../../domain/clock';
 import { HOME_AWAY_LABEL, type GameOutcome } from '../../domain/football';
 import { previewKicker, previewTimeBoxes, type PreviewBox, type PreviewCard } from '../../domain/previewCard';
 import { isResultList, OUTCOME_WORD, playedCount, resultKindLabel, resultListTitle, type ResultCard } from '../../domain/resultCard';
@@ -372,7 +373,7 @@ export function drawBrandResult(card: ResultCard, opts: DrawOptions): HTMLCanvas
       card.games.map((g, i) => ({
         opponent: g.opponent,
         logo: opts.logos.opponents[i],
-        sub: [`${i + 1}. peli`, g.internal && 'Sisäinen', g.time && `klo ${g.time}`, opts.homeAway !== false && g.homeAway ? HOME_AWAY_LABEL[g.homeAway] : undefined, player && g.playerGoals ? `${player} ${g.playerGoals}` : undefined].filter((s): s is string => !!s),
+        sub: [`${i + 1}. peli`, g.internal && 'Sisäinen', g.time && `klo ${clockText(g.time)}`, opts.homeAway !== false && g.homeAway ? HOME_AWAY_LABEL[g.homeAway] : undefined, player && g.playerGoals ? `${player} ${g.playerGoals}` : undefined].filter((s): s is string => !!s),
         origin: origins?.opponents[i],
       })),
       y,
@@ -412,7 +413,7 @@ export function drawBrandResult(card: ResultCard, opts: DrawOptions): HTMLCanvas
   // Yksittäinen ottelu: päivä, aika ja paikka; tulossana, iso tulos ja joukkueet sen alla.
   const g = card.games[0];
   mark('date');
-  const info = [shortDate(card.date), card.kickoff && `klo ${card.kickoff}`, card.location].filter(Boolean).join(' · ').toUpperCase();
+  const info = [shortDate(card.date), card.kickoff && `klo ${clockText(card.kickoff)}`, card.location].filter(Boolean).join(' · ').toUpperCase();
   const ip = fitPx(ctx, info, maxW(), big(p), Math.round(80 * k), Math.round(44 * k));
   y += Math.round(40 * k) + ip.px * CAP;
   ctx.font = big(p)(ip.px);

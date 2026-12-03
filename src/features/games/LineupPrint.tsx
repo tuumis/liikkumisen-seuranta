@@ -5,6 +5,7 @@
 // peliminuuteissa kenttä- ja maaliaika omina sarakkeinaan, nimet eivät rivity. Kapealla sivulla (esim. selain,
 // joka ei käännä sivua vaakaan) osat pinotaan allekkain (@container), joten mikään ei puristu.
 
+import { clockText } from '../../domain/clock';
 import { plannedChanges, roleOf } from '../../domain/gameClock';
 import { LINES, segmentRanges, type LineupGame, type LineupSegment } from '../../domain/lineup';
 import { POSITION_SHORT } from '../../domain/players';
@@ -99,7 +100,7 @@ export function LineupPlanPrint({
                     return (
                       <tr key={gi} style={{ borderBottom: `1px solid ${pal.line}` }}>
                         <td className="py-[1.2mm] pr-2 font-semibold">{labels[gi]}</td>
-                        <td className="whitespace-nowrap py-[1.2mm] pr-2 tabular-nums">{times[gi]?.replace(':', '.') ?? ''}</td>
+                        <td className="whitespace-nowrap py-[1.2mm] pr-2 tabular-nums">{clockText(times[gi]) ?? ''}</td>
                         <td className="whitespace-nowrap py-[1.2mm] pr-2 tabular-nums">{g.segments[0] ? formationOf(g.segments[0]) : ''}</td>
                         <td className="py-[1.2mm] pr-2">
                           {keepers.map((k) => (
@@ -176,7 +177,7 @@ export function LineupPlanPrint({
         const pos = positionsFor(first, players, order);
         return (
           <section key={gi} className="lineup-sheet @container">
-            {header(multi ? `Peli ${gi + 1} / ${plan.length}` : 'Peluutussuunnitelma', multi ? `${labels[gi]}` : title, [times[gi] ? `Klo ${times[gi]!.replace(':', '.')}` : undefined, multi ? undefined : sub, `${total} min`].filter(Boolean).join(' · '))}
+            {header(multi ? `Peli ${gi + 1} / ${plan.length}` : 'Peluutussuunnitelma', multi ? `${labels[gi]}` : title, [times[gi] ? `Klo ${clockText(times[gi]!)}` : undefined, multi ? undefined : sub, `${total} min`].filter(Boolean).join(' · '))}
             <div className="grid gap-[6mm] @3xl:grid-cols-[118mm_1fr]">
               <figure className="mx-auto w-full max-w-[125mm] break-inside-avoid @3xl:max-w-none">
                 <figcaption className="mb-[1.5mm] flex justify-between text-[8pt] font-bold uppercase tracking-[0.14em]" style={{ color: pal.soft }}>

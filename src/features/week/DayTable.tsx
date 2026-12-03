@@ -4,6 +4,7 @@
 // arkiliikunnalle (vahvista arvio). Päivän alla suositusmerkit (rasittava, lihas, luusto).
 // PC:llä valittavat lisäsarakkeet (tehot, jalkapallo, kommentit); summat minuutteina tai tunteina.
 
+import { clockText } from '../../domain/clock';
 import { presetText } from '../../domain/intensity';
 import { TypeGlyph } from '../../ui/TypeGlyph';
 import { useEffect, useRef, useState } from 'react';
@@ -412,7 +413,7 @@ export function DayTable({
                         >
                           <IconCalendarClock size="0.9rem" />
                           <span className="truncate font-medium">{n.title}</span>
-                          {n.startTime && <span className="tabular-nums font-medium">{n.startTime.replace(':', '.')}</span>}
+                          {n.startTime && <span className="tabular-nums font-medium">{clockText(n.startTime)}</span>}
                         </button>
                       ))}
                       <button

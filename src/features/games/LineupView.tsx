@@ -3,6 +3,7 @@
 // (pelaajat × jaksot), käsin vaihto napauttamalla ja tulostettava penkkilista (ei taitotietoja).
 // Avautuu pelin tiedoista, kun profiilin asetus "Valmennan joukkuetta" on päällä.
 
+import { clockText } from '../../domain/clock';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTapGuard } from '../../ui/tapGuard';
@@ -383,7 +384,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     return {
       kicker: games.length > 1 ? `Peluutus · Peli ${gi + 1} / ${games.length}` : 'Peluutus',
       title: games.length > 1 ? (games[gi]?.label.replace(/^Peli \d+ · /, '') ?? title) : title,
-      sub: [when, times[gi] ? `klo ${times[gi]!.replace(':', '.')}` : undefined, team ? displayTeamName(team.name) : undefined].filter(Boolean).join(' · '),
+      sub: [when, times[gi] ? `klo ${clockText(times[gi]!)}` : undefined, team ? displayTeamName(team.name) : undefined].filter(Boolean).join(' · '),
       formation: g.segments[0] ? formationOf(g) : '',
       stamp,
       tokens: simPlayers.flatMap((p) => {

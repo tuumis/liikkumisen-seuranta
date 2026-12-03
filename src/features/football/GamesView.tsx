@@ -1,6 +1,7 @@
 // Pelit ja tulokset (SPEC 8): kaikki pelit yhdessä näkymässä, suodatus ja yhteenvedot samasta listasta.
 // Ei sarjataulukoita eikä lapsen henkilökohtaisia pisteitä.
 
+import { clockText } from '../../domain/clock';
 import { useMemo, useState } from 'react';
 import {
   friendlyRows, gameRows,
@@ -244,14 +245,16 @@ function GameLine({ r, showDate }: { r: GameRow; showDate: boolean }) {
       <div className="flex items-center gap-2">
       <span className="w-14 shrink-0 text-xs text-slate-600">{showDate ? dayLabel(r.date) : friendly ? (r.index ? `${r.index}.` : '') : `Peli ${r.index ?? ''}`}</span>
       <span className="min-w-0 flex-1">
+        {/* Vastustaja ensin: puhelimella pitkä oman joukkueen nimi katkaisi vastustajan kokonaan pois (1.1.181). */}
         <span className={`block truncate text-sm ${r.internal ? 'text-slate-600' : 'text-slate-900'}`}>
-          {r.team ?? 'Oma joukkue'} – {r.opponent ?? 'vastustaja ?'}
+          vs {r.opponent ?? 'vastustaja ?'}
+          <span className="text-slate-500"> · {r.team ?? 'Oma joukkue'}</span>
         </span>
         {(r.internal || r.playedMin !== undefined || r.time || r.format || r.positions || r.playerGoals || r.homeAway || r.series) && (
           <span className="block text-xs text-slate-500">
             {[
               r.internal && 'seuran sisäinen, ei tuloksissa',
-              r.time && `klo ${r.time}`,
+              r.time && `klo ${clockText(r.time)}`,
               r.homeAway && HOME_AWAY_LABEL[r.homeAway],
               r.series,
               r.format,

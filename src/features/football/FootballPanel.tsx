@@ -1,6 +1,7 @@
 // Jalkapallon lisätietopaneeli (SPEC 8). Kaikki valinnaisia; "Myöhemmin" ohittaa, ja kerta on silti tallessa (D3).
 // Viihtyminen ennen suoritusarviota: liikkumisen ilo on pysyvien tottumusten perusta.
 
+import { clockText } from '../../domain/clock';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { ActivityType, FieldPosition, FocusTag, GameFormat, GameLevel, GameResult, HomeAway, IntensityPreset, PlayedState, Session } from '../../domain/types';
@@ -641,7 +642,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-slate-800">
                     Peli {i + 1}
-                    {g.time && <span className="font-normal text-slate-500"> · klo {g.time}</span>}
+                    {g.time && <span className="font-normal text-slate-500"> · klo {clockText(g.time)}</span>}
                     {g.location && <span className="font-normal text-slate-500"> · {g.location}</span>}
                   </span>
                   <button type="button" className="min-h-9 px-2 text-sm text-red-700" onClick={() => setGames((cur) => cur.filter((_, j) => j !== i))}>

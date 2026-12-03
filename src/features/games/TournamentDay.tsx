@@ -5,6 +5,7 @@
 // päättymisestä avaa pelin lomakkeen suoraan (requestGameEntry). Valmis-painike (28.11.2026) piilottaa kortin
 // siltä päivältä tällä laitteella; yksittäisen pelin kortti piiloutuu itsestään, kun tulos on kirjattu.
 
+import { clockText } from '../../domain/clock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { HOME_AWAY_LABEL, OUTCOME_LABEL, outcomeOf } from '../../domain/football';
@@ -232,7 +233,7 @@ function TournamentEntry({ entry, profile, today, onDone, bare, startOpen }: { e
                     {!single && g.opponent && ` · ${displayTeamName(g.opponent)}`}
                   </div>
                   <div className="line-clamp-2 text-xs text-slate-500">
-                    {[g.time && `klo ${g.time.replace(':', '.')}`, g.location, g.homeAway && HOME_AWAY_LABEL[g.homeAway], !hasResult(g) && h].filter(Boolean).join(' · ') || (hasResult(g) || single ? '' : 'Ei otteluohjelmaa')}
+                    {[g.time && `klo ${clockText(g.time)}`, g.location, g.homeAway && HOME_AWAY_LABEL[g.homeAway], !hasResult(g) && h].filter(Boolean).join(' · ') || (hasResult(g) || single ? '' : 'Ei otteluohjelmaa')}
                   </div>
                   {hasResult(g) && open !== i && <SavedScore g={g} profile={profile} />}
                 </div>

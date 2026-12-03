@@ -526,12 +526,15 @@ export function WeekView({
 
   const dayList = profile && (
     <section className="scroll-mt-6 space-y-3" aria-labelledby="days-title">
-      <div className="flex items-center gap-2 px-1">
-        <div className="min-w-0 flex-1">
+      {/* Puhelimella painikkeet siirtyvät tarvittaessa omalle rivilleen, jotta viikon yhteenveto mahtuu (1.1.181:
+          aiemmin sille jäi 45 px). Koko perheen viikossa luvut ovat valitun profiilin, joten nimi mukaan. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-1">
+        <div className="min-w-[12rem] flex-1">
           <h2 id="days-title" className="font-display text-lg font-semibold leading-tight text-slate-900">
             {familyWeek ? 'Koko perheen viikko' : 'Päivät'}
           </h2>
-          <span className="block truncate text-xs text-slate-500">
+          <span className="block text-xs text-slate-500">
+            {familyWeek && `${profile.name}: `}
             {week.count} {week.count === 1 ? 'kerta' : 'kertaa'} · {fmtUnit(week.duration, unit)} {unit}
             {adherence.planned > 0 && ` · suunniteltu ${adherence.planned}, tehty ${adherence.done}`}
           </span>

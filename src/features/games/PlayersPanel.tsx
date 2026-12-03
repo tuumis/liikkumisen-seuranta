@@ -17,6 +17,7 @@ import { repo, type TeamEvent } from '../../db/repositories';
 import { POSITION_LABEL, POSITIONS, seasonKey } from '../../domain/football';
 import { eventPlayers, fairPercent, teamNotes, teamSeason, type OverviewSeasonRow as SeasonRow } from '../../domain/playersOverview';
 import { displayTeamName } from '../../domain/opponent';
+import { shortTeamName } from '../../domain/teamBreakdown';
 import { invertedHint, playerInsights } from '../../domain/playerInsights';
 import {
   FOOT_LABEL,
@@ -244,7 +245,7 @@ export function PlayersPanel({
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] opacity-80">Pelaajat</div>
             <div className="truncate text-sm font-semibold">
-              {team ? `${displayTeamName(team.name)} · ${allPlayers?.length ?? 0} pelaajaa` : 'Ei joukkuetta'}
+              {team ? `${shortTeamName(team, ownTeams)} · ${allPlayers?.length ?? 0} pelaajaa` : 'Ei joukkuetta'}
             </div>
           </div>
           <button
