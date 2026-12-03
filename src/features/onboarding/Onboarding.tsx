@@ -54,10 +54,12 @@ export function Onboarding({ onDone }: { onDone: (profileId?: string) => void })
 
   async function importFromPc() {
     setError(undefined);
-    await repo.setDeviceRole('phone');
+    // Tiedostonvalitsin avataan heti napautuksesta (3.12.2026): iOS Safari ei avaa sitä, jos ennen avausta
+    // odotetaan jotain (aiemmin laiteroolin tallennus), vaan painikkeesta ei tapahtunut mitään.
     const f = await pickTextFile();
     if (!f) return;
     try {
+      await repo.setDeviceRole('phone');
       const s = await mergeAnyFile(db, f.text, await repo.deviceId());
       setMessage(`Tiedot tuotu PC:ltä. ${summaryText(s)}.`);
       const first = (await repo.listProfiles())[0];
