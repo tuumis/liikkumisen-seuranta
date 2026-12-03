@@ -1,9 +1,12 @@
 // Koko perheen viikko (27.11.2026, käyttäjän hyväksymä esimerkki): PC:n Päivät-kortissa päivät riveinä ja profiilit
 // sarakkeina. Eri lasten samaan aikaan osuvat menot korostetaan rivillä. Valitun profiilin rivin painallus avaa sen
 // kuten päivälistassa; toisen profiilin rivi vaihtaa profiilin (muokkaus aina omassa profiilissa).
+// 1.1.180 (käyttäjän havainto): koko perheen merkinnät omana rivinään profiilien sarakkeiden levyisenä; kapeassa
+// Päivä-sarakkeessa nimi katkesi niin, että näkyi vain kuvake.
 
 import { useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { noteTimeText } from '../../domain/calendarNotes';
 import { maxDate } from '../../domain/dates';
 import { farWeekPlanning, planningThroughForWeek } from '../../domain/planning';
 import { familyClashes, itemWindowText, monthItemDetail, monthItems, type MonthItem } from '../../domain/monthView';
@@ -118,15 +121,34 @@ export function FamilyWeek({
         return (
           <div key={d} role="row" className={`border-b border-[var(--line)] last:border-b-0 ${clash.length ? 'bg-amber-50' : ''}`}>
             <div className="grid" style={cols}>
-              <div role="rowheader" className="px-3 py-2.5">
+              <div role="rowheader" className="px-3 py-2.5" style={notes.length ? { gridRow: 'span 2' } : undefined}>
                 <span className={`block text-sm font-semibold ${isToday ? 'text-green-800' : 'text-slate-900'}`}>{formatDate(d, 'EEEEEE d.M.')}</span>
                 {isToday && <span className="block text-[11px] font-semibold text-green-800">tänään</span>}
-                {notes.map((n) => (
-                  <button key={n.key} type="button" onClick={() => onItem(undefined, n)} className="press mt-1 block w-full truncate rounded-md text-left text-[11px] text-slate-500 hover:text-slate-800" title={monthItemDetail(n)}>
-                    📅 {n.title}
-                  </button>
-                ))}
               </div>
+              {notes.length > 0 && (
+                // Koko perheen merkinnät kaikkien profiilien sarakkeiden levyisenä rivinä (1.1.180).
+                <div role="cell" className="flex flex-wrap gap-1.5 border-l border-[var(--line)] px-1.5 pt-1.5" style={{ gridColumn: '2 / -1' }}>
+                  {notes.map((n) => {
+                    const detail = [noteTimeText({ startTime: n.time, endTime: n.endTime }), n.location].filter(Boolean).join(' · ');
+                    return (
+                      <button
+                        key={n.key}
+                        type="button"
+                        onClick={() => onItem(undefined, n)}
+                        title={monthItemDetail(n)}
+                        className="press flex min-w-0 max-w-full items-baseline gap-1.5 rounded-lg bg-[var(--surface-sunk)] px-2 py-1 text-left shadow-[inset_0_0_0_1px_var(--line)] hover:brightness-[0.97]"
+                      >
+                        <span className="shrink-0 text-[13px]" aria-hidden>
+                          📅
+                        </span>
+                        <span className="min-w-0 truncate text-[13px] font-medium text-slate-900">{n.title}</span>
+                        {detail && <span className="shrink-0 text-[11px] text-slate-600">· {detail}</span>}
+                        <span className="shrink-0 text-[11px] text-slate-500">· Koko perhe</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {profiles.map((p) => {
                 const list = own(p.id, d);
                 const team = byProfile.get(p.id)?.team;

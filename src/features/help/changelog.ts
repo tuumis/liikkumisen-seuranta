@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.180',
+    date: '3.12.2026',
+    items: ['Koko perheen viikossa koko perheen merkinnät (esim. päiväkodin joulujuhla) näkyvät nyt omana rivinään lasten sarakkeiden levyisenä nimen, kellonajan ja paikan kanssa. Aiemmin kapeaan päiväsarakkeeseen mahtui vain kuvake.'],
+  },
+  {
     version: '1.1.179',
     date: '3.12.2026',
     items: ['Korjattu: Koko perheen viikko ja kuukausikalenteri näyttivät jalkapallojoukkueen nimen myös muiden lajien kerroilla (esim. päiväkodin jumppatunti). Joukkue näkyy nyt vain jalkapallon kerroilla, kuten Viikko-näkymässä.'],
