@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.191',
+    date: '4.12.2026',
+    items: ['Esittelysivu: alku ja lyhyet tosiasiat mahtuvat yhteen näkymään myös läppärillä ja skaalatulla näytöllä, ja sovelluksen nimi mahtuu yläpalkkiin kaikilla leveyksillä.'],
+  },
+  {
     version: '1.1.190',
     date: '4.12.2026',
     items: [

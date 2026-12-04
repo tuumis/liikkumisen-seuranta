@@ -1591,7 +1591,15 @@ html[data-bg] body::before {
   border-block: 1px solid var(--lp-line);
 }
 .lp-fact {
-  padding: 22px 24px 22px 0;
+  padding: 16px 24px 16px 0;
+}
+/* Esittely mitoitetaan PC:llä myös näytön korkeuden mukaan (4.12.2026), jotta alku ja tosiasiarivi mahtuvat
+   yhteen näkymään matalammillakin näytöillä: yläpalkki, välit, kuvateksti ja tosiasiarivi vievät noin 380 px,
+   lisäksi 20 px varaa: leveys = (korkeus - 400 px) × 1,06. */
+@media (min-width: 900px) {
+  .lp-showcase {
+    max-width: min(620px, max(340px, calc(106dvh - 424px)));
+  }
 }
 @media (min-width: 900px) {
   .lp-fact + .lp-fact {

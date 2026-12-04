@@ -137,7 +137,7 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
             <img src="./favicon.svg" alt="" className="size-[26px] shrink-0 min-[400px]:size-[30px]" />
             <span className="truncate font-display text-[14.5px] font-semibold min-[400px]:text-[17px] sm:text-[19px]">Liikkumisen seuranta</span>
           </span>
-          <nav className="ml-auto hidden gap-5 text-[15px] text-[var(--lp-ink-2)] min-[900px]:flex" aria-label="Alkusivun osiot">
+          <nav className="ml-auto hidden gap-4 text-[14px] text-[var(--lp-ink-2)] min-[900px]:flex min-[1100px]:gap-5 min-[1100px]:text-[15px]" aria-label="Alkusivun osiot">
             <button type="button" className="lp-navlink" onClick={() => scrollToId('ominaisuudet')}>
               Ominaisuudet
             </button>
@@ -168,9 +168,10 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
                 aria-controls="kutsukoodi"
                 className="lp-btn lp-btn-line h-[38px] shrink-0 gap-1.5 px-3 text-sm min-[481px]:h-11 min-[481px]:px-[18px] min-[481px]:text-[15px]"
               >
-                <span className="hidden min-[481px]:inline">Syötä kutsukoodi</span>
-                <span className="min-[481px]:hidden">Kutsukoodi</span>
-                <IconChevronDown size="1rem" className={`hidden transition-transform min-[481px]:block ${codeOpen ? 'rotate-180' : ''}`} />
+                {/* 900–1099 px: osiolinkit ja nimi tarvitsevat tilan, joten lyhyempi teksti kuten puhelimella. */}
+                <span className="hidden min-[481px]:inline min-[900px]:hidden min-[1100px]:inline">Syötä kutsukoodi</span>
+                <span className="min-[481px]:hidden min-[900px]:inline min-[1100px]:hidden">Kutsukoodi</span>
+                <IconChevronDown size="1rem" className={`hidden transition-transform min-[1100px]:block ${codeOpen ? 'rotate-180' : ''}`} />
               </button>
             </div>
           </div>
@@ -182,17 +183,17 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
         )}
       </header>
 
-      <section className="pb-10 pt-10 min-[900px]:pb-12 min-[900px]:pt-12" aria-labelledby="landing-title">
+      <section className="pb-10 pt-10 min-[900px]:pb-8 min-[900px]:pt-8" aria-labelledby="landing-title">
         <div className="lp-wrap grid items-center gap-9 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[900px]:gap-12">
           <div>
             <h1 id="landing-title" className="font-display text-[clamp(36px,3.7vw,50px)] font-medium leading-[1.08] tracking-[-0.015em]">
               Tiedätkö, kuinka paljon lapsesi liikkuu?
             </h1>
-            <p className="mt-[22px] max-w-[34em] text-[17px] leading-relaxed text-[var(--lp-ink-2)] sm:text-[19px]">
+            <p className="mt-[22px] max-w-[34em] text-[17px] leading-relaxed text-[var(--lp-ink-2)] sm:text-[19px] [@media(max-height:780px)]:mt-3">
               Liikkumisen seuranta kokoaa lapsen treenit, pelit ja arkiliikunnan yhteen paikkaan. Näet helposti, täyttyykö ikäryhmän liikkumissuositus. Lisää harrastukset kerran ja kuittaa treenit yhdellä napautuksella.
             </p>
             <RecommendationNote />
-            <p className="mt-5 max-w-[34em] text-sm leading-relaxed text-[var(--lp-ink-3)]">
+            <p className="mt-5 max-w-[34em] text-sm leading-relaxed text-[var(--lp-ink-3)] [@media(max-height:780px)]:mt-3">
               Sovellus on toistaiseksi kutsupohjainen. Pyydä kutsu:{' '}
               {address ? (
                 <a className="font-semibold text-[var(--lp-ink-2)] underline underline-offset-2" href={mailto(address)}>
@@ -495,7 +496,7 @@ function Showcase({ onZoom }: { onZoom: (n: ShotName) => void }) {
   return (
     <div
       ref={root}
-      className={`w-full min-[900px]:ml-auto min-[900px]:max-w-[620px] ${paused ? 'lp-paused' : ''}`}
+      className={`lp-showcase w-full min-[900px]:ml-auto ${paused ? 'lp-paused' : ''}`}
       role="region"
       aria-roledescription="esittely"
       aria-label="Kuvia sovelluksesta"
@@ -829,7 +830,7 @@ function InviteForm({
  */
 function RecommendationNote() {
   return (
-    <aside className="lp-reco mt-6 max-w-[34em]" aria-labelledby="reco-title">
+    <aside className="lp-reco mt-6 max-w-[34em] [@media(max-height:780px)]:mt-4" aria-labelledby="reco-title">
       <h2 id="reco-title" className="text-[15px] font-bold text-[var(--lp-ink)]">
         Mihin sovellus vertaa?
       </h2>

@@ -2000,3 +2000,24 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     5. lopuksi korostettu "Pääasia…".
     - Aiempi lainaus loppupuolelta poistettiin.
   - **Tarkistettu** 375, 1100, 1180, 1366, 1500 ja 1920 px leveydellä sekä tummassa teemassa. Vaakavieritystä ei ole, nimi ei katkea, virhekupla ja kutsulinkin virhe näkyvät oikein, eikä konsolissa ole virheitä.
+
+- **1.1.191 (4.12.2026) Esittelysivun alku mahtuu matalammille näytöille.** Käyttäjän 2K-näytöllä (skaalattuna noin 1720 × 800 CSS-pikseliä) tosiasiariviä ei näkynyt, ja Lenovon läppärillä sen alareunan viiva jäi piiloon. Rajoittava tekijä oli esittelykuvien korkeus (634 px).
+  - **Esittely (`.lp-showcase`)** mitoitetaan PC:llä (≥ 900 px) myös korkeuden mukaan: `max-width: min(620px, max(340px, calc(106dvh - 424px)))`, eli leveys on (korkeus − 400 px) × 1,06.
+    - Kaavassa on 400 px yläpalkille, väleille, kuvatekstille ja tosiasiariville, ja 20 px niistä on varaa.
+    - Kaava on kirjoitettu valmiiksi sievennettynä, koska Tailwindin CSS-käsittely sievensi muodon `calc((100dvh - 400px) * 1.06)` ja käytti kehityspalvelimella vanhaa lukua.
+  - **Välit tiivistyivät:**
+    - alun pystyväli on 32 px (aiemmin 48 px);
+    - tosiasiarivin pystyväli on 16 px (aiemmin 22 px);
+    - enintään 780 px korkealla näytöllä tekstin, suosituslaatikon ja kutsurivin välit pienenevät 12–16 px:iin (`[@media(max-height:780px)]`).
+  - **Yläpalkki 900–1099 px leveällä:** osiolinkit ovat 14 px ja välit 16 px, painikkeessa lukee "Kutsukoodi" ja nuoli näkyy vasta 1100 px leveällä. Sovelluksen nimi katkesi 900 px leveällä jo ennen tätä muutosta, ja nyt se mahtuu kaikilla leveyksillä.
+  - **Tarkistettu, että tosiasiarivi mahtuu kokonaan näkyviin** (tosiasiarivin alareuna / näkymän korkeus):
+
+    | Näkymä | Alareuna / korkeus |
+    |---|---|
+    | 1724 × 798 | 779 / 798 |
+    | 1536 × 730 | 722 / 730 |
+    | 1280 × 720 | 715 / 720 |
+    | 1463 × 910 | 882 / 910 |
+    | 1920 × 950 | 882 / 950 |
+
+    1366 × 657 ja 1000 × 700 ovat liian matalia. Niissä alku mahtuu, mutta tosiasiarivi jää alle. Vaakavieritystä ei ole 375 px:stä 2560 px:iin, ja nimi mahtuu leveyksillä 600, 900, 1099, 1179 ja 1180 px.
