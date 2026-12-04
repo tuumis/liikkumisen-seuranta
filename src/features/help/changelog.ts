@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.189',
+    date: '4.12.2026',
+    items: ['Sovellus ladataan nyt Cloudflaren välityksellä. Tekijä näkee vain koostetut kävijämäärät; sovelluksessa ei edelleenkään ole analytiikkaa, mainoksia tai evästeitä. Tietosuojaseloste päivitetty.'],
+  },
+  {
     version: '1.1.188',
     date: '3.12.2026',
     items: ['Anna palautetta: Ohjeen alussa (ja PC:n komentovalikossa) avautuu sähköposti valmiilla pohjalla. Kerro, mikä toimii, mikä ei ja mitä toivoisit.'],

@@ -1958,3 +1958,20 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Tietosuoja:** Yhteystiedot-kohta kertoo, että pohjassa on versio ja laitetyyppi ja että ne voi poistaa ennen lähetystä.
   - **Testit:** feedback.test.ts (laitetyypin tunnistus, runko, mailto-koodaus).
   - **Tarkistettu:** 375 px ja PC-leveys, vaalea ja tumma teema; ei ylivuotoa.
+
+- **1.1.189 (4.12.2026) Cloudflare kävijämäärien seurantaan.** Käyttäjä halusi seurata käyttäjämääriä, kun linkki lähtee jakeluun. Sovellukseen ei lisätä analytiikkaa, ja lupaus "ei verkkopyyntöjä" säilyy: kävijämäärät tulevat palvelinpuolelta Cloudflaren ilmaisversiosta, joka toimii GitHub Pagesin edessä.
+  - **DNS:**
+    - Nimipalvelimet vaihdettiin Zonerilta Cloudflareen (cleo.ns.cloudflare.com, fish.ns.cloudflare.com). Muutos näkyi .fi-rekisterissä 4.12. klo 9.33, ja Cloudflare aktivoi verkkotunnuksen 9.35.
+    - Tietueet ovat Cloudflaressa. Välityspalvelimen kautta kulkevat GitHubin A×4 ja AAAA×4 sekä www-CNAME. Suoraan (DNS only) kulkevat Zonerin MX×2, SPF-TXT ja GitHub-vahvistuksen TXT `_github-pages-challenge-tuumis`. Automaattihaku ei löytänyt vahvistus-TXT:tä, joten se lisättiin käsin.
+  - **Cloudflaren asetukset:**
+    - SSL/TLS on Full eikä strict, koska GitHubin oman varmenteen uusiminen voi epäonnistua välityspalvelimen takana.
+    - Always Use HTTPS on päällä.
+    - Email Address Obfuscation on pois, ettei Cloudflare muokkaa sivua.
+    - Web Analytics -skriptiä ei käytetä. Tilastot ovat kohdassa Analytics & Logs → Traffic.
+  - **Tarkistettu Cloudflaren kautta** (osoite pakotettu Cloudflaren IP:hen):
+    - Sivu, sw.js, manifesti ja kuvat palauttavat 200 (`server: cloudflare`). HTML on tavu tavulta sama kuin GitHubissa, CSP on ennallaan, eikä sivulle ole lisätty skriptejä.
+    - Evästeitä ei aseteta.
+    - http- ja www-osoitteet ohjautuvat https://liikkumisenseuranta.fi/-osoitteeseen.
+    - Edge headless: aloitussivu, 20 kuvaa ja service worker toimivat ilman konsolivirheitä.
+    - Cloudflaren varmenne valmistui 3 min aktivoinnin jälkeen.
+  - **Tietosuojaseloste (Privacy.tsx):** sovellus ladataan GitHub Pagesista Cloudflaren välityksellä. Molemmat voivat kirjata teknisiä tietoja, kuten IP-osoitteen. Tekijä näkee vain koostetut luvut, ja sovelluksessa ei ole analytiikkaskriptejä, mainoksia eikä evästeitä.

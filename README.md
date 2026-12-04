@@ -4,7 +4,7 @@ Offline-PWA lapsen (ja tarvittaessa aikuisen) liikkumisen seurantaan suhteessa s
 
 - Kaikki data pysyy laitteen selaimessa (IndexedDB). Sovellus ei tee verkkokutsuja eikä lähetä tietoja mihinkään.
 - PC:n ja puhelimen tiedot yhdistetään käyttäjän omassa pilvikansiossa olevilla tiedostoilla.
-- Julkaistu versio: https://liikkumisenseuranta.fi/ (GitHub Pages, oma verkkotunnus 3.12.2026 alkaen; vanha osoite tuumis.github.io/liikkumisen-seuranta ohjaa uuteen)
+- Julkaistu versio: https://liikkumisenseuranta.fi/ (GitHub Pages Cloudflaren välityksellä 4.12.2026 alkaen, oma verkkotunnus 3.12.2026 alkaen; vanha osoite tuumis.github.io/liikkumisen-seuranta ohjaa uuteen)
 
 ## Kehitys
 

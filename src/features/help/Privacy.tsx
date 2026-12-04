@@ -28,7 +28,7 @@ const SECTIONS: { h: string; p: string[] }[] = [
   {
     h: 'Verkkoliikenne',
     p: [
-      'Sovellus ladataan GitHub Pages -palvelusta. Kuten verkkopalvelimet yleensä, GitHub voi kirjata sivun latauksesta teknisiä tietoja, kuten IP-osoitteen. Sovellus ei tee muita verkkopyyntöjä, eikä siinä ole analytiikkaa, mainoksia tai evästeitä.',
+      'Sovellus ladataan GitHub Pages -palvelusta Cloudflaren välityksellä (osoite liikkumisenseuranta.fi). Kuten verkkopalvelimet yleensä, GitHub ja Cloudflare voivat kirjata sivun latauksesta teknisiä tietoja, kuten IP-osoitteen. Sovelluksen tekijä näkee Cloudflaresta vain koostetut luvut, kuten päivittäisten kävijöiden määrän, ei yksittäisiä käyttäjiä eikä sovellukseen tallennettuja tietoja. Sovellus ei tee muita verkkopyyntöjä, eikä siinä ole analytiikkaskriptejä, mainoksia tai evästeitä.',
       'Itse avaamasi linkit, kuten suositusten lähteet tai logon haku, avautuvat kyseiseen palveluun. Jakaminen tapahtuu laitteesi jakotoiminnolla siihen sovellukseen, jonka valitset.',
     ],
   },
