@@ -2049,3 +2049,25 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     - PC:llä PC-kortti on merkitty ja aloituksen vaiheen 4 ohje näkyy.
     - Nimi mahtuu 700, 900, 999, 1000, 1100 ja 1180 px leveällä.
     - Varsinaista asennusta oikealla iPhonella ei voitu testata.
+
+- **1.1.193 (4.12.2026) Esittelysivu puhelimella: tumma alku.** Käyttäjän palaute: puhelimella ensimmäinen näkymä oli pelkkää tekstiä vaalealla pohjalla, ja esittelykuvat tulivat vasta vierityksen jälkeen. Käyttäjä valitsi kolmesta luonnoksesta vaihtoehdon B (tumma alku) ja lisäykset (pyyhkäistävät tosiasiat, alareunan kutsukoodipalkki). Lause on käyttäjän toive: "Treenit, harrastukset ja arkiliikunta yhdessä paikassa." PC (≥ 900 px) pysyy ennallaan.
+  - **Rakenne:**
+    - Alku on kolme ruudukon osaa: otsikko ja teksti, esittely sekä suositukset ja kutsurivi.
+    - Puhelimella osat ovat tässä järjestyksessä: otsikko, lyhyt lause, tunnisteet (Ei tiliä, Ilmainen, PC ja puhelin), esittely, suositukset ja kutsurivi.
+    - PC:llä esittely on oikealla kahden rivin korkuisena ja vasemman palstan osat ovat sen keskellä kuten ennen (gap-y 0). PC:n pitkä esittelyteksti näkyy vain ≥ 900 px.
+  - **Tumma alku (`.lp-intro`, alle 900 px):**
+    - Tausta on sovelluksen pääkortin `--hero-from` → `--hero-to` -liukuväri ja kevyt lämmin hehku oikeassa yläkulmassa.
+    - Alkusivun roolimuuttujat (`--lp-ink`, `--lp-ink-2/3`, `--lp-line`, `--lp-kicker`, `--lp-deep` ja `--lp-paper-2`) on asetettu vaaleiksi, joten esittelyn palkki, kuvateksti, suositukset ja kutsurivi sopivat tummaan pohjaan ilman omia värejään.
+    - Pysäytyspainikkeen tausta on läpinäkyvä (`.lp-pause`), ja tunnisteet ovat ohuin reunoin (`.lp-tag`).
+    - Kuvien päällä olevat valkoiset merkit (Kuittaa, Seuraava peli, Päällekkäin…) saavat kiinteät värit, valkoinen pohja ja tumma teksti (`.lp-intro .lp-chip-light`). Käyttäjä huomasi, että vaaleiksi asetetut roolimuuttujat tekivät vaaleassa teemassa valkoisen tekstin valkoiselle pohjalle.
+    - Puhelin näkyy ensimmäisessä näkymässä myös pienellä iPhonella (375 × 667: puhelimen yläreuna 375 px).
+  - **Yläpalkki:** `lp-top-dark` (sama vihreä ja vaaleat roolit) on käytössä, kun alku on näkyvissä eikä kutsukoodin kenttä ole auki. Vieritettäessä palkki palaa paperiksi. Seuranta tehdään vieritystapahtumalla requestAnimationFrame-rajattuna (introShown = alun alareuna > 68 px).
+  - **Tosiasiat puhelimella:** yksi vaakasuunnassa pyyhkäistävä nauha (scroll-snap, kortti 72 %, enintään 300 px). Korttien välissä on pystyviiva, eikä vierityspalkkia näytetä.
+  - **Alareunan palkki (`.lp-bar`, vain alle 900 px):**
+    - Palkki näkyy, kun alku on vieritetty ohi eikä kutsukoodin kenttä ole auki.
+    - Siinä ovat painikkeet Pikatesti (vierittää pikatestiin) ja Syötä kutsukoodi (avaa yläpalkin kentän ja kohdistaa sen).
+    - Palkissa on läpikuultava paperi, sumennus ja turva-alue alhaalla, ja se liukuu esiin (ei liikettä vähennetyn liikkeen asetuksella).
+    - Alalaidassa on puhelimella lisätilaa (pb-28), ettei palkki peitä tietosuojalinkkiä.
+  - **Tarkistettu:**
+    - Puhelin (390 × 844, 375 × 667) ja tabletti (768 × 1024) vaaleassa ja tummassa teemassa: vaakavieritystä ei ole, palkki avaa kentän ja kohdistaa sen, eikä konsolissa ole virheitä.
+    - PC:n mitat ovat ennallaan: tosiasiarivin alareuna 779/798, 722/730 ja 882/950.

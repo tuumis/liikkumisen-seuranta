@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.193',
+    date: '4.12.2026',
+    items: [
+      'Esittelysivu puhelimella: tumma alku sovelluksen omalla vihreällä, lyhyt lause ja tunnisteet, ja esittelykuvat näkyvät heti otsikon alla.',
+      'Puhelimella tosiasiat ovat pyyhkäistävä nauha, ja alareunaan tulee vierittäessä Syötä kutsukoodi- ja Pikatesti-painikkeet.',
+    ],
+  },
+  {
     version: '1.1.192',
     date: '4.12.2026',
     items: [

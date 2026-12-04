@@ -121,6 +121,33 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
     setCodeOpen(open);
     if (open) window.setTimeout(() => codeRef.current?.focus({ preventScroll: true }), 60);
   };
+  const openCode = () => {
+    setCodeOpen(true);
+    window.setTimeout(() => codeRef.current?.focus({ preventScroll: true }), 60);
+  };
+  // Puhelimella (4.12.2026): yläpalkki on tumma tumman alun päällä, ja alareunan kutsukoodipalkki tulee esiin,
+  // kun alku on vieritetty ohi.
+  const introRef = useRef<HTMLElement>(null);
+  const [introShown, setIntroShown] = useState(true);
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const r = introRef.current?.getBoundingClientRect();
+      setIntroShown(!r || r.bottom > 68);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
   const address = useAddress();
   const [coach, setCoach] = useState(false);
   /** Valmentajalle-osio auki ja näkyviin (painike tai yläpalkin linkki); piilotus palaa Jalkapallo-osioon. */
@@ -131,7 +158,7 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
 
   return (
     <div className="lp-page">
-      <header className="lp-top">
+      <header className={`lp-top ${introShown && !codeOpen ? 'lp-top-dark' : ''}`}>
         <div className="lp-wrap flex h-[68px] items-center gap-3 min-[481px]:gap-7">
           {/* Kapealla puhelimella pienempi merkki ja nimi, jotta nimi mahtuu teemapainikkeen kanssa (27.11.2026). */}
           <span className="flex min-w-0 items-center gap-2 min-[400px]:gap-2.5">
@@ -185,15 +212,30 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
         )}
       </header>
 
-      <section className="pb-10 pt-10 min-[900px]:pb-8 min-[900px]:pt-8" aria-labelledby="landing-title">
-        <div className="lp-wrap grid items-center gap-9 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[900px]:gap-12">
-          <div>
+      {/* Puhelimella (alle 900 px) alku on tumma (lp-intro, 4.12.2026): sovelluksen pääkortin vihreä, lyhyt lause,
+          tunnisteet ja esittely heti otsikon alla; suositukset ja kutsurivi sen jälkeen. PC:llä kaksi palstaa ennallaan. */}
+      <section ref={introRef} className="lp-intro pb-10 pt-8 min-[900px]:pb-8 min-[900px]:pt-8" aria-labelledby="landing-title">
+        <div className="lp-wrap grid items-center gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[900px]:gap-x-12 min-[900px]:gap-y-0">
+          <div className="min-[900px]:col-start-1 min-[900px]:row-start-1 min-[900px]:self-end">
             <h1 id="landing-title" className="font-display text-[clamp(36px,3.7vw,50px)] font-medium leading-[1.08] tracking-[-0.015em]">
               Tiedätkö, kuinka paljon lapsesi liikkuu?
             </h1>
-            <p className="mt-[22px] max-w-[34em] text-[17px] leading-relaxed text-[var(--lp-ink-2)] sm:text-[19px] [@media(max-height:780px)]:mt-3">
+            <p className="mt-[22px] hidden max-w-[34em] text-[19px] leading-relaxed text-[var(--lp-ink-2)] min-[900px]:block [@media(max-height:780px)]:mt-3">
               Liikkumisen seuranta kokoaa lapsen treenit, pelit ja arkiliikunnan yhteen paikkaan. Näet helposti, täyttyykö ikäryhmän liikkumissuositus. Lisää harrastukset kerran ja kuittaa treenit yhdellä napautuksella.
             </p>
+            <p className="mt-4 text-[18px] leading-snug text-[var(--lp-ink-2)] min-[900px]:hidden">Treenit, harrastukset ja arkiliikunta yhdessä paikassa.</p>
+            <ul className="mt-5 flex flex-wrap gap-2 min-[900px]:hidden" aria-label="Lyhyesti">
+              {['Ei tiliä', 'Ilmainen', 'PC ja puhelin'].map((t) => (
+                <li key={t} className="lp-tag">
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1">
+            <Showcase onZoom={setZoom} />
+          </div>
+          <div className="min-[900px]:col-start-1 min-[900px]:row-start-2 min-[900px]:self-start">
             <RecommendationNote />
             <p className="mt-5 max-w-[34em] text-sm leading-relaxed text-[var(--lp-ink-3)] [@media(max-height:780px)]:mt-3">
               Sovellus on toistaiseksi kutsupohjainen. Pyydä kutsu:{' '}
@@ -210,14 +252,14 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
               </button>
             </p>
           </div>
-          <Showcase onZoom={setZoom} />
         </div>
       </section>
 
+      {/* Puhelimella tosiasiat yhtenä vaakasuunnassa pyyhkäistävänä nauhana (4.12.2026). */}
       <div className="lp-facts">
-        <ul className="lp-wrap grid grid-cols-2 min-[900px]:grid-cols-4" aria-label="Lyhyesti">
+        <ul className="lp-wrap lp-facts-row flex snap-x snap-mandatory overflow-x-auto min-[900px]:grid min-[900px]:grid-cols-4 min-[900px]:overflow-visible" aria-label="Tosiasiat">
           {FACTS.map(([t, d]) => (
-            <li key={t} className="lp-fact">
+            <li key={t} className="lp-fact w-[72%] max-w-[300px] shrink-0 snap-start min-[900px]:w-auto min-[900px]:max-w-none">
               <b className="block text-[15px] font-bold">{t}</b>
               <span className="mt-0.5 block text-sm leading-snug text-[var(--lp-ink-2)]">{d}</span>
             </li>
@@ -320,7 +362,18 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
         </div>
       </main>
 
-      <footer className="lp-wrap flex flex-wrap items-baseline gap-x-7 gap-y-3 pb-14 pt-10 text-sm text-[var(--lp-ink-3)]">
+      {!introShown && !codeOpen && (
+        <div className="lp-bar" role="region" aria-label="Kutsukoodi">
+          <button type="button" onClick={() => scrollToId('pikatesti')} className="lp-btn lp-btn-line press h-12 shrink-0 px-4 text-[15px]">
+            Pikatesti
+          </button>
+          <button type="button" onClick={openCode} className="lp-btn lp-btn-dark press h-12 min-w-0 flex-1 px-4 text-[15px]">
+            Syötä kutsukoodi
+          </button>
+        </div>
+      )}
+
+      <footer className="lp-wrap flex flex-wrap items-baseline gap-x-7 gap-y-3 pb-14 pt-10 text-sm text-[var(--lp-ink-3)] max-[899px]:pb-28">
         <span className="font-display text-base font-semibold text-[var(--lp-ink)]">Liikkumisen seuranta</span>
         <span>Versio {APP_VERSION}</span>
         <span className="flex gap-5 min-[900px]:ml-auto">
@@ -576,7 +629,7 @@ function Showcase({ onZoom }: { onZoom: (n: ShotName) => void }) {
           <button
             type="button"
             onClick={() => setUserPaused((p) => !p)}
-            className="press flex size-[34px] shrink-0 items-center justify-center rounded-full border border-[var(--lp-line)] bg-[var(--lp-raised)] text-[var(--lp-ink)]"
+            className="lp-pause press flex size-[34px] shrink-0 items-center justify-center rounded-full border border-[var(--lp-line)] bg-[var(--lp-raised)] text-[var(--lp-ink)]"
             aria-label={userPaused ? 'Jatka esittelyä' : 'Pysäytä esittely'}
           >
             {userPaused ? <IconPlay size="0.85rem" /> : <IconPause size="0.85rem" />}
