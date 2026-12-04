@@ -1975,3 +1975,28 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     - Edge headless: aloitussivu, 20 kuvaa ja service worker toimivat ilman konsolivirheitä.
     - Cloudflaren varmenne valmistui 3 min aktivoinnin jälkeen.
   - **Tietosuojaseloste (Privacy.tsx):** sovellus ladataan GitHub Pagesista Cloudflaren välityksellä. Molemmat voivat kirjata teknisiä tietoja, kuten IP-osoitteen. Tekijä näkee vain koostetut luvut, ja sovelluksessa ei ole analytiikkaskriptejä, mainoksia eikä evästeitä.
+
+- **1.1.190 (4.12.2026) Esittelysivun alku: suositukset, tarina ja kutsukoodi yläpalkissa** (Landing.tsx, index.css). Käyttäjän palaute: suositukset ja niiden lähde näkyviin, tekijän lainauksen tilalle selkeä tarina, pikatestin iso painike liian silmiinpistävä ja kutsukoodi yläpalkkiin, jotta olennainen mahtuu yhteen näkymään.
+  - **Suositukset otsikon alla** (`RecommendationNote`):
+    - Otsikko "Mihin sovellus vertaa?" ja luvut samat kuin RECOMMENDATIONS-vakiossa: 7–17 v vähintään tunti reipasta ja rasittavaa liikkumista päivässä, alle kouluikäiset vähintään 3 tuntia.
+    - Kerrotaan, että suositukset on julkaissut opetus- ja kulttuuriministeriö ja UKK-instituutti on koonnut ne yhteen.
+    - Linkki avaa UKK-instituutin oppaan (`SOURCES.ukkAllAges.url`) uuteen välilehteen. Se on käyttäjän itse avaama linkki, ei sovelluksen verkkopyyntö.
+  - **Esittelyteksti** lyheni kolmeen virkkeeseen. Kommentit ja treenin sisältö kerrotaan nyt tarinassa.
+  - **Pikatestin iso painike poistui alusta.** Sen tilalla on yksi pieni rivi: sovellus on kutsupohjainen, kutsun pyytämisen sähköpostiosoite ja tekstilinkki "Tee 1 minuutin pikatesti". Pikatesti on edelleen sivun lopussa ja yläpalkin linkkinä. `.lp-btn-quiz` poistettiin.
+  - **Kutsukoodi yläpalkissa** (`InviteForm`, variant bar/panel/dark):
+    - Vähintään 1180 px leveällä palkissa ovat kapea kenttä ("Kutsukoodi") ja "Avaa sovellus". Virhe ja kutsulinkin virhe näkyvät pienessä kuplassa kentän alla (`.lp-bubble`).
+    - Kapeammalla "Syötä kutsukoodi" tai "Kutsukoodi" avaa kentän yläpalkin alle ja kohdistaa sen. Nuoli näkyy yli 480 px leveällä.
+    - Virheellinen kutsulinkki avaa kentän valmiiksi.
+    - Painike on piilotettu kääreellä, koska tavallinen `.lp-btn`-CSS voittaa Tailwindin hidden-luokan.
+    - Yläpalkin osiolinkkien väli on 20 px, jotta nimi mahtuu kentän kanssa.
+  - **Alun mitoitus:** palstat 1fr/1fr, otsikko clamp(36px, 3.7vw, 50px) ja pystyväli 48 px.
+    - 1920×950: otsikko, teksti, suositukset, esittely ja tosiasiarivi mahtuvat ilman vieritystä (tosiasiarivin alareuna 926 px).
+    - Läppärikoossa (1366×768, 1536×730) alku mahtuu kokonaan, ja tosiasiarivi jää heti alapuolelle. Esittelykuvien korkeus (634 px) on rajoittava tekijä, eikä kuvia haluttu pienentää.
+  - **Tarina** (`Story`) on heti tosiasiarivin jälkeen, ennen ominaisuuksia. Otsikko on "Miksi tein tämän sovelluksen", ja tarina etenee tässä järjestyksessä:
+    1. epätietoisuus lapsen liikkumisen määrästä ja suosituksista;
+    2. koko kuva yhdestä paikasta ja vaivaton kirjaaminen (viikkorytmi ja kuittaus);
+    3. miltä liikkuminen tuntui: sisältö, rasittavuus ja lapsen oma arvio;
+    4. vasta sitten jalkapallo ja valmennuksen työkalut, valinnaisina;
+    5. lopuksi korostettu "Pääasia…".
+    - Aiempi lainaus loppupuolelta poistettiin.
+  - **Tarkistettu** 375, 1100, 1180, 1366, 1500 ja 1920 px leveydellä sekä tummassa teemassa. Vaakavieritystä ei ole, nimi ei katkea, virhekupla ja kutsulinkin virhe näkyvät oikein, eikä konsolissa ole virheitä.

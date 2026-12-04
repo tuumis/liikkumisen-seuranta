@@ -1,12 +1,13 @@
 // Alkusivu uusille käyttäjille (18.11.2026, rauhallisempi ilme): vaalea paperisävy, selkeä otsikko,
-// pikatestin painike ja kutsukoodi heti alussa sekä esittely, jossa PC:n ja puhelimen näkymät vaihtuvat
-// itsestään. Sen alla lyhyet tosiasiat, kolme ominaisuusosiota kuvineen (Jalkapallo-osion alta avautuu Valmentajalle-
-// osio, 2.12.2026), tekijän sanat ja pikatesti.
+// suositukset lähteineen ja esittely, jossa PC:n ja puhelimen näkymät vaihtuvat itsestään. Kutsukoodi on
+// yläpalkissa (4.12.2026), jotta olennainen mahtuu PC:llä yhteen näkymään. Sen alla lyhyet tosiasiat, tekijän
+// tarina, kolme ominaisuusosiota kuvineen (Jalkapallo-osion alta avautuu Valmentajalle-osio, 2.12.2026) ja pikatesti.
 // Kuvat ovat esimerkkitilasta (Aino ja Eino, src/demo/seedDemo.ts), eivät oikeista tiedoista: ne kuvataan
 // uudelleen komennolla npm run shots (scripts/landing-shots.mjs), kun näkymät muuttuvat.
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { checkInvite } from '../../domain/invite';
+import { SOURCES } from '../../domain/recommendations';
 import { APP_VERSION } from '../../domain/version';
 import { PrivacySheet } from '../help/Privacy';
 import { contactAddress } from './contact';
@@ -109,11 +110,15 @@ const scrollToId = (id: string, block: ScrollLogicalPosition = 'start') =>
 export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFailed: boolean }) {
   const [zoom, setZoom] = useState<ShotName>();
   const [privacy, setPrivacy] = useState(false);
+  const barCodeRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const quizCodeRef = useRef<HTMLInputElement>(null);
-  const goToCode = () => {
-    scrollToId('kutsukoodi', 'center');
-    window.setTimeout(() => codeRef.current?.focus({ preventScroll: true }), 450);
+  /** Kapealla näytöllä kutsukoodin kenttä avautuu yläpalkin alle; kutsulinkin virhe avaa sen heti. */
+  const [codeOpen, setCodeOpen] = useState(linkFailed);
+  const toggleCode = () => {
+    const open = !codeOpen;
+    setCodeOpen(open);
+    if (open) window.setTimeout(() => codeRef.current?.focus({ preventScroll: true }), 60);
   };
   const address = useAddress();
   const [coach, setCoach] = useState(false);
@@ -132,7 +137,7 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
             <img src="./favicon.svg" alt="" className="size-[26px] shrink-0 min-[400px]:size-[30px]" />
             <span className="truncate font-display text-[14.5px] font-semibold min-[400px]:text-[17px] sm:text-[19px]">Liikkumisen seuranta</span>
           </span>
-          <nav className="ml-auto hidden gap-6 text-[15px] text-[var(--lp-ink-2)] min-[900px]:flex" aria-label="Alkusivun osiot">
+          <nav className="ml-auto hidden gap-5 text-[15px] text-[var(--lp-ink-2)] min-[900px]:flex" aria-label="Alkusivun osiot">
             <button type="button" className="lp-navlink" onClick={() => scrollToId('ominaisuudet')}>
               Ominaisuudet
             </button>
@@ -151,29 +156,56 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-1.5 min-[481px]:gap-2 min-[900px]:ml-0">
             <ThemeToggle />
-            <button type="button" onClick={goToCode} className="lp-btn lp-btn-line h-[38px] shrink-0 px-3 text-sm min-[481px]:h-11 min-[481px]:px-[18px] min-[481px]:text-[15px]">
-              <span className="hidden min-[481px]:inline">Syötä kutsukoodi</span>
-              <span className="min-[481px]:hidden">Kutsukoodi</span>
-            </button>
+            <div className="hidden min-[1180px]:block">
+              <InviteForm variant="bar" idPrefix="bar" inputRef={barCodeRef} onUnlock={onUnlock} linkFailed={linkFailed} address={address} />
+            </div>
+            {/* Kääre piilottaa painikkeen leveällä: .lp-btn on tavallista CSS:ää ja voittaisi hidden-luokan. */}
+            <div className="min-[1180px]:hidden">
+              <button
+                type="button"
+                onClick={toggleCode}
+                aria-expanded={codeOpen}
+                aria-controls="kutsukoodi"
+                className="lp-btn lp-btn-line h-[38px] shrink-0 gap-1.5 px-3 text-sm min-[481px]:h-11 min-[481px]:px-[18px] min-[481px]:text-[15px]"
+              >
+                <span className="hidden min-[481px]:inline">Syötä kutsukoodi</span>
+                <span className="min-[481px]:hidden">Kutsukoodi</span>
+                <IconChevronDown size="1rem" className={`hidden transition-transform min-[481px]:block ${codeOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
           </div>
         </div>
+        {codeOpen && (
+          <div className="lp-wrap flex justify-end pb-5 min-[1180px]:hidden">
+            <InviteForm variant="panel" inputRef={codeRef} onUnlock={onUnlock} linkFailed={linkFailed} address={address} />
+          </div>
+        )}
       </header>
 
-      <section className="pb-10 pt-10 min-[900px]:pt-[72px]" aria-labelledby="landing-title">
-        <div className="lp-wrap grid items-center gap-9 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] min-[900px]:gap-14">
+      <section className="pb-10 pt-10 min-[900px]:pb-12 min-[900px]:pt-12" aria-labelledby="landing-title">
+        <div className="lp-wrap grid items-center gap-9 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[900px]:gap-12">
           <div>
-            <h1 id="landing-title" className="font-display text-[clamp(36px,4.3vw,54px)] font-medium leading-[1.08] tracking-[-0.015em]">
+            <h1 id="landing-title" className="font-display text-[clamp(36px,3.7vw,50px)] font-medium leading-[1.08] tracking-[-0.015em]">
               Tiedätkö, kuinka paljon lapsesi liikkuu?
             </h1>
             <p className="mt-[22px] max-w-[34em] text-[17px] leading-relaxed text-[var(--lp-ink-2)] sm:text-[19px]">
-              Liikkumisen seuranta kokoaa lapsen treenit, pelit ja arkiliikunnan yhteen paikkaan. Näet helposti, kuinka paljon lapsesi liikkuu ja täyttyykö ikäryhmän liikkumissuositus. Lisää harrastukset kerran ja kuittaa treenit yhdellä napautuksella. Voit myös lisätä kommentteja, kuvata treenin sisältöä ja arvioida harjoituksen onnistumista.
+              Liikkumisen seuranta kokoaa lapsen treenit, pelit ja arkiliikunnan yhteen paikkaan. Näet helposti, täyttyykö ikäryhmän liikkumissuositus. Lisää harrastukset kerran ja kuittaa treenit yhdellä napautuksella.
             </p>
-            <button type="button" onClick={() => scrollToId('pikatesti')} className="lp-btn lp-btn-quiz mt-[30px]">
-              <IconClock size="1.25rem" />
-              Tee 1 minuutin pikatesti
-            </button>
-            <p className="mt-2.5 text-sm text-[var(--lp-ink-3)]">Karkea arvio lapsen liikkumisesta muutamalla kysymyksellä. Vastaukset eivät lähde sivulta.</p>
-            <InviteForm inputRef={codeRef} onUnlock={onUnlock} linkFailed={linkFailed} address={address} />
+            <RecommendationNote />
+            <p className="mt-5 max-w-[34em] text-sm leading-relaxed text-[var(--lp-ink-3)]">
+              Sovellus on toistaiseksi kutsupohjainen. Pyydä kutsu:{' '}
+              {address ? (
+                <a className="font-semibold text-[var(--lp-ink-2)] underline underline-offset-2" href={mailto(address)}>
+                  {address}
+                </a>
+              ) : (
+                '…'
+              )}
+              . Ei vielä koodia?{' '}
+              <button type="button" onClick={() => scrollToId('pikatesti')} className="font-semibold text-[var(--lp-ink-2)] underline underline-offset-2">
+                Tee 1 minuutin pikatesti
+              </button>
+            </p>
           </div>
           <Showcase onZoom={setZoom} />
         </div>
@@ -191,6 +223,8 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
       </div>
 
       <main>
+        <Story />
+
         <Feature
           id="ominaisuudet"
           kicker="Kirjaaminen"
@@ -250,17 +284,6 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
         </Feature>
 
         {coach && <CoachTools onZoom={setZoom} onClose={() => showCoach(false)} />}
-
-        <Reveal as="section" className="pt-20 min-[900px]:pt-[104px]" aria-label="Tekijältä">
-          <div className="lp-wrap">
-          <figure className="lp-reveal mx-auto max-w-[712px]">
-            <blockquote className="font-display text-[clamp(18px,1.75vw,21px)] font-normal italic leading-[1.55] text-[var(--lp-ink-2)]">
-              Minulta kysyttiin kerran, paljonko lapseni liikkuu viikossa, enkä osannut vastata tarkasti. Samalla tajusin, että halusin tietää muutakin: paljonko aikaa jalkapalloon oikeasti kuluu ja mitä treeneissä on tehty. Turnaukset ja ottelut piti saada yhteen selkeään paikkaan ja niiden tulokset talteen, vähän kuin oma tulospalvelu lapseni peleille. Niistä tarpeista syntyi tämä sovellus.
-            </blockquote>
-            <figcaption className="mt-[18px] text-[15px] text-[var(--lp-ink-3)]">Tuomas, sovelluksen tekijä</figcaption>
-          </figure>
-          </div>
-        </Reveal>
 
         {/* Pikatesti (1.12.2026): sama vaalea paperi ja typografia kuin muissa osioissa; aiempi iltamaisema ei sopinut sivun tyyliin. */}
         <div className="lp-wrap mt-20 min-[900px]:mt-[104px]">
@@ -590,6 +613,48 @@ function Reveal({ as = 'div', className = '', children, ...aria }: { as?: 'div' 
   return <div {...props}>{children}</div>;
 }
 
+/**
+ * Tekijän tarina (4.12.2026) aiemman lainauksen tilalle, heti tosiasioiden jälkeen: lähtökohtana liikkumisen
+ * kirjaaminen ja suositukset, jalkapallo ja valmennuksen työkalut vasta sen jälkeen valinnaisina.
+ */
+function Story() {
+  return (
+    <Reveal as="section" className="pt-16 min-[900px]:pt-[88px]" aria-labelledby="story-title">
+      <div className="lp-wrap">
+        <div className="lp-reveal mx-auto max-w-[712px]">
+          <p className="text-sm font-bold text-[var(--lp-kicker)]">Tekijältä</p>
+          <h2 id="story-title" className="mt-2 font-display text-[clamp(28px,3vw,38px)] font-medium leading-[1.15] tracking-[-0.015em]">
+            Miksi tein tämän sovelluksen
+          </h2>
+          <div className="mt-5 space-y-4 text-[17px] leading-relaxed text-[var(--lp-ink-2)]">
+            <p>
+              Minulta kysyttiin kerran, paljonko lapseni liikkuu viikossa, enkä osannut vastata. Arvelin, että treeneistä, välitunneilta ja pihaleikeistä kertyy liikuntaa riittävästi,
+              mutta en tiennyt sitä varmasti. En myöskään tiennyt, mitä virallisissa liikkumissuosituksissa oikeastaan sanotaan.
+            </p>
+            <p>
+              Halusin nähdä koko kuvan yhdestä paikasta: harrastukset, koulumatkat, välitunnit ja viikonlopun retket. Kirjaamisen piti olla niin vaivatonta, että sitä jaksaa tehdä
+              viikosta toiseen. Siksi säännölliset harrastukset lisätään kerran, ja tehty treeni vain kuitataan. Viikon lopussa näkee yhdellä silmäyksellä, täyttyikö suositus.
+            </p>
+            <p>
+              Minuuttien lisäksi halusin talteen sen, miltä liikkuminen tuntui: mitä treenissä tehtiin, kuinka raskas se oli ja miten lapsi itse koki onnistuneensa. Lapsen oma
+              näkemys kirjataan kommenttiin, ja myöhemmin on mukava palata siihen, mitä hän silloin ajatteli.
+            </p>
+            <p>
+              Jalkapallon vanhempivalmentajana ja futisisänä kaipasin lisäksi selkeää paikkaa pelien ja turnausten tuloksille ja kommenteille. Samalla syntyivät työkalut
+              valmennustyöhön: peluutus, pelikello ja taktiikkataulu. Ne sopivat luontevasti samaan kokonaisuuteen, koska ne käyttävät samoja tietoja, mutta ne ovat valinnaisia,
+              eikä sovelluksen muu käyttö edellytä niitä.
+            </p>
+            <p className="font-display text-[clamp(19px,1.8vw,22px)] italic leading-[1.5] text-[var(--lp-ink)]">
+              Pääasia on silti yksinkertainen: lapsen liikkumisen saa kirjattua tarkasti mutta vaivattomasti.
+            </p>
+          </div>
+          <p className="mt-5 text-[15px] text-[var(--lp-ink-3)]">Tuomas, sovelluksen tekijä</p>
+        </div>
+      </div>
+    </Reveal>
+  );
+}
+
 /** Kutsuosoite kootaan vasta selaimessa (contact.ts). */
 function useAddress() {
   const [address, setAddress] = useState<string>();
@@ -619,13 +684,17 @@ function ThemeToggle() {
   );
 }
 
-/** Kutsukoodin kenttä. Vaalea alkusivun yläosassa, dark = pikatestin tuloksen yhteydessä tummalla taustalla. */
+/**
+ * Kutsukoodin kenttä (4.12.2026): bar = yläpalkissa PC:llä (virheet pienessä kuplassa kentän alla),
+ * panel = yläpalkin alle avautuva kenttä kapealla näytöllä, dark = pikatestin tuloksen yhteydessä tummalla taustalla.
+ */
 function InviteForm({
   inputRef,
   onUnlock,
   linkFailed,
   address,
   dark,
+  variant = dark ? 'dark' : 'panel',
   idPrefix = '',
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -633,12 +702,14 @@ function InviteForm({
   linkFailed: boolean;
   address?: string;
   dark?: boolean;
+  variant?: 'bar' | 'panel' | 'dark';
   idPrefix?: string;
 }) {
   const ids = (n: string) => (idPrefix ? `${idPrefix}-${n}` : n);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const bar = variant === 'bar';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -666,11 +737,61 @@ function InviteForm({
     '…'
   );
 
+  const input = (
+    <input
+      ref={inputRef}
+      id={ids('invite-code')}
+      className={
+        dark
+          ? 'block min-h-12 w-full min-w-0 flex-1 rounded-[10px] border-0 bg-white/95 px-4 text-base text-[#1c2b24] placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[color-mix(in_oklab,var(--hero-accent)_55%,transparent)]'
+          : bar
+            ? 'lp-input lp-input-bar'
+            : 'lp-input'
+      }
+      value={code}
+      onChange={(e) => {
+        setCode(e.target.value);
+        setError(undefined);
+      }}
+      autoComplete="off"
+      autoCapitalize="characters"
+      spellCheck={false}
+      placeholder={bar ? 'Kutsukoodi' : 'SANA-SANA-12'}
+      aria-invalid={!!error}
+      aria-describedby={error ? ids('invite-error') : bar ? undefined : ids('invite-help')}
+    />
+  );
+
+  if (bar) {
+    // Kutsulinkin virhe näkyy kuplassa, kunnes kenttään kirjoitetaan.
+    const note = error ?? (linkFailed && !code ? 'Kutsulinkin koodi ei kelpaa. Kirjoita koodi tai pyydä uusi.' : undefined);
+    return (
+      <form id={ids('kutsukoodi')} onSubmit={submit} className="relative flex items-center gap-2" noValidate>
+        <label htmlFor={ids('invite-code')} className="sr-only">
+          Kutsukoodi
+        </label>
+        {input}
+        <button type="submit" disabled={busy} className="lp-btn lp-btn-dark h-11 shrink-0 px-[18px] text-[15px] disabled:opacity-70">
+          {busy ? 'Hetki…' : 'Avaa sovellus'}
+        </button>
+        {note && (
+          <p
+            id={error ? ids('invite-error') : undefined}
+            role={error ? 'alert' : 'status'}
+            className="lp-bubble absolute right-0 top-full mt-2.5 w-[300px] text-sm font-semibold"
+          >
+            {note}
+          </p>
+        )}
+      </form>
+    );
+  }
+
   return (
     <form
       id={ids('kutsukoodi')}
       onSubmit={submit}
-      className={dark ? 'max-w-xl rounded-[1.4rem] bg-white/[0.07] p-4 ring-1 ring-white/15 sm:p-5' : 'mt-[30px] max-w-[440px] border-t border-[var(--lp-line)] pt-[22px]'}
+      className={dark ? 'max-w-xl rounded-[1.4rem] bg-white/[0.07] p-4 ring-1 ring-white/15 sm:p-5' : 'w-full max-w-[440px]'}
       noValidate
     >
       <label htmlFor={ids('invite-code')} className={`block text-sm font-bold ${dark ? '' : 'text-[var(--lp-ink-2)]'}`}>
@@ -681,27 +802,8 @@ function InviteForm({
           Kutsulinkin koodi ei kelpaa. Kirjoita koodi tai pyydä uusi.
         </p>
       )}
-      <div className={`mt-2.5 flex gap-2.5 ${dark ? '' : 'max-[480px]:flex-col'}`}>
-        <input
-          ref={inputRef}
-          id={ids('invite-code')}
-          className={
-            dark
-              ? 'block min-h-12 w-full min-w-0 flex-1 rounded-[10px] border-0 bg-white/95 px-4 text-base text-[#1c2b24] placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[color-mix(in_oklab,var(--hero-accent)_55%,transparent)]'
-              : 'lp-input'
-          }
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value);
-            setError(undefined);
-          }}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          placeholder="SANA-SANA-12"
-          aria-invalid={!!error}
-          aria-describedby={error ? ids('invite-error') : ids('invite-help')}
-        />
+      <div className="mt-2.5 flex gap-2.5">
+        {input}
         <button type="submit" disabled={busy} className={`lp-btn h-12 shrink-0 px-5 disabled:opacity-70 ${dark ? 'lp-btn-accent' : 'lp-btn-dark'}`}>
           {busy ? 'Hetki…' : dark ? 'Avaa' : 'Avaa sovellus'}
         </button>
@@ -712,12 +814,38 @@ function InviteForm({
         </p>
       ) : (
         <p id={ids('invite-help')} className={`mt-3 text-sm ${dark ? 'text-[var(--hero-ink-soft)]' : 'text-[var(--lp-ink-3)]'}`}>
-          {dark ? 'Ei koodia? Pyydä kutsu: ' : 'Sovellus on toistaiseksi kutsupohjainen. Pyydä kutsu: '}
+          {dark ? 'Ei koodia? Pyydä kutsu: ' : 'Pyydä kutsu: '}
           {link}
           {dark ? null : '. Koodin jälkeen voit tutustua esimerkkiin ennen omien tietojen lisäämistä.'}
         </p>
       )}
     </form>
+  );
+}
+
+/**
+ * Suositukset lähteineen heti otsikon alla (4.12.2026): mihin sovellus lapsen liikkumista vertaa.
+ * Luvut samat kuin RECOMMENDATIONS-vakiossa; linkki avaa UKK-instituutin oppaan uuteen välilehteen.
+ */
+function RecommendationNote() {
+  return (
+    <aside className="lp-reco mt-6 max-w-[34em]" aria-labelledby="reco-title">
+      <h2 id="reco-title" className="text-[15px] font-bold text-[var(--lp-ink)]">
+        Mihin sovellus vertaa?
+      </h2>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">
+        Virallisiin suomalaisiin liikkumissuosituksiin: kouluikäisille (7–17 v) vähintään tunti reipasta ja rasittavaa liikkumista päivässä, alle kouluikäisille vähintään 3
+        tuntia liikkumista päivässä. Suositukset on julkaissut opetus- ja kulttuuriministeriö, ja UKK-instituutti on koonnut ne yhteen.
+      </p>
+      <a
+        href={SOURCES.ukkAllAges.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2 inline-block text-[15px] font-semibold text-[var(--lp-kicker)] underline underline-offset-2"
+      >
+        Lue suositukset UKK-instituutin oppaasta
+      </a>
+    </aside>
   );
 }
 

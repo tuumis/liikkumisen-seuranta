@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.190',
+    date: '4.12.2026',
+    items: [
+      'Esittelysivu: otsikon alla kerrotaan, mihin suosituksiin sovellus vertaa ja kuka ne on julkaissut, ja linkki vie UKK-instituutin oppaaseen.',
+      'Esittelysivu: tekijän tarina siitä, miksi sovellus tehtiin. Pikatestin iso painike poistui alusta, ja kutsukoodin voi syöttää yläpalkissa.',
+    ],
+  },
+  {
     version: '1.1.189',
     date: '4.12.2026',
     items: ['Sovellus ladataan nyt Cloudflaren välityksellä. Tekijä näkee vain koostetut kävijämäärät; sovelluksessa ei edelleenkään ole analytiikkaa, mainoksia tai evästeitä. Tietosuojaseloste päivitetty.'],

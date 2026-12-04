@@ -1543,18 +1543,7 @@ html[data-bg] body::before {
   background: var(--lp-accent);
   color: var(--lp-accent-ink);
 }
-.lp-btn-quiz {
-  height: 54px;
-  padding: 0 24px;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 700;
-  background: var(--lp-accent);
-  color: var(--lp-accent-ink);
-  box-shadow: 0 10px 24px -12px rgb(150 95 40 / 0.65);
-}
-.lp-btn-accent:hover,
-.lp-btn-quiz:hover {
+.lp-btn-accent:hover {
   filter: brightness(1.04);
 }
 .lp-input {
@@ -1577,10 +1566,26 @@ html[data-bg] body::before {
   outline: 2px solid var(--lp-deep);
   outline-offset: 1px;
 }
-@media (max-width: 480px) {
-  .lp-input {
-    flex: none;
-  }
+/* Yläpalkin kutsukoodi (4.12.2026): kapea kenttä PC:llä, virheet kuplana kentän alla. */
+.lp-input-bar {
+  flex: none;
+  width: 170px;
+  height: 44px;
+  font-size: 15px;
+}
+.lp-bubble {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--lp-raised);
+  color: var(--lp-error);
+  box-shadow:
+    0 0 0 1px var(--lp-line),
+    0 12px 28px -14px rgb(0 0 0 / 0.35);
+}
+/* Suositukset otsikon alla: ohut viiva vasemmalla, ei laatikkoa. */
+.lp-reco {
+  padding-left: 16px;
+  border-left: 3px solid color-mix(in oklab, var(--lp-kicker) 55%, transparent);
 }
 .lp-facts {
   border-block: 1px solid var(--lp-line);
