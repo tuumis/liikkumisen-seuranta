@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { checkInvite } from '../../domain/invite';
 import { SOURCES } from '../../domain/recommendations';
+import { currentInstallPlatform, INSTALL_GUIDE, INSTALL_ORDER } from '../settings/install';
 import { APP_VERSION } from '../../domain/version';
 import { PrivacySheet } from '../help/Privacy';
 import { contactAddress } from './contact';
@@ -135,9 +136,9 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
           {/* Kapealla puhelimella pienempi merkki ja nimi, jotta nimi mahtuu teemapainikkeen kanssa (27.11.2026). */}
           <span className="flex min-w-0 items-center gap-2 min-[400px]:gap-2.5">
             <img src="./favicon.svg" alt="" className="size-[26px] shrink-0 min-[400px]:size-[30px]" />
-            <span className="truncate font-display text-[14.5px] font-semibold min-[400px]:text-[17px] sm:text-[19px]">Liikkumisen seuranta</span>
+            <span className="truncate font-display text-[14.5px] font-semibold min-[400px]:text-[17px] sm:max-[899px]:text-[19px] min-[1000px]:text-[19px]">Liikkumisen seuranta</span>
           </span>
-          <nav className="ml-auto hidden gap-4 text-[14px] text-[var(--lp-ink-2)] min-[900px]:flex min-[1100px]:gap-5 min-[1100px]:text-[15px]" aria-label="Alkusivun osiot">
+          <nav className="ml-auto hidden gap-3 text-[14px] text-[var(--lp-ink-2)] min-[900px]:flex min-[1000px]:gap-4 min-[1100px]:gap-5 min-[1100px]:text-[15px]" aria-label="Alkusivun osiot">
             <button type="button" className="lp-navlink" onClick={() => scrollToId('ominaisuudet')}>
               Ominaisuudet
             </button>
@@ -150,8 +151,9 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
             <button type="button" className="lp-navlink" onClick={() => scrollToId('pikatesti')}>
               Pikatesti
             </button>
-            <button type="button" className="lp-navlink" onClick={() => setPrivacy(true)}>
-              Tietosuoja
+            {/* Asennus korvasi Tietosuojan (4.12.2026): palkissa ei ole tilaa kuudennelle linkille; tietosuoja on alalaidassa. */}
+            <button type="button" className="lp-navlink" onClick={() => scrollToId('asennus')}>
+              Asennus
             </button>
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-1.5 min-[481px]:gap-2 min-[900px]:ml-0">
@@ -285,6 +287,8 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
         </Feature>
 
         {coach && <CoachTools onZoom={setZoom} onClose={() => showCoach(false)} />}
+
+        <InstallGuide />
 
         {/* Pikatesti (1.12.2026): sama vaalea paperi ja typografia kuin muissa osioissa; aiempi iltamaisema ei sopinut sivun tyyliin. */}
         <div className="lp-wrap mt-20 min-[900px]:mt-[104px]">
@@ -651,6 +655,52 @@ function Story() {
           </div>
           <p className="mt-5 text-[15px] text-[var(--lp-ink-3)]">Tuomas, sovelluksen tekijä</p>
         </div>
+      </div>
+    </Reveal>
+  );
+}
+
+/**
+ * Asennus (4.12.2026): sovellus asennetaan selaimesta, ei sovelluskaupasta. Kolme korttia (iPhone, Android, PC),
+ * tämän laitteen kortissa merkintä. Ohjeet samat kuin sovelluksessa (settings/install.ts).
+ */
+function InstallGuide() {
+  const [here] = useState(currentInstallPlatform);
+  return (
+    <Reveal as="section" id="asennus" className="scroll-mt-[84px] pt-16 min-[900px]:pt-24" aria-labelledby="install-title">
+      <div className="lp-wrap">
+        <div className="lp-reveal max-w-[712px]">
+          <p className="text-sm font-bold text-[var(--lp-kicker)]">Asennus</p>
+          <h2 id="install-title" className="mt-2 font-display text-[clamp(28px,3vw,38px)] font-medium leading-[1.15] tracking-[-0.015em]">
+            Asenna sovellus selaimesta
+          </h2>
+          <p className="mt-4 leading-relaxed text-[var(--lp-ink-2)]">
+            Sovellusta ei ladata sovelluskaupasta. Se lisätään selaimesta puhelimen aloitusnäytölle tai PC:lle omaksi sovellukseksi, jolloin se aukeaa omaan ikkunaansa ja toimii myös
+            ilman verkkoyhteyttä. Asennuksen voi tehdä jo ennen kutsukoodia, ja ohjeet näkyvät myös sovelluksessa.
+          </p>
+        </div>
+        <ul className="lp-reveal mt-8 grid gap-4 min-[900px]:grid-cols-3" aria-label="Asennusohjeet laitteittain">
+          {INSTALL_ORDER.map((p) => {
+            const g = INSTALL_GUIDE[p];
+            return (
+              <li key={p} className={`rounded-2xl border bg-[var(--lp-raised)] p-5 sm:p-6 ${p === here ? 'border-[var(--lp-kicker)]' : 'border-[var(--lp-line)]'}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[17px] font-bold">{g.title}</h3>
+                  {p === here && <span className="rounded-full bg-[var(--lp-paper-2)] px-2.5 py-1 text-xs font-bold text-[var(--lp-kicker)]">Tämä laite</span>}
+                </div>
+                <ol className="mt-3 space-y-2.5 text-[15px] leading-snug text-[var(--lp-ink-2)]">
+                  {g.steps.map((s, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="w-4 shrink-0 font-display text-lg font-medium leading-5 text-[var(--lp-kicker)]">{i + 1}</span>
+                      <span className="min-w-0">{s}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className={`mt-4 border-t border-[var(--lp-line)] pt-3 text-sm leading-snug ${p === 'ios' ? 'font-semibold text-[var(--lp-ink)]' : 'text-[var(--lp-ink-3)]'}`}>{g.note}</p>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </Reveal>
   );

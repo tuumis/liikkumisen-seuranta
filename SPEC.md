@@ -2021,3 +2021,31 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     | 1920 × 950 | 882 / 950 |
 
     1366 × 657 ja 1000 × 700 ovat liian matalia. Niissä alku mahtuu, mutta tosiasiarivi jää alle. Vaakavieritystä ei ole 375 px:stä 2560 px:iin, ja nimi mahtuu leveyksillä 600, 900, 1099, 1179 ja 1180 px.
+
+- **1.1.192 (4.12.2026) Asennusohjeet näkyviin.** Käyttäjä kysyi, onko asennus tuotu riittävän selkeästi esille. Ei ollut:
+  - esittelysivulla ei ollut asennuksesta mitään;
+  - aloituksen viimeisessä vaiheessa ja asetuksissa oli vain yksi rivi;
+  - asennuspainike oli vain kohdassa Asetukset → Laitteet (PC);
+  - Ohjeessa ei ollut asennuskohtaa.
+  iPhonessa Koti-valikon sovellus ja Safari eivät jaa tallennustilaa, joten aloituksen lopussa tullut ohje johti siihen, että Safariin syötetyt tiedot eivät näkyneet asennetussa sovelluksessa ja kutsukoodi kysyttiin uudelleen.
+  - **Yhteiset ohjeet** (`src/features/settings/install.ts`):
+    - `installPlatform(ua, touchPoints)` palauttaa ios, android tai desktop. iPad ilmoittaa itsensä Maciksi, joten kosketus erottaa sen.
+    - `INSTALL_GUIDE` sisältää kolme askelta ja huomautuksen kullekin laitteelle:
+      - **iOS:** Jaa-painike (tarvittaessa ••• ensin) → "Lisää Koti-valikkoon" → Lisää. Huomautus: asenna ennen omien tietojen lisäämistä.
+      - **Android:** Chromen ⋮ → "Asenna sovellus" / "Lisää aloitusnäyttöön".
+      - **PC:** osoiterivin asennuskuvake tai selaimen valikko → Asenna; Macin Safarissa Arkisto → Lisää Dockiin. Huomautus: asennettu sovellus käyttää samoja tietoja kuin selain.
+    - Testit ovat tiedostossa install.test.ts.
+  - **Esittelysivu:**
+    - Uusi `InstallGuide`-osio (`#asennus`) ominaisuuksien jälkeen, ennen pikatestiä. Kolme korttia, ja tämän laitteen kortissa on kehys ja merkintä "Tämä laite". Tekstissä kerrotaan, että asennuksen voi tehdä jo ennen kutsukoodia.
+    - Yläpalkissa Tietosuoja-linkin tilalla on Asennus. Tietosuoja on edelleen alalaidassa, koska palkkiin ei mahdu kuutta linkkiä.
+    - 900–999 px leveällä nimi on 17 px, ja osiolinkkien väli on 12 px (1000–1099 px: 16 px), jotta nimi mahtuu kokonaan.
+  - **Tervetulosivu:**
+    - `IosInstallFirst` näkyy iPhonella ja iPadilla, kun sovellusta ei ole asennettu. Se on ennen otsikkoa, ja siinä ovat syy, askeleet ja painike "Jatka selaimessa", joka piilottaa kortin tämän käynnin ajaksi (sessionStorage).
+    - `InstallOffer` näkyy Androidilla ja PC:llä, kun selain tarjoaa asennusta (beforeinstallprompt), ja siinä on Asenna-painike.
+  - **InstallHint** (aloituksen vaihe 4 ja Asetukset → Laite) näyttää tämän laitteen askeleet ja huomautuksen. Kun selain tarjoaa asennusta, askelten sijaan näkyy Asenna sovellus -painike.
+  - **Ohje:** uusi kohta "Miten sovellus asennetaan?" ennen kohtaa "Missä tiedot ovat…".
+  - **Tarkistettu:**
+    - iPhone-tunnisteella (Edge headless, 390 × 844): esittelysivun iPhone-kortti on merkitty tälle laitteelle ja tervetulosivun kortti näkyy, eikä vaakavieritystä tai konsolivirheitä ole.
+    - PC:llä PC-kortti on merkitty ja aloituksen vaiheen 4 ohje näkyy.
+    - Nimi mahtuu 700, 900, 999, 1000, 1100 ja 1180 px leveällä.
+    - Varsinaista asennusta oikealla iPhonella ei voitu testata.

@@ -20,7 +20,9 @@ import { today } from '../../ui/today';
 import { ProfileForm } from '../settings/ProfileForm';
 import { DEFAULT_HERO_DARK } from '../../ui/theme';
 import { TemplateSection } from '../settings/TemplateSection';
-import { InstallHint } from '../settings/InstallHint';
+import { InstallHint, isStandalone } from '../settings/InstallHint';
+import { currentInstallPlatform, INSTALL_GUIDE } from '../settings/install';
+import { useInstallPrompt } from '../desktop/settings';
 import { pickTextFile } from '../sync/fileIO';
 import { summaryText } from '../sync/useSync';
 import { IconCheck, IconChevronLeft, IconImport, IconLock, IconSync } from '../../ui/icons';
@@ -226,6 +228,7 @@ function Welcome({ onStart, onImport, onSkip, error, fromQuiz }: { onStart: () =
       {/* PC (≥900 px): mahtuu yhteen näkymään (tiivistys 27.11.2026); puhelin ennallaan. */}
       <div className="lp-wrap grid gap-10 pb-12 pt-10 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[900px]:gap-16 min-[900px]:pb-6 min-[900px]:pt-7">
         <section className="anim-rise" aria-labelledby="welcome-title">
+          <IosInstallFirst />
           <p className="text-sm font-bold text-[var(--lp-kicker)] min-[900px]:hidden">Tervetuloa</p>
           <h1 id="welcome-title" className="mt-2 min-[900px]:mt-0 font-display text-[clamp(34px,4vw,50px)] font-medium leading-[1.08] tracking-[-0.015em] min-[900px]:text-[clamp(32px,min(3.6vw,6.5vh),50px)]">
             Aloitetaan lapsen tiedoista.
@@ -273,6 +276,7 @@ function Welcome({ onStart, onImport, onSkip, error, fromQuiz }: { onStart: () =
               </p>
             )}
           </div>
+          <InstallOffer />
         </section>
 
         <aside className="anim-rise self-start rounded-2xl border border-[var(--lp-line)] bg-[var(--lp-raised)] p-6 sm:p-8 min-[900px]:p-7" aria-labelledby="welcome-data">
@@ -319,6 +323,69 @@ function Welcome({ onStart, onImport, onSkip, error, fromQuiz }: { onStart: () =
           </p>
         </aside>
       </div>
+    </div>
+  );
+}
+
+const IOS_CARD_KEY = 'iosInstallCardHidden';
+
+/**
+ * iPhone ja iPad Safarissa (4.12.2026): asennus ensin, koska Koti-valikon sovellus ei näe Safariin syötettyjä tietoja
+ * eikä kutsukoodin hyväksyntää. Jatka selaimessa piilottaa kortin tämän käynnin ajaksi.
+ */
+function IosInstallFirst() {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return sessionStorage.getItem(IOS_CARD_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (hidden || currentInstallPlatform() !== 'ios' || isStandalone()) return null;
+  const g = INSTALL_GUIDE.ios;
+  const hide = () => {
+    setHidden(true);
+    try {
+      sessionStorage.setItem(IOS_CARD_KEY, '1');
+    } catch {
+      /* yksityinen tila */
+    }
+  };
+  return (
+    <div className="mb-8 rounded-2xl border border-[var(--lp-kicker)] bg-[var(--lp-raised)] p-5" role="note" aria-labelledby="ios-install-title">
+      <h2 id="ios-install-title" className="text-[17px] font-bold">
+        Asenna ensin Koti-valikkoon
+      </h2>
+      <p className="mt-1.5 text-[15px] leading-snug text-[var(--lp-ink-2)]">
+        iPhonessa Koti-valikon sovellus ei näe Safariin syötettyjä tietoja. Asenna siis ensin, avaa sovellus kuvakkeesta ja syötä kutsukoodi siellä uudelleen.
+      </p>
+      <ol className="mt-3 space-y-2 text-[15px] leading-snug text-[var(--lp-ink-2)]">
+        {g.steps.map((s, i) => (
+          <li key={i} className="flex gap-3">
+            <span className="w-4 shrink-0 font-display text-lg font-medium leading-5 text-[var(--lp-kicker)]">{i + 1}</span>
+            <span className="min-w-0">{s}</span>
+          </li>
+        ))}
+      </ol>
+      <button type="button" onClick={hide} className="lp-btn lp-btn-line press mt-4 h-11 px-4 text-[15px]">
+        Jatka selaimessa
+      </button>
+    </div>
+  );
+}
+
+/** Android ja PC (4.12.2026): Asenna sovellus -painike, kun selain tarjoaa asennusta; muuten ohje on aloituksen lopussa. */
+function InstallOffer() {
+  const install = useInstallPrompt();
+  if (!install || isStandalone()) return null;
+  return (
+    <div className="mt-5 max-w-[34em] border-t border-[var(--lp-line)] pt-4 min-[900px]:flex min-[900px]:items-center min-[900px]:gap-4">
+      <p className="text-sm text-[var(--lp-ink-2)]">
+        <b className="font-bold">Asenna sovellus</b>, niin se aukeaa omasta kuvakkeesta ja toimii myös ilman verkkoa.
+      </p>
+      <button type="button" onClick={() => void install()} className="lp-btn lp-btn-line press mt-3 h-11 w-full shrink-0 px-5 text-[15px] sm:w-auto min-[900px]:mt-0">
+        Asenna
+      </button>
     </div>
   );
 }

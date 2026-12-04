@@ -6,6 +6,7 @@ import { Button } from '../../ui/components';
 import { IconComment } from '../../ui/icons';
 import { Sheet } from '../../ui/Sheet';
 import { CHANGELOG } from './changelog';
+import { INSTALL_GUIDE, INSTALL_ORDER } from '../settings/install';
 import { openFeedback } from './feedback';
 import { PrivacyContent } from './Privacy';
 
@@ -100,6 +101,14 @@ const TOPICS: { q: string; a: string[] }[] = [
       'Kyllä: Asetukset → Esimerkkitila → Tutustu esimerkkiin (tai aloitusnäkymän painike). Esimerkissä on kaksi keksittyä lasta, koululainen jalkapalloilija ja alle kouluikäinen sisarus, ja heidän viikkonsa, pelinsä ja analyysinsä.',
       'Esimerkki on erillään omista tiedoistasi: voit kokeilla kaikkea, eikä mikään muutu omissa tiedoissa. Poistu esimerkistä -painike (puhelimessa yläreunassa, PC:llä sivupalkissa) palaa omiin tietoihin. Esimerkki luodaan joka kerta uudelleen tämän päivän mukaan, joten esimerkissä tehdyt muutokset (kuittaukset, kirjaukset, asetukset) eivät säily seuraavaan kertaan. Esimerkissä muutetut ulkoasuvalinnat palautetaan omiksi myös silloin, jos sovelluksen sulkee poistumatta esimerkistä. Synkronointi, varmuuskopiointi ja PC:n ilmoitukset eivät ole esimerkissä käytössä.',
       'Esimerkki näyttää samalta kuin oma sovelluksesi: Viikko-näkymän korttien järjestys ja valinnat, väriteema, fontti, tausta, vaalea tai tumma tila, pääkortin teema, viikon huomioiden valinnat ja laskenta-asetukset tulevat omista asetuksistasi esimerkkiin siirryttäessä.',
+    ],
+  },
+  {
+    q: 'Miten sovellus asennetaan?',
+    a: [
+      'Sovellus asennetaan selaimesta, ei sovelluskaupasta. Asennettuna se aukeaa omasta kuvakkeesta omaan ikkunaansa ja toimii myös ilman verkkoyhteyttä.',
+      ...INSTALL_ORDER.map((p) => `${INSTALL_GUIDE[p].title}: ${INSTALL_GUIDE[p].steps.join(' ')} ${INSTALL_GUIDE[p].note}`),
+      'Asetukset → Laitteet ja varmuuskopio kertoo, onko sovellus asennettu tälle laitteelle.',
     ],
   },
   {

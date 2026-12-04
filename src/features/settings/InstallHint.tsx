@@ -1,18 +1,37 @@
 // Ohje kotinäytölle asentamiseen (SPEC 10: iPhonessa selaimen tallennus voi tyhjentyä ilman asennusta).
+// 4.12.2026: tämän laitteen askeleet (settings/install.ts) ja Asenna sovellus -painike, kun selain tarjoaa asennusta
+// (Android, PC:n Edge ja Chrome).
+
+import { Button } from '../../ui/components';
+import { useInstallPrompt } from '../desktop/settings';
+import { currentInstallPlatform, INSTALL_GUIDE } from './install';
 
 export function isStandalone(): boolean {
   return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
 export function InstallHint() {
-  if (isStandalone()) return <p className="mt-3 text-xs text-green-800">Sovellus on asennettu kotinäytölle.</p>;
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const install = useInstallPrompt();
+  if (isStandalone()) return <p className="mt-3 text-xs text-green-800">Sovellus on asennettu tälle laitteelle.</p>;
+  const g = INSTALL_GUIDE[currentInstallPlatform()];
   return (
-    <div className="mt-3 card-sunk p-3 text-xs text-slate-700">
-      <strong>Asenna kotinäytölle.</strong>{' '}
-      {ios
-        ? 'Safarissa: Jaa-painike → "Lisää Koti-valikkoon". Ilman asennusta selain voi tyhjentää tallennetut tiedot, joten tee myös varmuuskopio.'
-        : 'Selaimen valikosta: "Asenna sovellus" tai "Lisää aloitusnäyttöön". Asennettuna sovellus toimii myös ilman verkkoa.'}
+    <div className="mt-3 card-sunk p-3 text-xs leading-relaxed text-slate-700">
+      <div className="flex flex-wrap items-center gap-2">
+        <strong className="min-w-0 flex-1">Asenna sovellus tälle laitteelle</strong>
+        {install && (
+          <Button onClick={() => void install()} className="shrink-0">
+            Asenna sovellus
+          </Button>
+        )}
+      </div>
+      {!install && (
+        <ol className="mt-1.5 list-decimal space-y-0.5 pl-4">
+          {g.steps.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ol>
+      )}
+      <p className="mt-1.5">{g.note} Asennettuna sovellus toimii myös ilman verkkoyhteyttä.</p>
     </div>
   );
 }

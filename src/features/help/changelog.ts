@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.192',
+    date: '4.12.2026',
+    items: [
+      'Esittelysivulla on Asennus-osio: ohjeet iPhonelle, Androidille ja PC:lle. Tämä laite on merkitty.',
+      'iPhonella tervetulosivu neuvoo asentamaan sovelluksen ensin Koti-valikkoon, koska Koti-valikon sovellus ei näe Safariin syötettyjä tietoja.',
+      'Aloituksen ja asetusten asennusohjeessa on tämän laitteen askeleet ja Asenna sovellus -painike, kun selain tarjoaa asennusta. Ohjeessa on uusi kohta Miten sovellus asennetaan?',
+    ],
+  },
+  {
     version: '1.1.191',
     date: '4.12.2026',
     items: ['Esittelysivu: alku ja lyhyet tosiasiat mahtuvat yhteen näkymään myös läppärillä ja skaalatulla näytöllä, ja sovelluksen nimi mahtuu yläpalkkiin kaikilla leveyksillä.'],
