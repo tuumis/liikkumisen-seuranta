@@ -5,3 +5,7 @@ dev-dist
 .DS_Store
 # Paikalliset kehitystyökalujen asetukset
 .claude/
+# Instagram-postausten valmiit kuvat ja esikatselu tehdään skripteillä uudelleen (markkinointi/instagram/LUEMINUT.md)
+markkinointi/instagram/valmiit/
+markkinointi/instagram/esikatselu.html
+markkinointi/instagram/aikataulu.csv
