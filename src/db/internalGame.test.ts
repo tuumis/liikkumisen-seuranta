@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppDB } from './schema';
 import { createRepositories, type Repositories } from './repositories';
-import { gameRows, gamesCsv, playSummary, summarizeGames } from '../domain/football';
+import { countInternalGames, gameRows, gamesCsv, playSummary, summarizeGames } from '../domain/football';
 import { isOwnClub } from '../domain/opponent';
 import { previewCard } from '../domain/previewCard';
 import { playedCount, resultCard, withoutInternal } from '../domain/resultCard';
@@ -82,6 +82,17 @@ describe('seuran sisäinen peli', () => {
     const off = withoutInternal(rc);
     expect(off.games.map((g) => g.opponent)).toEqual(['HJK', 'PK-35']);
     expect(off.wins + off.draws + off.losses).toBe(2);
+
+    // Profiilin valinta Seuran sisäiset pelit tuloksiin (1.1.199): sisäinen peli lasketaan kuten muut.
+    const details = await repo.footballDetailsFor([a.sessionId]);
+    expect(countInternalGames(details, undefined)).toBe(details);
+    const counted = countInternalGames(details, true);
+    expect(counted.get(a.sessionId)!.playerGoals).toBe(3);
+    expect(details.get(a.sessionId)!.games![1].internal).toBe(true); // alkuperäinen ennallaan
+    const types = await repo.listActivityTypes({ includeArchived: true });
+    const all = gameRows([(await db.sessions.get(a.sessionId))!], counted, new Map(types.map((t) => [t.id, t])));
+    expect(all[1].internal).toBeUndefined();
+    expect(summarizeGames(all)).toMatchObject({ games: 3, wins: 1, draws: 1, losses: 1, goalsFor: 4, goalsAgainst: 4, playerGoals: 3 });
   });
 
   it('tulosrivien lomake voi poistaa merkinnän: peli palaa tuloksiin', async () => {

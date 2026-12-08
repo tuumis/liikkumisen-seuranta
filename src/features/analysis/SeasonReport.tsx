@@ -6,7 +6,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { useBackClose } from '../../ui/backClose';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { footballPeriodSummary, playSummary, POSITION_LABEL, POSITIONS, statsRows } from '../../domain/football';
+import { countInternalGames, footballPeriodSummary, playSummary, POSITION_LABEL, POSITIONS, statsRows } from '../../domain/football';
 import { highlights } from '../../domain/highlights';
 import { displayTeamName } from '../../domain/opponent';
 import { teamBreakdown } from '../../domain/teamBreakdown';
@@ -39,14 +39,14 @@ function useExtras(profile: Profile, period: Period) {
     const live = sessions.filter((s) => !s.deletedAt);
     const footballIds = new Set(typesList.filter((t) => t.sport === 'football').map((t) => t.id));
     const fbSessions = footballOn ? live.filter((s) => footballIds.has(s.activityTypeId)) : [];
-    const details = await repo.footballDetailsFor(fbSessions.map((s) => s.id));
+    const details = countInternalGames(await repo.footballDetailsFor(fbSessions.map((s) => s.id)), profile.internalInStats);
     const fb = fbSessions.length ? footballPeriodSummary({ sessions: fbSessions, details, types, planned, today }, period) : undefined;
     const play = fb ? playSummary(statsRows(fbSessions, details, types)) : undefined;
     // Joukkueittain (19.11.2026): näkyy, kun omia joukkueita ja ryhmiä on vähintään kaksi.
     const tb = fb ? teamBreakdown({ sessions: fbSessions, details, types, planned, today }, period, teams) : undefined;
     const hl = highlights(live, details, period.start, period.end);
     return { fb, play, hl, types, tb: tb?.show ? tb : undefined };
-  }, [profile.id, period.start, period.end, today, footballOn]);
+  }, [profile.id, profile.internalInStats, period.start, period.end, today, footballOn]);
 }
 
 export function SeasonReport({ profile, s, p, onClose }: { profile: Profile; s: LongTermSummary; p?: LongTermSummary; onClose: () => void }) {
@@ -278,7 +278,7 @@ export function SeasonReport({ profile, s, p, onClose }: { profile: Profile; s: 
               {fb.participation.adherenceRate !== null && <li>Osallistuminen suunniteltuihin: {pct(fb.participation.adherenceRate)}</li>}
               {play && play.share !== null && (
                 <li>
-                  Kentällä {pct(play.share)} peliajasta ({play.shareGames}/{play.games} pelistä tiedossa)
+                  Kentällä {pct(play.share)} peliajasta{play.shareGames < play.games ? ` (laskettu ${play.shareGames} pelistä ${play.games}:stä, joista peliaika on tiedossa)` : ''}
                 </li>
               )}
               {play && play.positionGames > 0 && (

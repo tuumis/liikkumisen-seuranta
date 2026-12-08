@@ -44,6 +44,7 @@ export type ProfileFormValues = Pick<Profile, 'name' | 'kind' | 'birthYear' | 'b
   photo: Profile['photo'];
   football: Profile['football'];
   coach: Profile['coach'];
+  internalInStats: Profile['internalInStats'];
   insightsRec: Profile['insightsRec'];
   insightsLoad: Profile['insightsLoad'];
 };
@@ -84,6 +85,7 @@ export function ProfileForm({
   const football = footballChoice ?? (initial ? !!inferredFootball : false);
   // Valmentaja (1.12.2026): oletuksena pois; näkyy vain, kun jalkapallo on valittu.
   const [coachOn, setCoachOn] = useState(initial?.coach === true);
+  const [internalOn, setInternalOn] = useState(initial?.internalInStats === true);
   // Viikon huomiot (24.11.2026): oletuksena päällä; vain poisto tallennetaan.
   const [insightsRec, setInsightsRec] = useState(initial?.insightsRec !== false);
   const [insightsLoad, setInsightsLoad] = useState(initial?.insightsLoad !== false);
@@ -174,6 +176,7 @@ export function ProfileForm({
         football: footballChoice ?? (initial ? inferredFootball : false),
         // Jalkapallo pois: valinta säilyy piilossa (pelaajalistat tallessa).
         coach: football ? (coachOn ? true : undefined) : initial?.coach,
+        internalInStats: football ? (internalOn ? true : undefined) : initial?.internalInStats,
         insightsRec: insightsRec ? undefined : false,
         insightsLoad: insightsLoad ? undefined : false,
       });
@@ -308,6 +311,14 @@ export function ProfileForm({
             onChange={setCoachOn}
             label={`Valmennan ${raw.name.trim() ? `joukkuetta, jossa ${raw.name.trim()} pelaa` : 'lapsen joukkuetta'}`}
             text="Joukkueen tietoihin (Jalkapallo → Joukkueet) tulee Pelaajat: pelinumerot, pelipaikat ja taidot. Koskee vain tämän profiilin joukkueita. Pois päältä tiedot säilyvät piilossa."
+          />
+        )}
+        {football && (
+          <Switch
+            on={internalOn}
+            onChange={setInternalOn}
+            label="Seuran sisäiset pelit tuloksiin"
+            text="Oman seuran joukkuetta vastaan pelatut pelit lasketaan tuloksiin, maaleihin ja tilastoihin kuten muutkin. Pois päältä ne näkyvät pelilistassa, mutta eivät tuloksissa."
           />
         )}
       </fieldset>

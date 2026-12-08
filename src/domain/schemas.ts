@@ -44,6 +44,7 @@ export const profileSchema = either(
     heroThemeDark: z.enum(['app', 'evening', 'pitch', 'morning', 'graphite', 'profile']).optional().catch(undefined),
     shirtNumber: z.number().int().min(0).max(99).optional().catch(undefined),
     coach: z.boolean().optional(),
+    internalInStats: z.boolean().optional(),
     sortOrder: z.number(),
     archived: z.boolean(),
     createdAt: ts,

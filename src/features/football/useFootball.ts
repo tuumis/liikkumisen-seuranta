@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { FootballInput } from '../../domain/football';
+import { countInternalGames, type FootballInput } from '../../domain/football';
 import type { ActivityType, ISODate, UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { today as todayFn } from '../../ui/today';
@@ -19,7 +19,9 @@ export function useFootball(profileId: UUID | undefined, from: ISODate = '0000-0
     const typesList = await repo.listActivityTypes({ includeArchived: true });
     const footballIds = new Set(typesList.filter((t) => t.sport === 'football').map((t) => t.id));
     const sessions = (await repo.sessionsInRange(profileId, from, to)).filter((s) => footballIds.has(s.activityTypeId));
-    const [details, planned] = await Promise.all([repo.footballDetailsFor(sessions.map((s) => s.id)), repo.plansInRange(profileId, from, to)]);
+    const [raw, planned, profiles] = await Promise.all([repo.footballDetailsFor(sessions.map((s) => s.id)), repo.plansInRange(profileId, from, to), repo.listProfiles({ includeArchived: true })]);
+    // Seuran sisäiset pelit tuloksiin, jos profiilissa niin valittu (1.1.199).
+    const details = countInternalGames(raw, profiles.find((p) => p.id === profileId)?.internalInStats);
     return { key, sessions, details, planned, typesList };
   }, [profileId, from, to]);
   const fresh = raw && raw.key === key ? raw : undefined;

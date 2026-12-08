@@ -103,6 +103,11 @@ export interface Profile extends SyncFields {
    * Koskee vain oman lapsen joukkueita ja pelejä.
    */
   coach?: boolean;
+  /**
+   * Seuran sisäiset pelit tuloksiin (1.1.199): true = sisäisiksi merkityt pelit lasketaan tuloksiin, maaleihin ja
+   * tilastoihin kuten muutkin. Puuttuu = eivät ole mukana (oletus).
+   */
+  internalInStats?: boolean;
   sortOrder: number;
   archived: boolean;
   createdAt: Timestamp;

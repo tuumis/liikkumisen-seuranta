@@ -490,6 +490,8 @@ export interface PlaySummary {
   shareGames: number;
   /** Pelasiko-merkinnät: koko pelin, osan, ei pelannut. */
   played: Record<PlayedState, number>;
+  /** Pelit, joihin on merkitty "Osan" ilman tarkkoja minuutteja: eivät ole osuudessa (1.1.199). */
+  partNoMin: number;
 }
 
 /**
@@ -504,8 +506,10 @@ export function playSummary(rows: GameRow[]): PlaySummary {
   let onField = 0;
   let length = 0;
   let shareGames = 0;
+  let partNoMin = 0;
   for (const r of rows) {
     games += r.games;
+    if (r.played === 'part' && (r.playedMin === undefined || r.playedMin === null || r.playedEstimate)) partNoMin += r.games;
     if (r.positions?.length) {
       positionGames += r.games;
       for (const p of new Set(r.positions)) positions[p] += r.games;
@@ -523,7 +527,43 @@ export function playSummary(rows: GameRow[]): PlaySummary {
       shareGames += r.games;
     }
   }
-  return { games, positionGames, positions, share: length > 0 ? onField / length : null, shareGames, played };
+  return { games, positionGames, positions, share: length > 0 ? onField / length : null, shareGames, played, partNoMin };
+}
+
+/**
+ * Peliaikaosuuden selite (1.1.199): mistä peleistä prosentti on laskettu ja miksi osa puuttuu.
+ * Esim. "Laskettu 7 pelistä 10:stä. 3 pelissä merkintä Osan ilman minuutteja."
+ */
+export function playShareNote(s: PlaySummary): string | undefined {
+  if (s.share === null || s.shareGames >= s.games) return undefined;
+  const parts = [`Laskettu ${s.shareGames} pelistä ${s.games}:stä, joista peliaika on tiedossa.`];
+  if (s.partNoMin > 0) parts.push(`${s.partNoMin} pelissä on Pelasiko-merkintä Osan ilman minuutteja, joten ${s.partNoMin === 1 ? 'sen' : 'niiden'} peliaikaa ei tiedetä.`);
+  const none = s.games - s.shareGames - s.partNoMin;
+  if (none > 0) parts.push(`${none} pelistä ei ole kirjattu peliaikaa.`);
+  return parts.join(' ');
+}
+
+/**
+ * Seuran sisäiset pelit tuloksiin (1.1.199, profiilin valinta): kun valinta on päällä, sisäinen-merkintä ohitetaan,
+ * jolloin pelit lasketaan tuloksiin, maaleihin ja tilastoihin kuten muutkin. Pois päältä lisätiedot palautuvat sellaisinaan.
+ */
+export function countInternalGames(details: Map<UUID, FootballDetails>, on: boolean | undefined): Map<UUID, FootballDetails> {
+  if (!on) return details;
+  const out = new Map<UUID, FootballDetails>();
+  for (const [id, d] of details) {
+    if (!d.games?.some((g) => g.internal)) {
+      out.set(id, d);
+      continue;
+    }
+    // Kerran maalit lasketaan tallennettaessa ilman sisäisiä pelejä; valinnan ollessa päällä mukaan kaikki pelit.
+    const withGoals = d.games.filter((g) => g.playerGoals !== undefined);
+    out.set(id, {
+      ...d,
+      games: d.games.map((g) => (g.internal ? { ...g, internal: undefined } : g)),
+      ...(withGoals.length ? { playerGoals: withGoals.reduce((a, g) => a + g.playerGoals!, 0) } : {}),
+    });
+  }
+  return out;
 }
 
 /** Kausi ja vuosi pelilistan suodatukseen ja rinnakkaisvertailuun. */

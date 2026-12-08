@@ -3,6 +3,10 @@
 
 import { clockText } from '../../domain/clock';
 import { useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { repo, type FixtureEntry } from '../../db/repositories';
+import { sessionIdFromPlanned } from '../../domain/ids';
+import { LineupView, useLineupIds } from '../games/LineupView';
 import {
   friendlyRows, gameRows,
   gamesCsv,
@@ -11,6 +15,7 @@ import {
   normalizeName,
   OUTCOME_LABEL,
   playSummary,
+  playShareNote,
   POSITION_LABEL,
   POSITIONS,
   preferredName,
@@ -28,7 +33,7 @@ import { num1 } from '../../ui/statusText';
 import { goalsLabel } from '../../ui/labels';
 import { resultLine } from './FootballSection';
 import { useFootball } from './useFootball';
-import { IconChevronLeft, IconShare } from '../../ui/icons';
+import { IconChevronLeft, IconShare, IconUsers } from '../../ui/icons';
 import { InfoLink, SHARE_PILL } from '../../ui/InfoLink';
 import { openResultShare } from '../share/ResultShare';
 import { PlayerCard } from './PlayerCard';
@@ -37,6 +42,28 @@ const ALL = '';
 
 export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () => void }) {
   const data = useFootball(profile.id);
+  // Pelattujen päivien peluutukset (1.1.199): valmentaja avaa ne Tulokset-sivulta; avautuvat lukittuina.
+  const coach = profile.coach === true;
+  const lineupIds = useLineupIds(profile);
+  const fixtures = useLiveQuery(() => (coach ? repo.listFixtures(profile.id) : Promise.resolve([] as FixtureEntry[])), [coach, profile.id]);
+  const lineupBySession = useMemo(
+    () => new Map((fixtures ?? []).filter((f) => !f.plan.deletedAt && lineupIds?.has(f.plan.id)).map((f) => [sessionIdFromPlanned(f.plan.id), f])),
+    [fixtures, lineupIds],
+  );
+  const [lineupOf, setLineupOf] = useState<FixtureEntry | null>(null);
+  const openLineup = async (f: FixtureEntry) => {
+    try {
+      const cur = await repo.getLineup(f.plan.id);
+      if (cur && !cur.deletedAt && !cur.locked) await repo.updateLineup(f.plan.id, (c) => ({ ...(c ?? cur), locked: true }));
+    } catch {
+      // Avautuu silti; lukituksen voi tehdä näkymässä.
+    }
+    setLineupOf(f);
+  };
+  const lineupFor = (sessionId: string) => {
+    const f = lineupBySession.get(sessionId);
+    return f ? () => void openLineup(f) : undefined;
+  };
   const [season, setSeason] = useState(ALL);
   const [year, setYear] = useState(ALL);
   const [team, setTeam] = useState(ALL);
@@ -179,12 +206,13 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
                 <div className="mb-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
                   <span className="min-w-[min(100%,14rem)] flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">🏆 {g.title}</span>
                   {g.rows[0].link && <InfoLink href={g.rows[0].link} compact />}
+                  {lineupFor(g.rows[0].sessionId) && <LineupButton onClick={lineupFor(g.rows[0].sessionId)!} />}
                   {g.rows.some((r) => r.outcome) && <ShareButton sessionId={g.rows[0].sessionId} />}
                 </div>
               )}
               <ul className={g.title ? 'border-l-2 border-slate-200 pl-2' : ''}>
                 {g.rows.map((r) => (
-                  <GameLine key={`${r.sessionId}:${r.index ?? 0}`} r={r} showDate={!g.title} />
+                  <GameLine key={`${r.sessionId}:${r.index ?? 0}`} r={r} showDate={!g.title} onLineup={g.title ? undefined : lineupFor(r.sessionId)} />
                 ))}
               </ul>
             </li>
@@ -231,12 +259,13 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
       </div>
       </div>
       </div>
+      {lineupOf && <LineupView profile={profile} entry={lineupOf} onClose={() => setLineupOf(null)} />}
       <p className="text-center text-xs text-slate-500">Tulokset ovat joukkueen tuloksia eivätkä vaikuta lapsen arvioihin tai muihin mittareihin.</p>
     </div>
   );
 }
 
-function GameLine({ r, showDate }: { r: GameRow; showDate: boolean }) {
+function GameLine({ r, showDate, onLineup }: { r: GameRow; showDate: boolean; onLineup?: () => void }) {
   const friendly = r.kind === 'friendly';
   const scored = r.goalsFor !== undefined && r.goalsAgainst !== undefined;
   const res = r.outcome || (r.internal && scored) ? `${r.goalsFor}–${r.goalsAgainst}` : r.internal ? '–' : r.games > 1 ? `${r.games} peliä` : 'ei tulosta';
@@ -272,13 +301,22 @@ function GameLine({ r, showDate }: { r: GameRow; showDate: boolean }) {
       {r.outcome && <span className="w-6 shrink-0 rounded bg-slate-100 text-center text-xs font-semibold text-slate-700">{OUTCOME_LABEL[r.outcome]}</span>}
       </div>
       {/* Toiminnot omalla rivillään (24.11.2026): tekstipainikkeet eivät mahtuneet tuloksen viereen. */}
-      {showDate && (r.link || (r.outcome && !friendly)) && (
+      {showDate && (r.link || (r.outcome && !friendly) || onLineup) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-16">
+          {onLineup && <LineupButton onClick={onLineup} />}
           {r.outcome && !friendly && <ShareButton sessionId={r.sessionId} />}
           {r.link && <InfoLink href={r.link} compact />}
         </div>
       )}
     </li>
+  );
+}
+
+function LineupButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={SHARE_PILL} title="Avaa pelipäivän peluutus (lukittuna)">
+      <IconUsers size="0.9rem" /> Peluutus
+    </button>
   );
 }
 
@@ -332,7 +370,7 @@ function SummaryBlock({ s, name }: { s: ReturnType<typeof summarizeGames>; name:
   );
 }
 
-const PLAYED_TEXT: Record<PlayedState, string> = { full: 'koko pelin', part: 'osan', none: 'ei pelannut' };
+const PLAYED_TEXT: Record<PlayedState, string> = { full: 'Koko pelin', part: 'Osan', none: 'Ei' };
 
 /** Pelipaikat ja peliaika kausittain (uusin ensin): yhden värin palkit ja suorat arvot. */
 function PlayCard({ rows }: { rows: GameRow[] }) {
@@ -353,17 +391,16 @@ function PlayCard({ rows }: { rows: GameRow[] }) {
             {s.share !== null && (
               <p className="mt-1 text-sm text-slate-700">
                 Kentällä <strong className="tabular-nums">{Math.round(s.share * 100)} %</strong> peliajasta
-                <span className="text-xs text-slate-500">
-                  {' '}
-                  ({s.shareGames}/{s.games} pelistä tiedossa)
-                </span>
               </p>
             )}
+            {/* Selite (1.1.199): käyttäjä ei ymmärtänyt lyhyitä "7/10 pelistä tiedossa" ja "osan 3". */}
+            {playShareNote(s) && <p className="text-xs leading-relaxed text-slate-500">{playShareNote(s)}</p>}
             {s.played.full + s.played.part + s.played.none > 0 && (
               <p className="text-xs text-slate-500">
+                Pelasiko-merkinnät:{' '}
                 {(['full', 'part', 'none'] as const)
                   .filter((k) => s.played[k] > 0)
-                  .map((k) => `${PLAYED_TEXT[k]} ${s.played[k]}`)
+                  .map((k) => `${PLAYED_TEXT[k]} ${s.played[k]} ${s.played[k] === 1 ? 'peli' : 'peliä'}`)
                   .join(' · ')}
               </p>
             )}

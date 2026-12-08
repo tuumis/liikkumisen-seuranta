@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, monthPeriod, seasonPeriod } from '../../domain/dates';
-import { seasonKey } from '../../domain/football';
+import { countInternalGames, seasonKey } from '../../domain/football';
 import { highlights, ratingVerdict, type RatingVerdict } from '../../domain/highlights';
 import type { ActivityType, Period, Profile, UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
@@ -53,9 +53,9 @@ export function HighlightsCard({ profile, week, fixed, className = '' }: { profi
 
   const data = useLiveQuery(async () => {
     const [sessions, types] = await Promise.all([repo.sessionsInRange(profile.id, prevFrom, period.end), repo.listActivityTypes({ includeArchived: true })]);
-    const details = await repo.footballDetailsFor(sessions.map((s) => s.id));
+    const details = countInternalGames(await repo.footballDetailsFor(sessions.map((s) => s.id)), profile.internalInStats);
     return { sessions, details, types: new Map<UUID, ActivityType>(types.map((t) => [t.id, t])) };
-  }, [profile.id, prevFrom, period.end]);
+  }, [profile.id, profile.internalInStats, prevFrom, period.end]);
 
   const h = useMemo(() => (data ? highlights(data.sessions, data.details, period.start, period.end) : null), [data, period.start, period.end]);
   const prev = useMemo(() => (data ? highlights(data.sessions, data.details, prevFrom, addDays(period.start, -1)) : null), [data, prevFrom, period.start]);

@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.199',
+    date: '8.12.2026',
+    items: [
+      'Profiilin asetuksissa voi valita Seuran sisäiset pelit tuloksiin: silloin oman seuran joukkuetta vastaan pelatut pelit lasketaan tuloksiin, maaleihin ja tilastoihin kuten muutkin. Oletuksena ne eivät ole tuloksissa.',
+      'Pelipaikat ja peliaika -kortti kertoo selvemmin, mistä peleistä kentällä-prosentti on laskettu ja miksi osa peleistä puuttuu (esim. Pelasiko-merkintä Osan ilman minuutteja).',
+      'Kun päivän pelit on pelattu, Pelipäivä-kortin Sulje pelipäivä -painike piilottaa kortin ja lukitsee peluutuksen. Pelatun päivän peluutuksen saa myöhemmin auki Tulokset-sivun Peluutus-painikkeesta.',
+    ],
+  },
+  {
     version: '1.1.198',
     date: '8.12.2026',
     items: [

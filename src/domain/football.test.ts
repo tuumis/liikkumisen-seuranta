@@ -251,6 +251,20 @@ describe('pelipaikat ja peliaika (playSummary)', () => {
     expect(s.shareGames).toBe(4);
     expect(s.share).toBeCloseTo((30 + 45 + 0 + 45) / (45 * 4));
     expect(s.played).toEqual({ full: 1, part: 1, none: 1 });
+    expect(s.partNoMin).toBe(1);
+  });
+  it('osuuden selite kertoo, mistä peleistä prosentti on laskettu (1.1.199)', async () => {
+    const { playSummary, playShareNote } = await import('./football');
+    const s = playSummary([
+      { ...base, playedMin: 30, gameMin: 45 },
+      { ...base, played: 'part', gameMin: 45 },
+      { ...base, played: 'part', gameMin: 45 },
+      { ...base, gameMin: 45 },
+    ]);
+    expect(playShareNote(s)).toBe(
+      'Laskettu 1 pelistä 4:stä, joista peliaika on tiedossa. 2 pelissä on Pelasiko-merkintä Osan ilman minuutteja, joten niiden peliaikaa ei tiedetä. 1 pelistä ei ole kirjattu peliaikaa.',
+    );
+    expect(playShareNote(playSummary([{ ...base, playedMin: 30, gameMin: 45 }]))).toBeUndefined();
   });
   it('ilman pelin pituutta ei osuutta', async () => {
     const { playSummary } = await import('./football');

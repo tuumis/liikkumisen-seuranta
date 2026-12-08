@@ -6,7 +6,7 @@ import { useBackClose } from '../../ui/backClose';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { minDate, seasonPeriod } from '../../domain/dates';
-import { seasonKey } from '../../domain/football';
+import { countInternalGames, seasonKey } from '../../domain/football';
 import { periodReport } from '../../domain/report';
 import type { ActivityType, Profile } from '../../domain/types';
 import { repo } from '../../db/repositories';
@@ -46,7 +46,7 @@ function useStory(profile: Profile): StorySlide[] | undefined {
     ]);
     const types = new Map<string, ActivityType>(typesList.map((t) => [t.id, t]));
     const footballIds = sessions.filter((s) => types.get(s.activityTypeId)?.sport === 'football').map((s) => s.id);
-    const footballDetails = await repo.footballDetailsFor(footballIds);
+    const footballDetails = countInternalGames(await repo.footballDetailsFor(footballIds), profile.internalInStats);
     const report = periodReport({ profile, period: { ...season, end }, sessions, estimates, flags, planned, types, settings, today });
     return buildStory({ name: profile.name, seasonLabel: seasonKey(today), report, sessions, types, footballDetails, football: footballOn, teams, load: profile.insightsLoad !== false });
   }, [profile, season.start, end, today, footballOn]);

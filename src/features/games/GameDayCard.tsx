@@ -67,6 +67,25 @@ interface DayItem {
   fixture?: FixtureEntry;
 }
 
+/** Suljetut pelipäivä-kortit (1.1.199): tämän päivän kohteet tällä laitteella; seuraavana päivänä lista nollautuu. */
+const CLOSED_KEY = 'gameDayClosed';
+function readClosed(today: string): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? 'null') as { date?: string; keys?: string[] } | null;
+    return v?.date === today && Array.isArray(v.keys) ? v.keys : [];
+  } catch {
+    return [];
+  }
+}
+function writeClosed(today: string, keys: string[]): void {
+  try {
+    if (keys.length) localStorage.setItem(CLOSED_KEY, JSON.stringify({ date: today, keys }));
+    else localStorage.removeItem(CLOSED_KEY);
+  } catch {
+    // Ilman laitteen muistia kortti sulkeutuu vain tämän käynnin ajaksi.
+  }
+}
+
 const firstTime = (it: DayItem) => it.fixture?.fixture?.games?.[0]?.time ?? it.fixture?.plan.startTime ?? it.entry?.games[0]?.time ?? '99:99';
 
 export function GameDayCard({ profile }: { profile: Profile }) {
@@ -86,6 +105,13 @@ export function GameDayCard({ profile }: { profile: Profile }) {
   const friendlies = useTodayFriendlies(profile.id, today);
   const fixtures = useLiveQuery(() => repo.listFixtures(profile.id, today, today), [profile.id, today]);
   const [open, setOpen] = useState<LineupOpen>(null);
+  const [closed, setClosed] = useState<{ date: string; keys: string[] }>(() => ({ date: today, keys: readClosed(today) }));
+  const closedKeys = closed.date === today ? closed.keys : readClosed(today);
+  const setClosedKey = (key: string, on: boolean) => {
+    const keys = on ? [...new Set([...readClosed(today), key])] : readClosed(today).filter((k) => k !== key);
+    writeClosed(today, keys);
+    setClosed({ date: today, keys });
+  };
   const items = useMemo(() => {
     if (!games || !friendlies || !fixtures) return [];
     const fx = new Map(fixtures.filter((f) => !f.plan.deletedAt).map((f) => [f.plan.id, f]));
@@ -97,15 +123,40 @@ export function GameDayCard({ profile }: { profile: Profile }) {
   }, [games, friendlies, fixtures]);
   return (
     <>
-      {items.map((it) => (
-        <DayCard key={it.key} profile={profile} item={it} coachLineup={coach && !!it.planId && !!ids?.has(it.planId)} onOpen={setOpen} toolOpen={open !== null} />
-      ))}
+      {items
+        .filter((it) => !closedKeys.includes(it.key))
+        .map((it) => (
+          <DayCard
+            key={it.key}
+            profile={profile}
+            item={it}
+            coachLineup={coach && !!it.planId && !!ids?.has(it.planId)}
+            onOpen={setOpen}
+            toolOpen={open !== null}
+            onCloseDay={(on) => setClosedKey(it.key, on)}
+          />
+        ))}
       <LineupHost profile={profile} open={open} onChange={setOpen} />
     </>
   );
 }
 
-function DayCard({ profile, item, coachLineup, onOpen, toolOpen }: { profile: Profile; item: DayItem; coachLineup: boolean; onOpen: (o: LineupOpen) => void; toolOpen: boolean }) {
+function DayCard({
+  profile,
+  item,
+  coachLineup,
+  onOpen,
+  toolOpen,
+  onCloseDay,
+}: {
+  profile: Profile;
+  item: DayItem;
+  coachLineup: boolean;
+  onOpen: (o: LineupOpen) => void;
+  toolOpen: boolean;
+  /** Sulje pelipäivä (1.1.199): true piilottaa kortin tältä päivältä, false tuo takaisin (Kumoa). */
+  onCloseDay: (closed: boolean) => void;
+}) {
   const today = todayFn();
   const toast = useToast();
   const { entry, friendly, planId } = item;
@@ -224,6 +275,24 @@ function DayCard({ profile, item, coachLineup, onOpen, toolOpen }: { profile: Pr
     if (r.created) {
       toast(`${entry.name} kirjattu · ${single ? 'tulos' : `peli ${index + 1}`} tallennettu`, { label: 'Kumoa', run: () => repo.undoConfirm([r.sessionId]) }, 'success');
     } else toast(single ? 'Tulos tallennettu' : `Peli ${index + 1} tallennettu`, undefined, 'success');
+  };
+
+  // Sulje pelipäivä (1.1.199, käyttäjän toive): peluutus lukitaan ja jää talteen; Tulokset-sivulta sen saa auki.
+  const closeDay = async () => {
+    const lockIt = !!tools && !tools.locked && !!planId;
+    try {
+      if (lockIt) await repo.updateLineup(planId!, (cur) => ({ ...(cur ?? tools!), locked: true }));
+    } catch {
+      // Kortti sulkeutuu silti; lukituksen voi tehdä peluutuksessa.
+    }
+    onCloseDay(true);
+    toast(tools ? 'Pelipäivä suljettu. Peluutus on tallessa lukittuna: Tulokset-sivun Peluutus-painike avaa sen.' : 'Pelipäivä suljettu', {
+      label: 'Kumoa',
+      run: () => {
+        onCloseDay(false);
+        if (lockIt) void repo.updateLineup(planId!, (cur) => ({ ...(cur ?? tools!), locked: undefined }));
+      },
+    });
   };
 
   // Valmentajan työkalut ja aloituskokoonpano.
@@ -390,6 +459,17 @@ function DayCard({ profile, item, coachLineup, onOpen, toolOpen }: { profile: Pr
           )}
 
           {pitch && list}
+
+          {state.phase === 'done' && (
+            <button
+              type="button"
+              onClick={() => void closeDay()}
+              className="press inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl px-3.5 text-sm font-semibold text-[#ffffff]/85 ring-1 ring-[#ffffff]/20 hover:bg-[#ffffff]/[0.08]"
+              title={tools ? 'Piilota kortti tältä päivältä; peluutus lukitaan ja jää talteen' : 'Piilota kortti tältä päivältä'}
+            >
+              <IconCheck size="1rem" /> Sulje pelipäivä
+            </button>
+          )}
         </div>
 
         {pitch ? (

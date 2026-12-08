@@ -15,7 +15,7 @@ import type { ActivityType, ISODate, Profile, RecommendationGroup } from '../../
 import { weekReport, type WeekReport as WeekReportData, type WeekReportDay } from '../../domain/weekReport';
 import { repo } from '../../db/repositories';
 import { useFootballEnabled } from '../football/useFootballEnabled';
-import { typesForFootball } from '../../domain/football';
+import { countInternalGames, typesForFootball } from '../../domain/football';
 import { FLAG_LABEL } from '../week/DaySheet';
 import { formatDate } from '../../ui/format';
 import { Button } from '../../ui/components';
@@ -42,9 +42,9 @@ function useWeekReport(profile: Profile, weekStart: ISODate): { data: WeekReport
     const types = new Map<string, ActivityType>((typesForFootball(typesList, footballOn) ?? []).map((t) => [t.id, t]));
     const live = sessions.filter((s) => !s.deletedAt);
     const fb = footballOn ? live.filter((s) => types.get(s.activityTypeId)?.sport === 'football') : [];
-    const details = fb.length ? await repo.footballDetailsFor(fb.map((s) => s.id)) : undefined;
+    const details = fb.length ? countInternalGames(await repo.footballDetailsFor(fb.map((s) => s.id)), profile.internalInStats) : undefined;
     return { sessions: live, flags, types, details };
-  }, [profile.id, period.start, period.end, footballOn]);
+  }, [profile.id, profile.internalInStats, period.start, period.end, footballOn]);
   return useMemo(() => {
     if (!report || !extra) return undefined;
     const group = report.group.group;
