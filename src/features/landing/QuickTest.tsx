@@ -1,19 +1,41 @@
-// Alkusivun pikatesti (18.11.2026): muutama nopea kysymys ja karkea arvio suhteessa liikkumissuositukseen.
-// Lopuksi kehotus pyytää kutsukoodi; vastaukset esitäyttävät ohjelman aloituksen (vain muistissa).
+// Alkusivun pikatesti (18.11.2026; kaikenikäisille 8.12.2026): muutama nopea kysymys ja arvio suhteessa
+// liikkumissuositukseen. Lapselle ikä, harrastukset ja arki; aikuiselle lajit tehoineen, arjen kävely ja lihaskunto.
+// Lopuksi kehotus pyytää kutsukoodi; vastaukset esitäyttävät sovelluksen aloituksen (vain muistissa).
 
 import { useState, type ReactNode } from 'react';
-import { computeQuick, prefillFromQuick, QUICK_HOBBIES, quickGroup, schoolQuestionNeeded, type Commute, type HobbyKey, type Level, type QuickAnswers, type QuickResult } from '../../domain/quickCheck';
-import { RECOMMENDATIONS } from '../../domain/recommendations';
+import {
+  ADULT_AGE,
+  computeQuick,
+  hobbyDef,
+  hobbyDefs,
+  INTENSITY_CHOICE_LABEL,
+  isOlder,
+  OLDER_AGE,
+  prefillFromQuick,
+  quickGroup,
+  schoolPeText,
+  schoolQuestionNeeded,
+  type Commute,
+  type HobbyKey,
+  type Level,
+  type QuickAnswers,
+  type QuickGroup,
+  type QuickResult,
+} from '../../domain/quickCheck';
+import { adultRecommendation, RECOMMENDATIONS } from '../../domain/recommendations';
+import type { IntensityPreset } from '../../domain/types';
 import { today } from '../../ui/today';
 import { setQuickPrefill } from './quickPrefill';
 import { IconCheck, IconClose } from '../../ui/icons';
 
-type StepId = 'age' | 'school' | 'daycare' | 'hobbies' | 'commute' | 'recess' | 'play' | 'vigorous' | 'strength';
+type StepId = 'age' | 'school' | 'daycare' | 'hobbies' | 'commute' | 'recess' | 'play' | 'vigorous' | 'strength' | 'everyday';
 
 const START: QuickAnswers = { age: 0, hobbies: [], commute: 'car', commuteMin: 0, recess: 1, daycare: true, play: 1, vigorousDays: 0, strengthDays: 0 };
 
 function stepsFor(a: QuickAnswers, month: number): StepId[] {
   if (!a.age) return ['age'];
+  // Aikuinen: neljä kysymystä (ikä, lajit tehoineen, arjen kävely ja pyöräily, lihaskunto).
+  if (quickGroup(a.age) === 'adult') return ['age', 'hobbies', 'everyday', 'strength'];
   const head: StepId[] = schoolQuestionNeeded(a.age, month) ? ['age', 'school'] : ['age'];
   if (quickGroup(a.age, a.inSchool) === 'school_age') return [...head, 'hobbies', 'commute', 'recess', 'play', 'vigorous', 'strength'];
   return a.daycare ? [...head, 'daycare', 'hobbies', 'commute', 'play'] : [...head, 'daycare', 'hobbies', 'play'];
@@ -25,7 +47,7 @@ function nowYm(): [number, number] {
   return [Number(t.slice(0, 4)), Number(t.slice(5, 7))];
 }
 
-const MINUTES = [30, 45, 60, 75, 90, 120];
+const MINUTES = [20, 30, 45, 60, 75, 90, 120];
 
 /** intro = otsikko ja esittely: kysymysten aikana vierellä (PC), tuloksen aikana yläpuolella. */
 export function QuickTest({ intro, invite }: { intro: ReactNode; invite: ReactNode }) {
@@ -35,8 +57,11 @@ export function QuickTest({ intro, invite }: { intro: ReactNode; invite: ReactNo
   const [year, month] = nowYm();
   const steps = stepsFor(a, month);
   const id = steps[step];
-  const school = a.age ? quickGroup(a.age, a.inSchool) === 'school_age' : true;
-  // Kysymysten määrä näytetään vasta, kun ikä tiedetään (koululaisella 7, pienemmällä 4–5).
+  const group: QuickGroup = a.age ? quickGroup(a.age, a.inSchool) : 'school_age';
+  const school = group === 'school_age';
+  const adult = group === 'adult';
+  const older = adult && isOlder(a.age);
+  // Kysymysten määrä näytetään vasta, kun ikä tiedetään (koululaisella 7, pienemmällä 4–5, aikuisella 4).
   const total = a.age ? steps.length : 7;
 
   function next(patch: Partial<QuickAnswers> = {}) {
@@ -61,7 +86,7 @@ export function QuickTest({ intro, invite }: { intro: ReactNode; invite: ReactNo
       <>
         {intro}
         <div className="mt-6">
-          <Result r={result} invite={invite} onRestart={restart} />
+          <Result r={result} age={a.age} invite={invite} onRestart={restart} />
         </div>
       </>
     );
@@ -83,10 +108,10 @@ export function QuickTest({ intro, invite }: { intro: ReactNode; invite: ReactNo
 
       <div key={id} className="lp-caption mt-5">
         {id === 'age' && (
-          <Question title="Kuinka vanha lapsi on?" hint="Ikä valitsee suosituksen: alle kouluikäisillä kaikki liikkuminen, koululaisilla reipas ja rasittava liikunta.">
+          <Question title="Kenen liikkumista arvioit?" hint="Ikä valitsee suosituksen: pienillä lapsilla kaikki liikkuminen, koululaisilla reipas ja rasittava liikunta päivässä, aikuisilla liikunta viikossa.">
             {/* Yksikkö ruudukon yläpuolella otsikkona (käyttäjän palaute 18.11.2026: "vuotta" alla oli hassussa paikassa). */}
             <p id="quick-age-label" className="mb-2 text-xs font-semibold text-slate-500">
-              Ikä vuosina
+              Lapsen ikä vuosina
             </p>
             <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-9" role="group" aria-labelledby="quick-age-label">
               {Array.from({ length: 17 }, (_, i) => i + 1).map((n) => (
@@ -95,6 +120,17 @@ export function QuickTest({ intro, invite }: { intro: ReactNode; invite: ReactNo
                   <span className="sr-only"> vuotta</span>
                 </Choice>
               ))}
+            </div>
+            <p id="quick-adult-label" className="mb-2 mt-4 text-xs font-semibold text-slate-500">
+              Aikuinen
+            </p>
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-labelledby="quick-adult-label">
+              <Choice on={a.age === ADULT_AGE} onClick={() => next({ age: ADULT_AGE, inSchool: undefined, hobbies: [], strengthDays: 0 })}>
+                18–64 vuotta
+              </Choice>
+              <Choice on={a.age === OLDER_AGE} onClick={() => next({ age: OLDER_AGE, inSchool: undefined, hobbies: [], strengthDays: 0 })}>
+                65 vuotta tai yli
+              </Choice>
             </div>
           </Question>
         )}
@@ -125,7 +161,9 @@ export function QuickTest({ intro, invite }: { intro: ReactNode; invite: ReactNo
           </Question>
         )}
 
-        {id === 'hobbies' && <HobbiesStep a={a} onNext={(hobbies) => next({ hobbies })} />}
+        {id === 'hobbies' && <HobbiesStep a={a} group={group} onNext={(hobbies) => next({ hobbies })} />}
+
+        {id === 'everyday' && <EverydayStep a={a} onNext={(everyday) => next({ everyday })} />}
 
         {id === 'commute' && <CommuteStep school={school} a={a} onNext={(commute, commuteMin) => next({ commute, commuteMin })} />}
 
@@ -162,11 +200,23 @@ export function QuickTest({ intro, invite }: { intro: ReactNode; invite: ReactNo
           </Question>
         )}
 
-        {id === 'strength' && (
-          <Question title="Monenako päivänä viikossa lapsi hyppii, juoksee tai kiipeilee?" hint="Nämä vahvistavat lihaksia ja luustoa: trampoliini, kiipeilytelineet, pallopelit, voimistelu.">
-            <DayPicker onPick={(n) => next({ strengthDays: n })} />
-          </Question>
-        )}
+        {id === 'strength' &&
+          (adult ? (
+            <Question
+              title={older ? 'Monenako päivänä viikossa harjoittelet lihasvoimaa, tasapainoa tai notkeutta?' : 'Monenako päivänä viikossa teet lihaskuntoharjoittelua?'}
+              hint={
+                older
+                  ? 'Esimerkiksi kuntosali, jumppa, tanssi, tasapainoharjoitukset tai tuolilta nousut kotona.'
+                  : 'Esimerkiksi kuntosali, kuntopiiri, kehonpainoliikkeet kotona tai raskaat pihatyöt.'
+              }
+            >
+              <DayPicker onPick={(n) => next({ strengthDays: n })} />
+            </Question>
+          ) : (
+            <Question title="Monenako päivänä viikossa lapsi hyppii, juoksee tai kiipeilee?" hint="Nämä vahvistavat lihaksia ja luustoa: trampoliini, kiipeilytelineet, pallopelit, voimistelu.">
+              <DayPicker onPick={(n) => next({ strengthDays: n })} />
+            </Question>
+          ))}
       </div>
 
       {step > 0 && (
@@ -223,16 +273,39 @@ function DayPicker({ onPick }: { onPick: (n: number) => void }) {
   );
 }
 
-function HobbiesStep({ a, onNext }: { a: QuickAnswers; onNext: (h: QuickAnswers['hobbies']) => void }) {
+/** Aikuisen lajin oletuskesto: kävely ja juoksu lyhyempiä, jalkapallo pidempi. */
+function defaultMinutes(key: HobbyKey, adult: boolean): number {
+  if (key === 'football') return adult ? 60 : 90;
+  if (!adult) return 60;
+  return key === 'walking' || key === 'running' || key === 'cycling' ? 45 : 60;
+}
+
+function HobbiesStep({ a, group, onNext }: { a: QuickAnswers; group: QuickGroup; onNext: (h: QuickAnswers['hobbies']) => void }) {
+  const adult = group === 'adult';
+  const max = adult ? 4 : 3;
+  const defs = hobbyDefs(group);
   const [sel, setSel] = useState(a.hobbies);
   const toggle = (key: HobbyKey) =>
-    setSel((s) => (s.some((h) => h.key === key) ? s.filter((h) => h.key !== key) : s.length >= 3 ? s : [...s, { key, perWeek: 2, minutes: key === 'football' ? 90 : 60 }]));
+    setSel((s) =>
+      s.some((h) => h.key === key)
+        ? s.filter((h) => h.key !== key)
+        : s.length >= max
+          ? s
+          : [...s, { key, perWeek: 2, minutes: defaultMinutes(key, adult), ...(adult ? { intensity: hobbyDef(key, group).intensity } : {}) }],
+    );
   const set = (key: HobbyKey, patch: Partial<QuickAnswers['hobbies'][number]>) => setSel((s) => s.map((h) => (h.key === key ? { ...h, ...patch } : h)));
 
   return (
-    <Question title="Onko lapsella ohjattuja harrastuksia?" hint="Valitse enintään kolme ja kerro, kuinka usein ja kauan.">
+    <Question
+      title={adult ? 'Mitä liikuntaa harrastat tavallisella viikolla?' : 'Onko lapsella ohjattuja harrastuksia?'}
+      hint={
+        adult
+          ? 'Valitse enintään neljä ja kerro kerrat, kesto ja teho. Kevyt: ei hengästytä. Reipas: hengästyttää hieman, mutta puhe onnistuu. Hengästyttävä: puhuminen on vaikeaa.'
+          : 'Valitse enintään kolme ja kerro, kuinka usein ja kauan. Tehon voi jättää lajin mukaiseksi tai valita itse.'
+      }
+    >
       <div className="flex flex-wrap gap-1.5">
-        {QUICK_HOBBIES.map((h) => {
+        {defs.map((h) => {
           const on = sel.some((x) => x.key === h.key);
           return (
             <button
@@ -250,7 +323,7 @@ function HobbiesStep({ a, onNext }: { a: QuickAnswers; onNext: (h: QuickAnswers[
       {sel.length > 0 && (
         <ul className="mt-4 space-y-2">
           {sel.map((h) => {
-            const d = QUICK_HOBBIES.find((x) => x.key === h.key)!;
+            const d = hobbyDef(h.key, group);
             return (
               <li key={h.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-[var(--surface-sunk)] p-3">
                 <span className="min-w-0 basis-full text-sm font-semibold text-slate-900 sm:flex-1 sm:basis-auto">
@@ -281,6 +354,7 @@ function HobbiesStep({ a, onNext }: { a: QuickAnswers; onNext: (h: QuickAnswers[
                     ))}
                   </select>
                 </label>
+                <IntensityPicker label={d.label} value={h.intensity} optional={!adult} onChange={(intensity) => set(h.key, { intensity })} />
               </li>
             );
           })}
@@ -296,7 +370,76 @@ function HobbiesStep({ a, onNext }: { a: QuickAnswers; onNext: (h: QuickAnswers[
           Seuraava
         </button>
         <button type="button" onClick={() => onNext([])} className="press min-h-12 rounded-full px-4 font-semibold text-slate-600 ring-1 ring-slate-200 hover:text-slate-900">
-          Ei ohjattuja harrastuksia
+          {adult ? 'En liiku säännöllisesti' : 'Ei ohjattuja harrastuksia'}
+        </button>
+      </div>
+    </Question>
+  );
+}
+
+/** Teho yhdellä napautuksella (sama esiasetus kuin kirjauksessa). Lapsella myös "Lajin mukaan" (lajin oma arvio). */
+function IntensityPicker({ label, value, optional, onChange }: { label: string; value?: IntensityPreset; optional: boolean; onChange: (v?: IntensityPreset) => void }) {
+  const options: { v?: IntensityPreset; text: string }[] = [
+    ...(optional ? [{ v: undefined, text: 'Lajin mukaan' }] : []),
+    ...(['light', 'moderate', 'vigorous'] as const).map((v) => ({ v, text: INTENSITY_CHOICE_LABEL[v] })),
+  ];
+  return (
+    <div className="flex basis-full flex-wrap items-center gap-1.5" role="group" aria-label={`${label}: teho`}>
+      <span className="text-xs font-semibold text-slate-500">Teho</span>
+      {options.map((o) => {
+        const on = o.v === value;
+        return (
+          <button
+            key={o.text}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.v)}
+            className={`press min-h-9 rounded-full px-3 text-xs font-semibold ring-1 ${on ? 'bg-green-700 text-white ring-green-700' : 'bg-[var(--surface-raised)] text-slate-700 ring-slate-200 hover:ring-green-700'}`}
+          >
+            {o.text}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const EVERYDAY_MIN = [0, 10, 20, 30, 45, 60, 90];
+
+/** Aikuinen: kävely tai pyöräily arjessa (työ- ja asiointimatkat, koiran ulkoilutus), arkena ja viikonloppuna erikseen. */
+function EverydayStep({ a, onNext }: { a: QuickAnswers; onNext: (e: NonNullable<QuickAnswers['everyday']>) => void }) {
+  const [mode, setMode] = useState<'walk' | 'bike'>(a.everyday?.mode ?? 'walk');
+  const [weekdayMin, setWeekday] = useState(a.everyday?.weekdayMin ?? 20);
+  const [weekendMin, setWeekend] = useState(a.everyday?.weekendMin ?? 20);
+  const row = (id: string, title: string, value: number, set: (n: number) => void) => (
+    <div className="mt-4">
+      <p id={id} className="text-sm font-semibold text-slate-800">
+        {title}
+      </p>
+      <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-7" role="group" aria-labelledby={id}>
+        {EVERYDAY_MIN.map((m) => (
+          <Choice key={m} on={value === m} onClick={() => set(m)} compact>
+            {m === 90 ? '90+' : m} min
+          </Choice>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <Question title="Paljonko kävelet tai pyöräilet arjessa?" hint="Työ- ja asiointimatkat, koiran ulkoilutus ja muu arjen kulkeminen yhteensä päivässä, molemmat suunnat. Ei edellisen kysymyksen liikuntaa.">
+      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Enimmäkseen">
+        <Choice on={mode === 'walk'} onClick={() => setMode('walk')}>
+          Enimmäkseen kävellen
+        </Choice>
+        <Choice on={mode === 'bike'} onClick={() => setMode('bike')}>
+          Enimmäkseen pyörällä
+        </Choice>
+      </div>
+      {row('quick-ev-weekday', 'Tavallisena arkipäivänä', weekdayMin, setWeekday)}
+      {row('quick-ev-weekend', 'Viikonloppuna päivässä', weekendMin, setWeekend)}
+      <div className="mt-4">
+        <button type="button" onClick={() => onNext({ mode, weekdayMin, weekendMin })} className="press min-h-12 rounded-full bg-green-700 px-6 font-bold text-white shadow">
+          Seuraava
         </button>
       </div>
     </Question>
@@ -349,12 +492,18 @@ const STATUS: Record<QuickResult['status'], { text: string; cls: string }> = {
   below: { text: 'Alle suosituksen', cls: 'bg-rose-100 text-rose-950 ring-rose-300' },
 };
 
-function Result({ r, invite, onRestart }: { r: QuickResult; invite: ReactNode; onRestart: () => void }) {
+function Result({ r, age, invite, onRestart }: { r: QuickResult; age: number; invite: ReactNode; onRestart: () => void }) {
   const school = r.group === 'school_age';
+  const adult = r.group === 'adult';
+  const unit = r.unit === 'week' ? 'min/vko' : 'min/pv';
   const scale = Math.max(r.headlineTarget * 1.25, r.headline);
   const st = STATUS[r.status];
   const parts = r.parts.filter((p) => p.shown > 0);
-  const source = school ? RECOMMENDATIONS.school_age.mvpaAvgMinPerDay.source.title : RECOMMENDATIONS.early_years.totalMinPerDay.source.title;
+  const source = adult
+    ? adultRecommendation(r.over64).weightedMinPerWeek.source.title
+    : school
+      ? RECOMMENDATIONS.school_age.mvpaAvgMinPerDay.source.title
+      : RECOMMENDATIONS.early_years.totalMinPerDay.source.title;
 
   return (
     <div className="lp-caption grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -366,7 +515,8 @@ function Result({ r, invite, onRestart }: { r: QuickResult; invite: ReactNode; o
           <span className="text-lg font-semibold">min</span>
         </p>
         <p className="mt-1 text-sm text-slate-600">
-          {r.headlineLabel} · suositus vähintään {r.headlineTarget} min
+          {r.headlineLabel} · suositus vähintään {r.headlineTarget} min{adult ? ' viikossa' : ''}
+          {r.over64 ? ' (65+)' : ''}
         </p>
         <div className="relative mt-4 h-3 rounded-full bg-slate-200" aria-hidden>
           <div className="absolute inset-y-0 left-0 rounded-full bg-green-700" style={{ width: `${Math.min(100, (r.headline / scale) * 100)}%` }} />
@@ -376,8 +526,14 @@ function Result({ r, invite, onRestart }: { r: QuickResult; invite: ReactNode; o
         <h3 className="mt-6 text-sm font-bold text-slate-900">Mistä arvio koostuu</h3>
         {/* Käyttäjän kysymys 18.11.2026: "mitä tuo 7 min/pv harrastusta oikein tarkoittaa". Luvut ovat viikon keskiarvoja ja vain liikkumisen osuus. */}
         <p className="mt-1 text-xs leading-snug text-slate-500">
-          Viikon keskiarvo päivää kohden: viikon minuutit jaettuna seitsemälle päivälle, myös viikonloput. Mukana on vain arvioitu{' '}
-          {r.group === 'school_age' ? 'reippaan ja rasittavan liikunnan' : 'liikkumisen'} osuus, ei koko kestoa.
+          {adult ? (
+            <>Viikon minuutit. Mukana on vain arvioitu reippaan ja rasittavan liikunnan osuus valitulla teholla, ei koko kestoa. Rasittava minuutti lasketaan kahtena, kuten suosituksessa.</>
+          ) : (
+            <>
+              Viikon keskiarvo päivää kohden: viikon minuutit jaettuna seitsemälle päivälle, myös viikonloput. Mukana on vain arvioitu{' '}
+              {school ? 'reippaan ja rasittavan liikunnan' : 'liikkumisen'} osuus, ei koko kestoa.
+            </>
+          )}
         </p>
         <ul className="mt-2 divide-y divide-slate-100 text-sm">
           {parts.map((p) => (
@@ -386,7 +542,9 @@ function Result({ r, invite, onRestart }: { r: QuickResult; invite: ReactNode; o
                 <span className="block text-slate-700">{p.label}</span>
                 <span className="block text-xs leading-snug text-slate-500">{p.basis}</span>
               </span>
-              <span className="shrink-0 whitespace-nowrap tabular-nums font-semibold text-slate-900">{p.shown} min/pv</span>
+              <span className="shrink-0 whitespace-nowrap tabular-nums font-semibold text-slate-900">
+                {p.shown} {unit}
+              </span>
             </li>
           ))}
         </ul>
@@ -421,7 +579,8 @@ function Result({ r, invite, onRestart }: { r: QuickResult; invite: ReactNode; o
 
         <p className="mt-5 text-xs leading-snug text-slate-500">
           Karkea arvio vastaustesi perusteella, ei mittaus. Muistinvarainen arvio menee helposti yläkanttiin.{' '}
-          {school ? 'Koulun liikuntatunneiksi oletetaan 2 × 45 min viikossa. ' : ''}Lajien teho on sovelluksen oma arvio. Suositus: {source}.
+          {school ? `Koulun liikuntatunneiksi oletetaan ${schoolPeText(age)} (perusopetuksen tuntijako). ` : ''}
+          {adult ? 'Tehot ovat valintojesi mukaan, arjen kulkeminen sovelluksen arviolla. ' : 'Lajien teho on sovelluksen oma arvio, ellei sitä valittu. '}Suositus: {source}.
         </p>
         <button type="button" onClick={onRestart} className="mt-3 text-sm font-semibold text-green-800 underline underline-offset-2">
           Tee testi uudelleen
@@ -435,7 +594,7 @@ function Result({ r, invite, onRestart }: { r: QuickResult; invite: ReactNode; o
             Arvio perustuu muistiin. Sovelluksessa kirjaat kerrat ja näet joka viikko, miten suositus oikeasti täyttyy ja mikä liikunta sitä kerryttää.
           </p>
           <p className="mt-3 flex gap-2 text-sm text-[var(--hero-ink)]">
-            Vastauksesi tulevat valmiiksi sovelluksen aloitukseen: ikä, harrastukset ja arkiliikunta.
+            {adult ? 'Vastauksesi tulevat valmiiksi sovelluksen aloitukseen: lajit tehoineen ja arjen kävely.' : 'Vastauksesi tulevat valmiiksi sovelluksen aloitukseen: ikä, harrastukset ja arkiliikunta.'}
           </p>
           <div className="mt-5">{invite}</div>
         </div>

@@ -8,7 +8,7 @@ import type { PeriodReport } from '../../domain/report';
 import type { ISODate, Profile, SkipReason } from '../../domain/types';
 import { Button, Card, EmptyState } from '../../ui/components';
 import { formatDate } from '../../ui/format';
-import { CATEGORY_LABEL, SKIP_REASON_LABEL } from '../../ui/labels';
+import { categoryLabel, SKIP_REASON_LABEL } from '../../ui/labels';
 import { percent } from '../../ui/statusText';
 import { today as todayFn } from '../../ui/today';
 import { DAY_BAR_TARGET } from '../week/WeekView';
@@ -243,6 +243,7 @@ function DaysCard({ report }: { report: PeriodReport }) {
 
 function CategoryRows({ report }: { report: PeriodReport }) {
   const rows = report.byCategory;
+  const g = report.group.group;
   const max = Math.max(1, ...rows.map((r) => r.mvpa));
   return (
     <>
@@ -260,7 +261,7 @@ function CategoryRows({ report }: { report: PeriodReport }) {
               return (
                 <li key={r.category}>
                   <div className="flex justify-between text-sm text-slate-800">
-                    <span>{CATEGORY_LABEL[r.category]}</span>
+                    <span>{categoryLabel(r.category, g)}</span>
                     <span className="tabular-nums">
                       {r.mvpa} <span className="text-slate-500">({r.total})</span>
                     </span>

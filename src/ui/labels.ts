@@ -14,6 +14,20 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   other: 'Muu',
 };
 
+/** Aikuisen nimet kategorioille, joiden lapsen nimi ei sovi (8.12.2026). */
+const ADULT_CATEGORY_LABEL: Partial<Record<Category, string>> = { commute: 'Työ- ja asiointimatkat' };
+
+/** Kategorian nimi ryhmän mukaan: aikuisella työ- ja asiointimatkat koulumatkan sijaan. */
+export function categoryLabel(c: Category, group?: RecommendationGroup): string {
+  return (group === 'adult' && ADULT_CATEGORY_LABEL[c]) || CATEGORY_LABEL[c];
+}
+
+/** Arkiliikunnan arvion kategoriat ryhmälle: aikuiselle ei koululiikuntaa, välitunteja eikä päiväkotia. */
+export function estimateCategories(group?: RecommendationGroup): Category[] {
+  const all = Object.keys(CATEGORY_LABEL) as Category[];
+  return group === 'adult' ? all.filter((c) => c !== 'school_pe' && c !== 'school_recess' && c !== 'daycare') : all;
+}
+
 /** Ohjattu / omaehtoinen / arki (SPEC 2: kategoriasta johdettu konteksti). */
 export const CONTEXT_LABEL: Record<Context, string> = { organized: 'Ohjattu', self_directed: 'Omaehtoinen', everyday: 'Arki' };
 

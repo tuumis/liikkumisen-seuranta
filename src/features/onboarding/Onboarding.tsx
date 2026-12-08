@@ -7,7 +7,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { activityTypeId } from '../../domain/ids';
 import type { Category, Profile, Weekday } from '../../domain/types';
 import type { QuickPrefill } from '../../domain/quickCheck';
-import { getQuickPrefill, setQuickPrefill } from '../landing/quickPrefill';
+import { setQuickPrefill, useQuickPrefill } from '../landing/quickPrefill';
 import { useToast } from '../../ui/Toast';
 import { mergeAnyFile } from '../../db/backup';
 import { repo, type DeviceRole } from '../../db/repositories';
@@ -15,6 +15,7 @@ import { db } from '../../db/schema';
 import { requestPersistentStorage } from '../../db/storage';
 import { ESTIMATE_DEFAULT_TYPE_KEY, estimateSuggestions } from '../../seed/activityTypes';
 import { recommendationGroup } from '../../domain/groups';
+import { presetText } from '../../domain/intensity';
 import { Button, Card } from '../../ui/components';
 import { today } from '../../ui/today';
 import { ProfileForm } from '../settings/ProfileForm';
@@ -31,13 +32,29 @@ import { backToLanding } from '../landing/AccessGate';
 
 type Step = 0 | 1 | 2 | 3 | 4;
 
-/** `short`: tervetulosivun kaksipalstainen luettelo PC:llä (27.11.2026). */
-const STEPS: { n: Exclude<Step, 0>; title: string; text: string; short: string }[] = [
+type StepInfo = { n: Exclude<Step, 0>; title: string; text: string; short: string };
+/** `short`: tervetulosivun kaksipalstainen luettelo PC:llä (27.11.2026). Ennen profiilia tekstit koskevat kaikkia ikiä. */
+const STEPS: StepInfo[] = [
   { n: 1, title: 'Profiili', text: 'Nimi ja syntymävuosi: niistä valitaan ikäryhmän liikkumissuositus.', short: 'Nimi ja syntymävuosi: ikäryhmän suositus.' },
-  { n: 2, title: 'Viikkorytmi', text: 'Toistuvat harrastukset ja koululiikunta. Niistä tulee suunniteltuja kertoja, jotka kuittaat viikolla.', short: 'Toistuvat harrastukset ja koululiikunta.' },
-  { n: 3, title: 'Arkiliikunta', text: 'Arvio päiväkodista, välitunneista, koulumatkoista ja leikistä, joita ei kirjata kerta kerralta.', short: 'Päiväkoti, välitunnit, koulumatkat, leikki.' },
+  { n: 2, title: 'Viikkorytmi', text: 'Toistuvat harrastukset, treenit ja koululiikunta. Niistä tulee suunniteltuja kertoja, jotka kuittaat viikolla.', short: 'Toistuvat harrastukset ja treenit.' },
+  { n: 3, title: 'Arkiliikunta', text: 'Arvio liikkumisesta, jota ei kirjata kerta kerralta: lapsella esim. välitunnit ja koulumatkat, aikuisella työmatkat ja kävely.', short: 'Välitunnit, koulu- ja työmatkat, kävely.' },
   { n: 4, title: 'Laite', text: 'PC vai puhelin, ja miten sovellus asennetaan kotinäytölle.', short: 'PC vai puhelin, asennus kotinäytölle.' },
 ];
+/** Profiilin luonnin jälkeen vaiheet kerrotaan ikäryhmän sanoin (8.12.2026: aikuiselle ei välitunteja). */
+function stepsFor(profile: Profile | undefined): StepInfo[] {
+  if (!profile) return STEPS;
+  const g = recommendationGroup(profile, today());
+  const own: Partial<Record<number, Pick<StepInfo, 'text' | 'short'>>> =
+    g === 'adult'
+      ? {
+          2: { text: 'Toistuvat liikuntakerrat, esim. kuntosali tai lenkki. Niistä tulee suunniteltuja kertoja, jotka kuittaat viikolla.', short: 'Toistuvat liikuntakerrat.' },
+          3: { text: 'Arvio työ- ja asiointimatkoista, kävelystä sekä koti- ja pihatöistä, joita ei kirjata kerta kerralta.', short: 'Työmatkat, kävely, koti- ja pihatyöt.' },
+        }
+      : g === 'early_years'
+        ? { 3: { text: 'Arvio päiväkodista, päiväkotimatkoista ja leikistä, joita ei kirjata kerta kerralta.', short: 'Päiväkoti, matkat, leikki.' } }
+        : { 3: { text: 'Arvio välitunneista, koulumatkoista ja leikistä, joita ei kirjata kerta kerralta.', short: 'Välitunnit, koulumatkat, leikki.' } };
+  return STEPS.map((s) => ({ ...s, ...own[s.n] }));
+}
 
 export function Onboarding({ onDone }: { onDone: (profileId?: string) => void }) {
   const [step, setStep] = useState<Step>(0);
@@ -47,7 +64,8 @@ export function Onboarding({ onDone }: { onDone: (profileId?: string) => void })
   // Arkiliikunnan tallennetut arvot: Takaisin-painikkeella palattaessa vaihe näyttää ne (27.11.2026).
   const [savedEstimates, setSavedEstimates] = useState<EstimateValues>();
   // Alkusivun pikatestin vastaukset (vain muistissa): ikä, harrastukset ja arkiliikunta valmiiksi.
-  const [prefill] = useState(getQuickPrefill);
+  // Päivittyy, jos pikatesti tehdään Etusivulle-painikkeen kautta kesken aloituksen (8.12.2026).
+  const prefill = useQuickPrefill();
 
   async function finish() {
     setQuickPrefill(undefined);
@@ -73,9 +91,10 @@ export function Onboarding({ onDone }: { onDone: (profileId?: string) => void })
     }
   }
 
-  if (step === 0) return <Welcome onStart={() => setStep(1)} onImport={importFromPc} onSkip={finish} error={error} fromQuiz={!!prefill} />;
+  if (step === 0) return <Welcome onStart={() => setStep(1)} onImport={importFromPc} onSkip={finish} error={error} fromQuiz={prefill?.kind} />;
 
-  const current = STEPS[step - 1];
+  const steps = stepsFor(profile);
+  const current = steps[step - 1];
   return (
     <div className="mx-auto w-full max-w-[1400px] px-4 py-6 lg:px-10 lg:py-4">
       <div className="flex items-center justify-between gap-3">
@@ -97,7 +116,7 @@ export function Onboarding({ onDone }: { onDone: (profileId?: string) => void })
       </div>
       {/* Puhelin: etenemispalkki; PC: vaiheluettelo vasemmalla. */}
       <div className="mt-3 flex gap-1.5 lg:hidden" aria-hidden>
-        {STEPS.map((x) => (
+        {steps.map((x) => (
           <span key={x.n} className={`h-1.5 flex-1 rounded-full ${x.n <= step ? 'bg-green-700' : 'bg-slate-200'}`} />
         ))}
       </div>
@@ -105,7 +124,7 @@ export function Onboarding({ onDone }: { onDone: (profileId?: string) => void })
       <div className="mt-5 lg:mt-4 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <aside className="hidden lg:block">
           <ol className="space-y-1" aria-label="Aloituksen vaiheet">
-            {STEPS.map((x) => {
+            {steps.map((x) => {
               const done = x.n < step;
               const on = x.n === step;
               return (
@@ -138,13 +157,19 @@ export function Onboarding({ onDone }: { onDone: (profileId?: string) => void })
         <div className="min-w-0 space-y-4">
       {step === 1 && (
         <Card title="Kenen liikkumista seurataan?">
-          {prefill && <QuizNote>Syntymävuosi, koulun aloitusvuosi ja jalkapallo on täytetty pikatestin vastauksista. Lisää nimi ja tarkista tiedot.</QuizNote>}
+          {prefill && (
+            <QuizNote>
+              {prefill.kind === 'adult'
+                ? `Aikuinen${prefill.football ? ' ja jalkapallo' : ''} on valittu pikatestin vastauksista. Lisää nimi ja syntymävuosi${prefill.over64 ? ', niin 65+ -suositus tulee käyttöön' : ''}.`
+                : 'Syntymävuosi, koulun aloitusvuosi ja jalkapallo on täytetty pikatestin vastauksista. Lisää nimi ja tarkista tiedot.'}
+            </QuizNote>
+          )}
           {/* Takaisin-painikkeella palattaessa lisätyn profiilin muokkaus (27.11.2026). */}
           <ProfileForm
-            key={profile?.id ?? 'new'}
+            key={`${profile?.id ?? 'new'}-${prefill ? `${prefill.kind}${prefill.birthYear ?? ''}${prefill.football}` : ''}`}
             wide
             initial={profile}
-            defaults={prefill ? { birthYear: prefill.birthYear, schoolStartYear: prefill.schoolStartYear, football: prefill.football } : undefined}
+            defaults={prefill ? { kind: prefill.kind, birthYear: prefill.birthYear, schoolStartYear: prefill.schoolStartYear, football: prefill.football } : undefined}
             onSubmit={async (v) => {
               if (profile) {
                 await repo.updateProfile(profile.id, v);
@@ -215,7 +240,7 @@ export function Onboarding({ onDone }: { onDone: (profileId?: string) => void })
 
 /** Tervetulosivu kutsukoodin jälkeen (18.11.2026, alkusivun ilme): mitä aloituksessa tehdään, Aloita, tiedostontuonti sekä
  *  missä tiedot ovat ja miten ne varmuuskopioidaan. Ominaisuuksia ei esitellä uudelleen, koska alkusivu kertoi ne jo. */
-function Welcome({ onStart, onImport, onSkip, error, fromQuiz }: { onStart: () => void; onImport: () => void; onSkip: () => void; error?: string; fromQuiz?: boolean }) {
+function Welcome({ onStart, onImport, onSkip, error, fromQuiz }: { onStart: () => void; onImport: () => void; onSkip: () => void; error?: string; fromQuiz?: 'child' | 'adult' }) {
   const [demoBusy, startDemo] = useEnterDemo();
   return (
     <div className="lp-page">
@@ -247,7 +272,9 @@ function Welcome({ onStart, onImport, onSkip, error, fromQuiz }: { onStart: () =
           </h1>
           <p className="mt-4 max-w-[34em] text-[17px] leading-relaxed text-[var(--lp-ink-2)] min-[900px]:mt-3 min-[900px]:text-base">
             {fromQuiz
-              ? 'Pikatestin vastaukset ovat valmiina: ikä, harrastukset ja arkiliikunta. Tarkistat ne vaiheissa.'
+              ? fromQuiz === 'adult'
+                ? 'Pikatestin vastaukset ovat valmiina: lajit tehoineen ja arjen kävely. Tarkistat ne vaiheissa.'
+                : 'Pikatestin vastaukset ovat valmiina: ikä, harrastukset ja arkiliikunta. Tarkistat ne vaiheissa.'
               : 'Aloitus vie muutaman minuutin. Vaiheet voi ohittaa ja kaiken voi muuttaa myöhemmin Asetuksissa.'}
           </p>
           <ol className="mt-7 max-w-[34em] border-t border-[var(--lp-line)] min-[900px]:mt-5 min-[900px]:grid min-[900px]:max-w-[40em] min-[900px]:grid-cols-2 min-[900px]:gap-x-6" aria-label="Aloituksen vaiheet">
@@ -455,7 +482,8 @@ function EstimatesStep({
   onNext: (saved?: EstimateValues) => void;
 }) {
   const types = useLiveQuery(() => repo.listActivityTypes(), []);
-  // Alle kouluikäiselle päiväkotipäivä ja leikki; koululaiselle välitunnit, koulumatkat ja leikki.
+  // Alle kouluikäiselle päiväkotipäivä ja leikki; koululaiselle välitunnit, koulumatkat ja leikki; aikuiselle
+  // työ- ja asiointimatkat, kävely sekä koti- ja pihatyöt.
   const suggestions = estimateSuggestions(recommendationGroup(profile, today()));
   const [values, setValues] = useState<EstimateValues>(() =>
     saved ??
@@ -472,7 +500,7 @@ function EstimatesStep({
       const v = values[s.category];
       if (!v.weekday && !v.weekend) continue;
       // Pikatestin arvio tuo oman lajinsa (esim. pyöräily kouluun), muuten kategorian oletuslaji.
-      const key = prefill?.find((x) => x.category === s.category)?.typeKey ?? ESTIMATE_DEFAULT_TYPE_KEY[s.category as Category];
+      const key = prefill?.find((x) => x.category === s.category)?.typeKey ?? s.typeKey ?? ESTIMATE_DEFAULT_TYPE_KEY[s.category as Category];
       const shares = types?.find((t) => t.id === activityTypeId(key))?.shares;
       if (shares) await repo.saveEstimate(profile.id, { category: s.category, label: s.label, weekdayMin: v.weekday, weekendMin: v.weekend, shares }, today());
     }
@@ -572,7 +600,7 @@ function QuizHobbies({ profile, hobbies }: { profile: Profile; hobbies: QuickPre
     if (days[i].length === 0) return;
     await repo.createTemplateItem(
       profile.id,
-      { activityTypeId: activityTypeId(h.typeKey), weekdays: [...days[i]].sort(), durationMin: h.minutes, validFrom: today(), note: '', label: '' },
+      { activityTypeId: activityTypeId(h.typeKey), weekdays: [...days[i]].sort(), durationMin: h.minutes, validFrom: today(), note: '', label: '', ...(h.intensity ? { intensityPreset: h.intensity } : {}) },
       today(),
     );
     setAdded((a) => a.map((x, j) => (j === i ? true : x)));
@@ -580,14 +608,19 @@ function QuizHobbies({ profile, hobbies }: { profile: Profile; hobbies: QuickPre
   }
 
   return (
-    <Card title="Pikatestin harrastukset">
-      <p className="text-sm text-slate-600">Valitse treenipäivät, niin harrastus tulee joka viikolle valmiiksi kuitattavaksi. Kellonajan voi lisätä myöhemmin.</p>
+    <Card title={profile.kind === 'adult' ? 'Pikatestin lajit' : 'Pikatestin harrastukset'}>
+      <p className="text-sm text-slate-600">
+        Valitse päivät, niin {profile.kind === 'adult' ? 'laji' : 'harrastus'} tulee joka viikolle valmiiksi kuitattavaksi. Kellonajan voi lisätä myöhemmin.
+      </p>
       <ul className="mt-3 space-y-3">
         {hobbies.map((h, i) => (
           <li key={h.typeKey + i} className="rounded-2xl bg-[var(--surface-sunk)] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-slate-900">
-                {h.icon} {h.label} <span className="text-sm font-normal text-slate-600">· {h.perWeek} × {h.minutes} min viikossa</span>
+                {h.icon} {h.label}{' '}
+                <span className="text-sm font-normal text-slate-600">
+                  · {h.perWeek} × {h.minutes} min viikossa{h.intensity ? `, ${presetText(h.intensity)}` : ''}
+                </span>
               </span>
               {added[i] ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-green-700 px-3 py-1 text-xs font-bold text-white">

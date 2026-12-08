@@ -31,6 +31,10 @@ export const INTENSITY_NOTES: Readonly<Record<string, string>> = Object.freeze({
   running: 'Juoksu on jatkuvaa ja hengästyttävää: reipasta tai rasittavaa koko ajan.',
   gym: 'Kuntosalilla sarjojen välissä levätään, joten suurin osa ajasta on kevyttä. Lihaskunto on tärkein hyöty (lihaksia vahvistava).',
   other: 'Tuntemattomalle lajille käytetään varovaista oletusta: enimmäkseen kevyttä. Teho kannattaa valita kirjauksessa.',
+  walking: 'Kävely on kevyttä tai reipasta: reipas tahti ja ylämäet ovat reipasta liikuntaa, rauhallinen kävely kevyttä. Oletus on puolet kumpaakin.',
+  athletics: 'Yleisurheilutreenissä vuorottelevat juoksut, hypyt ja heitot sekä odottelu ja ohjeet: noin puolet ajasta reipasta tai rasittavaa.',
+  martial_arts: 'Kamppailulajin treenissä on tekniikkaa ja ohjeita sekä hengästyttäviä harjoituksia ja ottelua: noin puolet ajasta reipasta tai rasittavaa.',
+  basketball: 'Koripallossa liikutaan jatkuvasti: juoksua, hyppyjä ja suunnanmuutoksia. Ohjeet ja vaihdot ovat kevyitä hetkiä.',
   football_coaching: 'Valmennus ei ole valmentajan omaa liikuntaa, eikä sitä lasketa. Valmentaja liikkuu yleensä kevyesti kentän laidalla ja harjoitteita näyttäessään.',
   daycare_day:
     'Liikkuva varhaiskasvatus -suositus: päiväkotipäivään kuuluu noin 2 tuntia liikkumista, josta 40 min reipasta. Osuudet on laskettu siitä.',

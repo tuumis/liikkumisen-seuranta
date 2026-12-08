@@ -9,7 +9,7 @@ import { formatHours, type CategoryItem } from '../../domain/hours';
 import type { Category } from '../../domain/types';
 import { Collapse, CollapseToggle, useCollapsible } from '../../ui/Collapse';
 import { isoWeekday } from '../../domain/dates';
-import { CATEGORY_LABEL } from '../../ui/labels';
+import { categoryLabel } from '../../ui/labels';
 import { dayLabel } from '../../ui/format';
 import { InfoTip } from '../../ui/InfoTip';
 import { IconCheck, IconSun } from '../../ui/icons';
@@ -282,7 +282,7 @@ export function HoursDetailCard({ report, isCurrentWeek }: { report: PeriodRepor
                         >
                           <span className="flex items-center justify-between gap-2 text-sm">
                             <span className="flex items-center gap-1.5 text-slate-800">
-                              {CATEGORY_LABEL[c.category]}
+                              {categoryLabel(c.category, report.group.group)}
                               <svg viewBox="0 0 20 20" className={`size-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden>
                                 <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                               </svg>

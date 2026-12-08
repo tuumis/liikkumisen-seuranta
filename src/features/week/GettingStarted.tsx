@@ -3,13 +3,13 @@
 import type { SettingsSectionId } from '../settings/SettingsView';
 import { IconChevronRight, IconPlus, IconRepeat, IconSparkle, IconSun } from '../../ui/icons';
 
-const STEPS: { Icon: typeof IconPlus; title: string; text: string; action: 'add' | SettingsSectionId }[] = [
+const stepsFor = (adult: boolean): { Icon: typeof IconPlus; title: string; text: string; action: 'add' | SettingsSectionId }[] => [
   { Icon: IconPlus, title: 'Kirjaa liikuntakerta', text: 'Laji, kesto ja tallenna – vie alle 15 sekuntia.', action: 'add' },
   { Icon: IconRepeat, title: 'Lisää toistuvat treenit', text: 'Esim. harrastus ti ja to klo 17.30. Ne näkyvät viikolla valmiina kuitattaviksi.', action: 'routine' },
-  { Icon: IconSun, title: 'Arvioi tavallinen arkiliikunta', text: 'Välitunnit ja koulumatkat, joita ei kirjata joka päivä.', action: 'everyday' },
+  { Icon: IconSun, title: 'Arvioi tavallinen arkiliikunta', text: adult ? 'Työmatkat ja kävely, joita ei kirjata joka päivä.' : 'Välitunnit ja koulumatkat, joita ei kirjata joka päivä.', action: 'everyday' },
 ];
 
-export function GettingStarted({ onAdd, onOpenSettings }: { onAdd: () => void; onOpenSettings: (s?: SettingsSectionId) => void }) {
+export function GettingStarted({ adult = false, onAdd, onOpenSettings }: { adult?: boolean; onAdd: () => void; onOpenSettings: (s?: SettingsSectionId) => void }) {
   return (
     <section className="card-sage anim-rise p-5 lg:p-6">
       <div className="mb-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-green-800">
@@ -18,7 +18,7 @@ export function GettingStarted({ onAdd, onOpenSettings }: { onAdd: () => void; o
       <h2 className="font-display text-2xl font-semibold text-slate-900">Aloita näistä</h2>
       <p className="mt-0.5 text-sm text-slate-600">Kolme askelta, ja viikon tilanne alkaa näkyä. Kaikki muu on vapaaehtoista.</p>
       <ol className="mt-4 grid gap-2 lg:grid-cols-3 lg:gap-3">
-        {STEPS.map((s, i) => (
+        {stepsFor(adult).map((s, i) => (
           <li key={s.title}>
             <button
               type="button"

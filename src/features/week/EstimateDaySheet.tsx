@@ -15,7 +15,9 @@ import { repo } from '../../db/repositories';
 import { ESTIMATE_DEFAULT_TYPE_KEY } from '../../seed/activityTypes';
 import { Button, inputClass } from '../../ui/components';
 import { dayLabel } from '../../ui/format';
-import { CATEGORY_LABEL } from '../../ui/labels';
+import { categoryLabel } from '../../ui/labels';
+import { recommendationGroup } from '../../domain/groups';
+import { today } from '../../ui/today';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 
@@ -49,6 +51,7 @@ export async function confirmDayEstimates(profileId: string, date: ISODate, cate
 
 export function EstimateDaySheet({ date, profile, onClose }: { date: ISODate | null; profile: Profile; onClose: () => void }) {
   const toast = useToast();
+  const group = recommendationGroup(profile, date ?? today());
   const data = useLiveQuery(
     async () =>
       date
@@ -138,7 +141,7 @@ export function EstimateDaySheet({ date, profile, onClose }: { date: ISODate | n
           <div className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
             <p className="text-sm font-semibold text-amber-900">Päiväkoti on tällä päivällä kahdesti</p>
             <p className="mt-1 text-xs leading-relaxed text-slate-700">
-              Sama päiväkotiarvio on myös kategoriassa {CATEGORY_LABEL[rows.find((r) => r.e.category !== 'daycare' && isDaycareLabel(r.e.label))!.e.category]}. Yhdistäminen siirtää sen
+              Sama päiväkotiarvio on myös kategoriassa {categoryLabel(rows.find((r) => r.e.category !== 'daycare' && isDaycareLabel(r.e.label))!.e.category, group)}. Yhdistäminen siirtää sen
               Päiväkotiin koko historiaan, jolloin päiväkoti lasketaan jokaisena päivänä kerran. Tuplalle tehdyt "ei tänä päivänä" -merkinnät poistetaan, eikä Päiväkoti-arvio muutu.
             </p>
             <Button
@@ -166,7 +169,7 @@ export function EstimateDaySheet({ date, profile, onClose }: { date: ISODate | n
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900">{e.label}</div>
                     <div className="text-xs text-slate-500">
-                      {CATEGORY_LABEL[e.category]} · arvio {est} min ({holiday ? `${holiday.label.toLowerCase()}, viikonlopun arvo` : weekendLike(date) ? 'viikonloppu' : 'arkipäivä'})
+                      {categoryLabel(e.category, group)} · arvio {est} min ({holiday ? `${holiday.label.toLowerCase()}, viikonlopun arvo` : weekendLike(date) ? 'viikonloppu' : 'arkipäivä'})
                       {conf && ` · merkitty ${conf.durationMin} min`}
                     </div>
                   </div>

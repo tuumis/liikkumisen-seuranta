@@ -353,10 +353,10 @@ export function Landing({ onUnlock, linkFailed, returning = false }: { onUnlock:
                   <div className="max-w-2xl lg:pt-8">
                     <p className="text-sm font-bold text-[var(--lp-kicker)]">Ei vielä kutsukoodia? Tee pikatesti, se vie noin minuutin.</p>
                     <h2 id="quiz-title" className="mt-2 font-display text-[clamp(28px,3vw,38px)] font-medium leading-[1.15] tracking-[-0.015em] text-[var(--lp-ink)]">
-                      Liikkuuko oma lapsesi tarpeeksi?
+                      Liikkuuko lapsesi tai liikutko itse tarpeeksi?
                     </h2>
                     <p className="mt-4 leading-relaxed text-[var(--lp-ink-2)]">
-                      Muutama kysymys arjesta, ja saat arvion suhteessa suomalaisiin liikkumissuosituksiin sekä vinkit helpoimpiin lisäyksiin.
+                      Muutama kysymys arjesta lapselle, aikuiselle tai yli 65-vuotiaalle. Saat arvion suhteessa suomalaisiin liikkumissuosituksiin sekä vinkit helpoimpiin lisäyksiin.
                     </p>
                     <p className="mt-5 inline-flex items-center gap-2 border-t border-[var(--lp-line)] pt-3 text-sm text-[var(--lp-ink-2)]">
                       <IconLock size="0.95rem" /> Vastauksesi eivät lähde tältä sivulta.

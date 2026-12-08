@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { activityTypeId } from '../../domain/ids';
 import { estimateMinutes } from '../../domain/aggregate';
 import { minutesFromShares, mvpaOf } from '../../domain/intensity';
-import type { Category, Estimate, Profile } from '../../domain/types';
+import type { Category, Estimate, Profile, RecommendationGroup } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { ESTIMATE_DEFAULT_TYPE_KEY, estimateSuggestions } from '../../seed/activityTypes';
 import { recommendationGroup } from '../../domain/groups';
@@ -15,7 +15,7 @@ import { RECOMMENDATIONS } from '../../domain/recommendations';
 import { Button, Card, EmptyState, EstimateBadge, Field, inputClass } from '../../ui/components';
 import { Segmented } from '../../ui/controls';
 import { formatDate } from '../../ui/format';
-import { CATEGORY_LABEL, pct } from '../../ui/labels';
+import { categoryLabel, estimateCategories, pct } from '../../ui/labels';
 import { useToast } from '../../ui/Toast';
 import { today as todayFn } from '../../ui/today';
 import { DateInput } from '../../ui/DateInput';
@@ -23,7 +23,7 @@ import { IconPencil, IconPlus } from '../../ui/icons';
 
 const minutesField = z.coerce.number().int().min(0, 'Vähintään 0').max(600, 'Enintään 600');
 
-type Draft = { category: Category; label: string; existing?: Estimate; weekdayMin?: number };
+type Draft = { category: Category; label: string; existing?: Estimate; weekdayMin?: number; typeKey?: string };
 
 export function EstimatesSection({ profile }: { profile: Profile }) {
   const today = todayFn();
@@ -43,15 +43,18 @@ export function EstimatesSection({ profile }: { profile: Profile }) {
   }
 
   const used = new Set(active?.map((e) => e.category));
-  // Alle kouluikäiselle päiväkotipäivä ja leikki, koululaiselle välitunnit, koulumatkat ja leikki.
-  const suggestions = estimateSuggestions(recommendationGroup(profile, today)).filter((s) => !used.has(s.category));
-  const freeCategories = (Object.keys(CATEGORY_LABEL) as Category[]).filter((c) => !used.has(c));
+  // Alle kouluikäiselle päiväkotipäivä ja leikki, koululaiselle välitunnit, koulumatkat ja leikki,
+  // aikuiselle työ- ja asiointimatkat, kävely sekä koti- ja pihatyöt (8.12.2026).
+  const group = recommendationGroup(profile, today);
+  const adult = group === 'adult';
+  const suggestions = estimateSuggestions(group).filter((s) => !used.has(s.category));
+  const freeCategories = estimateCategories(group).filter((c) => !used.has(c));
 
   return (
     <Card title={`Arkiliikunta (perusarviot) · ${profile.name}`}>
       <DaycareDoubles profileId={profile.id} />
       <p className="text-sm text-slate-600">
-        Arvio tavallisesta liikkumisesta, jota ei kirjata kerta kerralta (esim. välitunnit). Arvio täyttää kategorian vain päivinä, joille siinä ei ole kirjauksia, ja se näytetään
+        Arvio tavallisesta liikkumisesta, jota ei kirjata kerta kerralta (esim. {adult ? 'työmatkat ja kävely' : 'välitunnit'}). Arvio täyttää kategorian vain päivinä, joille siinä ei ole kirjauksia, ja se näytetään
         aina erikseen.
       </p>
       <ul className="mt-2 divide-y divide-slate-100">
@@ -72,7 +75,7 @@ export function EstimatesSection({ profile }: { profile: Profile }) {
               >
                 <span className="block truncate font-medium text-slate-900">{e.label}</span>
                 <span className="block text-xs text-slate-600">
-                  {CATEGORY_LABEL[e.category]} · arki {e.weekdayMin} min/pv · viikonloppu {e.weekendMin} min/pv
+                  {categoryLabel(e.category, group)} · arki {e.weekdayMin} min/pv · viikonloppu {e.weekendMin} min/pv
                 </span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-slate-500">
                   <EstimateBadge /> arkipäivänä reipasta ja rasittavaa arviolta {mvpaOf(wd)} min · voimassa {formatDate(e.validFrom, 'd.M.yyyy')} alkaen
@@ -87,12 +90,12 @@ export function EstimatesSection({ profile }: { profile: Profile }) {
       </ul>
       {active?.length === 0 && (
         <EmptyState art="sprout" title="Ei arkiliikunnan arvioita" compact>
-          Lisää arvio esimerkiksi välitunneista tai koulumatkoista, niin arki näkyy viikon liikunnassa.
+          {adult ? 'Lisää arvio esimerkiksi työmatkoista tai kävelystä' : 'Lisää arvio esimerkiksi välitunneista tai koulumatkoista'}, niin arki näkyy viikon liikunnassa.
         </EmptyState>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         {suggestions.map((s) => (
-          <Button key={s.category} variant="secondary" onClick={() => setDraft({ category: s.category, label: s.label, weekdayMin: s.weekdayMin })}>
+          <Button key={s.category} variant="secondary" onClick={() => setDraft({ category: s.category, label: s.label, weekdayMin: s.weekdayMin, typeKey: s.typeKey })}>
             <IconPlus size="1rem" /> {s.label}
           </Button>
         ))}
@@ -111,9 +114,9 @@ export function EstimatesSection({ profile }: { profile: Profile }) {
               <li key={e.id} className="py-2.5">
                 <span className="block truncate text-sm font-medium text-slate-900">{e.label}</span>
                 <span className="block text-xs text-slate-600">
-                  {CATEGORY_LABEL[e.category]} · arki {e.weekdayMin} min/pv · {formatDate(e.validFrom, 'd.M.yyyy')}–{e.validTo ? formatDate(e.validTo, 'd.M.yyyy') : ''}
+                  {categoryLabel(e.category, group)} · arki {e.weekdayMin} min/pv · {formatDate(e.validFrom, 'd.M.yyyy')}–{e.validTo ? formatDate(e.validTo, 'd.M.yyyy') : ''}
                 </span>
-                <CategoryChange estimate={e} profileId={profile.id} onDone={() => undefined} />
+                <CategoryChange estimate={e} profileId={profile.id} group={group} onDone={() => undefined} />
               </li>
             ))}
           </ul>
@@ -150,7 +153,8 @@ function EstimateForm({ profile, draft, onDone }: { profile: Profile; draft: Dra
   const [label, setLabel] = useState(draft.label);
   const [weekday, setWeekday] = useState(e?.weekdayMin ?? draft.weekdayMin ?? (draft.category === 'daycare' ? 120 : 30));
   const [weekend, setWeekend] = useState(e?.weekendMin ?? 0);
-  const [typeKey, setTypeKey] = useState<string>(() => (e ? '' : activityTypeId(ESTIMATE_DEFAULT_TYPE_KEY[draft.category])));
+  const [typeKey, setTypeKey] = useState<string>(() => (e ? '' : activityTypeId(draft.typeKey ?? ESTIMATE_DEFAULT_TYPE_KEY[draft.category])));
+  const group = recommendationGroup(profile, today);
   const [error, setError] = useState<string>();
   const [confirmEnd, setConfirmEnd] = useState(false);
   // Uusi arvio voi alkaa myös menneisyydestä; olemassa olevaa muutetaan tästä päivästä tai korjataan kokonaan.
@@ -202,7 +206,7 @@ function EstimateForm({ profile, draft, onDone }: { profile: Profile; draft: Dra
       }}
     >
       <Field label="Nimi">
-        <input className={inputClass} value={label} onChange={(ev) => setLabel(ev.target.value)} maxLength={60} placeholder="esim. Välitunnit ja pihaleikit" />
+        <input className={inputClass} value={label} onChange={(ev) => setLabel(ev.target.value)} maxLength={60} placeholder={group === 'adult' ? 'esim. Työmatkat kävellen' : 'esim. Välitunnit ja pihaleikit'} />
       </Field>
       {!e && (
         <Field label="Kategoria">
@@ -212,18 +216,18 @@ function EstimateForm({ profile, draft, onDone }: { profile: Profile; draft: Dra
             onChange={(ev) => {
               const c = ev.target.value as Category;
               setCategory(c);
-              setTypeKey(activityTypeId(ESTIMATE_DEFAULT_TYPE_KEY[c]));
+              setTypeKey(activityTypeId(estimateSuggestions(group).find((s) => s.category === c)?.typeKey ?? ESTIMATE_DEFAULT_TYPE_KEY[c]));
             }}
           >
-            {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => (
+            {estimateCategories(group).map((c) => (
               <option key={c} value={c}>
-                {CATEGORY_LABEL[c]}
+                {categoryLabel(c, group)}
               </option>
             ))}
           </select>
         </Field>
       )}
-      {e && <CategoryChange estimate={e} profileId={profile.id} onDone={onDone} />}
+      {e && <CategoryChange estimate={e} profileId={profile.id} group={group} onDone={onDone} />}
       {e && (
         <div>
           <div className="mb-1 text-sm font-medium text-slate-700">Muutos koskee</div>
@@ -289,7 +293,7 @@ function EstimateForm({ profile, draft, onDone }: { profile: Profile; draft: Dra
  * siirretään Päiväkoti-kategoriaan. Päällekkäisestä kohdekategorian arviosta uudempi voittaa, ja
  * vahvistukset siirtyvät mukaan (saman päivän päällekkäinen vahvistus poistetaan).
  */
-function CategoryChange({ estimate: e, profileId, onDone }: { estimate: Estimate; profileId: string; onDone: () => void }) {
+function CategoryChange({ estimate: e, profileId, group, onDone }: { estimate: Estimate; profileId: string; group: RecommendationGroup; onDone: () => void }) {
   const today = todayFn();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -303,7 +307,7 @@ function CategoryChange({ estimate: e, profileId, onDone }: { estimate: Estimate
     if (!target) return setError('Valitse kategoria');
     try {
       const r = await repo.changeEstimateCategory(e.id, target);
-      const parts = [`Arvio siirretty: ${CATEGORY_LABEL[target]}`];
+      const parts = [`Arvio siirretty: ${categoryLabel(target, group)}`];
       if (r.moved) parts.push(`${r.moved} vahvistusta siirretty`);
       if (r.removed) parts.push(`${r.removed} päällekkäistä poistettu`);
       toast(parts.join(' · '));
@@ -317,7 +321,7 @@ function CategoryChange({ estimate: e, profileId, onDone }: { estimate: Estimate
     return (
       <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-700">
         <span>
-          Kategoria: <strong>{CATEGORY_LABEL[e.category]}</strong>
+          Kategoria: <strong>{categoryLabel(e.category, group)}</strong>
         </span>
         <button type="button" className="min-h-11 font-medium text-green-800 underline underline-offset-2" onClick={() => setOpen(true)}>
           Vaihda kategoria (koko historia)
@@ -327,14 +331,14 @@ function CategoryChange({ estimate: e, profileId, onDone }: { estimate: Estimate
   }
   return (
     <div className="space-y-2 rounded-xl bg-[var(--surface-sunk)] p-3 ring-1 ring-slate-200">
-      <Field label={`Siirrä kategoriasta ${CATEGORY_LABEL[e.category]}`} hint="Koskee koko arviota alkamispäivästä lähtien, myös aiempia päiviä ja niiden vahvistuksia.">
+      <Field label={`Siirrä kategoriasta ${categoryLabel(e.category, group)}`} hint="Koskee koko arviota alkamispäivästä lähtien, myös aiempia päiviä ja niiden vahvistuksia.">
         <select className={inputClass} value={target} onChange={(ev) => (setTarget(ev.target.value as Category), setError(undefined))}>
           <option value="">Valitse kategoria</option>
-          {(Object.keys(CATEGORY_LABEL) as Category[])
+          {estimateCategories(group)
             .filter((c) => c !== e.category)
             .map((c) => (
               <option key={c} value={c}>
-                {CATEGORY_LABEL[c]}
+                {categoryLabel(c, group)}
               </option>
             ))}
         </select>
@@ -397,7 +401,7 @@ function DaycareDoubles({ profileId }: { profileId: string }) {
     }
   }
 
-  const names = found.estimates.map((e) => `${e.label} (${CATEGORY_LABEL[e.category]}, ${formatDate(e.validFrom, 'd.M.yyyy')}–${e.validTo ? formatDate(e.validTo, 'd.M.yyyy') : ''})`);
+  const names = found.estimates.map((e) => `${e.label} (${categoryLabel(e.category)}, ${formatDate(e.validFrom, 'd.M.yyyy')}–${e.validTo ? formatDate(e.validTo, 'd.M.yyyy') : ''})`);
   return (
     <div className="mb-3 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
       <p className="text-sm font-semibold text-amber-900">Päiväkoti näkyy osalla päivistä kahdesti</p>

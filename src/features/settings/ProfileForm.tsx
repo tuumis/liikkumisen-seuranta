@@ -60,7 +60,7 @@ export function ProfileForm({
 }: {
   initial?: Profile;
   /** Uuden profiilin esitäyttö (pikatestin vastauksista). */
-  defaults?: { birthYear?: number; schoolStartYear?: number; football?: boolean };
+  defaults?: { kind?: 'child' | 'adult'; birthYear?: number; schoolStartYear?: number; football?: boolean };
   onSubmit: (v: ProfileFormValues) => Promise<void>;
   onCancel: () => void;
   /** Leveällä näytöllä kentät kahteen palstaan (aloitus). */
@@ -70,7 +70,7 @@ export function ProfileForm({
 }) {
   const [raw, setRaw] = useState({
     name: initial?.name ?? '',
-    kind: initial?.kind ?? 'child',
+    kind: initial?.kind ?? defaults?.kind ?? 'child',
     birthYear: String(initial?.birthYear ?? defaults?.birthYear ?? ''),
     birthMonth: String(initial?.birthMonth ?? 1),
     schoolStartYear: initial?.schoolStart ? String(initial.schoolStart.year) : defaults?.schoolStartYear ? String(defaults.schoolStartYear) : '',

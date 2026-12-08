@@ -9,6 +9,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.205',
+    date: '8.12.2026',
+    items: [
+      'Pikatesti kaikenikäisille: aikuinen ja yli 65-vuotias valitsevat lajit, kerrat, keston ja tehon (kevyt, reipas tai hengästyttävä) sekä arjen kävelyn ja pyöräilyn. Tulos on viikon minuutteina suositukseen verrattuna, ja lihaskunto tarkistetaan erikseen.',
+      'Lasten pikatestissä koululiikunta luokka-asteen mukaan, harrastuksen tehon voi valita, ja lajeissa on myös koripallo, yleisurheilu ja kamppailulajit.',
+      'Aikuisen arkiliikunnassa ehdotetaan työ- ja asiointimatkoja, kävelyä sekä koti- ja pihatöitä välituntien ja koulumatkojen sijaan.',
+      'Uudet lajit: kävely, koripallo, yleisurheilu ja kamppailulajit.',
+    ],
+  },
+  {
     version: '1.1.204',
     date: '8.12.2026',
     items: [

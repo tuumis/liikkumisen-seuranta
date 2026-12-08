@@ -72,6 +72,13 @@ const ROWS: Row[] = [
   // Lisätty 8.12.2026 (kaikenikäisille, vaihe C): aikuisen valmentajan Valmennus-kerta joukkueen kanssa. Ei laske
   // valmentajan omaa liikuntaa (Session.coaching); osuudet ovat valmentajan oman liikkumisen lähtöarvio.
   ['football_coaching', 'Valmennus', '📋', 'hobby', 'ball_games', 0.6, 0.1, 0, 'no', 'no', 'training'],
+  // Lisätty 8.12.2026 (kaikenikäisille): aikuisen kävelylenkki ja arjen kävely. Puolet reipasta (UKK: reipas kävely).
+  ['walking', 'Kävely', '🚶‍♀️', 'self_directed', 'endurance', 0.5, 0.5, 0, 'no', 'no'],
+  // Lisätty 8.12.2026 (pikatesti kaikenikäisille): yleiset ohjatut lajit. Treenissä on taukoja ja ohjeita kuten
+  // muissakin ohjatuissa lajeissa.
+  ['athletics', 'Yleisurheilu', '🏅', 'hobby', 'varies', 0.4, 0.35, 0.15, 'ask', 'yes'],
+  ['martial_arts', 'Kamppailulajit', '🥋', 'hobby', 'strength', 0.4, 0.35, 0.15, 'yes', 'ask'],
+  ['basketball', 'Koripallo', '🏀', 'hobby', 'ball_games', 0.3, 0.4, 0.2, 'no', 'yes'],
 ];
 
 /**
@@ -88,6 +95,7 @@ const SORT_ORDER: Record<string, number> = {
   football_self: 2.5,
   football_friendly: 2.2,
   football_coaching: 2.6,
+  walking: 13.5,
   daycare_day: 4.5,
   daycare_outdoor: 4.6,
   activity_park: 8.5,
@@ -100,6 +108,9 @@ const SORT_ORDER: Record<string, number> = {
   dance: 2.7,
   floorball: 2.8,
   ice_hockey: 2.9,
+  basketball: 2.85,
+  athletics: 2.95,
+  martial_arts: 2.96,
   hiking: 13.5,
 };
 
@@ -123,6 +134,8 @@ export interface EstimateSuggestion {
   label: string;
   /** Ehdotettu arkipäivän kesto (min); puuttuessa lomake käyttää omaa oletustaan. */
   weekdayMin?: number;
+  /** Laji, jonka teho-osuuksilla arvio lasketaan; puuttuessa kategorian oletuslaji. */
+  typeKey?: string;
 }
 
 /** Ensikäynnistyksen ehdotukset (SPEC 12): koulumatkat, välitunnit ja leikki. */
@@ -139,8 +152,15 @@ export const EARLY_YEARS_ESTIMATE_SUGGESTIONS: readonly EstimateSuggestion[] = O
 ]);
 
 /** Arkiliikunnan ehdotukset suositusryhmän mukaan. */
+/** Aikuiselle (8.12.2026): työ- ja asiointimatkat, kävely ja koti- ja pihatyöt; ei välitunteja eikä päiväkotia. */
+export const ADULT_ESTIMATE_SUGGESTIONS: readonly EstimateSuggestion[] = Object.freeze([
+  { category: 'commute', label: 'Työ- ja asiointimatkat', typeKey: 'commute_walk' },
+  { category: 'self_directed', label: 'Kävely ja arjen liikkuminen', typeKey: 'walking' },
+  { category: 'other', label: 'Koti- ja pihatyöt', typeKey: 'other' },
+]);
+
 export function estimateSuggestions(group: 'early_years' | 'school_age' | 'adult'): readonly EstimateSuggestion[] {
-  return group === 'early_years' ? EARLY_YEARS_ESTIMATE_SUGGESTIONS : ESTIMATE_SUGGESTIONS;
+  return group === 'early_years' ? EARLY_YEARS_ESTIMATE_SUGGESTIONS : group === 'adult' ? ADULT_ESTIMATE_SUGGESTIONS : ESTIMATE_SUGGESTIONS;
 }
 
 export const BUILT_IN_ACTIVITY_TYPES: readonly ActivityType[] = Object.freeze(

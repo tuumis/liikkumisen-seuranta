@@ -30,7 +30,7 @@ import { IconCalendarClock, IconCheck, IconClose, IconPlus, IconSun } from '../.
 import { SwipeRow } from '../../ui/SwipeRow';
 import { isFresh, useConfirmFeedback } from '../../ui/fresh';
 import { morphOpen } from '../../ui/morph';
-import { CATEGORY_LABEL } from '../../ui/labels';
+import { categoryLabel } from '../../ui/labels';
 import { isEstimateConfirmation } from '../../domain/hours';
 import { earlyYearsDay } from '../../domain/aggregate';
 import { DAY_TARGET, dayGoalMet } from '../../domain/dayTarget';
@@ -108,6 +108,8 @@ export function DayRow({
   onNoteOpen?: (n: CalendarNote) => void;
 }) {
   const press = useLongPress(onOpenMenu);
+  // Aikuisella kategoriat aikuisen nimin (työ- ja asiointimatkat).
+  const catGroup = !earlyYears && !schoolAge ? 'adult' : undefined;
   const estimated = sessions.some((s) => s.intensitySource === 'profile');
   const logged = totals?.mvpa ?? 0;
   const est = totals ? totals.mvpaCombined - totals.mvpa : 0;
@@ -126,7 +128,7 @@ export function DayRow({
       ? {
           pendingMin,
           pendingCats: pendingMin > 0 ? hours!.pendingEstimateCategories : [],
-          confirmed: confirmed.map((s) => ({ id: s.id, name: CATEGORY_LABEL[types.get(s.activityTypeId)?.category ?? 'other'], min: s.durationMin })),
+          confirmed: confirmed.map((s) => ({ id: s.id, name: categoryLabel(types.get(s.activityTypeId)?.category ?? 'other', catGroup), min: s.durationMin })),
         }
       : null;
   // Kuittauksen palaute: suunnitelma painuu pois ennen kuin kerta ilmestyy tilalle (välähdys + valintamerkki).
@@ -284,7 +286,7 @@ export function DayRow({
                 const parts = [
                   ...estimateRow.confirmed.map((c) => `${c.name.toLowerCase()} ${c.min > 0 ? `${c.min} min` : 'ei tänä päivänä'} (vahvistettu)`),
                   ...(pending
-                    ? [`${estimateRow.pendingCats.map((c) => CATEGORY_LABEL[c].toLowerCase()).join(', ')} ${estimateRow.pendingMin} min${estimateRow.confirmed.length ? ' (arvio)' : ''}`]
+                    ? [`${estimateRow.pendingCats.map((c) => categoryLabel(c, catGroup).toLowerCase()).join(', ')} ${estimateRow.pendingMin} min${estimateRow.confirmed.length ? ' (arvio)' : ''}`]
                     : []),
                 ];
                 const body = (
