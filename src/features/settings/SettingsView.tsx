@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { recommendationGroup } from '../../domain/groups';
+import { isOver64, recommendationGroup } from '../../domain/groups';
 import type { Profile } from '../../domain/types';
 import { repo, type DeviceRole } from '../../db/repositories';
 import { requestPersistentStorage } from '../../db/storage';
@@ -10,7 +10,7 @@ import { Button, Card, EmptyState } from '../../ui/components';
 import { DEMO, exitDemo } from '../../demo/demoMode';
 import { useEnterDemo } from '../../demo/DemoBanner';
 import { useToast } from '../../ui/Toast';
-import { GROUP_LABEL, MONTHS } from '../../ui/labels';
+import { groupLabel, MONTHS } from '../../ui/labels';
 import { today } from '../../ui/today';
 import { ProfileForm, type ProfileFormValues } from './ProfileForm';
 import { DEFAULT_HERO_DARK } from '../../ui/theme';
@@ -210,7 +210,7 @@ function ProfilesSection({ onProfileCreated }: { onProfileCreated: (id: string) 
               <div className="text-xs text-slate-600">
                 {MONTHS[p.birthMonth - 1]} {p.birthYear}
                 {p.schoolStart && ` · koulu ${p.schoolStart.month}/${p.schoolStart.year}`} ·{' '}
-                {GROUP_LABEL[recommendationGroup(p, today())]}
+                {groupLabel(recommendationGroup(p, today()), isOver64(p, today()))}
                 {p.groupOverride && ' (käsin)'}
               </div>
             </div>

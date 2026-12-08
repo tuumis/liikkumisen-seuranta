@@ -32,6 +32,13 @@ function accept() {
 
 type GateState = 'checking' | 'locked' | 'open';
 
+// Paluu alkusivulle aloituksesta (8.12.2026): sovellus pysyy taustalla (aloituksen vaihe säilyy), ja alkusivulla
+// kutsukoodin tilalla on "Jatka sovellukseen".
+let reopenLanding: (() => void) | undefined;
+export function backToLanding() {
+  reopenLanding?.();
+}
+
 // Kutsulinkin koodi luetaan kerran sivun latautuessa ja poistetaan osoitteesta heti, ettei se jää historiaan
 // eikä kirjanmerkkeihin (ja ettei tarkistus riipu efektien ajokerroista).
 const linkCode = (() => {
@@ -44,6 +51,16 @@ const linkCode = (() => {
 export function AccessGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GateState>(() => (isAccepted() ? 'open' : 'checking'));
   const [linkFailed, setLinkFailed] = useState(false);
+  const [returning, setReturning] = useState(false);
+  useEffect(() => {
+    reopenLanding = () => {
+      setReturning(true);
+      window.scrollTo({ top: 0 });
+    };
+    return () => {
+      reopenLanding = undefined;
+    };
+  }, []);
 
   useEffect(() => {
     if (state !== 'checking') return;
@@ -75,7 +92,24 @@ export function AccessGate({ children }: { children: ReactNode }) {
     };
   }, [state]);
 
-  if (state === 'open') return <>{children}</>;
+  if (state === 'open')
+    return (
+      <>
+        <div style={{ display: returning ? 'none' : 'contents' }}>{children}</div>
+        {returning && (
+          <Suspense fallback={null}>
+            <Landing
+              linkFailed={false}
+              returning
+              onUnlock={() => {
+                setReturning(false);
+                window.scrollTo({ top: 0 });
+              }}
+            />
+          </Suspense>
+        )}
+      </>
+    );
   if (state === 'checking') return null;
   return (
     <Suspense fallback={null}>

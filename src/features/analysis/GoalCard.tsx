@@ -4,14 +4,14 @@
 
 import { useLiveQuery } from 'dexie-react-hooks';
 import { daycareDay } from '../../domain/aggregate';
-import { RECOMMENDATIONS } from '../../domain/recommendations';
+import { adultRecommendation, RECOMMENDATIONS } from '../../domain/recommendations';
 import type { PeriodReport } from '../../domain/report';
 import type { DualMeasure, Measure, Settings } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { DEFAULT_SETTINGS } from '../../domain/recommendations';
 import { EstimateBadge, EmptyState } from '../../ui/components';
 import { formatDate } from '../../ui/format';
-import { GROUP_LABEL } from '../../ui/labels';
+import { groupLabel } from '../../ui/labels';
 import { today as todayFn } from '../../ui/today';
 import { aboutMinutes, num1, percent, STATUS_CLASS, statusSentence } from '../../ui/statusText';
 
@@ -35,7 +35,6 @@ export function GoalCard({ report, variant }: { report: PeriodReport; variant: '
   const notes = (
     <>
       {group.changedOn && <p className="text-xs text-amber-800">Suositusryhmä vaihtui {formatDate(group.changedOn, 'd.M.yyyy')}</p>}
-      {group.over64 && <p className="text-xs text-amber-800">65 vuotta täyttäneiden suositusta ei ole toteutettu; käytössä aikuisten suositus.</p>}
     </>
   );
 
@@ -143,7 +142,7 @@ export function GoalCard({ report, variant }: { report: PeriodReport; variant: '
   } else if (ev.adult) {
     const a = ev.adult;
     const main = pick(a.weighted, settings);
-    const r = RECOMMENDATIONS.adult;
+    const r = adultRecommendation(group.over64);
     const wholeWeek = period.kind === 'week' && ev.n === 7;
     body = (
       <>
@@ -163,7 +162,7 @@ export function GoalCard({ report, variant }: { report: PeriodReport; variant: '
         <StatusChip m={main} shortfall={aboutMinutes(main, 'min')} kind={kind} inProgress={inProgress} />
         {both(a.weighted, 'min')}
         <p className="text-sm text-slate-800">
-          Lihaskunto ja liikehallinta {a.muscleDays.actual}/{r.muscleDaysPerWeek.value} päivää
+          {group.over64 ? 'Lihasvoima, tasapaino ja notkeus' : 'Lihaskunto ja liikehallinta'} {a.muscleDays.actual}/{r.muscleDaysPerWeek.value} päivää
         </p>
       </>
     );
@@ -173,7 +172,7 @@ export function GoalCard({ report, variant }: { report: PeriodReport; variant: '
     <div className={`space-y-1.5 ${q.lowData ? 'opacity-50' : ''}`}>
       {full && (
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-          {GROUP_LABEL[group.group]}
+          {groupLabel(group.group, group.over64)}
           {partial} · pääluku: {primaryLabel}
         </p>
       )}

@@ -8,7 +8,7 @@ import { addDays, isoWeekday } from './dates';
 import { ageInYears } from './groups';
 import { formatHours } from './hours';
 import { LOAD_INCREASE_LIMIT, LOAD_INCREASE_MIN, organizedDays, organizedMinutes, previousWeeksMinutes, RESEARCH_SOURCES } from './sportLoad';
-import { RECOMMENDATIONS, SOURCES, type SourceRef } from './recommendations';
+import { adultRecommendation, RECOMMENDATIONS, SOURCES, type SourceRef } from './recommendations';
 import type { PeriodReport } from './report';
 import type { ActivityType, DayTotals, ISODate, Profile, Session, TemplateItem, UUID, Weekday } from './types';
 
@@ -278,27 +278,30 @@ function official(report: PeriodReport, free: string | undefined): Insight[] {
   }
   if (ev.adult) {
     const a = ev.adult;
-    const r = RECOMMENDATIONS.adult;
+    const older = report.group.over64;
+    const r = adultRecommendation(older);
     if (a.weighted.combined.actual < a.weighted.combined.target - 1e-9) {
       out.push({
         id: 'adult_weighted',
         tier: 'official',
         title: `Reipasta ja rasittavaa liikuntaa ${Math.round(a.weighted.combined.actual)} min viikossa`,
-        text: `Suositus on vähintään ${r.weightedMinPerWeek.value} min reipasta viikossa; rasittava lasketaan kahdesti.`,
+        text: older
+          ? 'Suositus on vähintään 2 h 30 min reipasta tai 1 h 15 min rasittavaa liikuntaa viikossa; rasittava lasketaan kahdesti.'
+          : `Suositus on vähintään ${r.weightedMinPerWeek.value} min reipasta viikossa; rasittava lasketaan kahdesti.`,
         option: free,
         why: `Reipas + 2 × rasittava kirjatuista kerroista ja arkiliikunnan arviosta ${n} vertailtavalta päivältä (tavoite suhteutettuna: ${Math.round(a.weighted.combined.target)} min).`,
-        source: SOURCES.ukkAdult2019,
+        source: r.weightedMinPerWeek.source,
       });
     }
     if (a.muscleDays.actual < a.muscleDays.target) {
       out.push({
         id: 'adult_muscle',
         tier: 'official',
-        title: `Lihaskuntoa ja liikehallintaa ${days(a.muscleDays.actual)}`,
+        title: `${older ? 'Lihasvoimaa, tasapainoa ja notkeutta' : 'Lihaskuntoa ja liikehallintaa'} ${days(a.muscleDays.actual)}`,
         text: `Suositus on vähintään ${a.muscleDays.target} kertaa viikossa. Lajin vahvistavuuden voi tarkistaa kohdassa Asetukset → Tavoitteet ja lajit.`,
         option: free,
         why: 'Päivä lasketaan, kun jokin kirjattu kerta on lajiltaan lihaksia vahvistava. Arkiliikunnan arvio ei vaikuta.',
-        source: SOURCES.ukkAdult2019,
+        source: r.muscleDaysPerWeek.source,
       });
     }
   }

@@ -27,6 +27,7 @@ import { pickTextFile } from '../sync/fileIO';
 import { summaryText } from '../sync/useSync';
 import { IconCheck, IconChevronLeft, IconImport, IconLock, IconSync } from '../../ui/icons';
 import { useEnterDemo } from '../../demo/DemoBanner';
+import { backToLanding } from '../landing/AccessGate';
 
 type Step = 0 | 1 | 2 | 3 | 4;
 
@@ -85,9 +86,14 @@ export function Onboarding({ onDone }: { onDone: (profileId?: string) => void })
             Aloitus · vaihe {step}/4 · {current.title}
           </p>
         </div>
-        <Button variant="ghost" onClick={finish}>
-          Ohita kaikki
-        </Button>
+        <span className="flex shrink-0 items-center gap-1">
+          <Button variant="ghost" onClick={backToLanding}>
+            Etusivulle
+          </Button>
+          <Button variant="ghost" onClick={finish}>
+            Ohita kaikki
+          </Button>
+        </span>
       </div>
       {/* Puhelin: etenemispalkki; PC: vaiheluettelo vasemmalla. */}
       <div className="mt-3 flex gap-1.5 lg:hidden" aria-hidden>
@@ -219,9 +225,15 @@ function Welcome({ onStart, onImport, onSkip, error, fromQuiz }: { onStart: () =
             <img src="./favicon.svg" alt="" className="size-[30px] shrink-0" />
             <span className="truncate font-display text-[17px] font-semibold sm:text-[19px]">Liikkumisen seuranta</span>
           </span>
-          <button type="button" onClick={onSkip} className="lp-navlink min-h-11 shrink-0 text-[15px] font-semibold text-[var(--lp-ink-2)]">
-            Ohita aloitus
-          </button>
+          <span className="flex shrink-0 items-center gap-4">
+            <button type="button" onClick={backToLanding} className="lp-navlink inline-flex min-h-11 items-center gap-0.5 text-[15px] font-semibold text-[var(--lp-ink-2)]">
+              <IconChevronLeft size="1.1rem" aria-hidden />
+              Etusivulle
+            </button>
+            <button type="button" onClick={onSkip} className="lp-navlink min-h-11 text-[15px] font-semibold text-[var(--lp-ink-2)]">
+              Ohita aloitus
+            </button>
+          </span>
         </div>
       </header>
 

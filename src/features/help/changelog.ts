@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.203',
+    date: '8.12.2026',
+    items: [
+      'Yli 65-vuotiaille oma liikkumissuositus (UKK-instituutti 2019): reipasta 2 h 30 min tai rasittavaa 1 h 15 min viikossa sekä lihasvoimaa, tasapainoa ja notkeutta kahdesti viikossa. Profiili vaihtuu siihen automaattisesti 65 vuoden iässä.',
+      'Profiilin luonnista pääsee takaisin etusivulle (Etusivulle), ja etusivulta jatketaan samasta kohdasta.',
+    ],
+  },
+  {
     version: '1.1.202',
     date: '8.12.2026',
     items: [

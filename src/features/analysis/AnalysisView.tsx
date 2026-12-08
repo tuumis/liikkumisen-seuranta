@@ -387,12 +387,20 @@ function Rationale() {
             <RuleRow rule={r.adult.weightedMinPerWeek} />
             <RuleRow rule={r.adult.muscleDaysPerWeek} />
           </ul>
+          <h3 className="mt-3 text-sm font-semibold text-slate-800">{r.older.label}</h3>
+          <ul className="divide-y divide-slate-100">
+            <RuleRow rule={r.older.weightedMinPerWeek} />
+            <RuleRow rule={r.older.muscleDaysPerWeek} />
+          </ul>
+          <p className="mt-1 text-xs text-slate-600">
+            Suositus kannustaa myös kevyeen liikuskeluun mahdollisimman usein ja istumisen tauottamiseen. Luvut ovat samat kuin aikuisilla, joten laskenta on sama.
+          </p>
           <h3 className="mt-3 text-sm font-semibold text-slate-800">Sovelluksen omat tulkinnat</h3>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
             <li>
               Rasittava päivä: suositus ei anna päivälle minuuttirajaa. Raja on oma tavoite iän mukaan (esim. 7 v. 15 min, 10 v. {VIGOROUS_DAY_BY_AGE_DEFAULT['10']} min, 17 v. {VIGOROUS_DAY_BY_AGE_DEFAULT['17']} min) tai kiinteä (oletus {APP_INTERPRETATIONS.VIGOROUS_DAY_MIN} min); muokattavissa asetuksissa.
             </li>
-            <li>Aikuisten "2 kertaa viikossa" lasketaan erillisinä päivinä.</li>
+            <li>Aikuisten ja yli 65-vuotiaiden "2 kertaa viikossa" lasketaan erillisinä päivinä.</li>
             <li>Tehoprofiilit (kuinka suuri osa treenistä on reipasta) ovat sovelluksen arvioita, eivät virallisia lukuja.</li>
             <li>Arkiliikunnan arvio täyttää kategorian vain päivinä, joille siinä ei ole kirjauksia, eikä se koskaan tuota rasittavaa eikä vahvistavaa päivää.</li>
             <li>Alle kouluikäisten jakson tila lasketaan täyttyneiden päivien osuudesta.</li>

@@ -2,11 +2,12 @@ import { Switch } from './DesktopSection';
 import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { isISODate, timestampToLocalDate } from '../../domain/dates';
-import { recommendationGroup } from '../../domain/groups';
+import { ageInYears, recommendationGroup } from '../../domain/groups';
+import { APP_INTERPRETATIONS } from '../../domain/recommendations';
 import type { Profile, RecommendationGroup } from '../../domain/types';
 import { PhotoPicker } from '../../ui/Avatar';
 import { Button, Field, inputClass } from '../../ui/components';
-import { GROUP_LABEL, MONTHS, PROFILE_COLORS } from '../../ui/labels';
+import { GROUP_LABEL, groupLabel, MONTHS, PROFILE_COLORS } from '../../ui/labels';
 import { today } from '../../ui/today';
 import { DateInput } from '../../ui/DateInput';
 import { useFootballStatus } from '../football/useFootballEnabled';
@@ -146,6 +147,9 @@ export function ProfileForm({
         today(),
       )
     : undefined;
+  const previewLabel = preview
+    ? groupLabel(preview, parsed.success && ageInYears(parsed.data.birthYear, parsed.data.birthMonth, today()) > APP_INTERPRETATIONS.ADULT_MAX_AGE)
+    : '';
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -260,7 +264,7 @@ export function ProfileForm({
 
       {wide && preview && (
         <p className={`text-sm text-slate-600 ${onlyWide}`}>
-          Suositus tänään: <strong>{GROUP_LABEL[preview]}</strong>
+          Suositus tänään: <strong>{previewLabel}</strong>
         </p>
       )}
       <div className={onlyNarrow}>
@@ -275,7 +279,7 @@ export function ProfileForm({
         </select>
         {preview && (
           <span className="mt-1 block text-xs text-slate-600">
-            Tänään: <strong>{GROUP_LABEL[preview]}</strong>
+            Tänään: <strong>{previewLabel}</strong>
           </span>
         )}
       </Field>

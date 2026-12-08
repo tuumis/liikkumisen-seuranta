@@ -2152,3 +2152,11 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Etusivun otsikko on "Tiedätkö, kuinka paljon perheesi liikkuu?". Kuvaus, Koko perhe -tosiasia ja Kirjaaminen-osio on kirjoitettu koko perheelle. "Mihin sovellus vertaa?" kertoo myös aikuisten suosituksen (UKK).
   - Tervetulosivun otsikko on "Aloitetaan profiilin tiedoista.", ja sivun kuvaus (meta) on päivitetty.
   - Seuraavat vaiheet: B 65+ -suositus ja C Valmennus-tapahtuma sekä aikuisen omat joukkueet.
+- **8.12.2026 (1.1.203): kaikenikäisille, vaihe B: yli 65-vuotiaiden suositus.** Lähde tarkistettu: UKK-instituutti, "Vireyttä liikkumalla", viikoittainen liikkumisen suositus yli 65-vuotiaille (2019).
+  - Suosituksen luvut ovat samat kuin aikuisilla: reipasta ainakin 2 h 30 min tai rasittavaa ainakin 1 h 15 min viikossa ja kolmas osa kahdesti viikossa. Siksi laskenta on aikuisten (ryhmä `adult`), ja `over64` valitsee 65+ -tekstit ja lähteen.
+  - `SOURCES.ukkOlder2019`, `RECOMMENDATIONS.older` ja `adultRecommendation(over64)`. Kolmas osa on "Lihasvoimaa, tasapainoa ja notkeutta vähintään 2 kertaa viikossa".
+  - `isOver64(p, päivä)` ja `groupLabel(ryhmä, over64)`: ryhmän nimi "Yli 65-vuotias" näkyy Viikko-näkymän otsikossa, Analyysin suosituskortissa, Asetusten profiililistassa ja profiilin muokkauksessa.
+  - Huomautus "65 vuotta täyttäneiden suositusta ei ole toteutettu" poistettu. Huomiot käyttävät 65+ -tekstejä ja lähdettä.
+  - "Mihin luvut perustuvat" -kortissa on 65+ -osio. Etusivun "Mihin sovellus vertaa?" ja Ohje kertovat suosituksen.
+  - Käyttäjän toive samassa versiossa: profiilin luonnissa on Etusivulle-painike (tervetulosivun yläpalkissa ja vaiheiden otsikossa). `backToLanding()` näyttää alkusivun, ja sovellus pysyy taustalla, joten aloitus jatkuu samasta kohdasta. Alkusivulla on kutsukoodin tilalla "Jatka sovellukseen".
+  - **Tarkistettu:** esimerkkitilassa profiili syntynyt 1955: Viikko "Yli 65-vuotias", Analyysi "Lihasvoima, tasapaino ja notkeus 0/2 päivää", 65+ -osio ja lähde näkyvät. Aloituksessa Etusivulle → Jatka sovellukseen palasi vaiheeseen 1 nimi tallessa. Puhelin 375 px ilman ylivuotoa.

@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, RECOMMENDATIONS } from '../../domain/recommendations'
 import type { PeriodReport } from '../../domain/report';
 import type { DualMeasure, Measure, Profile, Settings } from '../../domain/types';
 import { repo } from '../../db/repositories';
-import { GROUP_LABEL } from '../../ui/labels';
+import { groupLabel } from '../../ui/labels';
 import { aboutMinutes, num1, statusShort, statusSentence } from '../../ui/statusText';
 import { today as todayFn } from '../../ui/today';
 import { CountUp } from '../../ui/CountUp';
@@ -78,7 +78,7 @@ export function weekModel(report: PeriodReport, settings: Settings): WeekModel {
       },
       tiles: [
         hoursTile,
-        { label: 'Lihaskunto', value: `${a.muscleDays.actual}/${a.muscleDays.target}`, sub: 'päivää viikossa' },
+        { label: report.group.over64 ? 'Lihasvoima ja tasapaino' : 'Lihaskunto', value: `${a.muscleDays.actual}/${a.muscleDays.target}`, sub: 'päivää viikossa' },
         { label: 'Liikuntakertoja', value: String(report.days.reduce((n, d) => n + d.sessionCount, 0)), sub: 'tällä viikolla' },
       ],
     };
@@ -145,7 +145,7 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
       <div className="@container relative z-10">
         <div className="flex items-center justify-between gap-3">
           <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--hero-ink-soft)]">
-            {isCurrentWeek ? 'Tämä viikko' : 'Viikon tilanne'} · {GROUP_LABEL[report.group.group]}
+            {isCurrentWeek ? 'Tämä viikko' : 'Viikon tilanne'} · {groupLabel(report.group.group, report.group.over64)}
           </div>
           {main && ev.evaluable && (
             <span className={`anim-pop shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${PILL[main.m.status]}`} style={{ animationDelay: '0.9s' }}>

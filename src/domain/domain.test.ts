@@ -14,7 +14,8 @@ import {
   weekPeriod,
   yearPeriod,
 } from './dates';
-import { ageInYears, contextOf, periodGroup } from './groups';
+import { ageInYears, contextOf, isOver64, periodGroup } from './groups';
+import { adultRecommendation } from './recommendations';
 import { dataQuality, dayTotals, measure, statusOf, validDays } from './aggregate';
 import { activityTypeId, dayFlagId, newId, plannedSessionId, sessionIdFromPlanned } from './ids';
 import { CURRENT_SCHEMA_VERSION, migrateToCurrent } from './migrations';
@@ -80,10 +81,27 @@ describe('ryhmät ja konteksti', () => {
     expect(periodGroup(p, weekPeriod('2026-11-11')).changedOn).toBeUndefined();
   });
 
-  it('yli 64-vuotias → adult ja huomautus', () => {
+  it('yli 64-vuotias → adult ja 65+ -suositus', () => {
     const p = profile({ kind: 'adult', birthYear: 1960, birthMonth: 1 });
     expect(periodGroup(p, weekPeriod('2026-11-11'))).toMatchObject({ group: 'adult', over64: true });
     expect(periodGroup(profile({ birthYear: 1990, birthMonth: 1 }), weekPeriod('2026-11-11')).over64).toBe(false);
+    // 65 v täyttyy 15.1.2026 (syntymäpäiväksi oletetaan kuun 15.).
+    const q = profile({ kind: 'adult', birthYear: 1961, birthMonth: 1 });
+    expect(isOver64(q, '2026-01-14')).toBe(false);
+    expect(isOver64(q, '2026-01-15')).toBe(true);
+    // Käsin asetettu lapsiryhmä ei ole 65+.
+    expect(isOver64(profile({ birthYear: 1950, birthMonth: 1, groupOverride: 'school_age' }), '2026-11-11')).toBe(false);
+  });
+
+  it('65+ -suositus: samat luvut kuin aikuisilla, omat tekstit ja lähde', () => {
+    const o = adultRecommendation(true);
+    const a = adultRecommendation(false);
+    expect(a).toBe(RECOMMENDATIONS.adult);
+    expect(o.weightedMinPerWeek.value).toBe(a.weightedMinPerWeek.value);
+    expect(o.vigorousWeight.value).toBe(a.vigorousWeight.value);
+    expect(o.muscleDaysPerWeek.value).toBe(a.muscleDaysPerWeek.value);
+    expect(o.muscleDaysPerWeek.description).toMatch(/tasapainoa ja notkeutta/);
+    expect(o.weightedMinPerWeek.source.url).toMatch(/yli-65-vuotiaille/);
   });
 
   it('konteksti kategoriasta', () => {

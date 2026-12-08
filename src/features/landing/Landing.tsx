@@ -108,7 +108,7 @@ const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(pre
 const scrollToId = (id: string, block: ScrollLogicalPosition = 'start') =>
   document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block });
 
-export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFailed: boolean }) {
+export function Landing({ onUnlock, linkFailed, returning = false }: { onUnlock: () => void; linkFailed: boolean; returning?: boolean }) {
   const [zoom, setZoom] = useState<ShotName>();
   const [privacy, setPrivacy] = useState(false);
   const barCodeRef = useRef<HTMLInputElement>(null);
@@ -185,6 +185,12 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-1.5 min-[481px]:gap-2 min-[900px]:ml-0">
             <ThemeToggle />
+            {returning ? (
+              <button type="button" onClick={onUnlock} className="lp-btn lp-btn-dark press h-[38px] shrink-0 px-3 text-sm min-[481px]:h-11 min-[481px]:px-[18px] min-[481px]:text-[15px]">
+                Jatka sovellukseen
+              </button>
+            ) : (
+            <>
             <div className="hidden min-[1180px]:block">
               <InviteForm variant="bar" idPrefix="bar" inputRef={barCodeRef} onUnlock={onUnlock} linkFailed={linkFailed} address={address} />
             </div>
@@ -203,9 +209,11 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
                 <IconChevronDown size="1rem" className={`hidden transition-transform min-[1100px]:block ${codeOpen ? 'rotate-180' : ''}`} />
               </button>
             </div>
+            </>
+            )}
           </div>
         </div>
-        {codeOpen && (
+        {codeOpen && !returning && (
           <div className="lp-wrap flex justify-end pb-5 min-[1180px]:hidden">
             <InviteForm variant="panel" inputRef={codeRef} onUnlock={onUnlock} linkFailed={linkFailed} address={address} />
           </div>
@@ -355,7 +363,15 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
                     </p>
                   </div>
                 }
-                invite={<InviteForm dark idPrefix="quiz" inputRef={quizCodeRef} onUnlock={onUnlock} linkFailed={false} address={address} />}
+                invite={
+                  returning ? (
+                    <button type="button" onClick={onUnlock} className="lp-btn lp-btn-accent press h-12 px-6 text-[15px]">
+                      Jatka sovellukseen
+                    </button>
+                  ) : (
+                    <InviteForm dark idPrefix="quiz" inputRef={quizCodeRef} onUnlock={onUnlock} linkFailed={false} address={address} />
+                  )
+                }
               />
             </div>
           </section>
@@ -367,8 +383,8 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
           <button type="button" onClick={() => scrollToId('pikatesti')} className="lp-btn lp-btn-line press h-12 shrink-0 px-4 text-[15px]">
             Pikatesti
           </button>
-          <button type="button" onClick={openCode} className="lp-btn lp-btn-dark press h-12 min-w-0 flex-1 px-4 text-[15px]">
-            Syötä kutsukoodi
+          <button type="button" onClick={returning ? onUnlock : openCode} className="lp-btn lp-btn-dark press h-12 min-w-0 flex-1 px-4 text-[15px]">
+            {returning ? 'Jatka sovellukseen' : 'Syötä kutsukoodi'}
           </button>
         </div>
       )}
@@ -940,7 +956,8 @@ function RecommendationNote() {
       <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">
         Virallisiin suomalaisiin liikkumissuosituksiin: alle kouluikäisille vähintään 3 tuntia liikkumista päivässä, kouluikäisille (7–17 v) vähintään tunti reipasta ja
         rasittavaa liikkumista päivässä ja aikuisille vähintään 2,5 tuntia reipasta liikkumista viikossa (rasittava minuutti lasketaan kahdeksi) sekä lihaskuntoa kahdesti
-        viikossa. Lasten ja nuorten suositukset on julkaissut opetus- ja kulttuuriministeriö, aikuisten suosituksen UKK-instituutti.
+        viikossa. Yli 65-vuotiailla tavoite on sama, ja lihasvoiman rinnalla harjoitetaan tasapainoa ja notkeutta. Lasten ja nuorten suositukset on julkaissut opetus- ja
+        kulttuuriministeriö, aikuisten ja yli 65-vuotiaiden suositukset UKK-instituutti.
       </p>
       <a
         href={SOURCES.ukkAllAges.url}

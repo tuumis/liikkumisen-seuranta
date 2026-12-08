@@ -23,12 +23,17 @@ export function recommendationGroup(p: GroupProfile, on: ISODate): Recommendatio
   return 'early_years';
 }
 
+/** Aikuisryhmässä ja yli 64-vuotias: 65+ -suosituksen tekstit ja lähde (laskenta kuten aikuisilla). */
+export function isOver64(p: GroupProfile, on: ISODate): boolean {
+  return recommendationGroup(p, on) === 'adult' && ageInYears(p.birthYear, p.birthMonth, on) > APP_INTERPRETATIONS.ADULT_MAX_AGE;
+}
+
 export interface PeriodGroupInfo {
   /** Jakson viimeisen päivän ryhmä. */
   group: RecommendationGroup;
   /** Päivä, jona ryhmä vaihtui kesken jakson ("suositusryhmä vaihtui [pvm]"). */
   changedOn?: ISODate;
-  /** Yli 64-vuotias: 65+ -suositusta ei toteuteta. */
+  /** Yli 64-vuotias: aikuisten säännöt 65+ -suosituksen teksteillä ja lähteellä (UKK 2019). */
   over64: boolean;
 }
 
@@ -41,8 +46,7 @@ export function periodGroup(p: GroupProfile, period: Period): PeriodGroupInfo {
     if (prev !== undefined && g !== prev) changedOn = d; // viimeisin vaihto
     prev = g;
   }
-  const over64 =
-    group === 'adult' && ageInYears(p.birthYear, p.birthMonth, period.end) > APP_INTERPRETATIONS.ADULT_MAX_AGE;
+  const over64 = isOver64(p, period.end);
   return { group, changedOn, over64 };
 }
 

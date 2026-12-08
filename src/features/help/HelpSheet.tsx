@@ -60,6 +60,7 @@ const TOPICS: { q: string; a: string[] }[] = [
       '7–17-vuotiaat: reipasta ja rasittavaa vähintään 60 min päivässä keskimäärin, rasittavaa sekä lihaksia ja luustoa vahvistavaa vähintään 3 päivänä viikossa (OKM 2021).',
       'Alle kouluikäiset: 3 tuntia liikkumista päivässä, josta 1 tunti vauhdikasta.',
       'Aikuiset: reipasta 150 min viikossa (rasittava minuutti lasketaan kahdesti) ja lihaskuntoa 2 kertaa viikossa.',
+      'Yli 65-vuotiaat: reipasta 2 h 30 min tai rasittavaa 1 h 15 min viikossa sekä lihasvoimaa, tasapainoa ja notkeutta 2 kertaa viikossa (UKK 2019). Profiili vaihtuu tähän suositukseen automaattisesti 65 vuoden iässä.',
       'Liikunnalle ei ole ylärajaa, eikä sovellus kilpailuta tai palkitse.',
     ],
   },

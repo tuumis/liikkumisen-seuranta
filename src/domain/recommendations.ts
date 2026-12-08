@@ -36,6 +36,11 @@ export const SOURCES = {
     url: 'https://ukkinstituutti.fi/wp-content/uploads/2022/04/Diat-ryhmatoteutukseen-aikuiset-taydennetty.pdf',
     checked: '2026-11-11',
   },
+  ukkOlder2019: {
+    title: 'UKK-instituutti: Vireyttä liikkumalla – viikoittainen liikkumisen suositus yli 65-vuotiaille (2019)',
+    url: 'https://ukkinstituutti.fi/liikkuminen/liikkumisen-suositukset/liikkumisen-suositus-yli-65-vuotiaille/',
+    checked: '2026-12-08',
+  },
 } as const satisfies Record<string, SourceRef>;
 
 export interface Rule {
@@ -133,7 +138,39 @@ export const RECOMMENDATIONS = deepFreeze({
       source: SOURCES.ukkAdult2019,
     },
   },
+  /**
+   * Yli 65-vuotiaat (UKK 2019, "Vireyttä liikkumalla"): reipasta ainakin 2 h 30 min tai rasittavaa
+   * ainakin 1 h 15 min viikossa – samat luvut kuin aikuisilla. Kolmas osa on lihasvoima, tasapaino
+   * ja notkeus ainakin kaksi kertaa viikossa. Arvioidaan aikuisten säännöillä (ryhmä adult, over64).
+   */
+  older: {
+    label: 'Yli 65-vuotias',
+    evaluation: 'week' as const,
+    weightedMinPerWeek: {
+      value: 150,
+      unit: 'min/vko',
+      description: 'Reipasta vähintään 2 h 30 min tai rasittavaa vähintään 1 h 15 min viikossa (reipas + 2 × rasittava ≥ 150 min)',
+      source: SOURCES.ukkOlder2019,
+    },
+    vigorousWeight: {
+      value: 2,
+      unit: 'kerroin',
+      description: 'Rasittava minuutti vastaa kahta reipasta',
+      source: SOURCES.ukkOlder2019,
+    },
+    muscleDaysPerWeek: {
+      value: 2,
+      unit: 'kertaa/vko',
+      description: 'Lihasvoimaa, tasapainoa ja notkeutta vähintään 2 kertaa viikossa',
+      source: SOURCES.ukkOlder2019,
+    },
+  },
 });
+
+/** Aikuisryhmän suositus: yli 64-vuotiaalle 65+ -suositus (samat luvut, omat tekstit ja lähde). */
+export function adultRecommendation(over64: boolean) {
+  return over64 ? RECOMMENDATIONS.older : RECOMMENDATIONS.adult;
+}
 
 /** Sovelluksen omat tulkinnat – eivät virallisia lukuja (SPEC 4, 7). */
 export const APP_INTERPRETATIONS = deepFreeze({
@@ -147,7 +184,7 @@ export const APP_INTERPRETATIONS = deepFreeze({
   MIN_VALID_DAYS_PER_WEEK: 4,
   /** Kattavuusraja, jonka alla vertailu himmennetään (jos perusarvioita ei ole). */
   LOW_COVERAGE: 0.5,
-  /** Yli tämän ikäinen saa ryhmän adult ja huomautuksen (65+ -suositusta ei toteuteta). */
+  /** Yli tämän ikäinen arvioidaan 65+ -suosituksella (ryhmä adult, over64; samat luvut, omat tekstit). */
   ADULT_MAX_AGE: 64,
 });
 

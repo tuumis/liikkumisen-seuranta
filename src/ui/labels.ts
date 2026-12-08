@@ -47,6 +47,11 @@ export const GROUP_LABEL: Record<RecommendationGroup, string> = {
   adult: 'Aikuinen',
 };
 
+/** Ryhmän nimi; aikuisryhmän yli 64-vuotias näkyy 65+ -suosituksen nimellä. */
+export function groupLabel(group: RecommendationGroup, over64?: boolean): string {
+  return group === 'adult' && over64 ? 'Yli 65-vuotias' : GROUP_LABEL[group];
+}
+
 export const STRENGTH_LABEL: Record<StrengthDefault, string> = {
   yes: 'esivalittu',
   ask: 'ei esivalittu',
