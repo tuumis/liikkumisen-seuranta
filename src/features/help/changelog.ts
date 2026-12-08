@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.200',
+    date: '8.12.2026',
+    items: [
+      'Tulokset-sivun pelilistassa näkyy keltaisella "Pelasi osan, minuutit puuttuvat" niissä peleissä, joiden peliaika ei ole kentällä-prosentissa. Pelin napautus avaa sen muokattavaksi suoraan, joten minuutit tai Koko pelin -merkinnän voi lisätä heti.',
+    ],
+  },
+  {
     version: '1.1.199',
     date: '8.12.2026',
     items: [

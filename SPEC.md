@@ -2140,3 +2140,9 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Sulje pelipäivä:** kun kortin tila on Valmis, kortissa on Sulje pelipäivä -painike. Se piilottaa kortin loppupäiväksi tällä laitteella (localStorage `gameDayClosed` {date, keys}) ja lukitsee peluutuksen (`Lineup.locked`). Ilmoituksen Kumoa tuo kortin takaisin ja avaa lukituksen, jos se tehtiin sulkiessa.
   - **Peluutus Tulokset-sivulta:** valmentajalle näkyy Tulokset-sivun turnauksen otsikkorivillä ja yksittäisen pelin rivillä Peluutus-painike, kun pelille on tehty peluutus. Pelattu peluutus avautuu lukittuna, jotta valintojen muutos ei laske päivää uudelleen ja hävitä toteumaa. Lukituksen voi avata näkymässä.
   - **Tarkistettu esimerkkitilassa:** kirjattiin turnauksen tulokset, jolloin kortti näytti Sulje pelipäivä -painikkeen. Sulkeminen piilotti kortin ja lukitsi peluutuksen, ja Kumoa palautti molemmat. Tulokset-sivulla oli Peluutus tänään pelatulle ja 29.11. turnaukselle, ja molemmat avautuivat lukittuina. Profiilin valinta tallentui. Puhelin 375 px tummana ilman ylivuotoa.
+- **8.12.2026 (1.1.200): Osan ilman minuutteja näkyviin ja muokkaus Tulokset-listasta.** Käyttäjä kysyi, missä kolmessa pelissä on "Osan" ja mistä sen voi muuttaa.
+  - Tulokset-sivun pelirivillä (`GameLine`) on keltainen teksti "Pelasi osan, minuutit puuttuvat · napauta ja lisää", kun Pelasiko on Osan eikä tarkkoja minuutteja ole.
+  - Pelirivi on painike: napautus avaa kerran tiedot (`FootballPanel`) muokattaviksi. Tämä koskee pelejä, turnauksia ja harjoituspelejä.
+  - Pelipaikat ja peliaika -kortin selite kertoo, miten merkityt pelit löytyvät.
+  - Ohje päivitetty.
+  - **Tarkistettu esimerkkitilassa:** turnauksen pelin 2 rivillä näkyi merkintä. Napautus avasi turnauksen tiedot. Kun pelille 2 kirjattiin 20 min, merkintä poistui ja kentällä-prosentti laskettiin uudelleen. Puhelin 375 px tummana ilman ylivuotoa.

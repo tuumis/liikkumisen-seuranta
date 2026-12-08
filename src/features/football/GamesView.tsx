@@ -26,7 +26,8 @@ import {
   type GameRow,
   type GroupedSummary,
 } from '../../domain/football';
-import type { PlayedState, Profile } from '../../domain/types';
+import type { PlayedState, Profile, Session } from '../../domain/types';
+import { FootballPanel } from './FootballPanel';
 import { Button, Card, inputClass, EmptyState } from '../../ui/components';
 import { dayLabel } from '../../ui/format';
 import { num1 } from '../../ui/statusText';
@@ -51,6 +52,12 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
     [fixtures, lineupIds],
   );
   const [lineupOf, setLineupOf] = useState<FixtureEntry | null>(null);
+  // Pelin muokkaus suoraan listasta (1.1.200): esim. Osan-merkinnän vaihto tarkoiksi minuuteiksi.
+  const [editing, setEditing] = useState<Session | null>(null);
+  const editFor = (sessionId: string) => {
+    const s = data?.sessions.find((x) => x.id === sessionId && !x.deletedAt);
+    return s ? () => setEditing(s) : undefined;
+  };
   const openLineup = async (f: FixtureEntry) => {
     try {
       const cur = await repo.getLineup(f.plan.id);
@@ -212,7 +219,7 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
               )}
               <ul className={g.title ? 'border-l-2 border-slate-200 pl-2' : ''}>
                 {g.rows.map((r) => (
-                  <GameLine key={`${r.sessionId}:${r.index ?? 0}`} r={r} showDate={!g.title} onLineup={g.title ? undefined : lineupFor(r.sessionId)} />
+                  <GameLine key={`${r.sessionId}:${r.index ?? 0}`} r={r} showDate={!g.title} onLineup={g.title ? undefined : lineupFor(r.sessionId)} onEdit={editFor(r.sessionId)} />
                 ))}
               </ul>
             </li>
@@ -235,7 +242,7 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
                 </div>
                 <ul className="border-l-2 border-slate-200 pl-2">
                   {g.rows.map((r) => (
-                    <GameLine key={`${r.sessionId}:${r.index ?? 0}`} r={r} showDate={false} />
+                    <GameLine key={`${r.sessionId}:${r.index ?? 0}`} r={r} showDate={false} onEdit={editFor(r.sessionId)} />
                   ))}
                 </ul>
               </li>
@@ -260,18 +267,25 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
       </div>
       </div>
       {lineupOf && <LineupView profile={profile} entry={lineupOf} onClose={() => setLineupOf(null)} />}
+      <FootballPanel session={editing} type={editing ? data?.types.get(editing.activityTypeId) : undefined} onClose={() => setEditing(null)} />
       <p className="text-center text-xs text-slate-500">Tulokset ovat joukkueen tuloksia eivätkä vaikuta lapsen arvioihin tai muihin mittareihin.</p>
     </div>
   );
 }
 
-function GameLine({ r, showDate, onLineup }: { r: GameRow; showDate: boolean; onLineup?: () => void }) {
+function GameLine({ r, showDate, onLineup, onEdit }: { r: GameRow; showDate: boolean; onLineup?: () => void; onEdit?: () => void }) {
   const friendly = r.kind === 'friendly';
+  // Osan ilman minuutteja (1.1.200): peliaika on arvio eikä ole kentällä-prosentissa; merkitään näkyvästi.
+  const partNoMin = r.played === 'part' && (r.playedMin === undefined || r.playedEstimate);
+  const Row = onEdit ? 'button' : 'div';
   const scored = r.goalsFor !== undefined && r.goalsAgainst !== undefined;
   const res = r.outcome || (r.internal && scored) ? `${r.goalsFor}–${r.goalsAgainst}` : r.internal ? '–' : r.games > 1 ? `${r.games} peliä` : 'ei tulosta';
   return (
     <li className="border-b border-slate-100 py-2 last:border-0">
-      <div className="flex items-center gap-2">
+      <Row
+        {...(onEdit ? { type: 'button' as const, onClick: onEdit, title: 'Muokkaa peliä', 'aria-label': `Muokkaa: ${dayLabel(r.date)} vs ${r.opponent ?? 'vastustaja'}` } : {})}
+        className={`flex w-full items-center gap-2 text-left ${onEdit ? 'press -mx-1 rounded-lg px-1 hover:bg-[var(--surface-sunk)]' : ''}`}
+      >
       <span className="w-14 shrink-0 text-xs text-slate-600">{showDate ? dayLabel(r.date) : friendly ? (r.index ? `${r.index}.` : '') : `Peli ${r.index ?? ''}`}</span>
       <span className="min-w-0 flex-1">
         {/* Vastustaja ensin: puhelimella pitkä oman joukkueen nimi katkaisi vastustajan kokonaan pois (1.1.181). */}
@@ -279,6 +293,9 @@ function GameLine({ r, showDate, onLineup }: { r: GameRow; showDate: boolean; on
           vs {r.opponent ?? 'vastustaja ?'}
           <span className="text-slate-500"> · {r.team ?? 'Oma joukkue'}</span>
         </span>
+        {partNoMin && (
+          <span className="mt-0.5 block text-xs font-semibold text-amber-800 dark:text-amber-300">Pelasi osan, minuutit puuttuvat{onEdit ? ' · napauta ja lisää' : ''}</span>
+        )}
         {(r.internal || r.playedMin !== undefined || r.time || r.format || r.positions || r.playerGoals || r.homeAway || r.series) && (
           <span className="block text-xs text-slate-500">
             {[
@@ -299,7 +316,7 @@ function GameLine({ r, showDate, onLineup }: { r: GameRow; showDate: boolean; on
       </span>
       <span className={`shrink-0 text-sm tabular-nums ${r.outcome ? 'font-semibold text-slate-900' : 'text-slate-500'}`}>{res}</span>
       {r.outcome && <span className="w-6 shrink-0 rounded bg-slate-100 text-center text-xs font-semibold text-slate-700">{OUTCOME_LABEL[r.outcome]}</span>}
-      </div>
+      </Row>
       {/* Toiminnot omalla rivillään (24.11.2026): tekstipainikkeet eivät mahtuneet tuloksen viereen. */}
       {showDate && (r.link || (r.outcome && !friendly) || onLineup) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-16">
@@ -394,7 +411,12 @@ function PlayCard({ rows }: { rows: GameRow[] }) {
               </p>
             )}
             {/* Selite (1.1.199): käyttäjä ei ymmärtänyt lyhyitä "7/10 pelistä tiedossa" ja "osan 3". */}
-            {playShareNote(s) && <p className="text-xs leading-relaxed text-slate-500">{playShareNote(s)}</p>}
+            {playShareNote(s) && (
+              <p className="text-xs leading-relaxed text-slate-500">
+                {playShareNote(s)}
+                {s.partNoMin > 0 && ' Pelit-listassa ne on merkitty tekstillä "Pelasi osan, minuutit puuttuvat"; napauta peliä ja lisää minuutit tai valitse Koko pelin.'}
+              </p>
+            )}
             {s.played.full + s.played.part + s.played.none > 0 && (
               <p className="text-xs text-slate-500">
                 Pelasiko-merkinnät:{' '}
