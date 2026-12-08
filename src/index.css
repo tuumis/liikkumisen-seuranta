@@ -1476,6 +1476,11 @@ html[data-bg] body::before {
   --lp-on-deep: #0f2228;
   --lp-error: #ffb59e;
 }
+/* Sama tausta kaikilla sivuilla (1.1.202, käyttäjän toive): etusivulla ja aloituksen tervetulosivulla näkyy
+   sovelluksen valittu tausta (oletus Revontulet), kuten aloituksen seuraavissa vaiheissa. */
+html[data-bg] .lp-page {
+  background: transparent;
+}
 /* Pikatestin tuloskortti (QuickTest): tumma liukuväri ohjelman teemaväreistä. */
 .lp-hero {
   position: relative;

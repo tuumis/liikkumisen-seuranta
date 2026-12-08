@@ -87,7 +87,7 @@ const FACTS = [
   ['Kuittaus yhdellä napautuksella', 'Viikon treenit ovat valmiina kirjattuina.'],
   ['Ei tiliä eikä palvelinta', 'Tiedot tallentuvat vain omalle laitteellesi.'],
   ['PC ja puhelin', 'Synkronointi oman pilvikansion kautta. PC:llä ilmoitukset treenien ja pelien jälkeen.'],
-  ['Koko perhe', 'Jokaiselle lapselle oma profiili ja suositus.'],
+  ['Koko perhe', 'Jokaiselle oma profiili ja ikäryhmän suositus, lapsesta isovanhempaan.'],
 ] as const;
 
 // Valmentajalle-osio (2.12.2026): avautuu Jalkapallo-osion alle samalle sivulle.
@@ -218,12 +218,12 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
         <div className="lp-wrap grid items-center gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[900px]:gap-x-12 min-[900px]:gap-y-0">
           <div className="min-[900px]:col-start-1 min-[900px]:row-start-1 min-[900px]:self-end">
             <h1 id="landing-title" className="font-display text-[clamp(36px,3.7vw,50px)] font-medium leading-[1.08] tracking-[-0.015em]">
-              Tiedätkö, kuinka paljon lapsesi liikkuu?
+              Tiedätkö, kuinka paljon perheesi liikkuu?
             </h1>
             <p className="mt-[22px] hidden max-w-[34em] text-[19px] leading-relaxed text-[var(--lp-ink-2)] min-[900px]:block [@media(max-height:780px)]:mt-3">
-              Liikkumisen seuranta kokoaa lapsen treenit, pelit ja arkiliikunnan yhteen paikkaan. Näet helposti, täyttyykö ikäryhmän liikkumissuositus. Lisää harrastukset kerran ja kuittaa treenit yhdellä napautuksella.
+              Liikkumisen seuranta kokoaa koko perheen treenit, pelit ja arkiliikunnan yhteen paikkaan, lapsesta isovanhempaan. Näet helposti, täyttyykö oman ikäryhmän liikkumissuositus. Lisää harrastukset kerran ja kuittaa treenit yhdellä napautuksella.
             </p>
-            <p className="mt-4 text-[18px] leading-snug text-[var(--lp-ink-2)] min-[900px]:hidden">Treenit, harrastukset ja arkiliikunta yhdessä paikassa.</p>
+            <p className="mt-4 text-[18px] leading-snug text-[var(--lp-ink-2)] min-[900px]:hidden">Koko perheen treenit, harrastukset ja arkiliikunta yhdessä paikassa.</p>
             <ul className="mt-5 flex flex-wrap gap-2 min-[900px]:hidden" aria-label="Lyhyesti">
               {['Ei tiliä', 'Ilmainen', 'PC ja puhelin'].map((t) => (
                 <li key={t} className="lp-tag">
@@ -274,7 +274,7 @@ export function Landing({ onUnlock, linkFailed }: { onUnlock: () => void; linkFa
           id="ominaisuudet"
           kicker="Kirjaaminen"
           title="Viikkorytmi kerran, sen jälkeen pelkkä kuittaus"
-          text="Lisää lapsen säännölliset harrastukset kerran. Viikon treenit ovat sen jälkeen valmiina, ja tehty kerta kuitataan yhdellä napautuksella. Ylimääräinen liikuntakerta kirjataan valitsemalla laji ja kesto, suosikkilajit ensimmäisinä."
+          text="Lisää säännölliset harrastukset kerran. Viikon treenit ovat sen jälkeen valmiina, ja tehty kerta kuitataan yhdellä napautuksella. Ylimääräinen liikuntakerta kirjataan valitsemalla laji ja kesto, suosikkilajit ensimmäisinä."
           points={[
             'Arkiliikunta, kuten välitunnit ja koulumatkat, arvioidaan kerran ja lasketaan mukaan',
             'Kuittaa tiedoilla: toteutunut kesto, teho ja omatoiminen verryttely samalla kertaa',
@@ -938,8 +938,9 @@ function RecommendationNote() {
         Mihin sovellus vertaa?
       </h2>
       <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">
-        Virallisiin suomalaisiin liikkumissuosituksiin: kouluikäisille (7–17 v) vähintään tunti reipasta ja rasittavaa liikkumista päivässä, alle kouluikäisille vähintään 3
-        tuntia liikkumista päivässä. Suositukset on julkaissut opetus- ja kulttuuriministeriö, ja UKK-instituutti on koonnut ne yhteen.
+        Virallisiin suomalaisiin liikkumissuosituksiin: alle kouluikäisille vähintään 3 tuntia liikkumista päivässä, kouluikäisille (7–17 v) vähintään tunti reipasta ja
+        rasittavaa liikkumista päivässä ja aikuisille vähintään 2,5 tuntia reipasta liikkumista viikossa (rasittava minuutti lasketaan kahdeksi) sekä lihaskuntoa kahdesti
+        viikossa. Lasten ja nuorten suositukset on julkaissut opetus- ja kulttuuriministeriö, aikuisten suosituksen UKK-instituutti.
       </p>
       <a
         href={SOURCES.ukkAllAges.url}

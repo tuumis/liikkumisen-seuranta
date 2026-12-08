@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.202',
+    date: '8.12.2026',
+    items: [
+      'Etusivulla ja aloituksen ensimmäisellä sivulla on sama tausta kuin muualla sovelluksessa (oletuksena revontulet).',
+      'Etusivun tekstit koko perheelle, lapsesta isovanhempaan: otsikko, kuvaus ja suositukset myös aikuisille.',
+    ],
+  },
+  {
     version: '1.1.201',
     date: '8.12.2026',
     items: ['Tulokset-sivun harjoituspeleissä rivit ovat nyt Peli 1, Peli 2 jne. kuten turnauksissa (ennen 1., 2.).'],

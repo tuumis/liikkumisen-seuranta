@@ -231,7 +231,7 @@ function Welcome({ onStart, onImport, onSkip, error, fromQuiz }: { onStart: () =
           <IosInstallFirst />
           <p className="text-sm font-bold text-[var(--lp-kicker)] min-[900px]:hidden">Tervetuloa</p>
           <h1 id="welcome-title" className="mt-2 min-[900px]:mt-0 font-display text-[clamp(34px,4vw,50px)] font-medium leading-[1.08] tracking-[-0.015em] min-[900px]:text-[clamp(32px,min(3.6vw,6.5vh),50px)]">
-            Aloitetaan lapsen tiedoista.
+            Aloitetaan profiilin tiedoista.
           </h1>
           <p className="mt-4 max-w-[34em] text-[17px] leading-relaxed text-[var(--lp-ink-2)] min-[900px]:mt-3 min-[900px]:text-base">
             {fromQuiz
