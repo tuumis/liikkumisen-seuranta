@@ -33,18 +33,22 @@ describe('viikon liikuntatunnit', () => {
     expect(formatHours(h.expectedMin)).toBe('11,2 h');
   });
 
-  it('korvausperiaate: kirjattu välituntikerta korvaa saman päivän perusarvion toteumassa', () => {
+  it('korvausperiaate (8.12.2026): kirjattu välituntikerta ei korvaa arviota, vain arkiliikunnan vahvistus korvaa', () => {
     const s = session({ date: '2026-11-11', activityTypeId: RECESS, durationMin: 40, minutes: M });
     const h = weeklyHours({ ...base, sessions: [s], estimates: [recess] });
     const wed = h.days.find((d) => d.date === '2026-11-11')!;
-    expect(wed).toMatchObject({ expectedMin: 60, actualMin: 40, actualLoggedMin: 40 });
-    expect(h.actual).toEqual({ sessions: 40, estimate: 240 });
+    expect(wed).toMatchObject({ expectedMin: 60, actualMin: 100, actualLoggedMin: 40, pendingEstimateMin: 60 });
+    expect(h.actual).toEqual({ sessions: 40, estimate: 300 });
+    const conf = session({ date: '2026-11-11', activityTypeId: RECESS, durationMin: 40, minutes: M, estimateConfirmed: true });
+    const h2 = weeklyHours({ ...base, sessions: [conf], estimates: [recess] });
+    expect(h2.days.find((d) => d.date === '2026-11-11')).toMatchObject({ actualMin: 40, pendingEstimateMin: 0 });
+    expect(h2.actual).toEqual({ sessions: 40, estimate: 240 });
   });
 
-  it('suunnitelma korvaa saman kategorian perusarvion arviossa', () => {
+  it('suunnitelma ei korvaa saman kategorian perusarviota arviossa (8.12.2026)', () => {
     const hobbyEst = estimate({ category: 'hobby', weekdayMin: 30, weekendMin: 30, validFrom: '2026-01-01' });
     const h = weeklyHours({ ...base, estimates: [hobbyEst], planned: [planned({ date: '2026-11-10', activityTypeId: TRAINING, durationMin: 90 })] });
-    expect(h.expected).toEqual({ sessions: 90, estimate: 6 * 30 });
+    expect(h.expected).toEqual({ sessions: 90, estimate: 7 * 30 });
   });
 
   it('kesken oleva viikko: tulevat päivät eivät kerrytä toteumaa; arvio tähän mennessä', () => {
@@ -102,15 +106,15 @@ describe('arvio koko viikolle (ennuste)', () => {
     expect(h.days.find((d) => d.date === '2026-11-12')!.estimateCategories).toEqual(['school_recess']);
   });
 
-  it('tuleva päivä: saman kategorian suunniteltu kerta ei piilota arkiliikuntariviä (vain ennusteessa korvaa)', () => {
+  it('saman kategorian suunniteltu tai kirjattu kerta ei piilota arkiliikuntariviä (8.12.2026)', () => {
     const play = estimate({ category: 'self_directed', weekdayMin: 30, weekendMin: 120, validFrom: '2026-01-01' });
-    // Uinti on omaehtoista: lauantaille suunniteltu uinti korvaa ennusteessa saman kategorian arvion.
+    // Uinti on omaehtoista: lauantaille suunniteltu uinti tulee ennusteessa arvion rinnalle.
     const swim = planned({ date: '2026-11-14', activityTypeId: activityTypeId('swimming'), durationMin: 60 });
     const h = weeklyHours({ ...base, today, planned: [swim], estimates: [play] });
     const sat = h.days.find((d) => d.date === '2026-11-14')!;
     const sun = h.days.find((d) => d.date === '2026-11-15')!;
-    expect(sat.estimateMin).toBe(0);
-    expect(sat.forecastMin).toBe(60);
+    expect(sat.estimateMin).toBe(120);
+    expect(sat.forecastMin).toBe(180);
     expect(sat).toMatchObject({ pendingEstimateMin: 120, pendingEstimateCategories: ['self_directed'] });
     expect(sun).toMatchObject({ pendingEstimateMin: 120, estimateMin: 120 });
     // Tänään sama: rivi näyttää arvion, kunnes kerta kirjataan.
@@ -118,7 +122,7 @@ describe('arvio koko viikolle (ennuste)', () => {
     expect(h2.days.find((d) => d.date === '2026-11-14')!.pendingEstimateMin).toBe(120);
     const s = session({ date: '2026-11-14', activityTypeId: activityTypeId('swimming'), durationMin: 60, minutes: M });
     const h3 = weeklyHours({ ...base, today: '2026-11-14', planned: [swim], sessions: [s], estimates: [play] });
-    expect(h3.days.find((d) => d.date === '2026-11-14')!.pendingEstimateMin).toBe(0);
+    expect(h3.days.find((d) => d.date === '2026-11-14')!.pendingEstimateMin).toBe(120);
   });
 
   it('"Ei tehty" pudottaa kerran pois; kuittaamaton mennyt kerta on mukana, kunnes se merkitään', () => {
@@ -173,7 +177,7 @@ describe('arkiliikunta päiväkohtaisesti', () => {
   it('vahvistettu (kirjattu) tai "ei tänä päivänä" (0 min) korvaa perusarvion sinä päivänä', async () => {
     const { dayTotals } = await import('./aggregate');
     const types = typesMap();
-    const zero = session({ date: '2026-11-11', activityTypeId: RECESS, durationMin: 0, minutes: M });
+    const zero = session({ date: '2026-11-11', activityTypeId: RECESS, durationMin: 0, minutes: M, estimateConfirmed: true });
     const h = weeklyHours({ ...base, sessions: [zero], estimates: [recess] });
     expect(h.days.find((d) => d.date === '2026-11-11')).toMatchObject({ actualMin: 0 });
     expect(h.actual.estimate).toBe(4 * 60);
@@ -215,11 +219,11 @@ describe('treenin verryttely Harrastukseen (17.11.2026)', () => {
     expect(h.byCategory.find((c) => c.category === 'self_directed')!.actual).toEqual({ sessions: 20, estimate: 7 * 60 });
   });
 
-  it('muu omaehtoinen kerta (leikki) korvaa arvion edelleen', () => {
+  it('muu omaehtoinen kerta (leikki, liikuntapuisto) ei enää korvaa arviota (8.12.2026)', () => {
     const leikki = session({ id: 's3', date: '2026-11-10', activityTypeId: activityTypeId('outdoor_play'), durationMin: 30, minutes: { light: 15, moderate: 10, vigorous: 5 } });
     const t = dayTotals('2026-11-10', [own, leikki], [play], typesMap());
-    expect(t.byCategory.self_directed).toEqual({ source: 'logged', minutes: { light: 20, moderate: 25, vigorous: 5 }, durationMin: 50 });
-    expect(t.estimatedCategories).toEqual([]);
+    expect(t.byCategory.self_directed).toMatchObject({ source: 'logged', minutes: { light: 20, moderate: 25, vigorous: 5 }, durationMin: 50, addedEstimate: { durationMin: 60 } });
+    expect(t.estimatedCategories).toEqual(['self_directed']);
   });
 
   it('suunniteltu lajiharjoittelu ei korvaa arviota viikon arviossa', () => {

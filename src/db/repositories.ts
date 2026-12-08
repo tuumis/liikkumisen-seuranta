@@ -2357,6 +2357,12 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (!row.locks || !Object.values(row.locks).some(Boolean)) delete row.locks;
     if (!row.gameLocks || row.gameLocks.every((g) => !g || !Object.values(g).some(Boolean))) delete row.gameLocks;
     if (!row.left?.length) delete row.left;
+    if (row.away) {
+      const present = new Set(row.present);
+      const away = [...new Set(row.away)].filter((id) => !present.has(id));
+      if (away.length) row.away = away;
+      else delete row.away;
+    }
     if (row.sides) {
       const sides = Object.fromEntries(Object.entries(row.sides).filter(([, v]) => v === 'left' || v === 'right'));
       if (Object.keys(sides).length) row.sides = sides;

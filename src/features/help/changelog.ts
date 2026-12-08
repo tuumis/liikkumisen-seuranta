@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.197',
+    date: '8.12.2026',
+    items: [
+      'Arkiliikunta ei enää katoa päivältä, kun kirjaat esimerkiksi liikuntapuiston tai leikin. Rivi jää kuitattavaksi, ja kuittauksessa näkyy, mitä samaan aikaan kirjattiin, joten voit pienentää minuutteja tai valita Ei tänä päivänä.',
+      'Pelipäivä-kortin Paikalla?-rivillä näkyvät vain peluutukseen valitut pelaajat. Kortista poissa olevaksi merkitty näkyy yliviivattuna ja palaa napauttamalla.',
+      'Pelipäivä-kortti ei enää jää näyttämään "Seuraava peli 1", jos pelikello oli avattu mutta sitä ei käynnistetty: tila tulee silloin otteluohjelman kellonajoista.',
+    ],
+  },
+  {
     version: '1.1.196',
     date: '8.12.2026',
     items: [

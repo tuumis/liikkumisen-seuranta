@@ -50,7 +50,7 @@ const TOPICS: { q: string; a: string[] }[] = [
   {
     q: 'Mikä on arkiliikunta (perusarvio)?',
     a: [
-      'Arvio tavallisesta liikkumisesta, jota ei kirjata joka päivä: päiväkoti, välitunnit, koulumatkat ja leikki. Arvio lasketaan mukaan vain päivinä, joille samaa asiaa ei ole kirjattu, ja se näkyy aina erikseen kirjatusta.',
+      'Arvio tavallisesta liikkumisesta, jota ei kirjata joka päivä: päiväkoti, välitunnit, koulumatkat ja leikki. Arvio näkyy päivän arkiliikuntarivillä ja lasketaan mukaan, kunnes kuittaat sen. Erikseen kirjattu kerta (esim. liikuntapuisto tai leikki) ei poista riviä, vaan lasketaan arvion rinnalle: jos kerta kuului arvioon, pienennä arvion minuutteja tai valitse Ei tänä päivänä.',
       'Arvion voi vahvistaa tai korjata päiväkohtaisesti, ja oletusminuutit muutetaan kohdassa Asetukset → Arkiliikunta.',
     ],
   },

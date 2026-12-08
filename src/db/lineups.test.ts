@@ -41,6 +41,15 @@ describe('updateLineup', () => {
     expect(l?.actual).toEqual({ '0:1': 320 });
   });
 
+  it('Paikalla?-rivin poissa olevat (away): mukana olevat ja tuplat poistuvat, tyhjä lista poistuu (8.12.2026)', async () => {
+    const { repo, teamId, plan } = await setup();
+    const id = await plan('2026-12-01');
+    const l = await repo.saveLineup({ ...base(id, teamId, ['a', 'b', 'c']), away: ['d', 'a', 'd'] });
+    expect(l.away).toEqual(['d']);
+    const back = await repo.saveLineup({ ...base(id, teamId, ['a', 'b', 'c', 'd']), away: ['d'] });
+    expect(back.away).toBeUndefined();
+  });
+
   it('virhe muutoksessa ei kirjoita mitään', async () => {
     const { repo, teamId, plan } = await setup();
     const id = await plan('2026-12-01');

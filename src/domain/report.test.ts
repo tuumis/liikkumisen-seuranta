@@ -32,12 +32,13 @@ const input = (over: Partial<ReportInput> = {}): ReportInput => ({
 });
 
 describe('jakson raportti', () => {
-  it('korvausperiaate viikolla: arkipäivät saavat välituntiarvion, kirjattu päivä ei', () => {
+  it('korvausperiaate viikolla: arkipäivät saavat välituntiarvion, vahvistettu päivä ei', () => {
     const thuRecess = session({
       date: '2026-11-12',
       activityTypeId: activityTypeId('school_recess'),
       minutes: { light: 20, moderate: 10, vigorous: 2 },
       intensitySource: 'profile',
+      estimateConfirmed: true,
     });
     const r = periodReport(input({ sessions: [thuRecess], estimates: [recess], today: '2026-11-16' }));
     expect(r.evaluation.n).toBe(7);

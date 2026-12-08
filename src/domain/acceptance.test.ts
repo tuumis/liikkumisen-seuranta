@@ -252,10 +252,13 @@ describe('A13–A14 korvausperiaate', () => {
     expect(d.estimatedCategories).toEqual(['school_recess']);
   });
 
-  it('A13 torstaina kirjattu välituntikerta 40 min → arvio ei käytössä', () => {
+  // 8.12.2026 (käyttäjän päätös): vain arkiliikunnan vahvistus korvaa arvion; tavallinen kirjaus tulee rinnalle.
+  it('A13 torstaina vahvistettu välituntiarvio 40 min → arvio ei käytössä; tavallinen kirjaus ei korvaa', () => {
     const recessType = builtIn('school_recess');
     const { minutes } = computeSessionMinutes(recessType, { durationMin: 40, effort: 0 });
-    const s = session({ date: thu, activityTypeId: recessType.id, minutes, intensitySource: 'profile' });
+    const plain = session({ date: thu, activityTypeId: recessType.id, minutes, intensitySource: 'profile' });
+    expect(dayTotals(thu, [plain], [recess], typesMap()).estimatedCategories).toEqual(['school_recess']);
+    const s = session({ date: thu, activityTypeId: recessType.id, minutes, intensitySource: 'profile', estimateConfirmed: true });
     const d = dayTotals(thu, [s], [recess], typesMap());
     expect(d.estimate).toEqual({ light: 0, moderate: 0, vigorous: 0 });
     expect(d.combined).toEqual(d.logged);

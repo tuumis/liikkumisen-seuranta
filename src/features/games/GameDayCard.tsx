@@ -158,7 +158,7 @@ function DayCard({ profile, item, coachLineup, onOpen, toolOpen }: { profile: Pr
   );
   // Kun kaikki tulokset on kirjattu, päivä on valmis kellonajoista riippumatta (paitsi kellon käydessä).
   const allRecorded = !!entry && results.length > 0 && results.every(hasResult);
-  const state: DayState = allRecorded && byTime.phase !== 'live' && byTime.phase !== 'paused' ? { current: n - 1, phase: 'done' } : byTime;
+  const state: DayState = allRecorded && byTime.phase !== 'live' ? { current: n - 1, phase: 'done' } : byTime;
   const fast = state.phase === 'live';
   useEffect(() => {
     const id = window.setInterval(() => setTick((t) => t + 1), fast ? 1000 : 30_000);
@@ -412,7 +412,14 @@ function DayCard({ profile, item, coachLineup, onOpen, toolOpen }: { profile: Pr
 function PresentRow({ profile, lineup, players, format }: { profile: Profile; lineup: Lineup; players: Player[]; format?: GameFormat }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const sorted = useMemo(() => sortPlayers(players, profile), [players, profile]);
+  // Vain peluutukseen valitut (8.12.2026, käyttäjän toive): mukana olevat ja tästä rivistä pois merkityt.
+  const sorted = useMemo(() => {
+    const chosen = new Set([...lineup.present, ...(lineup.away ?? [])]);
+    return sortPlayers(
+      players.filter((p) => chosen.has(p.id) && !p.deletedAt),
+      profile,
+    );
+  }, [players, profile, lineup.present, lineup.away]);
   const present = new Set(lineup.present);
   const inCount = sorted.filter((p) => present.has(p.id)).length;
   const toggle = async (id: UUID) => {

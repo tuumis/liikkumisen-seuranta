@@ -503,6 +503,11 @@ export interface Lineup extends SyncFields {
   teamId: UUID;
   /** Mukana olevat pelaajat (Player.id). */
   present: UUID[];
+  /**
+   * Pelipäivä-kortin Paikalla?-rivillä poissa olevaksi merkityt (8.12.2026): peluutukseen valittuja, jotka eivät
+   * tulleet. Näkyvät rivillä yliviivattuina ja voi ottaa takaisin; rivi ei näytä peluutukseen valitsemattomia.
+   */
+  away?: UUID[];
   /** Peliajan painotus; puuttuva pelaaja = tasan. */
   weights?: Partial<Record<UUID, 'less' | 'more'>>;
   /** Vaihtoväli (min); 0 = ei vaihtoja; puuttuu = sovelluksen ehdotus. */

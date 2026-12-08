@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { estimateBaseMin, holidayOn, weekendLike } from '../../domain/holidays';
 import { isEstimateConfirmation } from '../../domain/hours';
-import { addsToEstimate, isDaycareLabel, sessionCategory } from '../../domain/aggregate';
+import { isDaycareLabel, sessionCategory } from '../../domain/aggregate';
 import { activityTypeId } from '../../domain/ids';
 import type { ActivityType, Category, Estimate, ISODate, Profile, Session } from '../../domain/types';
 import { repo } from '../../db/repositories';
@@ -73,14 +73,13 @@ export function EstimateDaySheet({ date, profile, onClose }: { date: ISODate | n
       e,
       est: minutesOf(e),
       conf: same.find(isEstimateConfirmation),
-      manual: same.filter((s) => !isEstimateConfirmation(s) && !addsToEstimate(s, typeMap)),
-      // Lajiharjoittelu tulee arvion päälle (17.11.2026): näytetään tietona.
-      extra: same.filter((s) => addsToEstimate(s, typeMap)),
+      // Saman kategorian muut kerrat tulevat arvion rinnalle (8.12.2026): näytetään tietona.
+      extra: same.filter((s) => !isEstimateConfirmation(s)),
     };
   });
   // Arvio, jonka päivän minuutit ovat 0 (esim. koulumatkat viikonloppuna), ei koske tätä päivää:
   // piilotetaan, ellei sille ole jo merkintää (17.11.2026).
-  const rows = allRows.filter((r) => r.est > 0 || r.conf || r.manual.length > 0);
+  const rows = allRows.filter((r) => r.est > 0 || r.conf);
 
   useEffect(() => {
     if (!date || !data) return;
@@ -156,11 +155,11 @@ export function EstimateDaySheet({ date, profile, onClose }: { date: ISODate | n
           </div>
         )}
         <ul className="space-y-3">
-          {rows.map(({ e, est, conf, manual, extra }) => {
+          {rows.map(({ e, est, conf, extra }) => {
             const v = values[e.category] ?? String(conf ? conf.durationMin : est);
             const n = Number(v);
             const valid = v.trim() !== '' && Number.isInteger(n) && n >= 0 && n <= 600;
-            const status = conf ? (conf.durationMin > 0 ? 'vahvistettu' : 'ei tänä päivänä') : manual.length ? 'kirjattu' : 'arvio';
+            const status = conf ? (conf.durationMin > 0 ? 'vahvistettu' : 'ei tänä päivänä') : 'arvio';
             return (
               <li key={e.id} className="card-sunk space-y-3 p-4">
                 <div className="flex items-baseline justify-between gap-2">
@@ -173,17 +172,13 @@ export function EstimateDaySheet({ date, profile, onClose }: { date: ISODate | n
                   </div>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${status === 'arvio' ? 'bg-amber-100 text-amber-900' : 'bg-green-100 text-green-800'}`}>{status}</span>
                 </div>
-                {extra.length > 0 && manual.length === 0 && (
+                {extra.length > 0 && (
                   <p className="text-xs text-slate-600">
-                    Lisäksi omatoimista lajiharjoittelua {extra.reduce((a, s) => a + s.durationMin, 0)} min. Se lasketaan tämän arvion päälle.
+                    Lisäksi kirjattu erikseen: {[...new Set(extra.map((s) => typeMap.get(s.activityTypeId)?.name ?? s.label ?? 'kerta'))].join(', ').toLowerCase()} ({extra.reduce((a, s) => a + s.durationMin, 0)} min).{' '}
+                    {extra.length > 1 ? 'Ne lasketaan' : 'Se lasketaan'} tämän arvion rinnalle. Jos {extra.length > 1 ? 'ne kuuluivat' : 'se kuului'} tähän arvioon, pienennä minuutteja tai valitse Ei tänä päivänä.
                   </p>
                 )}
-                {manual.length > 0 && !conf ? (
-                  <p className="text-sm text-slate-600">
-                    Kirjattu erikseen {manual.reduce((a, s) => a + s.durationMin, 0)} min, joten arviota ei tälle päivälle käytetä. Kirjausta muokataan päivän kerroista.
-                  </p>
-                ) : (
-                  <>
+                <>
                     <div className="flex items-center gap-2">
                       <label className="flex-1">
                         <span className="sr-only">Toteutunut kesto minuutteina</span>
@@ -214,8 +209,7 @@ export function EstimateDaySheet({ date, profile, onClose }: { date: ISODate | n
                         </button>
                       )}
                     </div>
-                  </>
-                )}
+                </>
               </li>
             );
           })}

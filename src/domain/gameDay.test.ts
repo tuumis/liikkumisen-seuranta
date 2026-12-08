@@ -24,6 +24,16 @@ describe('gameDayState', () => {
     expect(gameDayState(games, ended, 0, 0)).toEqual({ current: 2, phase: 'between' });
     expect(gameDayState(games, { ...newClock(2), elapsed: 1200 }, 0, 0)).toEqual({ current: 2, phase: 'done' });
   });
+  it('avattu mutta käynnistämätön kello ei pidä päivää pelissä 1 (8.12.2026)', () => {
+    const opened = newClock(0);
+    expect(gameDayState(games, opened, 0, 8 * 60)).toEqual({ current: 0, phase: 'before' });
+    expect(gameDayState(games, opened, 0, 10 * 60)).toEqual({ current: 1, phase: 'before' });
+    expect(gameDayState(games, opened, 0, 18 * 60)).toEqual({ current: 2, phase: 'done' });
+    // Kello odottaa peliä 2, vaikka aikataulu on vasta pelissä 1: kello ratkaisee.
+    expect(gameDayState(games, newClock(1), 0, 8 * 60)).toEqual({ current: 1, phase: 'before' });
+    // Ilman kellonaikoja kello ratkaisee.
+    expect(gameDayState([{ seconds: 600 }, { seconds: 600 }], newClock(1), 0, 18 * 60)).toEqual({ current: 1, phase: 'before' });
+  });
   it('pelien tila ja aika alkuun', () => {
     expect([0, 1, 2].map((i) => dayGameStatus(i, { current: 1, phase: 'live' }))).toEqual(['played', 'now', 'later']);
     expect(dayGameStatus(2, { current: 2, phase: 'done' })).toBe('played');

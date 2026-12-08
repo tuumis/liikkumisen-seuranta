@@ -45,14 +45,13 @@ export function sessionCategory(s: Pick<Session, 'activityTypeId' | 'linkedTo'>,
 }
 
 /**
- * Omatoiminen lajiharjoittelu (omaehtoinen laji, jolla on urheilulaji, esim. "Jalkapallo – omatoiminen")
- * on eri asia kuin leikki: se lisätään päivän omaehtoisen arvion päälle eikä korvaa sitä (17.11.2026).
- * Treenin verryttely (linkedTo) kuuluu Harrastukseen, joten se ei ole tällainen.
+ * Korvaako kerta saman kategorian arkiliikunnan arvion (8.12.2026, käyttäjän päätös): vain arkiliikunnan oma
+ * vahvistus (vahvistettu, muutettu tai "ei tänä päivänä"). Muut kirjatut kerrat, esim. liikuntapuisto, leikki tai
+ * omatoiminen lajiharjoittelu, tulevat arvion rinnalle: arkiliikuntarivi ei katoa, vaan käyttäjä kuittaa sen itse.
+ * Aiemmin (17.11.2026) muut kuin lajiharjoittelu korvasivat arvion, mikä poisti päivän arkiliikuntarivin.
  */
-export function addsToEstimate(s: { activityTypeId: UUID; linkedTo?: UUID }, types: ReadonlyMap<UUID, ActivityType>): boolean {
-  if (s.linkedTo) return false;
-  const t = types.get(s.activityTypeId);
-  return !!t && t.category === 'self_directed' && !!t.sport;
+export function replacesEstimate(s: Session): boolean {
+  return isEstimateConfirmation(s);
 }
 
 /** Onko perusarvio voimassa päivänä d (validFrom ≤ d ≤ validTo, molemmat mukaan luettuina). */
@@ -87,9 +86,9 @@ export function estimateMinutes(e: Estimate, d: ISODate, holiday = false): Inten
  * Päiväkooste profiilin yhdelle päivälle. Kutsuja antaa saman profiilin kerrat
  * ja arviot; muiden päivien kerrat ja poistomerkityt tietueet ohitetaan.
  *
- * Korvausperiaate: jokaiselle kategorialle käytetään joko kirjauksia tai
- * perusarviota, ei molempia. Perusarvio ei koskaan tuota rasittavaa eikä
- * vahvistavaa päivää.
+ * Korvausperiaate (8.12.2026): kategorian perusarvio väistyy vain arkiliikunnan
+ * vahvistukselta; muut kirjaukset lasketaan arvion rinnalle. Perusarvio ei koskaan
+ * tuota rasittavaa eikä vahvistavaa päivää.
  */
 /**
  * Kategoriat, joita ei kirjata omina kertoinaan, kun profiililla on niille arkiliikunnan arvio.
@@ -122,14 +121,14 @@ export function dayTotals(
   let confirmedMvpa = 0;
   let sessionVigorous = 0;
   let moving = 0;
-  // Kategoriat, joiden arvion kirjaus korvaa (lajiharjoittelu ei korvaa, vaan tulee päälle).
+  // Kategoriat, joiden arvion arkiliikunnan vahvistus korvaa (muut kerrat tulevat arvion rinnalle, 8.12.2026).
   const replaced = new Set<Category>();
 
   for (const s of sessions) {
     if (s.date !== date || s.deletedAt) continue;
     if (isEstimateConfirmation(s)) confirmedMvpa += mvpaOf(s.minutes);
     const category = sessionCategory(s, types);
-    if (!addsToEstimate(s, types)) replaced.add(category);
+    if (replacesEstimate(s)) replaced.add(category);
     logged = addMinutes(logged, s.minutes);
     moving += Math.max(0, s.durationMin);
     const prev = byCategory[category];

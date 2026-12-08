@@ -127,6 +127,8 @@ export async function savePresent(lineup: Lineup, players: Player[], format: Gam
     return {
       ...base,
       present: ps.map((p) => p.id),
+      // Pelipäivä-kortista pois merkityt jäävät riville yliviivattuina (8.12.2026); takaisin otettu poistuu listasta.
+      away: [...(base.away ?? []), ...base.present.filter((id) => !present.includes(id))],
       left: undefined,
       formation: formation ? base.formation : undefined,
       gameLengths: lengths,

@@ -8,7 +8,7 @@
 // Tämä on kestovertailu; suositusvertailu (reipas ja rasittava) on erillinen (osio 7),
 // eikä suunnitelma koskaan näy liikuntamäärissä.
 
-import { activeEstimate, addsToEstimate, isEstimateConfirmation, isEstimateValidOn, sessionCategory } from './aggregate';
+import { activeEstimate, isEstimateConfirmation, isEstimateValidOn, sessionCategory } from './aggregate';
 import { datesBetween } from './dates';
 import { estimateBaseMin } from './holidays';
 import { mvpaOf, plannedMinutes } from './intensity';
@@ -61,9 +61,8 @@ export interface DayHours {
   /** Kategoriat, joiden perusarvio on mukana estimateMin-luvussa. */
   estimateCategories: Category[];
   /**
-   * Päivän arkiliikuntarivillä näytettävä arvio (min): kaikki kategoriat, joille ei ole kirjausta, myös
-   * tulevina päivinä samaan kategoriaan suunnitellusta kerrasta huolimatta (sama kuin kuluvana päivänä).
-   * Ennusteessa (forecastMin) avoin suunnitelma korvaa saman kategorian arvion, ettei sitä lasketa kahdesti.
+   * Päivän arkiliikuntarivillä näytettävä arvio (min): kaikki kategoriat, joita ei ole vahvistettu. Muut kirjatut
+   * tai suunnitellut kerrat eivät poista riviä (8.12.2026); käyttäjä kuittaa arvion itse.
    */
   pendingEstimateMin: number;
   pendingEstimateCategories: Category[];
@@ -143,12 +142,10 @@ export function weeklyHours(input: {
 
     // Arvio: suunnitellut kerrat (kaikki tilat: suunnitelma oli olemassa) + perusarvio muille kategorioille.
     const planByCat = new Map<Category, number>();
-    // Kategoriat, joiden perusarvion suunnitelma/kirjaus korvaa (lajiharjoittelu tulee arvion päälle, 17.11.2026).
-    const planReplaces = new Set<Category>();
+    // Suunnitelma ei korvaa perusarviota (8.12.2026): vain arkiliikunnan vahvistus korvaa sen.
     for (const p of input.planned) {
       if (p.deletedAt || p.date !== d || p.skipReason === 'holiday') continue;
       planByCat.set(catOf(p.activityTypeId), (planByCat.get(catOf(p.activityTypeId)) ?? 0) + p.durationMin);
-      if (!addsToEstimate(p, input.types)) planReplaces.add(catOf(p.activityTypeId));
     }
     let expectedMin = 0;
     for (const [c, m] of planByCat) {
@@ -156,7 +153,6 @@ export function weeklyHours(input: {
       expectedMin += m;
     }
     for (const c of estCats) {
-      if (planReplaces.has(c)) continue;
       const m = estimateDuration(activeEstimate(estimates, c, d)!);
       if (!m) continue;
       cat(c).expected.estimate += m;
@@ -170,7 +166,7 @@ export function weeklyHours(input: {
       if (s.deletedAt || s.date !== d) continue;
       const c = sessionCategory(s, input.types);
       logByCat.set(c, (logByCat.get(c) ?? 0) + s.durationMin);
-      if (!addsToEstimate(s, input.types)) logReplaces.add(c);
+      if (isEstimateConfirmation(s)) logReplaces.add(c);
       if (s.durationMin <= 0) continue;
       const t = input.types.get(s.activityTypeId);
       if (isEstimateConfirmation(s)) {
@@ -208,14 +204,12 @@ export function weeklyHours(input: {
     // Ennuste: avoimet suunnitelmat (ei kuitatut, ei ohitetut) kategorioittain; jos kategorialle on jo
     // kirjaus, kuittaamatonta suunnitelmaa ei lasketa toiseen kertaan.
     const openByCat = new Map<Category, number>();
-    const openReplaces = new Set<Category>();
     let openPlanMvpa = 0;
     for (const p of input.planned) {
       if (p.deletedAt || p.date !== d || p.status !== 'open') continue;
       const c = catOf(p.activityTypeId);
       if (logByCat.has(c)) continue;
       openByCat.set(c, (openByCat.get(c) ?? 0) + p.durationMin);
-      if (!addsToEstimate(p, input.types)) openReplaces.add(c);
       const type = input.types.get(p.activityTypeId);
       if (type) openPlanMvpa += mvpaOf(plannedMinutes(type, p));
     }
@@ -227,7 +221,7 @@ export function weeklyHours(input: {
       fc.actual += actualLoggedMin;
       if (!isFlagged) {
         for (const c of estCats) {
-          if (logReplaces.has(c) || openReplaces.has(c)) continue;
+          if (logReplaces.has(c)) continue;
           const m = estimateDuration(activeEstimate(estimates, c, d)!);
           if (!m) continue;
           cat(c).forecast += m;
@@ -237,7 +231,6 @@ export function weeklyHours(input: {
       }
     } else if (!isFlagged) {
       for (const c of estCats) {
-        if (openReplaces.has(c)) continue;
         const m = estimateDuration(activeEstimate(estimates, c, d)!);
         if (!m) continue;
         cat(c).forecast += m;
@@ -253,7 +246,7 @@ export function weeklyHours(input: {
       fc.openPlans += m;
     }
 
-    // Arkiliikuntarivi: sama sääntö kaikille päiville (kirjaus korvaa arvion, suunnitelma ei).
+    // Arkiliikuntarivi: sama sääntö kaikille päiville (vain arkiliikunnan vahvistus korvaa arvion).
     let pendingEstimateMin = 0;
     const pendingEstimateCategories: Category[] = [];
     if (!isFlagged) {
