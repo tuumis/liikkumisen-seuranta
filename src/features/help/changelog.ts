@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.194',
+    date: '8.12.2026',
+    items: ['Yhteysosoite vaihtui: kutsun pyytäminen, palaute ja tietosuojaseloste käyttävät nyt sovelluksen omaa sähköpostiosoitetta.'],
+  },
+  {
     version: '1.1.193',
     date: '4.12.2026',
     items: [

@@ -2071,3 +2071,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Tarkistettu:**
     - Puhelin (390 × 844, 375 × 667) ja tabletti (768 × 1024) vaaleassa ja tummassa teemassa: vaakavieritystä ei ole, palkki avaa kentän ja kohdistaa sen, eikä konsolissa ole virheitä.
     - PC:n mitat ovat ennallaan: tosiasiarivin alareuna 779/798, 722/730 ja 882/950.
+
+- **8.12.2026 (1.1.194): sovelluksen oma yhteysosoite.**
+  - `src/features/landing/contact.ts` palauttaa nyt sovellusta varten luodun Gmail-osoitteen henkilökohtaisen osoitteen sijaan. Osoite kootaan edelleen selaimessa käännetyistä osista, joten se ei ole lähdekoodissa yhtenä merkkijonona.
+  - Muutos näkyy kaikkialla, missä osoitetta käytetään: kutsun pyytäminen esittelysivulla ja pikatestissä, Anna palautetta -sähköposti ja tietosuojaseloste.
+  - Tarkistettu: esittelysivun mailto-linkit ja näkyvä osoite ovat uudet, eikä vaakavieritystä ole 375 px:n leveydellä.
