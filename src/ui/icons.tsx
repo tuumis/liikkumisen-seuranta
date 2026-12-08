@@ -290,6 +290,14 @@ export const IconComment = (p: IconProps) => (
     <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" />
   </svg>
 );
+/** Instagram (8.12.2026): yksivärinen kuvamerkki samalla viivalla kuin muut ikonit (Instagramin ohjeiden mukainen glyfi). */
+export const IconInstagram = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+    <circle cx="12" cy="12" r="3.9" />
+    <circle cx="16.9" cy="7.1" r="0.6" fill="currentColor" stroke="none" />
+  </svg>
+);
 export const IconImport = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5" />

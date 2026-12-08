@@ -2204,3 +2204,10 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     - esimerkkitilan peluutus puhelinkoossa vaaleana ja tummana sekä 1500 px leveänä, ilman ylivuotoa;
     - napautussuoja keinotekoisilla kosketus- ja vieritystapahtumilla: hidas loppuliuku ja yksittäinen hyppy eivät estä; nopea liukuma estää ensimmäisen napautuksen, ja toinen menee läpi.
   - **Testit:** gameClock.test.ts (Pelin kulku, vaihtoparit), tapGuard.test.ts (scrollSpeed).
+- **8.12.2026 (1.1.208): Instagram-linkki.** Käyttäjän toive: sovelluksen Instagram-tilin logo ja linkki järkevästi sovellukseen.
+  - Yksivärinen Instagram-kuvamerkki `IconInstagram` (ui/icons) samalla viivalla kuin muut ikonit. Osoite ja tunnus ovat vakioina `INSTAGRAM_URL` ja `INSTAGRAM_HANDLE` (features/landing/contact).
+  - Linkki on kolmessa kohdassa:
+    - alkusivun alalaidassa Tietosuoja- ja Yhteys-linkkien vieressä;
+    - alkusivun kutsutekstissä: kutsua voi pyytää sähköpostilla tai Instagram-viestillä;
+    - sovelluksen Ohje-ikkunan alareunassa version, Mitä uutta- ja Tietosuoja-linkkien vieressä.
+  - Linkki avautuu uuteen ikkunaan (target _blank, rel noopener noreferrer). Sovellus ei lataa mitään Instagramista, joten verkkoliikennettä tai seurantaa ei synny ennen kuin käyttäjä itse napauttaa linkkiä.

@@ -11,9 +11,9 @@ import { SOURCES } from '../../domain/recommendations';
 import { currentInstallPlatform, INSTALL_GUIDE, INSTALL_ORDER } from '../settings/install';
 import { APP_VERSION } from '../../domain/version';
 import { PrivacySheet } from '../help/Privacy';
-import { contactAddress } from './contact';
+import { contactAddress, INSTAGRAM_HANDLE, INSTAGRAM_URL } from './contact';
 import { QuickTest } from './QuickTest';
-import { IconBoard, IconChevronDown, IconClock, IconClose, IconLock, IconMoon, IconNotebook, IconPause, IconPlay, IconSun, IconUsers } from '../../ui/icons';
+import { IconBoard, IconChevronDown, IconClock, IconClose, IconInstagram, IconLock, IconMoon, IconNotebook, IconPause, IconPlay, IconSun, IconUsers } from '../../ui/icons';
 import { useIsDark, useThemeChoice } from '../../ui/theme';
 
 type ShotName =
@@ -253,7 +253,11 @@ export function Landing({ onUnlock, linkFailed, returning = false }: { onUnlock:
                 </a>
               ) : (
                 '…'
-              )}
+              )}{' '}
+              tai Instagram-viestillä{' '}
+              <a className="font-semibold text-[var(--lp-ink-2)] underline underline-offset-2" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+                {INSTAGRAM_HANDLE}
+              </a>
               . Ei vielä koodia?{' '}
               <button type="button" onClick={() => scrollToId('pikatesti')} className="font-semibold text-[var(--lp-ink-2)] underline underline-offset-2">
                 Tee 1 minuutin pikatesti
@@ -401,6 +405,11 @@ export function Landing({ onUnlock, linkFailed, returning = false }: { onUnlock:
               Yhteys
             </a>
           )}
+          {/* Instagram (8.12.2026): vinkit ja uudet ominaisuudet. */}
+          <a className="lp-footlink inline-flex items-center gap-1.5" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label={`Instagram ${INSTAGRAM_HANDLE} (avautuu uuteen ikkunaan)`}>
+            <IconInstagram size="1.05em" />
+            Instagram
+          </a>
         </span>
         <span className="basis-full text-[13px]">
           Suositusten lähteet: Suomalaiset fyysisen aktiivisuuden suositukset 7–17-vuotiaille (OKM 2021), Varhaisvuosien fyysisen aktiivisuuden suositukset (OKM 2016).

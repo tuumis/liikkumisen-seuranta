@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.208',
+    date: '8.12.2026',
+    items: ['Sovelluksella on Instagram-tili @liikkumisenseuranta: vinkkejä liikkumiseen ja uudet ominaisuudet. Linkki löytyy Ohjeen alareunasta ja alkusivulta, ja kutsukoodia voi pyytää myös Instagram-viestillä.'],
+  },
+  {
     version: '1.1.207',
     date: '8.12.2026',
     items: [

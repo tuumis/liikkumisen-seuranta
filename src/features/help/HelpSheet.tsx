@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { APP_VERSION } from '../../domain/version';
 import { Button } from '../../ui/components';
-import { IconComment } from '../../ui/icons';
+import { IconComment, IconInstagram } from '../../ui/icons';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../landing/contact';
 import { Sheet } from '../../ui/Sheet';
 import { CHANGELOG } from './changelog';
 import { INSTALL_GUIDE, INSTALL_ORDER } from '../settings/install';
@@ -218,6 +219,17 @@ export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => voi
         <button type="button" onClick={() => setView('privacy')} className="min-h-9 font-semibold text-green-800 hover:underline">
           Tietosuoja
         </button>
+        {/* Instagram (8.12.2026): vinkit ja uudet ominaisuudet. */}
+        <a
+          href={INSTAGRAM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-9 items-center gap-1.5 font-semibold text-green-800 hover:underline"
+          aria-label={`Instagram ${INSTAGRAM_HANDLE} (avautuu uuteen ikkunaan)`}
+        >
+          <IconInstagram size="1.05rem" />
+          Instagram
+        </a>
       </div>
       </>
       )}
