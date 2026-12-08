@@ -50,6 +50,7 @@ import { actualAdjust, dayPointNow, loadSeasonRows, restartDay, saveReplan, seas
 import { playPercent, type PlayRow } from '../../domain/lineupSeason';
 import { NotesPanel } from './GameNotes';
 import { GameClock } from './GameClock';
+import { GameWalkthroughSheet } from './GameWalkthrough';
 import { TacticsBoard } from './TacticsBoard';
 import { PlayersSheet, type PlayersSheetStart } from './PlayersSheet';
 import { PlayersPanel } from './PlayersPanel';
@@ -161,9 +162,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const [templateOpen, setTemplateOpen] = useState(false);
   // Pelimuistiinpanon muokkaus (1.1.153, vaihe 4e); auki ollessa Escape peruu vain muokkauksen.
   const [noteEdit, setNoteEdit] = useState<UUID | null>(null);
+  // Pelin kulku selkokielellä (1.1.207): avattavan pelin numero.
+  const [walkGame, setWalkGame] = useState<number | null>(null);
   const sheetOpen = useRef(false);
   // Pelikello ja taulu hoitavat Escapen itse (muuten peluutus sulkeutuisi niiden alta).
-  sheetOpen.current = playersSheet !== null || playersPanel || outOpen || shareGame !== null || templateOpen || noteEdit !== null || clockOpen || boardOpen;
+  sheetOpen.current = playersSheet !== null || playersPanel || outOpen || shareGame !== null || templateOpen || noteEdit !== null || clockOpen || boardOpen || walkGame !== null;
   useEffect(() => {
     document.body.classList.add('print-report-open');
     // Kaappausvaiheessa: Escape sulkee vain tämän näkymän, ei alla olevaa pelin tiedot -paneelia.
@@ -925,7 +928,15 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                         </button>
                       </span>
                     )}
-                    <span className="ml-auto flex items-center gap-2">
+                    <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setWalkGame(shownGame)}
+                        title="Aloituskokoonpano ja vaihdot pelikohtaisesti selkokielellä"
+                        className="press inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-green-700 px-3 text-xs font-semibold text-white"
+                      >
+                        <IconRepeat size="0.95rem" /> Pelin kulku
+                      </button>
                       <button
                         type="button"
                         onClick={() => void setLocked(!locked)}
@@ -1241,6 +1252,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         >
           <Switch on={shareNames} onChange={setShareNames} label="Näytä nimet" text="Kuva on julkinen, kun jaat sen. Ilman nimiä kuvassa ovat vain pelinumerot." />
         </ShareImageSheet>
+      )}
+      {plan && walkGame !== null && (
+        <GameWalkthroughSheet plan={plan} first={walkGame} labels={games.map((x) => x.label)} times={times} players={simPlayers} present={simPlayers.map((p) => p.id)} onClose={() => setWalkGame(null)} />
       )}
       {clockOpen && <GameClock profile={profile} entry={entry} onClose={() => setClockOpen(false)} onLineup={() => setClockOpen(false)} />}
       {boardOpen && <TacticsBoard profile={profile} entry={entry} onClose={() => setBoardOpen(false)} />}

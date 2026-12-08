@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.207',
+    date: '8.12.2026',
+    items: [
+      'Peluutukseen Pelin kulku: pelikohtainen suunnitelma selkokielellä omassa ikkunassaan pelaajien kanssa läpikäyntiin. Aloituskokoonpano linjoittain, vaihdossa aloittavat ja jokainen vaihto ajan kanssa: kuka menee sisään mihin, kuka vaihtoon ja kuka siirtyy paikalta toiselle.',
+      'Korjattu: puhelimella peluutuksessa joutui välillä painamaan kahdesti. Vahinkopainallussuoja reagoi nyt vain näkyvään vieritykseen, ei vierityksen hiipuvaan loppuun.',
+    ],
+  },
+  {
     version: '1.1.206',
     date: '8.12.2026',
     items: [

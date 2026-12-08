@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideTap, retryAllowed, tapBlocked } from './tapGuard';
+import { decideTap, retryAllowed, scrollSpeed, tapBlocked } from './tapGuard';
 
 describe('tapBlocked', () => {
   it('päästää tavallisen napautuksen läpi', () => {
@@ -50,5 +50,19 @@ describe('decideTap', () => {
     const swipe = decideTap(tap(100, 10_000, 0, 30), null);
     expect(swipe).toEqual({ block: true, blocked: null });
     expect(decideTap(tap(100, 10_300, 0, 30), swipe.blocked).block).toBe(true);
+  });
+});
+
+describe('scrollSpeed (1.1.207)', () => {
+  it('näkyvä liukuma on nopea, hiipuva loppuliuku ja yksittäinen siirtymä eivät', () => {
+    // 20 px ruudussa (16 ms) = 1,25 px/ms: näkyvä vieritys.
+    expect(scrollSpeed({ t: 1000, x: 0, y: 100 }, { t: 1016, x: 0, y: 120 })).toBeGreaterThan(0.3);
+    // Loppuliuku: 1 px ruudussa = 0,06 px/ms.
+    expect(scrollSpeed({ t: 1000, x: 0, y: 100 }, { t: 1016, x: 0, y: 101 })).toBeLessThan(0.3);
+    // Yksittäinen hyppy ilman lähellä olevaa edeltäjää (ankkurointi, ohjelman siirto).
+    expect(scrollSpeed({ t: 1000, x: 0, y: 100 }, { t: 1500, x: 0, y: 400 })).toBe(0);
+    expect(scrollSpeed(undefined, { t: 1500, x: 0, y: 400 })).toBe(0);
+    // Sivuttainen vieritys lasketaan myös.
+    expect(scrollSpeed({ t: 1000, x: 0, y: 0 }, { t: 1016, x: 30, y: 0 })).toBeGreaterThan(0.3);
   });
 });

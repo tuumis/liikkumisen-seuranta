@@ -1,6 +1,6 @@
 // Pelikello (1.12.2026): aika, tauko, vaihdot ja kuittaus.
 import { describe, expect, it } from 'vitest';
-import { ackChange, clockTime, clockView, lineupChange, lineupKeyPlan, mmss, newClock, pauseClock, staleLineupKeys, startClock } from './gameClock';
+import { ackChange, changePairs, clockTime, clockView, gameWalkthrough, lineupChange, lineupKeyPlan, mmss, newClock, pauseClock, staleLineupKeys, startClock } from './gameClock';
 import type { LineupGame } from './lineup';
 
 const seg = (gk: string, def: string[], mid: string[], fwd: string[], minutes = 5) => ({ minutes, gk, def, mid, fwd });
@@ -98,5 +98,40 @@ describe('laitteen muistin siivous (L7)', () => {
     ]);
     const keys = ['gameClock:old', 'lineupBalanced:old:1', 'gameClock:yday', 'gameClock:today', 'lineupBalanced:next:0', 'gameClock:gone', 'theme'];
     expect(staleLineupKeys(keys, dates, '2026-12-01')).toEqual(['gameClock:old', 'lineupBalanced:old:1', 'gameClock:gone']);
+  });
+});
+
+describe('Pelin kulku (1.1.207)', () => {
+  it('aloituskokoonpano, vaihdossa aloittavat, vaihdot ajan kanssa ja loppu', () => {
+    const w = gameWalkthrough(game, ['g', 'a', 'b', 'c', 'd', 'e', 'f', 'x']);
+    expect(w.start).toEqual({ gk: 'g', def: ['a'], mid: ['b', 'c'], fwd: ['d'] });
+    expect(w.bench).toEqual(['e', 'f']);
+    expect(w.sitOut).toEqual(['x']);
+    expect(w.changes.map((c) => [c.n, c.seg, c.sec])).toEqual([
+      [1, 1, 300],
+      [2, 2, 600],
+    ]);
+    // Ensimmäinen vaihto: e keskikentälle c:n tilalle, f hyökkäykseen d:n tilalle.
+    expect(w.changes[0].pairs).toEqual([
+      { out: 'c', in: { id: 'e', role: 'mid' } },
+      { out: 'd', in: { id: 'f', role: 'fwd' } },
+    ]);
+    // Toinen vaihto on pelkkiä paikanvaihtoja.
+    expect(w.changes[1].pairs).toEqual([]);
+    expect(w.changes[1].moves).toEqual([
+      { id: 'e', from: 'mid', to: 'def' },
+      { id: 'a', from: 'def', to: 'mid' },
+    ]);
+    expect(w.endSec).toBe(900);
+  });
+
+  it('vaihtoparit: samalta paikalta pariksi, ylimääräiset omiksi riveikseen', () => {
+    const from = seg('g', ['a', 'b'], ['c'], ['d']);
+    const pairs = changePairs(from, { ins: [{ id: 'e', role: 'fwd' }, { id: 'f', role: 'def' }], outs: ['b', 'c', 'd'], moves: [] });
+    expect(pairs).toEqual([
+      { out: 'b', in: { id: 'f', role: 'def' } },
+      { out: 'd', in: { id: 'e', role: 'fwd' } },
+      { out: 'c' },
+    ]);
   });
 });

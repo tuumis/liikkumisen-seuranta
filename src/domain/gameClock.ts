@@ -86,6 +86,67 @@ export function plannedChanges(g: LineupGame): PlannedChange[] {
   return out;
 }
 
+export interface ChangePair {
+  out?: UUID;
+  in?: { id: UUID; role: FieldPosition };
+}
+
+/**
+ * Vaihtoparit: ulos lähtevä ja hänen paikalleen tuleva samalta pelipaikalta, loput järjestyksessä; parit maalista
+ * hyökkäykseen. Pelikello ja Pelin kulku (1.1.207) näyttävät samat parit.
+ */
+export function changePairs(from: LineupSegment, change: LineupChange): ChangePair[] {
+  const pairs: ChangePair[] = [];
+  const outs = change.outs.map((id) => ({ id, role: roleOf(from, id) }));
+  const ins = [...change.ins];
+  const order: FieldPosition[] = ['gk', 'def', 'mid', 'fwd'];
+  for (const o of outs) {
+    const j = ins.findIndex((x) => x.role === o.role);
+    if (j >= 0) {
+      pairs.push({ out: o.id, in: ins[j] });
+      ins.splice(j, 1);
+    } else pairs.push({ out: o.id });
+  }
+  for (const p of pairs) if (!p.in && ins.length) p.in = ins.shift();
+  for (const x of ins) pairs.push({ in: x });
+  // Pelkät ulos lähtevät viimeisinä.
+  const rank = (p: ChangePair) => (p.in ? order.indexOf(p.in.role) : order.length);
+  return pairs.sort((a, b) => rank(a) - rank(b));
+}
+
+/** Pelin kulku selkokielellä (1.1.207): aloituskokoonpano, vaihdossa aloittavat ja vaihdot pareina ajan kanssa. */
+export interface GameWalkthrough {
+  start: { gk?: UUID; def: UUID[]; mid: UUID[]; fwd: UUID[] };
+  /** Mukana olevat, jotka aloittavat vaihdossa ja pelaavat myöhemmin. */
+  bench: UUID[];
+  /** Mukana olevat, jotka eivät pelaa tässä pelissä lainkaan. */
+  sitOut: UUID[];
+  /** Vaihdot: järjestysnumero, jakso, johon vaihdetaan, ja aika sekunteina. */
+  changes: { n: number; seg: number; sec: number; pairs: ChangePair[]; moves: LineupChange['moves'] }[];
+  /** Pelin pituus sekunteina. */
+  endSec: number;
+}
+
+export function gameWalkthrough(g: LineupGame, present: readonly UUID[]): GameWalkthrough {
+  const first = g.segments[0] ?? { minutes: 0, def: [], mid: [], fwd: [] };
+  const starters = new Set(onField(first));
+  const inGame = new Set(g.segments.flatMap(onField));
+  const starts = segmentStarts(g);
+  const changes: GameWalkthrough['changes'] = [];
+  for (let k = 1; k < g.segments.length; k++) {
+    const change = lineupChange(g.segments[k - 1], g.segments[k]);
+    if (isEmptyChange(change)) continue;
+    changes.push({ n: changes.length + 1, seg: k, sec: starts[k], pairs: changePairs(g.segments[k - 1], change), moves: change.moves });
+  }
+  return {
+    start: { gk: first.gk, def: [...first.def], mid: [...first.mid], fwd: [...first.fwd] },
+    bench: present.filter((id) => inGame.has(id) && !starters.has(id)),
+    sitOut: present.filter((id) => !inGame.has(id)),
+    changes,
+    endSec: gameSeconds(g),
+  };
+}
+
 export interface ClockView {
   t: number;
   total: number;

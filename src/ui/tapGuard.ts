@@ -9,28 +9,60 @@
 // toistuvasti (esim. sisällön koon muutos ja selaimen vierityksen ankkurointi), kaikki napautukset estyivät. Nyt
 // huomioidaan vain napautetun kohdan omat vieritettävät alueet ja vain juuri ennen painallusta, ja toinen napautus
 // samaan kohtaan menee aina läpi (varaventtiili).
+//
+// 8.12.2026 (1.1.207, käyttäjän havainto: puhelimella piti yhä painaa pari kertaa, että jokin aukesi): vierityksen
+// hiipuva loppuliuku (silmälle jo pysähtynyt, mutta selain vierittää vielä pikselin kerrallaan) ja yksittäiset
+// automaattiset siirtymät estivät ensimmäisen napautuksen. Nyt vieritys estää vain, jos alue liikkui näkyvästi:
+// viimeisimmän vieritystapahtuman nopeus vähintään SCROLL_SPEED (px/ms). Yksittäinen tapahtuma ilman edeltäjää
+// lähellä (vierityksen ankkurointi, ohjelman siirtämä kohta) ei ole liukuma.
 
 import { useCallback, useRef } from 'react';
 
 const MOVE_PX = 10;
 const SCROLL_MS = 350;
+/** Näkyvän liukuman vähimmäisnopeus (px/ms = 300 px/s); hitaampi loppuliuku ei estä napautusta. */
+const SCROLL_SPEED = 0.3;
+/** Kahden vieritystapahtuman suurin väli, jotta niistä lasketaan nopeus. */
+const SPEED_GAP_MS = 100;
 /** Vierityksen pysäyttävä kosketus voi saada vielä yhden vieritystapahtuman heti painalluksen jälkeen. */
 const AFTER_DOWN_MS = 120;
 /** Estetyn napautuksen jälkeen toinen napautus samaan kohtaan tämän ajan sisällä menee läpi. */
 const RETRY_MS = 1500;
 const RETRY_PX = 40;
 
-/** Viimeisin vieritys elementeittäin (ikkunan vieritys: document). */
+/** Viimeisin näkyvä vieritys (nopeus vähintään SCROLL_SPEED) elementeittäin (ikkunan vieritys: document). */
 const lastScroll = new WeakMap<EventTarget, number>();
+/** Edellinen vieritystapahtuma elementeittäin: aika ja kohta, nopeuden laskuun. */
+const lastSample = new WeakMap<EventTarget, { t: number; x: number; y: number }>();
+
+/** Vieritysnopeus (px/ms) kahden tapahtuman välillä; 0, kun edellinen on liian kaukana (yksittäinen siirtymä). */
+export function scrollSpeed(prev: { t: number; x: number; y: number } | undefined, cur: { t: number; x: number; y: number }): number {
+  if (!prev) return 0;
+  const dt = cur.t - prev.t;
+  if (dt <= 0 || dt > SPEED_GAP_MS) return 0;
+  return Math.hypot(cur.x - prev.x, cur.y - prev.y) / dt;
+}
+
 let installed = false;
 function installScrollClock() {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   // Kaappausvaiheessa ikkuna näkee myös vierivien elementtien scroll-tapahtumat (ne eivät kupli).
-  window.addEventListener('scroll', (e) => e.target && lastScroll.set(e.target, performance.now()), { capture: true, passive: true });
+  window.addEventListener(
+    'scroll',
+    (e) => {
+      const target = e.target;
+      if (!target) return;
+      const el = target instanceof Element ? target : null;
+      const cur = { t: performance.now(), x: el ? el.scrollLeft : window.scrollX, y: el ? el.scrollTop : window.scrollY };
+      if (scrollSpeed(lastSample.get(target), cur) >= SCROLL_SPEED) lastScroll.set(target, cur.t);
+      lastSample.set(target, cur);
+    },
+    { capture: true, passive: true },
+  );
 }
 
-/** Napautetun kohdan vieritettävien alueiden (esivanhemmat ja sivu) viimeisin vieritys, 0 = ei koskaan. */
+/** Napautetun kohdan vieritettävien alueiden (esivanhemmat ja sivu) viimeisin näkyvä vieritys, 0 = ei koskaan. */
 function scrolledAround(target: EventTarget | null): number {
   let latest = lastScroll.get(document) ?? 0;
   for (let n = target instanceof Node ? target : null; n; n = n.parentNode) latest = Math.max(latest, lastScroll.get(n) ?? 0);

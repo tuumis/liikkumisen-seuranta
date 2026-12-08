@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
-import { ackChange, clockView, gameSeconds, loadClock, mmss, newClock, pauseClock, roleOf, saveClock, segmentStarts, startClock, type ClockState } from '../../domain/gameClock';
+import { ackChange, changePairs, clockView, gameSeconds, loadClock, mmss, newClock, pauseClock, roleOf, saveClock, segmentStarts, startClock, type ClockState } from '../../domain/gameClock';
 import { LINES, type LineupSegment } from '../../domain/lineup';
 import type { PlanPoint, SplitResult } from '../../domain/lineupReplan';
 import { ackAfter, rebalanceNeed, saveAck, saveProgress, saveReplan, saveRewind, saveSwapNow } from './lineupEdit';
@@ -244,24 +244,8 @@ export function GameClock({
   const c = view?.change;
   const starts = game ? segmentStarts(game) : [];
 
-  // Vaihtoparit: ulos lähtevä ja hänen paikalleen tuleva samalta pelipaikalta, loput järjestyksessä.
-  const pairs: { out?: UUID; in?: { id: UUID; role: FieldPosition } }[] = [];
-  if (c && game) {
-    const from = game.segments[c.fromSeg];
-    const outs = c.change.outs.map((id) => ({ id, role: roleOf(from, id) }));
-    const ins = [...c.change.ins];
-    const order: FieldPosition[] = ['gk', 'def', 'mid', 'fwd'];
-    for (const o of outs) {
-      const j = ins.findIndex((x) => x.role === o.role);
-      if (j >= 0) {
-        pairs.push({ out: o.id, in: ins[j] });
-        ins.splice(j, 1);
-      } else pairs.push({ out: o.id });
-    }
-    for (const p of pairs) if (!p.in && ins.length) p.in = ins.shift();
-    for (const x of ins) pairs.push({ in: x });
-    pairs.sort((a, b) => order.indexOf(a.in?.role ?? 'fwd') - order.indexOf(b.in?.role ?? 'fwd'));
-  }
+  // Vaihtoparit: ulos lähtevä ja hänen paikalleen tuleva samalta pelipaikalta, loput järjestyksessä (changePairs).
+  const pairs = c && game ? changePairs(game.segments[c.fromSeg], c.change) : [];
 
   // Tila: normaali / ennakko / vaihda nyt / ei vaihtoja / päättynyt.
   const mode: 'next' | 'warn' | 'due' | 'none' | 'ended' = !view ? 'none' : view.ended ? 'ended' : view.due ? 'due' : c && view.warn ? 'warn' : c ? 'next' : 'none';

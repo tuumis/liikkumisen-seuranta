@@ -2191,3 +2191,16 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Huom: Pelikello, Taulu ja Jaa ja tulosta ovat harmaina, kunnes suunnitelma on laskettu (Laske suunnitelma).
   - **Tarkistettu:** esimerkkitilan peluutus puhelinkoossa keinotekoisilla kosketustapahtumilla: taustan vieritys ei estä, peluutuksen oma vieritys estää ensimmäisen ja toinen napautus menee läpi.
   - **Testit:** ui/tapGuard.test.ts.
+
+- **8.12.2026 (1.1.207): Pelin kulku ja napautussuojan tarkennus.** Käyttäjän toive: peluutussuunnitelma pelikohtaisesti selkokielellä erilliseen ikkunaan, jotta sen voi käydä pelaajien kanssa läpi (aloituskokoonpano ja vaihdot: kuka menee mihin ja milloin).
+  - Peluutuksen suunnitelman otsikkorivillä (Lukitse-painikkeen vieressä) painike **Pelin kulku**. Se avaa paneelin (`features/games/GameWalkthrough.tsx`), jossa on pelivalinta, kun pelejä on useita. Avautuu taulukossa valittuna olevaan peliin.
+  - Paneelin sisältö: pelin otsikko, kellonaika, muodostelma ja kesto. **Aloituskokoonpano** linjoittain (maalivahti, puolustus, keskikenttä, hyökkäys; pelipaikan värinen merkki, numero ja nimi, linjan kohta vasen/keski/oikea). Lisäksi Vaihdossa aluksi ja tarvittaessa Ei pelaa tässä pelissä.
+  - Jokainen vaihto omana korttinaan peliajan kanssa (esim. 7:00). Esimerkkirivit: "Venla sisään puolustukseen (vasen), Sofia vaihtoon" ja "Lumi siirtyy puolustuksesta keskikentälle". Lopuksi Peli päättyy ja pelin pituus.
+  - Laskenta `domain/gameClock`: `gameWalkthrough(g, present)` ja `changePairs(from, change)`. Vaihtoparit (ulos ja sisään samalta pelipaikalta) siirrettiin pelikellosta yhteiseksi funktioksi. Pelkät vaihtoon lähtevät näytetään nyt viimeisinä.
+  - Käyttäjän havainto samaan aikaan: puhelimella peluutuksessa joutui painamaan pari kertaa. Syy: vierityksen hiipuva loppuliuku (silmälle pysähtynyt, selain vierittää vielä pikselin kerrallaan) ja yksittäiset automaattiset vieritykset estivät ensimmäisen napautuksen.
+    - Korjaus `ui/tapGuard`: vieritys estää napautuksen vain, jos alue liikkui näkyvästi, eli vieritystapahtumien nopeus oli vähintään 0,3 px/ms (300 px/s, puhdas funktio `scrollSpeed`).
+    - Yksittäinen tapahtuma, jota ei edellä toinen 100 ms sisällä, ei ole liukuma.
+  - **Tarkistettu:**
+    - esimerkkitilan peluutus puhelinkoossa vaaleana ja tummana sekä 1500 px leveänä, ilman ylivuotoa;
+    - napautussuoja keinotekoisilla kosketus- ja vieritystapahtumilla: hidas loppuliuku ja yksittäinen hyppy eivät estä; nopea liukuma estää ensimmäisen napautuksen, ja toinen menee läpi.
+  - **Testit:** gameClock.test.ts (Pelin kulku, vaihtoparit), tapGuard.test.ts (scrollSpeed).
