@@ -465,6 +465,8 @@ export function summarizeBy(rows: GameRow[], label: (r: GameRow) => string | und
   }
   return [...groups.entries()]
     .map(([key, g]) => ({ key, label: preferredName(g.labels), summary: summarizeGames(g.rows) }))
+    // Ryhmä, jossa on vain tilastoista pois jääviä pelejä (oman seuran sisäiset, harjoituspelit), ei näy (1.1.198).
+    .filter((g) => g.summary.games > 0)
     .sort((a, b) => b.summary.games - a.summary.games || a.label.localeCompare(b.label, 'fi'));
 }
 

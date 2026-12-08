@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.198',
+    date: '8.12.2026',
+    items: [
+      'Peluutuksen voi lukita suunnitelman yläpalkin Lukitse-painikkeella. Lukittuna valinnat, taulukon vaihdot ja Pelipäivä-kortin Paikalla?-rivi eivät muuta suunnitelmaa, eikä pelikello tasaa sitä itsestään seuraavan pelin alussa. Pelinaikaiset muutokset tehdään yhä pelikellon Muutos-painikkeesta.',
+      'Tulokset vastustajittain, joukkueittain ja tapahtumittain eivät enää näytä riviä "Ei pelejä" oman seuran sisäisille peleille.',
+    ],
+  },
+  {
     version: '1.1.197',
     date: '8.12.2026',
     items: [

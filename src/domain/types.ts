@@ -508,6 +508,11 @@ export interface Lineup extends SyncFields {
    * tulleet. Näkyvät rivillä yliviivattuina ja voi ottaa takaisin; rivi ei näytä peluutukseen valitsemattomia.
    */
   away?: UUID[];
+  /**
+   * Lukittu suunnitelma (1.1.198): valinnat, taulukon vaihdot, Paikalla?-rivi ja pelikellon automaattinen tasaus eivät
+   * muuta suunnitelmaa. Pelikellon Muutos-valikko (pelinaikaiset vaihdot) toimii yhä.
+   */
+  locked?: true;
   /** Peliajan painotus; puuttuva pelaaja = tasan. */
   weights?: Partial<Record<UUID, 'less' | 'more'>>;
   /** Vaihtoväli (min); 0 = ei vaihtoja; puuttuu = sovelluksen ehdotus. */

@@ -350,7 +350,8 @@ export function GameClock({
   const atStart = !!view && view.t === 0 && !running;
   useEffect(() => {
     // Pelaajalista on hetken tyhjä ennen latautumista: tasataan vasta, kun joukkueen pelaajat ovat tiedossa.
-    if (!lineup || !playersRaw?.some((p) => lineup.present.includes(p.id)) || !atStart) return;
+    // Lukittu suunnitelma (1.1.198) ei tasaudu itsestään; pelinaikaiset muutokset tehdään Muutos-valikosta.
+    if (!lineup || lineup.locked || !playersRaw?.some((p) => lineup.present.includes(p.id)) || !atStart) return;
     const sig = rebalanceNeed(lineup, gi);
     if (!sig) return;
     const key = `lineupBalanced:${planId}:${gi}`;

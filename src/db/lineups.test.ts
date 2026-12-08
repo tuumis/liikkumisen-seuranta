@@ -48,6 +48,11 @@ describe('updateLineup', () => {
     expect(l.away).toEqual(['d']);
     const back = await repo.saveLineup({ ...base(id, teamId, ['a', 'b', 'c', 'd']), away: ['d'] });
     expect(back.away).toBeUndefined();
+    // Lukitus (1.1.198) tallentuu ja poistuu, kun se avataan.
+    const lockedRow = await repo.saveLineup({ ...back, locked: true });
+    expect(lockedRow.locked).toBe(true);
+    const opened = await repo.saveLineup({ ...lockedRow, locked: undefined });
+    expect('locked' in opened).toBe(false);
   });
 
   it('virhe muutoksessa ei kirjoita mitään', async () => {

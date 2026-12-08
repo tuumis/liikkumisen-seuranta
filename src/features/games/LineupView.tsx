@@ -227,9 +227,19 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   /** Laskee ja tallentaa; käsin tehdyt muutokset korvautuvat (Kumoa palauttaa). */
   /** Pelikellon kohta: päivä on alkanut, joten muutokset koskevat vain loppupäivää (1.1.153). */
   const midDay = () => dayPointNow(lineup, planId);
+  // Lukittu suunnitelma (1.1.198): vahingossa tehty napautus ei muuta tehtyä suunnitelmaa.
+  const locked = !!lineup?.locked;
+  const lockedNote = () => toast('Suunnitelma on lukittu. Avaa lukitus, jos haluat muuttaa sitä.');
+  async function setLocked(on: boolean) {
+    if (!lineup) return;
+    setSelected(null);
+    await repo.updateLineup(planId, (cur) => ({ ...(cur ?? lineup), locked: on ? true : undefined }));
+    toast(on ? 'Suunnitelma lukittu' : 'Lukitus avattu');
+  }
 
   async function recompute(next: Settings) {
     if (!team) return;
+    if (locked) return lockedNote();
     const fmt = entry.fixture?.format ?? team.format ?? next.format;
     if (!fmt) return;
     const at = midDay();
@@ -344,6 +354,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
 
   async function swap(sel: Selected, other: UUID) {
     if (!lineup) return;
+    if (locked) return lockedNote();
     await repo.updateLineup(planId, (cur) => {
       const base = cur ?? lineup;
       const games = base.games.map((g, gi) => (gi !== sel.game ? g : { segments: g.segments.map((s, si) => (si !== sel.seg ? s : swapInSegment(s, sel.id, other))) }));
@@ -584,7 +595,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     {format ? ` · kentällä ${FIELD_COUNT[format]}${hasKeeper(format) ? ' + maalivahti' : ''}` : ''}
                   </p>
                 </div>
-                {!midDayNow && templates && templates.length > 0 && (
+                {!midDayNow && !locked && templates && templates.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setTemplateOpen(true)}
@@ -598,10 +609,23 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   <IconChevronLeft size="1.15rem" />
                 </button>
               </div>
+              {locked && (
+                <div className="mb-3 rounded-2xl bg-[var(--surface-sunk)] p-3 text-xs leading-relaxed text-slate-700 ring-1 ring-[var(--line)]">
+                  <div className="flex items-center gap-2">
+                    <IconLock size="1rem" className="shrink-0 text-slate-900" />
+                    <strong className="min-w-0 flex-1 text-sm text-slate-900">Suunnitelma on lukittu</strong>
+                    <button type="button" onClick={() => void setLocked(false)} className="press min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface)]">
+                      Avaa lukitus
+                    </button>
+                  </div>
+                  <p className="mt-1">Valinnat, taulukon vaihdot ja Pelipäivä-kortin Paikalla?-rivi eivät muuta suunnitelmaa, eikä pelikello tasaa sitä itsestään. Pelinaikaiset muutokset tehdään pelikellon Muutos-valikosta.</p>
+                </div>
+              )}
               {midDayNow && lineup && (
                 <DayRunning
                   label={games[midDayNow.game]?.label ?? `Peli ${midDayNow.game + 1}`}
                   onRestart={async () => {
+                    if (locked) return lockedNote();
                     try {
                       const undo = await restartDay(lineup);
                       toast('Pelipäivä palautettiin alkuun', { label: 'Kumoa', run: () => void undo() });
@@ -875,7 +899,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     </span>
                     {Object.keys(adjust).length > 0 && (
                       <span className="basis-full text-xs text-slate-600" title="Pelikellon Vaihto tehty -kuittausten mukaan">
-                        Toteuma: {Object.keys(adjust).length} pelaajan kenttäaika poikkesi pelatuissa peleissä suunnitelmasta (luku Kenttä-sarakkeessa). Loppupäivä tasaa erot, kun pelikellossa siirrytään seuraavaan peliin.
+                        Toteuma: {Object.keys(adjust).length} pelaajan kenttäaika poikkesi pelatuissa peleissä suunnitelmasta (luku Kenttä-sarakkeessa). {locked ? 'Suunnitelma on lukittu, joten erot eivät tasaudu itsestään.' : 'Loppupäivä tasaa erot, kun pelikellossa siirrytään seuraavaan peliin.'}
                       </span>
                     )}
                     {lockIssues.length > 0 && (
@@ -893,7 +917,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                         . {lineup?.edited ? 'Syy: käsin tehty vaihto, tai vaihtopelaajia on liian vähän, jotta kaikki ehtisivät vaihtoon.' : 'Syy: vaihtopelaajia on liian vähän, jotta kaikki ehtisivät vaihtoon. Lyhyempi vaihtoväli auttaa.'}
                       </span>
                     )}
-                    {lineup?.edited && (
+                    {lineup?.edited && !locked && (
                       <span className="flex items-center gap-2">
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Muokattu käsin</span>
                         <button type="button" className="text-xs font-semibold text-green-800 hover:underline" onClick={() => void recompute(current)}>
@@ -901,7 +925,16 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                         </button>
                       </span>
                     )}
-                    <span className="ml-auto">
+                    <span className="ml-auto flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void setLocked(!locked)}
+                        aria-pressed={locked}
+                        title={locked ? 'Avaa lukitus' : 'Lukitse suunnitelma, ettei vahingossa tehty napautus muuta sitä'}
+                        className={`press inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold ring-1 ${locked ? 'bg-green-700 text-white ring-green-700' : 'text-slate-700 ring-[var(--line)] hover:bg-[var(--surface-sunk)]'}`}
+                      >
+                        <IconLock size="0.95rem" /> {locked ? 'Lukittu' : 'Lukitse'}
+                      </button>
                       <Segmented<'table' | 'pitch'> label="Näkymä" value={view} onChange={(v) => { setView(v); setSelected(null); }} options={[{ value: 'table', label: 'Taulukko' }, { value: 'pitch', label: 'Kenttä' }]} />
                     </span>
                   </div>
@@ -1015,7 +1048,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                                     <td key={`${gi}-${si}`} className={`px-[1px] py-1 text-center ${si === 0 ? 'border-l border-[var(--line)] pl-0.5' : ''}`}>
                                       <button
                                         type="button"
-                                        onClick={() => setSelected(on ? null : { game: gi, seg: si, id: p.id })}
+                                        onClick={() => (locked ? lockedNote() : setSelected(on ? null : { game: gi, seg: si, id: p.id }))}
                                         className={`press w-full rounded-md px-0 font-bold ${wide ? 'min-h-9 text-xs' : 'min-h-8 text-[11px]'} ${role ? ROLE_CLASS[role] : 'text-slate-400 hover:bg-[var(--surface-sunk)]'} ${on ? 'ring-2 ring-green-700' : ''}`}
                                         aria-label={`${games[gi]?.label ?? ''}, ${segmentRanges(g)[si]} min: ${playerName(p, profile)} ${role ? ROLE_NAME[role] : 'vaihdossa'}${spot ? `, ${SIDE_TEXT[spot]}` : ''}. Vaihda`}
                                       >

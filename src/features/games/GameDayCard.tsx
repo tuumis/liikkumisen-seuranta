@@ -22,7 +22,7 @@ import { opponentHistory } from '../../domain/opponentLibrary';
 import { playerName, playerNumber, sortPlayers } from '../../domain/players';
 import { defaultGameLength } from '../../domain/tournamentTime';
 import type { GameFormat, GameResult, Lineup, Player, Profile, Team, UUID } from '../../domain/types';
-import { IconBoard, IconCheck, IconPlus, IconUsers } from '../../ui/icons';
+import { IconBoard, IconCheck, IconLock, IconPlus, IconUsers } from '../../ui/icons';
 import { InfoLink } from '../../ui/InfoLink';
 import { logoFor, TeamLogo, useClubLogos } from '../../ui/TeamLogo';
 import { today as todayFn } from '../../ui/today';
@@ -424,6 +424,10 @@ function PresentRow({ profile, lineup, players, format }: { profile: Profile; li
   const inCount = sorted.filter((p) => present.has(p.id)).length;
   const toggle = async (id: UUID) => {
     if (busy || !format) return;
+    if (lineup.locked) {
+      toast('Peluutus on lukittu. Avaa lukitus Peluutuksessa, jos joku ei tule.');
+      return;
+    }
     const on = present.has(id);
     const next = on ? lineup.present.filter((x) => x !== id) : [...lineup.present, id];
     const p = sorted.find((x) => x.id === id);
@@ -447,7 +451,16 @@ function PresentRow({ profile, lineup, players, format }: { profile: Profile; li
           {inCount}/{sorted.length} paikalla
         </span>
       </div>
-      <p className="mt-0.5 text-xs text-[#ffffff]/55">Napauta, jos joku ei tule. Suunnitelma lasketaan uudelleen.</p>
+      <p className="mt-0.5 text-xs text-[#ffffff]/55">
+        {lineup.locked ? (
+          <>
+            <IconLock size="0.8rem" className="mr-1 inline -translate-y-px" />
+            Peluutus on lukittu. Avaa lukitus Peluutuksessa, jos joku ei tule.
+          </>
+        ) : (
+          'Napauta, jos joku ei tule. Suunnitelma lasketaan uudelleen.'
+        )}
+      </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {sorted.map((p) => {
           const on = present.has(p.id);

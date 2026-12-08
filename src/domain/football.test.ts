@@ -129,6 +129,9 @@ describe('A17 pelit ja tulokset', () => {
     ]);
     expect(opp[0].summary).toMatchObject({ wins: 1, losses: 1, goalsFor: 3, goalsAgainst: 2 });
     expect(normalizeName('  P2018   Valkoinen ')).toBe('p2018 valkoinen');
+    // Oman seuran sisäinen peli ei tuo vastustajaa listaan (1.1.198).
+    const internal = summarizeBy([...rows, { ...rows[0], opponent: 'P2018 Musta', internal: true }], (r) => r.opponent);
+    expect(internal.map((o) => o.label)).not.toContain('P2018 Musta');
   });
 
   it('kaudet', () => {

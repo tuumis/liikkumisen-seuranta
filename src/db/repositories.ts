@@ -2349,7 +2349,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     const ts = nowTimestamp();
     const row: Lineup = { ...input, profileId: plan.profileId, createdAt: current && !current.deletedAt ? current.createdAt : ts, updatedAt: ts, updatedBy: dev };
     delete row.deletedAt;
-    for (const k of ['weights', 'intervalMin', 'formation', 'keepers', 'edited', 'format', 'season', 'restEach'] as const) if (row[k] === undefined || row[k] === false) delete row[k];
+    for (const k of ['weights', 'intervalMin', 'formation', 'keepers', 'edited', 'format', 'season', 'restEach', 'locked'] as const) if (row[k] === undefined || row[k] === false) delete row[k];
     if (row.weights && !Object.keys(row.weights).length) delete row.weights;
     if (row.keepers && row.keepers.every((k) => !k)) delete row.keepers;
     if (!row.emphasis || row.emphasis.every((e) => !e)) delete row.emphasis;
