@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.206',
+    date: '8.12.2026',
+    items: [
+      'Korjattu: puhelimella peluutuksen ja Pelaajat-näkymän painikkeet saattoivat lakata reagoimasta, vaikka sivua pystyi vierittämään. Vahinkopainallussuoja katsoo nyt vain napautetun kohdan vieritystä, ja toinen napautus samaan kohtaan menee aina läpi.',
+    ],
+  },
+  {
     version: '1.1.205',
     date: '8.12.2026',
     items: [
