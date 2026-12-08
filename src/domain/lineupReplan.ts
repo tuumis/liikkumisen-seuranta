@@ -65,6 +65,8 @@ export interface ReplanInput {
   emphasis?: (Emphasis | null | undefined)[];
   /** Lukitut pelipaikat pelikohtaisesti (koko päivälle, 1.1.173). */
   locks?: (PositionLocks | undefined)[];
+  /** Kaikki käyvät vaihdossa (8.12.2026). */
+  restEach?: boolean;
   /** Toteuman ero suunnitelmaan pelatuista peleistä (min); lisätään pelattuihin minuutteihin tasauksessa. */
   priorAdjust?: Partial<Record<UUID, number>>;
   /** Maalivahtivuorojen lisä (kauden kierto, 1.1.153). */
@@ -172,6 +174,11 @@ export function replanRest(input: ReplanInput): SplitResult {
     emphasis: input.emphasis?.slice(gi0).map((e) => e ?? undefined),
     locks: input.locks?.slice(gi0),
     develop: false,
+    restEach: input.restEach,
+    // Käynnissä olevan pelin pelatussa osassa vaihdossa olleet ovat jo levänneet.
+    rested: input.players
+      .filter((p) => cur.segments.slice(0, fixedFrom).some((s) => s.gk !== p.id && !LINES.some((l) => s[l].includes(p.id))))
+      .map((p) => p.id),
     prior,
     priorGk,
   });

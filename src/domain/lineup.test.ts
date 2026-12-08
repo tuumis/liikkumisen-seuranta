@@ -4,6 +4,7 @@ import {
   computeLineup,
   formationsFor,
   formationsForEmphasis,
+  fullGamePlayers,
   lineupStats,
   lockConflicts,
   parseFormation,
@@ -281,5 +282,50 @@ describe('lukitut paikat (1.1.173)', () => {
     const plan = planLineup({ ...base, locks });
     const r = replanRest({ plan, at: { game: 1, sec: 0 }, players: squad, format: '5v5', intervalMin: 5, formations: [[1, 2, 1], [1, 2, 1], [1, 2, 1]], locks });
     for (const g of r.games.slice(1)) for (const s of g.segments) expect(s.mid.includes('aino') || s.fwd.includes('aino')).toBe(false);
+  });
+});
+
+describe('kaikki käyvät vaihdossa (8.12.2026)', () => {
+  const ids = squad.map((p) => p.id);
+  const restCases: [string, LineupInput][] = [
+    ['5v5, 8 pelaajaa, 3 jaksoa', base],
+    ['5v5, 7 pelaajaa, 4 jaksoa', { ...base, players: squad.slice(0, 7), games: [20, 20], intervalMin: 5 }],
+    ['3v3, 8 pelaajaa, 2 jaksoa', { ...base, format: '3v3', formation: [1, 1, 1], games: [20, 20, 20], intervalMin: 10 }],
+  ];
+  it.each(restCases)('%s: valinnalla kukaan kenttäpelaaja ei pelaa koko peliä', (_, input) => {
+    const on = planLineup({ ...input, restEach: true });
+    expect(fullGamePlayers(on, input.players.map((p) => p.id))).toEqual([]);
+    // Kenttäajan ero kasvaa enintään kahden jakson verran (pakollinen vaihto voi osua jäljessä olevalle).
+    const seg = on[0].segments[0].minutes;
+    expect(lineupStats(on, input.players, undefined, true).spread).toBeLessThanOrEqual(lineupStats(planLineup(input), input.players).spread + 2 * seg);
+  });
+
+  it('ilman valintaa joku voi pelata koko pelin', () => {
+    expect(fullGamePlayers(planLineup(base), ids).length).toBeGreaterThan(0);
+  });
+
+  it('vaihtopelaajia liian vähän: mahdollisimman moni käy vaihdossa, loput näkyvät ilmoituksessa', () => {
+    const six = squad.slice(0, 6);
+    const plan = planLineup({ ...base, players: six, restEach: true });
+    const full = fullGamePlayers(plan, six.map((p) => p.id));
+    // 5 kenttäpelaajaa, 4 paikkaa, 3 jaksoa: vaihtoon mahtuu 3, joten 2 pelaa koko pelin joka pelissä.
+    for (let gi = 0; gi < 3; gi++) expect(full.filter((f) => f.games.includes(gi))).toHaveLength(2);
+  });
+
+  it('yksi jakso tai ei vaihtopelaajia: valinta ei vaikuta eikä ilmoita', () => {
+    const one = planLineup({ ...base, intervalMin: 0, restEach: true });
+    expect(one).toEqual(planLineup({ ...base, intervalMin: 0 }));
+    expect(fullGamePlayers(one, ids)).toEqual([]);
+    const five = squad.slice(0, 5);
+    const exact = planLineup({ ...base, players: five, restEach: true });
+    expect(fullGamePlayers(exact, five.map((p) => p.id))).toEqual([]);
+  });
+
+  it('loppupäivä: sääntö pysyy, ja pelatussa osassa vaihdossa olleet ovat jo levänneet', () => {
+    const plan = planLineup({ ...base, restEach: true });
+    const r = replanRest({ plan, at: { game: 0, sec: 5 * 60 }, players: squad, format: '5v5', intervalMin: 5, formations: [[1, 2, 1], [1, 2, 1], [1, 2, 1]], restEach: true });
+    expect(fullGamePlayers(r.games, ids)).toEqual([]);
+    // Kaikki jo levänneet: pakollisia vaihtoja ei tule, ja suunnitelma on sama kuin ilman valintaa.
+    expect(planLineup({ ...base, games: [15], restEach: true, rested: ids })).toEqual(planLineup({ ...base, games: [15] }));
   });
 });

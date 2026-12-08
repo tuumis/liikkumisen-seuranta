@@ -2076,3 +2076,31 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - `src/features/landing/contact.ts` palauttaa nyt sovellusta varten luodun Gmail-osoitteen henkilökohtaisen osoitteen sijaan. Osoite kootaan edelleen selaimessa käännetyistä osista, joten se ei ole lähdekoodissa yhtenä merkkijonona.
   - Muutos näkyy kaikkialla, missä osoitetta käytetään: kutsun pyytäminen esittelysivulla ja pikatestissä, Anna palautetta -sähköposti ja tietosuojaseloste.
   - Tarkistettu: esittelysivun mailto-linkit ja näkyvä osoite ovat uudet, eikä vaakavieritystä ole 375 px:n leveydellä.
+
+- **8.12.2026 (1.1.195): peluutukseen neljä valmentajan toivetta.**
+  - **Kaikki käyvät vaihdossa** (`Lineup.restEach`, `LineupInput.restEach`, Vaihtoväli-osion kytkin):
+    - Jokainen kenttäpelaaja on vaihdossa vähintään yhden jakson jokaisessa pelissä, jos vaihtopelaajia riittää. Maalivahti on maalissa koko pelin, joten sääntö koskee vain kenttäpelaajia.
+    - Laskenta (`planLineup`): vaihtoon valitaan ensisijaisesti pelissä vielä vaihdossa olemattomat, ikään kuin he olisivat jakson verran edellä. Jos heitä on enemmän kuin myöhempiin jaksoihin mahtuu vaihtoon, pienimmän vajeen pelaajat ovat vaihdossa jo nyt (pakollinen vaihto).
+    - Loppupäivän uudelleenlaskenta (`replanRest`) tietää, ketkä olivat vaihdossa käynnissä olevan pelin pelatussa osassa (`rested`).
+    - Ero-luku (`lineupStats`, `restEach`): kenttäpelaajan enimmäisaika pelissä on pelin pituus − lyhin jakso.
+    - Vaihtovälin ja muodostelman ehdotukset lasketaan säännön kanssa. Pohja kopioi valinnan.
+    - Jos vaihtopelaajia on liian vähän tai suunnitelmaa on muokattu käsin, suunnitelman yläpuolella näkyy "Koko pelin kentällä: …" (`fullGamePlayers`). Lähteneitä ei lasketa vaihtopelaajiksi.
+  - **Taulukko peleittäin:** turnauksen taulukon yläpuolella valitaan Kaikki pelit / Peli 1 / Peli 2 … (muistetaan laitteella, `lineupTable`).
+    - Yhden pelin näkymässä jaksosarakkeet ovat leveät (4,25 rem), jakson aika näkyy kokonaan (0–7′) ja otsikossa on pelin kellonaika.
+    - Sarakkeet Peli (kenttäaika tässä pelissä) ja Yht. (koko päivä).
+    - Oletuksena näytetään pelipäivänä käynnissä oleva peli.
+  - **Laita näkyviin ja käsin** (`Lineup.sides`, pelaaja → 'left' | 'right', koko päivän peleihin):
+    - Oletus on edelleen vahvempi jalka ja käänteinen laituri.
+    - Yhden pelin taulukossa ruudussa on pelipaikan perässä V, K tai O (vasen, keski, oikea hyökkäyssuuntaan; vain kun linjalla on useampi). Käsin valitusta on merkki •.
+    - Ruudun napautus näyttää vaihtopaneelissa rivin "Laita nyt …: Jalan mukaan / Vasen / Oikea" ja pelaajan jalan. Valinta ei muuta suunnitelmaa eikä merkitse sitä muokatuksi.
+    - `sideRank` asettaa käsin valitun laidan jalan mukaisen järjestyksen edelle. Valinta näkyy Kenttä-näkymässä, Pelipäivä-kortissa, PDF:ssä, jakokuvassa ja taktiikkataululla (ei vapaalla taululla).
+  - **Pikakirjauksen tarkat minuutit:**
+    - Turnauksen ja yksittäisen pelin lomakkeessa on Pelasiko-valintojen alla "tai tarkat pelatut minuutit" (sama kuin täydessä muokkauksessa). Minuutit ja valinta poissulkevat toisensa.
+    - `recordGameResult` tallentaa minuutit kertaan ja poistaa Pelasiko-valinnan. Turnauksessa minuutit tallentuvat peliriville.
+    - Jos oma lapsi (`Player.self`) on pelin peluutuksessa, painike "Peluutuksen mukaan N min" täyttää minuutit (`gamePlayedMinutes`: kenttä- ja maalivahtiaika). Jos vaihdot kuitattiin pelikellossa, painike on "Pelikellon mukaan N min".
+    - Tarkkojen minuuttien kenttä on nyt 96 px leveä kaikissa lomakkeissa: `max-w-24`, koska `inputClass`-luokan `w-full` ohitti `w-24`:n.
+  - **Tarkistettu:**
+    - Esimerkkitilan turnaus (9 pelaajaa, 7v7, 3 × 25 min): valinnalla jokainen kenttäpelaaja kävi vaihdossa joka pelissä ja ero oli 1 min.
+    - Laidan vaihto näkyi taulukossa ja kentällä.
+    - Pikakirjaus ehdotti 18 min ja tallensi "pelasi 18 min".
+    - 375 px: sivulla ei vaakavieritystä, ja taulukko vierii kortissa. Tumma teema toimii.

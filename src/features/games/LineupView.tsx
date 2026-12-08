@@ -11,6 +11,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import {
   computeLineup,
+  fullGamePlayers,
   EMPHASIS_LABEL,
   FIELD_COUNT,
   formationLabel,
@@ -39,7 +40,8 @@ import { GAME_FORMATS } from '../../domain/football';
 import type { FieldPosition, GameFormat, ISODate, Lineup, Player, Profile, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
 import { useStoredChoice } from '../../ui/storedPref';
-import { LineupSimulation, positionsFor, type SimPlayer } from './LineupSimulation';
+import { today } from '../../ui/today';
+import { LineupSimulation, positionsFor, SIDE_SHORT, SIDE_TEXT, sideSpot, type SideSpot, type SimPlayer } from './LineupSimulation';
 import { LineupPlanPrint } from './LineupPrint';
 import { drawLineupImage, type LineupImage } from '../share/drawLineup';
 import { ShareImageSheet } from '../share/ShareSheet';
@@ -125,6 +127,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const [boardOpen, setBoardOpen] = useState(false);
   // Taulukko tai kentän simulaatio (1.12.2026); valinta muistetaan laitteella.
   const [view, setView] = useStoredChoice<'table' | 'pitch'>('lineupView', ['table', 'pitch'], 'table');
+  // Taulukko peleittäin (8.12.2026): kaikki pelit rinnakkain tai yksi peli leveänä; valinta muistetaan laitteella.
+  const [tableMode, setTableMode] = useStoredChoice<'all' | 'game'>('lineupTable', ['all', 'game'], 'all');
+  const [tableGame, setTableGame] = useState<number | null>(null);
   const ensured = useRef(false);
 
   useBackClose(true, onClose);
@@ -197,7 +202,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     return p ? playerNumber(p, profile) : undefined;
   };
 
-  type Settings = Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'format' | 'season'>;
+  type Settings = Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'format' | 'season' | 'restEach'>;
   const current: Settings = {
     present,
     left: lineup?.left,
@@ -212,6 +217,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     develop: lineup?.develop ?? true,
     format: lineup?.format,
     season: lineup?.season,
+    restEach: lineup?.restEach,
   };
   // Kauden aiemmat peluutukset (1.1.153, vaihe 4c): näkyvät Kausi-osiossa ja tasaavat, kun valinta on päällä.
   const season = useLiveQuery(() => (team ? loadSeasonRows(planId, team.id) : Promise.resolve(new Map<UUID, PlayRow>())), [planId, team?.id]);
@@ -253,6 +259,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       emphasis: next.emphasis?.map((e) => e ?? undefined),
       locks: resolveLocks(next.locks, next.gameLocks, lengths.length),
       develop: next.develop,
+      restEach: next.restEach,
       ...(next.season && season ? seasonPriorOf(season, ps.map((p) => p.id), lengths, fmt) : {}),
     });
     const prev = lineup;
@@ -304,6 +311,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       gameLocks: undefined,
       develop: t.develop,
       season: t.season,
+      restEach: t.restEach,
       format: current.format ?? t.format,
     });
     toast(`Pohjana ${label}`, prev ? { label: 'Kumoa', run: () => void repo.saveLineup(prev) } : undefined);
@@ -325,12 +333,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       emphasis: current.emphasis?.map((e) => e ?? undefined),
       locks: resolveLocks(current.locks, current.gameLocks, games.length),
       develop: current.develop,
+      restEach: current.restEach,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [format, presentPlayers.map((p) => p.id).join(), JSON.stringify(current), gameLen, games.length]);
 
   const plan: LineupGame[] | undefined = lineup?.games;
-  const stats = plan ? lineupStats(plan, presentPlayers, current.weights) : undefined;
+  const stats = plan ? lineupStats(plan, presentPlayers, current.weights, current.restEach) : undefined;
   const fieldMins = stats ? presentPlayers.map((p) => stats.totals.get(p.id)!.field) : [];
 
   async function swap(sel: Selected, other: UUID) {
@@ -371,7 +380,31 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
 
   const formations = format ? formationsFor(format) : [];
   const times = games.map((_, i) => entry.fixture?.games?.[i]?.time ?? (i === 0 ? entry.plan.startTime : undefined));
-  const simPlayers: SimPlayer[] = presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted }));
+  const simPlayers: SimPlayer[] = presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted, side: lineup?.sides?.[p.id] }));
+  const simById = new Map(simPlayers.map((p) => [p.id, p]));
+  const simOrder = new Map(simPlayers.map((p, i) => [p.id, i]));
+  // Yhden pelin taulukko: valittu peli tai pelipäivänä käynnissä oleva peli.
+  const shownGame = plan ? Math.min(plan.length - 1, Math.max(0, tableGame ?? (lineup?.progress && lineup.progress.date === today() ? lineup.progress.game : 0))) : 0;
+  const wide = !!plan && (plan.length === 1 || tableMode === 'game');
+  const shownIdx = plan ? (plan.length > 1 && tableMode === 'game' ? [shownGame] : plan.map((_, gi) => gi)) : [];
+  const gameField = (g: LineupGame, id: UUID) => g.segments.reduce((a, s) => a + (LINES.some((l) => s[l].includes(id)) ? s.minutes : 0), 0);
+  const footText = (id: UUID) => {
+    const p = presentPlayers.find((x) => x.id === id);
+    if (!p?.foot || p.foot === 'both') return p?.foot === 'both' ? 'molemmat jalat' : undefined;
+    return `${p.foot === 'left' ? 'vasen' : 'oikea'} jalka${p.inverted ? ', käänteinen laituri' : ''}`;
+  };
+  /** Laita käsin (8.12.2026): koskee kaikkia tämän päivän pelejä; ei muuta suunnitelmaa eikä merkitse sitä muokatuksi. */
+  async function setSide(id: UUID, v: 'left' | 'right' | undefined) {
+    if (!lineup) return;
+    await repo.updateLineup(planId, (cur) => {
+      const base = cur ?? lineup;
+      const sides = { ...(base.sides ?? {}) };
+      if (v) sides[id] = v;
+      else delete sides[id];
+      return { ...base, sides };
+    });
+    toast(v ? `${name(id)}: ${v === 'left' ? 'vasen' : 'oikea'} laita kaikissa peleissä` : `${name(id)}: laita jalan mukaan`, undefined, 'success');
+  }
   const lineupImageOf = (g: LineupGame, gi: number): LineupImage => {
     const order = new Map(simPlayers.map((p, i) => [p.id, i]));
     const pos = g.segments[0] ? positionsFor(g.segments[0], simPlayers, order) : new Map();
@@ -422,6 +455,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     return `${lockedIds.length} ${lockedIds.length === 1 ? 'pelaaja' : 'pelaajaa'}${perGame ? ' · pelikohtaisia' : ''}`;
   })();
   const lockIssues = plan ? lockConflicts(plan, resolveLocks(current.locks, current.gameLocks, plan.length)).filter((c) => present.includes(c.id) && !current.left?.includes(c.id) && (c.pos !== 'gk' || (format && hasKeeper(format)))) : [];
+  // Kaikki käyvät vaihdossa (8.12.2026): ketkä ovat silti kentällä koko pelin (vaihtopelaajia liian vähän tai käsin vaihdettu).
+  // Kesken päivän lähteneet eivät kasvata vaihtopelaajien määrää (ei aiheetonta ilmoitusta).
+  const restIssues = plan && current.restEach ? fullGamePlayers(plan, presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => p.id)) : [];
   const ICON = '1.3rem';
   const railItems: { id: string; title: string; short: string; summary: string; icon: ReactNode }[] = [
     {
@@ -443,7 +479,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       id: 'interval',
       title: 'Vaihtoväli',
       short: 'Vaihdot',
-      summary: current.intervalMin === 0 ? 'Ei vaihtoja' : current.intervalMin ? `${current.intervalMin} min` : `Ehdotus${suggestedInterval ? ` · ${suggestedInterval} min` : ''}`,
+      summary: [current.intervalMin === 0 ? 'Ei vaihtoja' : current.intervalMin ? `${current.intervalMin} min` : `Ehdotus${suggestedInterval ? ` · ${suggestedInterval} min` : ''}`, current.restEach && current.intervalMin !== 0 ? 'kaikki vaihdossa' : '']
+        .filter(Boolean)
+        .join(' · '),
       icon: <IconRepeat size={ICON} />,
     },
     ...(format
@@ -662,6 +700,18 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   </ToggleChip>
                 </div>
                 {current.intervalMin === undefined && preview?.intervalReason && <p className="mt-1 text-xs text-slate-600">Ehdotus {preview.intervalReason}</p>}
+                <div className="mt-1">
+                  <Switch
+                    on={current.restEach === true}
+                    onChange={(on) => change({ restEach: on || undefined })}
+                    label="Kaikki käyvät vaihdossa"
+                    text={
+                      current.intervalMin === 0
+                        ? 'Valitse vaihtoväli: ilman vaihtoja kaikki pelaavat koko pelin.'
+                        : 'Kukaan kenttäpelaaja ei pelaa koko peliä: jokainen on vaihdossa vähintään kerran joka pelissä. Maalivahti pysyy maalissa koko pelin.'
+                    }
+                  />
+                </div>
               </PanelSection>
               {format && (
                 <PanelSection id="formation" title="Muodostelma" summary={railById.formation.summary} icon={railById.formation.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
@@ -836,6 +886,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                         . {lineup?.edited ? 'Syy: käsin tehty vaihto, maalivahdin valinta tai liian vähän paikkoja lukituille.' : 'Syy: maalivahdin valinta, tai linjalla on liian vähän paikkoja lukituille eikä vaihtopelaajia riitä vuorotteluun.'}
                       </span>
                     )}
+                    {restIssues.length > 0 && (
+                      <span className="basis-full text-xs text-amber-800 dark:text-amber-300">
+                        Koko pelin kentällä:{' '}
+                        {restIssues.map((r) => `${name(r.id)}${plan.length > 1 ? ` (${r.games.length === 1 ? 'peli' : 'pelit'} ${r.games.map((g) => g + 1).join(', ')})` : ''}`).join(' · ')}
+                        . {lineup?.edited ? 'Syy: käsin tehty vaihto, tai vaihtopelaajia on liian vähän, jotta kaikki ehtisivät vaihtoon.' : 'Syy: vaihtopelaajia on liian vähän, jotta kaikki ehtisivät vaihtoon. Lyhyempi vaihtoväli auttaa.'}
+                      </span>
+                    )}
                     {lineup?.edited && (
                       <span className="flex items-center gap-2">
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Muokattu käsin</span>
@@ -850,14 +907,42 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   </div>
                   {view === 'table' ? (
                     <>
-                  {selected && <SwapPanel sel={selected} game={plan[selected.game]} presentIds={presentPlayers.map((p) => p.id)} name={name} onSwap={(o) => void swap(selected, o)} onCancel={() => setSelected(null)} label={games[selected.game]?.label ?? ''} />}
+                  {plan.length > 1 && (
+                    <div className="scroll-thin -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Taulukon pelit">
+                      <ToggleChip compact on={tableMode === 'all'} onChange={() => { setTableMode('all'); setSelected(null); }}>
+                        Kaikki pelit
+                      </ToggleChip>
+                      {plan.map((_, gi) => (
+                        <ToggleChip compact key={gi} on={tableMode === 'game' && shownGame === gi} onChange={() => { setTableMode('game'); setTableGame(gi); setSelected(null); }}>
+                          Peli {gi + 1}
+                        </ToggleChip>
+                      ))}
+                    </div>
+                  )}
+                  {selected && (
+                    <SwapPanel
+                      sel={selected}
+                      game={plan[selected.game]}
+                      presentIds={presentPlayers.map((p) => p.id)}
+                      name={name}
+                      onSwap={(o) => void swap(selected, o)}
+                      onCancel={() => setSelected(null)}
+                      label={games[selected.game]?.label ?? ''}
+                      spot={plan[selected.game]?.segments[selected.seg] ? sideSpot(plan[selected.game].segments[selected.seg], selected.id, simById, simOrder) : undefined}
+                      side={lineup?.sides?.[selected.id]}
+                      footText={footText(selected.id)}
+                      onSide={(v) => void setSide(selected.id, v)}
+                    />
+                  )}
                   <div className="card overflow-x-auto p-0">
                     {/* Kiinteä asettelu: jaksosarakkeet jakavat leveyden tasan, jolloin koko turnaus mahtuu yhteen
-                        näkymään PC:llä; kapealla näytöllä vähimmäisleveys ja vaakavieritys. */}
-                    <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: `calc(9.5rem + ${plan.reduce((n, g) => n + g.segments.length, 0)} * 1.6rem + ${format && hasKeeper(format) ? 6 : 3.5}rem)` }}>
+                        näkymään PC:llä; kapealla näytöllä vähimmäisleveys ja vaakavieritys. Yhden pelin näkymässä
+                        (8.12.2026) sarakkeet ovat leveät: jakson aika kokonaan ja laita (V/K/O) pelipaikan perässä. */}
+                    <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: `calc(9.5rem + ${shownIdx.reduce((n, gi) => n + plan[gi].segments.length, 0)} * ${wide ? 4.25 : 1.6}rem + ${(wide && plan.length > 1 ? 3.5 : 0) + (format && hasKeeper(format) ? 6 : 3.5)}rem)` }}>
                       <colgroup>
                         <col style={{ width: '9.5rem' }} />
-                        {plan.map((g, gi) => g.segments.map((_, si) => <col key={`${gi}-${si}`} />))}
+                        {shownIdx.map((gi) => plan[gi].segments.map((_, si) => <col key={`${gi}-${si}`} />))}
+                        {wide && plan.length > 1 && <col style={{ width: '3.5rem' }} />}
                         <col style={{ width: '3.5rem' }} />
                         {format && hasKeeper(format) && <col style={{ width: '2.5rem' }} />}
                       </colgroup>
@@ -866,16 +951,22 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           <th className="sticky left-0 z-[1] bg-[var(--surface)] px-3 py-2 text-left text-xs font-semibold text-slate-500" rowSpan={2}>
                             Pelaaja
                           </th>
-                          {plan.map((g, gi) => (
-                            <th key={gi} colSpan={g.segments.length} className="border-l border-[var(--line)] px-1.5 pt-2 text-left align-bottom text-xs font-semibold leading-tight text-slate-700" title={games[gi]?.label}>
+                          {shownIdx.map((gi) => (
+                            <th key={gi} colSpan={plan[gi].segments.length} className={`border-l border-[var(--line)] px-1.5 pt-2 text-left align-bottom font-semibold leading-tight text-slate-700 ${wide ? 'text-sm' : 'text-xs'}`} title={games[gi]?.label}>
                               {/* 1.1.182 (L5): kapeassa sarakkeessa pelin nimi ja muodostelma kahdelle riville. */}
                               <span className="line-clamp-2 [overflow-wrap:anywhere]">
-                                {games[gi]?.label ?? `Peli ${gi + 1}`} · {formationOf(g)}
+                                {games[gi]?.label ?? `Peli ${gi + 1}`} · {formationOf(plan[gi])}
+                                {wide && times[gi] ? <span className="font-normal text-slate-500"> · klo {clockText(times[gi]!)}</span> : null}
                               </span>
                             </th>
                           ))}
-                          <th className="border-l border-[var(--line)] px-2 pt-2 text-right text-xs font-semibold text-slate-700" rowSpan={2}>
-                            Kenttä
+                          {wide && plan.length > 1 && (
+                            <th className="border-l border-[var(--line)] px-2 pt-2 text-right text-xs font-semibold text-slate-700" rowSpan={2} title="Kenttäaika tässä pelissä">
+                              Peli
+                            </th>
+                          )}
+                          <th className={`${wide && plan.length > 1 ? '' : 'border-l border-[var(--line)]'} px-2 pt-2 text-right text-xs font-semibold text-slate-700`} rowSpan={2} title={plan.length > 1 ? 'Kenttäaika kaikissa peleissä' : 'Kenttäaika'}>
+                            {wide && plan.length > 1 ? 'Yht.' : 'Kenttä'}
                           </th>
                           {format && hasKeeper(format) && (
                             <th className="pr-2 pt-2 text-right text-xs font-semibold text-slate-700" rowSpan={2}>
@@ -884,10 +975,10 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           )}
                         </tr>
                         <tr>
-                          {plan.map((g, gi) =>
-                            segmentRanges(g).map((r, si) => (
-                              <th key={`${gi}-${si}`} className={`px-0 pb-2 text-center text-[11px] font-normal tabular-nums text-slate-500 ${si === 0 ? 'border-l border-[var(--line)]' : ''}`} title={`${r} min`}>
-                                {r.split('–')[0]}′
+                          {shownIdx.map((gi) =>
+                            segmentRanges(plan[gi]).map((r, si) => (
+                              <th key={`${gi}-${si}`} className={`px-0 pb-2 text-center font-normal tabular-nums text-slate-500 ${wide ? 'text-xs' : 'text-[11px]'} ${si === 0 ? 'border-l border-[var(--line)]' : ''}`} title={`${r} min`}>
+                                {wide ? `${r}′` : `${r.split('–')[0]}′`}
                               </th>
                             )),
                           )}
@@ -914,25 +1005,36 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                                 )}
                                 {current.left?.includes(p.id) && <span className="ml-1 text-[11px] font-normal text-slate-500">lähti</span>}
                               </th>
-                              {plan.map((g, gi) =>
-                                g.segments.map((s, si) => {
+                              {shownIdx.map((gi) =>
+                                plan[gi].segments.map((s, si) => {
+                                  const g = plan[gi];
                                   const role = roleIn(s, p.id);
+                                  const spot = wide && role && role !== 'gk' ? sideSpot(s, p.id, simById, simOrder) : undefined;
                                   const on = selected && selected.game === gi && selected.seg === si && selected.id === p.id;
                                   return (
                                     <td key={`${gi}-${si}`} className={`px-[1px] py-1 text-center ${si === 0 ? 'border-l border-[var(--line)] pl-0.5' : ''}`}>
                                       <button
                                         type="button"
                                         onClick={() => setSelected(on ? null : { game: gi, seg: si, id: p.id })}
-                                        className={`press min-h-8 w-full rounded-md px-0 text-[11px] font-bold ${role ? ROLE_CLASS[role] : 'text-slate-400 hover:bg-[var(--surface-sunk)]'} ${on ? 'ring-2 ring-green-700' : ''}`}
-                                        aria-label={`${games[gi]?.label ?? ''}, ${segmentRanges(g)[si]} min: ${playerName(p, profile)} ${role ? ROLE_NAME[role] : 'vaihdossa'}. Vaihda`}
+                                        className={`press w-full rounded-md px-0 font-bold ${wide ? 'min-h-9 text-xs' : 'min-h-8 text-[11px]'} ${role ? ROLE_CLASS[role] : 'text-slate-400 hover:bg-[var(--surface-sunk)]'} ${on ? 'ring-2 ring-green-700' : ''}`}
+                                        aria-label={`${games[gi]?.label ?? ''}, ${segmentRanges(g)[si]} min: ${playerName(p, profile)} ${role ? ROLE_NAME[role] : 'vaihdossa'}${spot ? `, ${SIDE_TEXT[spot]}` : ''}. Vaihda`}
                                       >
                                         {role ? POSITION_SHORT[role] : '–'}
+                                        {spot && (
+                                          <span className="ml-1 font-semibold opacity-80" aria-hidden>
+                                            {SIDE_SHORT[spot]}
+                                          </span>
+                                        )}
+                                        {spot && lineup?.sides?.[p.id] && <span className="ml-px align-super text-[9px] opacity-80" aria-hidden>•</span>}
                                       </button>
                                     </td>
                                   );
                                 }),
                               )}
-                              <td className="border-l border-[var(--line)] px-2 text-right tabular-nums font-semibold text-slate-900">
+                              {wide && plan.length > 1 && (
+                                <td className="border-l border-[var(--line)] px-2 text-right tabular-nums font-semibold text-slate-900">{gameField(plan[shownIdx[0]], p.id)}</td>
+                              )}
+                              <td className={`${wide && plan.length > 1 ? 'text-slate-600' : 'border-l border-[var(--line)] font-semibold text-slate-900'} px-2 text-right tabular-nums`}>
                                 {t.field}
                                 {adjust[p.id] ? (
                                   <sup className={`ml-0.5 text-[10px] ${adjust[p.id] > 0 ? 'text-amber-700' : 'text-sky-700'}`} title={`Toteuma ${adjust[p.id] > 0 ? '+' : '−'}${Math.abs(adjust[p.id])} min pelatuissa peleissä`}>
@@ -948,10 +1050,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                       </tbody>
                     </table>
                   </div>
-                  <p className="text-xs text-slate-500">Napauta ruutua vaihtaaksesi pelaajan paikkaa tai tuodaksesi vaihdosta pelaajan tilalle. MV = maalivahti, P = puolustus, KK = keskikenttä, H = hyökkäys, – = vaihdossa.</p>
+                  <p className="text-xs text-slate-500">
+                    Napauta ruutua vaihtaaksesi pelaajan paikkaa tai laitaa. MV = maalivahti, P = puolustus, KK = keskikenttä, H = hyökkäys, – = vaihdossa.
+                    {wide ? ' Laita hyökkäyssuuntaan katsottuna: V = vasen, K = keski, O = oikea; • = valittu käsin.' : plan.length > 1 ? ' Laidat näkyvät, kun valitset yhden pelin.' : ''}
+                  </p>
                     </>
                   ) : (
-                    <LineupSimulation games={plan} labels={games.map((g) => g.label)} players={presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted }))} />
+                    <LineupSimulation games={plan} labels={games.map((g) => g.label)} players={simPlayers} />
                   )}
                   <details className="card p-3 text-sm text-slate-700">
                     <summary className="cursor-pointer font-medium text-slate-900">Miten suunnitelma lasketaan?</summary>
@@ -1043,6 +1148,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
               lineupTpl.formation ?? 'muodostelma ehdotus',
               lineupTpl.weights && Object.keys(lineupTpl.weights).length ? `painotus ${Object.keys(lineupTpl.weights).length}` : '',
               lineupTpl.season ? 'kauden tasaus' : '',
+              lineupTpl.restEach ? 'kaikki vaihdossa' : '',
             ].filter(Boolean);
             return (
               <li key={lineupTpl.plannedSessionId}>
@@ -1292,6 +1398,10 @@ function SwapPanel({
   onSwap,
   onCancel,
   label,
+  spot,
+  side,
+  footText,
+  onSide,
 }: {
   sel: Selected;
   game: LineupGame;
@@ -1300,6 +1410,12 @@ function SwapPanel({
   onSwap: (other: UUID) => void;
   onCancel: () => void;
   label: string;
+  /** Kohta linjassa tässä jaksossa (laita näytetään, kun linjalla on useampi). */
+  spot?: SideSpot;
+  /** Käsin valittu laita. */
+  side?: 'left' | 'right';
+  footText?: string;
+  onSide: (v: 'left' | 'right' | undefined) => void;
 }) {
   const seg = game.segments[sel.seg];
   if (!seg) return null;
@@ -1327,6 +1443,25 @@ function SwapPanel({
           );
         })}
       </div>
+      {spot && (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] pt-2">
+          <span className="mr-1 text-sm text-slate-700">
+            Laita nyt <strong className="text-slate-900">{SIDE_TEXT[spot]}</strong>:
+          </span>
+          <ToggleChip compact on={!side} onChange={() => onSide(undefined)}>
+            Jalan mukaan
+          </ToggleChip>
+          <ToggleChip compact on={side === 'left'} onChange={() => onSide(side === 'left' ? undefined : 'left')}>
+            Vasen
+          </ToggleChip>
+          <ToggleChip compact on={side === 'right'} onChange={() => onSide(side === 'right' ? undefined : 'right')}>
+            Oikea
+          </ToggleChip>
+          <span className="basis-full text-xs text-slate-500">
+            {footText ? `${name(sel.id)}: ${footText}. ` : ''}Valinta koskee kaikkia tämän päivän pelejä ja näkyy Kenttä-näkymässä, Pelipäivä-kortissa, tulosteessa ja taktiikkataululla.
+          </span>
+        </div>
+      )}
     </div>
   );
 }

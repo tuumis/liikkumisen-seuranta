@@ -58,6 +58,23 @@ export function fieldMinutes(plan: LineupGame[], actual: ActualStarts | undefine
   return out;
 }
 
+/**
+ * Pelaajan peliaika yhdessä pelissä pikakirjauksen ehdotukseksi (8.12.2026): kenttä- ja maalivahtiaika yhteensä
+ * täysinä minuutteina. Pelikellon kuittaukset (toteuma) korvaavat suunnitelman jaksojen kestot. `undefined`, kun
+ * pelaaja ei ollut pelin suunnitelmassa mukana kentällä eikä vaihdossa.
+ */
+export function gamePlayedMinutes(plan: LineupGame[], actual: ActualStarts | undefined, game: number, id: UUID, present: UUID[]): { min: number; fromClock: boolean } | undefined {
+  const g = plan[game];
+  if (!g || !present.includes(id)) return undefined;
+  const dur = actualDurations(g, game, actual);
+  let sec = 0;
+  g.segments.forEach((s, k) => {
+    if (s.gk === id || LINES.some((l) => s[l].includes(id))) sec += dur[k];
+  });
+  const fromClock = g.segments.some((_, k) => k > 0 && actual?.[actualKey(game, k)] !== undefined);
+  return { min: Math.round(sec / 60), fromClock };
+}
+
 /** Toteuman ero suunnitelmaan pelaajittain (min, +/-); vain vähintään puolen minuutin erot. */
 export function minuteAdjust(rows: Map<UUID, MinuteRow>): Record<UUID, number> {
   const out: Record<UUID, number> = {};

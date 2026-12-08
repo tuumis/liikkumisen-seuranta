@@ -160,7 +160,9 @@ export function TacticsBoard({
   const freeSeg = useMemo(() => (free && format ? freeSegment(pool, format) : undefined), [free, format, pool]);
   const segment = freeSeg ?? game?.segments[Math.min(si, game.segments.length - 1)];
 
-  const players: SimPlayer[] = useMemo(() => pool.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted })), [pool, profile]);
+  // Peluutuksen käsin valitut laidat (8.12.2026); vapaalla taululla vain jalan mukaan.
+  const sides = free ? undefined : lineup?.sides;
+  const players: SimPlayer[] = useMemo(() => pool.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted, side: sides?.[p.id] })), [pool, profile, sides]);
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const own: OwnStart[] = useMemo(() => {
     if (!segment) return players.map((p) => ({ id: p.id }));

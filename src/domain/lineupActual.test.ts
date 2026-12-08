@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actualDurations, advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, restartedDay, rewindProgress } from './lineupActual';
+import { actualDurations, advanceProgress, dayPoint, fieldMinutes, gamePlayedMinutes, minuteAdjust, rebalanceSignature, recordAck, restartedDay, rewindProgress } from './lineupActual';
 
 const seg = (def: string[], minutes = 5) => ({ minutes, def, mid: [], fwd: [] });
 const g = { segments: [seg(['a']), seg(['b']), seg(['c'])] };
@@ -89,5 +89,24 @@ describe('tasaustarve (H2)', () => {
     const l = { present: ['a', 'b', 'c'], left: ['b'], progress: { date: '2026-12-02', game: 1, sec: 30 }, actual: { '0:1': 300 }, edited: true };
     expect(restartedDay(l)).toEqual({ present: ['a', 'c'], left: undefined, progress: undefined, actual: undefined, edited: true });
     expect(dayPoint([{ segments: [{ minutes: 10, def: [], mid: [], fwd: [] }] }], restartedDay(l).progress, undefined, '2026-12-02')).toBeUndefined();
+  });
+});
+
+describe('pikakirjauksen peliaika peluutuksesta (8.12.2026)', () => {
+  const plan = [{ segments: [{ minutes: 5, gk: 'k', def: ['a'], mid: [], fwd: [] }, { minutes: 5, gk: 'k', def: ['b'], mid: [], fwd: [] }, { minutes: 5, gk: 'k', def: ['a'], mid: [], fwd: [] }] }];
+  const present = ['a', 'b', 'k'];
+  it('suunnitelman mukaan: kenttä- ja maalivahtiaika', () => {
+    expect(gamePlayedMinutes(plan, undefined, 0, 'a', present)).toEqual({ min: 10, fromClock: false });
+    expect(gamePlayedMinutes(plan, undefined, 0, 'k', present)).toEqual({ min: 15, fromClock: false });
+    expect(gamePlayedMinutes(plan, undefined, 0, 'b', present)).toEqual({ min: 5, fromClock: false });
+  });
+  it('pelikellon kuittaukset korvaavat jaksojen kestot', () => {
+    // Toinen jakso alkoi 7:00 ja kolmas 9:00: a pelasi 7 + 6 min.
+    expect(gamePlayedMinutes(plan, { '0:1': 420, '0:2': 540 }, 0, 'a', present)).toEqual({ min: 13, fromClock: true });
+  });
+  it('ei mukana tai peliä ei ole: ei ehdotusta', () => {
+    expect(gamePlayedMinutes(plan, undefined, 0, 'x', present)).toBeUndefined();
+    expect(gamePlayedMinutes(plan, undefined, 1, 'a', present)).toBeUndefined();
+    expect(gamePlayedMinutes(plan, undefined, 0, 'c', ['a', 'b', 'k', 'c'])).toEqual({ min: 0, fromClock: false });
   });
 });

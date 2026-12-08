@@ -1380,7 +1380,7 @@ export function createRepositories(db: AppDB = defaultDb) {
    */
   async function recordGameResult(
     target: { planId: UUID } | { sessionId: UUID },
-    result: Pick<GameResult, 'goalsFor' | 'goalsAgainst' | 'playerGoals' | 'played' | 'opponent'>,
+    result: Pick<GameResult, 'goalsFor' | 'goalsAgainst' | 'playerGoals' | 'played' | 'opponent' | 'playedMin'>,
     today: ISODate,
   ): Promise<{ sessionId: UUID; created: boolean }> {
     noteLocalChange();
@@ -1395,8 +1395,12 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (!session || session.deletedAt) throw new Error('Kertaa ei löydy');
     const fd = await getFootballDetails(sessionId);
     const warmup = session.warmupMin ?? DEFAULT_GAME_WARMUP_MIN;
+    // Tarkat minuutit (8.12.2026) ohittavat Pelasiko-valinnan.
+    const exact = result.playedMin !== undefined && Number.isFinite(result.playedMin) && result.playedMin >= 0 ? Math.min(240, Math.round(result.playedMin)) : undefined;
     const playedMin =
-      result.played === 'none'
+      exact !== undefined
+        ? exact
+        : result.played === 'none'
         ? 0
         : result.played === 'full'
           ? Math.max(0, session.durationMin - warmup)
@@ -1423,7 +1427,7 @@ export function createRepositories(db: AppDB = defaultDb) {
       goalsFor: result.goalsFor,
       goalsAgainst: result.goalsAgainst,
       playerGoals: result.playerGoals,
-      played: result.played,
+      played: exact !== undefined ? undefined : result.played,
       playedMin,
     });
     return { sessionId, created };
@@ -2341,7 +2345,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     const ts = nowTimestamp();
     const row: Lineup = { ...input, profileId: plan.profileId, createdAt: current && !current.deletedAt ? current.createdAt : ts, updatedAt: ts, updatedBy: dev };
     delete row.deletedAt;
-    for (const k of ['weights', 'intervalMin', 'formation', 'keepers', 'edited', 'format', 'season'] as const) if (row[k] === undefined || row[k] === false) delete row[k];
+    for (const k of ['weights', 'intervalMin', 'formation', 'keepers', 'edited', 'format', 'season', 'restEach'] as const) if (row[k] === undefined || row[k] === false) delete row[k];
     if (row.weights && !Object.keys(row.weights).length) delete row.weights;
     if (row.keepers && row.keepers.every((k) => !k)) delete row.keepers;
     if (!row.emphasis || row.emphasis.every((e) => !e)) delete row.emphasis;
@@ -2349,6 +2353,11 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (!row.locks || !Object.values(row.locks).some(Boolean)) delete row.locks;
     if (!row.gameLocks || row.gameLocks.every((g) => !g || !Object.values(g).some(Boolean))) delete row.gameLocks;
     if (!row.left?.length) delete row.left;
+    if (row.sides) {
+      const sides = Object.fromEntries(Object.entries(row.sides).filter(([, v]) => v === 'left' || v === 'right'));
+      if (Object.keys(sides).length) row.sides = sides;
+      else delete row.sides;
+    }
     if (!row.progress) delete row.progress;
     if (!row.actual || !Object.keys(row.actual).length) delete row.actual;
     if (row.notes) {

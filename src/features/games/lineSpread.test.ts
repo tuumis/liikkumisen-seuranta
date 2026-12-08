@@ -1,6 +1,6 @@
 // Laiturit leveydessä (1.1.164–1.1.165): linjan reunimmaiset lähellä sivurajaa, kahden keskikenttä laitureina.
 import { describe, expect, it } from 'vitest';
-import { lineSpread } from './LineupSimulation';
+import { lineSpread, sideRank, sideSpot, type SimPlayer } from './LineupSimulation';
 
 describe('linjan leveys', () => {
   it('kolmen ja neljän linjan laiturit lähellä sivurajaa, keskimmäinen keskellä', () => {
@@ -46,5 +46,29 @@ describe('sijoittelu jalan mukaan', () => {
     expect(Math.max(...ys(inv, ['m1', 'V', 'm2']))).toBe(inv.get('V')!.y);
     // Puolustaja L (vasen jalka, käänteinen) pysyy vasemmalla.
     expect(inv.get('L')!.y).toBeLessThan(inv.get('d1')!.y);
+  });
+});
+
+describe('laita käsin (8.12.2026)', () => {
+  const players: SimPlayer[] = [
+    { id: 'a', name: 'Aino', foot: 'left' },
+    { id: 'b', name: 'Eino', foot: 'right' },
+    { id: 'c', name: 'Ella' },
+  ];
+  const seg = { minutes: 5, def: ['c'], mid: ['a', 'b'], fwd: [] };
+  const order = new Map(players.map((p, i) => [p.id, i]));
+  const byId = (ps: SimPlayer[]) => new Map(ps.map((p) => [p.id, p]));
+  it('oletuksena jalan mukaan; yksin linjalla ei laitaa', () => {
+    expect(sideSpot(seg, 'a', byId(players), order)).toBe('left');
+    expect(sideSpot(seg, 'b', byId(players), order)).toBe('right');
+    expect(sideSpot(seg, 'c', byId(players), order)).toBeUndefined();
+  });
+  it('käsin valittu laita ohittaa jalan', () => {
+    const ps = players.map((p) => (p.id === 'a' ? { ...p, side: 'right' as const } : p));
+    expect(sideSpot(seg, 'a', byId(ps), order)).toBe('right');
+    expect(sideSpot(seg, 'b', byId(ps), order)).toBe('left');
+  });
+  it('tuntematon arvo ei vaikuta', () => {
+    expect(sideRank({ foot: 'left', side: 'x' as never }, 'mid')).toBe(0);
   });
 });

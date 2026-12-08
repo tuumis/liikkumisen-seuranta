@@ -9,6 +9,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.195',
+    date: '8.12.2026',
+    items: [
+      'Peluutus: uusi valinta Kaikki käyvät vaihdossa (Vaihtoväli-osiossa). Kukaan kenttäpelaaja ei pelaa koko peliä, vaan jokainen on vaihdossa vähintään kerran joka pelissä, jos vaihtopelaajia riittää.',
+      'Peluutuksen taulukko: turnauksessa voit valita yhden pelin kerrallaan. Silloin sarakkeet ovat leveät ja jaksojen ajat näkyvät kokonaan, ja mukana on pelin ja koko päivän kenttäaika.',
+      'Laita näkyy yhden pelin taulukossa (V = vasen, K = keski, O = oikea). Napauttamalla ruutua voit siirtää pelaajan toiselle laidalle; valinta näkyy myös kentällä, Pelipäivä-kortissa, tulosteessa ja taktiikkataululla.',
+      'Pelien pikakirjauksessa voi kirjata tarkat pelatut minuutit. Jos oma lapsi on peluutuksessa, minuutit saa täytettyä peluutuksen tai pelikellon mukaan yhdellä napautuksella.',
+    ],
+  },
+  {
     version: '1.1.194',
     date: '8.12.2026',
     items: ['Yhteysosoite vaihtui: kutsun pyytäminen, palaute ja tietosuojaseloste käyttävät nyt sovelluksen omaa sähköpostiosoitetta.'],

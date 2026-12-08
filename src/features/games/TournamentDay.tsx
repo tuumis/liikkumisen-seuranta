@@ -18,7 +18,8 @@ import { Button, inputClass } from '../../ui/components';
 import { InfoLink } from '../../ui/InfoLink';
 import { useToast } from '../../ui/Toast';
 import { logoFor, TeamLogo, useClubLogos } from '../../ui/TeamLogo';
-import { GoalStepper, PlayedChips } from '../football/FootballPanel';
+import { ExactMinutes, GoalStepper, PlayedChips } from '../football/FootballPanel';
+import { gamePlayedMinutes } from '../../domain/lineupActual';
 import { subscribeGameEntry, watchGameRequests } from '../desktop/settings';
 import { FriendlyEntry, useTodayFriendlies } from './FriendlyDay';
 import { historyLine, useGameRows } from './OpponentHistory';
@@ -59,6 +60,8 @@ export function useTodayGames(profileId: UUID, today: ISODate): Entry[] | undefi
           ...(fd?.goalsAgainst !== undefined ? { goalsAgainst: fd.goalsAgainst } : {}),
           ...(fd?.playerGoals !== undefined ? { playerGoals: fd.playerGoals } : {}),
           ...(fd?.played ? { played: fd.played } : {}),
+          // Tarkat minuutit (8.12.2026): vain kun Pelasiko-valintaa ei ole (valinta laskee minuutit itse).
+          ...(!fd?.played && s.playedMin !== undefined ? { playedMin: s.playedMin } : {}),
           ...(fd?.homeAway ? { homeAway: fd.homeAway } : {}),
           ...(s.startTime ? { time: s.startTime } : {}),
         };
@@ -200,6 +203,12 @@ function TournamentEntry({ entry, profile, today, onDone, bare, startOpen }: { e
   const games = [...entry.games, ...Array.from({ length: extra }, () => ({}) as GameResult)];
   const done = games.filter(hasResult).length;
   const share = `~${Math.round((entry.playShare ?? DEFAULT_PLAY_SHARE) * 100)} %`;
+  // Ehdotus tarkoiksi minuuteiksi peluutuksesta (8.12.2026): oman lapsen kenttä- ja maalivahtiaika, pelikellon
+  // kuittausten mukaan, jos kelloa käytettiin.
+  const lineup = useLiveQuery(() => (entry.planId ? repo.getLineup(entry.planId) : Promise.resolve(undefined)), [entry.planId]);
+  const ownId = useLiveQuery(async () => (lineup ? (await repo.listPlayers(lineup.teamId)).find((p) => p.self && !p.deletedAt)?.id : undefined), [lineup?.teamId]);
+  const suggestion = (i: number) => (lineup && !lineup.deletedAt && ownId ? gamePlayedMinutes(lineup.games, lineup.actual, i, ownId, lineup.present) : undefined);
+  const gameLen = (i: number) => lineup?.games[i]?.segments.reduce((a, s) => a + s.minutes, 0);
 
   const save = async (index: number, result: GameResult) => {
     const r = single ? await repo.recordGameResult(entry.target, result, today) : await repo.recordTournamentGame(entry.target, index, result, today);
@@ -243,7 +252,7 @@ function TournamentEntry({ entry, profile, today, onDone, bare, startOpen }: { e
                   </Button>
                 )}
               </div>
-              {open === i && <GameForm key={i} game={g} profile={profile} share={share} onSave={(r) => save(i, r)} onCancel={() => setOpen(null)} />}
+              {open === i && <GameForm key={i} game={g} profile={profile} share={share} suggestion={suggestion(i)} gameMin={gameLen(i)} onSave={(r) => save(i, r)} onCancel={() => setOpen(null)} />}
             </li>
           );
         })}
@@ -275,7 +284,7 @@ function TournamentEntry({ entry, profile, today, onDone, bare, startOpen }: { e
 
 function SavedScore({ g, profile }: { g: GameResult; profile: Profile }) {
   const o = outcomeOf(g.goalsFor, g.goalsAgainst);
-  const extra = [g.playerGoals ? `${profile.name} ⚽ ${g.playerGoals}` : '', g.played ? PLAYED_TEXT[g.played] : ''].filter(Boolean).join(' · ');
+  const extra = [g.playerGoals ? `${profile.name} ⚽ ${g.playerGoals}` : '', g.played ? PLAYED_TEXT[g.played] : g.playedMin !== undefined ? `pelasi ${g.playedMin} min` : ''].filter(Boolean).join(' · ');
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span className="text-base font-semibold tabular-nums text-slate-900">
@@ -290,14 +299,33 @@ function SavedScore({ g, profile }: { g: GameResult; profile: Profile }) {
 const str = (n?: number) => (n === undefined ? '' : String(n));
 const num = (s: string) => (s === '' ? undefined : Number(s));
 
-function GameForm({ game, profile, share, onSave, onCancel }: { game: GameResult; profile: Profile; share: string; onSave: (r: GameResult) => Promise<void>; onCancel: () => void }) {
+function GameForm({
+  game,
+  profile,
+  share,
+  suggestion,
+  gameMin,
+  onSave,
+  onCancel,
+}: {
+  game: GameResult;
+  profile: Profile;
+  share: string;
+  suggestion?: { min: number; fromClock: boolean };
+  gameMin?: number;
+  onSave: (r: GameResult) => Promise<void>;
+  onCancel: () => void;
+}) {
   const [gf, setGf] = useState(str(game.goalsFor));
   const [ga, setGa] = useState(str(game.goalsAgainst));
   const [pg, setPg] = useState(str(game.playerGoals));
   const [played, setPlayed] = useState<PlayedState | ''>(game.played ?? '');
+  // Tarkat pelatut minuutit (8.12.2026): vaihtoehto Pelasiko-valinnalle, kuten täydessä muokkauksessa.
+  const [mins, setMins] = useState(game.played ? '' : str(game.playedMin));
   const [opponent, setOpponent] = useState(game.opponent ?? '');
   const [busy, setBusy] = useState(false);
-  const ready = gf !== '' && ga !== '';
+  const minsBad = mins !== '' && !(Number(mins) >= 0 && Number(mins) <= 240);
+  const ready = gf !== '' && ga !== '' && !minsBad;
   const pgTooMany = pg !== '' && gf !== '' && Number(pg) > Number(gf);
 
   const submit = async () => {
@@ -307,7 +335,8 @@ function GameForm({ game, profile, share, onSave, onCancel }: { game: GameResult
         goalsFor: num(gf),
         goalsAgainst: num(ga),
         playerGoals: num(pg),
-        played: played || undefined,
+        played: mins === '' ? played || undefined : undefined,
+        playedMin: mins === '' ? undefined : num(mins),
         ...(game.opponent ? {} : { opponent: opponent.trim() || undefined }),
       });
     } finally {
@@ -337,8 +366,37 @@ function GameForm({ game, profile, share, onSave, onCancel }: { game: GameResult
       </div>
       <div>
         <div className="mb-1 text-xs font-semibold text-slate-600">Pelasiko</div>
-        <PlayedChips value={played} onChange={setPlayed} label="Pelasiko" shareText={share} />
+        <PlayedChips
+          value={played}
+          onChange={(v) => {
+            setPlayed(v);
+            if (v) setMins('');
+          }}
+          label="Pelasiko"
+          shareText={share}
+        />
       </div>
+      <ExactMinutes
+        value={mins}
+        gameMin={gameMin}
+        label="Tarkat pelatut minuutit"
+        onChange={(v) => {
+          setMins(v);
+          if (v) setPlayed('');
+        }}
+      />
+      {suggestion && mins !== String(suggestion.min) && (
+        <button
+          type="button"
+          onClick={() => {
+            setMins(String(suggestion.min));
+            setPlayed('');
+          }}
+          className="press -mt-1 inline-flex min-h-9 items-center rounded-full bg-green-50 px-3 text-sm font-semibold text-green-900 ring-1 ring-green-200 hover:bg-green-100 dark:bg-green-950/40 dark:text-green-200 dark:ring-green-900"
+        >
+          {suggestion.fromClock ? 'Pelikellon mukaan' : 'Peluutuksen mukaan'} {suggestion.min} min
+        </button>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void submit()} disabled={!ready || busy}>
           Tallenna tulos

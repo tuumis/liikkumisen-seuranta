@@ -521,6 +521,13 @@ export interface Lineup extends SyncFields {
   gameLocks?: (Partial<Record<UUID, FieldPosition | 'free'>> | null)[];
   /** Kehityskohteet mukaan laskentaan. */
   develop: boolean;
+  /** Kaikki käyvät vaihdossa (8.12.2026): jokainen kenttäpelaaja on vaihdossa vähintään yhden jakson joka pelissä. */
+  restEach?: boolean;
+  /**
+   * Laita käsin (8.12.2026): pelaaja sijoitetaan linjallaan vasemmalle tai oikealle kaikissa tämän päivän peleissä.
+   * Puuttuva = vahvemman jalan ja käänteisen laiturin mukaan.
+   */
+  sides?: Partial<Record<UUID, 'left' | 'right'>>;
   /** Pelimuoto, jos pelille tai joukkueelle ei ole merkitty pelimuotoa. */
   format?: GameFormat;
   /** Pelien pituudet (min) laskentahetkellä. */

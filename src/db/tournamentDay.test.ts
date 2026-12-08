@@ -80,6 +80,20 @@ describe('pelin pikakirjaus (24.11.2026)', () => {
     expect(await repo.getFootballDetails(a.sessionId)).toMatchObject({ goalsAgainst: 3, played: 'part', link: 'https://example.org/peli' });
     expect((await repo.getFootballDetails(a.sessionId))!.playerGoals).toBeUndefined();
     expect((await db.sessions.get(a.sessionId))!.playedMin).toBeUndefined();
+
+    // Tarkat minuutit (8.12.2026) ohittavat Pelasiko-valinnan; valinta poistuu.
+    await repo.recordGameResult({ sessionId: a.sessionId }, { goalsFor: 3, goalsAgainst: 3, playedMin: 38 }, DAY);
+    expect((await db.sessions.get(a.sessionId))!.playedMin).toBe(38);
+    expect((await repo.getFootballDetails(a.sessionId))!.played).toBeUndefined();
+    // Ilman minuutteja ja valintaa aiemmat minuutit säilyvät.
+    await repo.recordGameResult({ sessionId: a.sessionId }, { goalsFor: 4, goalsAgainst: 3 }, DAY);
+    expect((await db.sessions.get(a.sessionId))!.playedMin).toBe(38);
+  });
+
+  it('turnauksen pelin tarkat minuutit tallentuvat peliriville (8.12.2026)', async () => {
+    const e = await repo.createFixture('p1', { kind: 'tournament', date: DAY, durationMin: 240, startTime: '09:00', eventName: 'Talviturnaus', games: [{ opponent: 'HJK' }, { opponent: 'PK-35' }] });
+    const a = await repo.recordTournamentGame({ planId: e.plan.id }, 1, { goalsFor: 1, goalsAgainst: 0, playedMin: 18 }, DAY);
+    expect((await repo.getFootballDetails(a.sessionId))!.games?.[1]).toMatchObject({ opponent: 'PK-35', playedMin: 18 });
   });
 });
 

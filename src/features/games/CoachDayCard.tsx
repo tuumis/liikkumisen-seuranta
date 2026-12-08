@@ -112,7 +112,7 @@ function DayEntry({ profile, entry, onOpen, clockOpen }: { profile: Profile; ent
   const team = teams?.find((t) => t.id === lineup.teamId);
   const players: SimPlayer[] = playersRaw
     .filter((p) => lineup.present.includes(p.id))
-    .map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted }));
+    .map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted, side: lineup.sides?.[p.id] }));
   const gi = Math.min(state.current, plan.length - 1);
   const game = plan[gi];
   const seg = game.segments[0];

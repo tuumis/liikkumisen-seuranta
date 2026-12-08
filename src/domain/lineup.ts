@@ -75,6 +75,13 @@ export interface LineupInput {
   priorGk?: Partial<Record<UUID, number>>;
   /** Lukitut pelipaikat pelikohtaisesti (1.1.173, ks. resolveLocks). */
   locks?: (PositionLocks | undefined)[];
+  /**
+   * Kaikki käyvät vaihdossa (8.12.2026): jokainen kenttäpelaaja on vaihdossa vähintään yhden jakson jokaisessa
+   * pelissä, kun vaihtopelaajia riittää. Maalivahti on maalissa koko pelin, joten sääntö koskee kenttäpelaajia.
+   */
+  restEach?: boolean;
+  /** Ensimmäisen pelin jo pelatussa osassa vaihdossa olleet (loppupäivän uudelleenlaskenta). */
+  rested?: UUID[];
 }
 
 /** Pelaajien lukitut pelipaikat yhdessä pelissä. */
@@ -270,6 +277,25 @@ export interface LineupStats {
   fit: { good: number; all: number };
 }
 
+/**
+ * Kaikki käyvät vaihdossa -valinnan toteutuminen (8.12.2026): pelaajat, jotka olivat kentällä pelin jokaisessa
+ * jaksossa (maalivahti ei kuulu joukkoon). Pelit, joissa on vain yksi jakso tai ei vaihtopelaajia, ohitetaan.
+ */
+export function fullGamePlayers(games: LineupGame[], present: UUID[]): { id: UUID; games: number[] }[] {
+  const out = new Map<UUID, number[]>();
+  games.forEach((g, gi) => {
+    if (g.segments.length < 2) return;
+    const onAll = (id: UUID) => g.segments.every((s) => LINES.some((l) => s[l].includes(id)));
+    const fieldIds = new Set(g.segments.flatMap((s) => LINES.flatMap((l) => s[l])));
+    const keepers = new Set(g.segments.map((s) => s.gk).filter(Boolean));
+    const outfield = present.filter((id) => !keepers.has(id));
+    const slots = Math.max(...g.segments.map((s) => LINES.reduce((a, l) => a + s[l].length, 0)));
+    if (outfield.length <= slots) return;
+    for (const id of fieldIds) if (onAll(id)) out.set(id, [...(out.get(id) ?? []), gi]);
+  });
+  return [...out].map(([id, gs]) => ({ id, games: gs }));
+}
+
 /** Laskee suunnitelman. Pelaajia vähemmän kuin paikkoja → kaikki pelaavat koko ajan (tyhjät paikat jäävät). */
 export function planLineup(input: LineupInput): LineupGame[] {
   const players = input.players;
@@ -312,12 +338,34 @@ export function planLineup(input: LineupInput): LineupGame[] {
       gk = manual && byId.has(manual) ? manual : (gkLocked[0]?.id ?? players.find((p) => p.positions.includes('gk') && !lk[p.id])?.id ?? players.find((p) => p.positions.includes('gk'))?.id);
     }
     let prev: Map<UUID, Line> | undefined;
-    const segments = (input.segments?.[gi] ?? segmentLengths(gameMin, input.intervalMin)).map((len) => {
+    const lens = input.segments?.[gi] ?? segmentLengths(gameMin, input.intervalMin);
+    // Kaikki käyvät vaihdossa: pelissä vielä vaihdossa olemattomat (pelatun osan vaihdossa olleet pois).
+    const rested = new Set<UUID>(gi === 0 ? (input.rested ?? []) : []);
+    const segments = lens.map((len, si) => {
       const avail = players.filter((p) => p.id !== gk);
       const progress = totalField ? (elapsed + len * Math.min(n, avail.length)) / totalField : 1;
       const deficit = (id: UUID) => target(id) * progress - field.get(id)!;
-      const sorted = [...avail].sort((a, b) => deficit(b.id) - deficit(a.id) || field.get(a.id)! - field.get(b.id)! || order.get(a.id)! - order.get(b.id)!);
       const size = Math.min(n, avail.length);
+      // Pakollinen vaihto: jos vaihdossa olemattomia on enemmän kuin myöhempiin jaksoihin mahtuu vaihtoon, eniten
+      // edellä olevat (pienin vaje) ovat vaihdossa jo nyt. Vaihtopaikkoja per jakso = pelaajat − kenttäpaikat.
+      const benchSlots = avail.length - size;
+      const forced = new Set<UUID>();
+      if (input.restEach && benchSlots > 0 && lens.length > 1) {
+        const need = avail.filter((p) => !rested.has(p.id));
+        const m = Math.min(benchSlots, need.length - (lens.length - si - 1) * benchSlots);
+        if (m > 0)
+          need
+            .sort((a, b) => deficit(a.id) - deficit(b.id) || field.get(b.id)! - field.get(a.id)! || order.get(b.id)! - order.get(a.id)!)
+            .slice(0, m)
+            .forEach((p) => forced.add(p.id));
+      }
+      // Vaihtoon ensisijaisesti pelissä vielä vaihdossa olemattomat (ikään kuin jakson verran edellä), jotta pakollisia
+      // vaihtoja ei kasaannu pelin loppuun eniten jäljessä oleville.
+      const rule = input.restEach && benchSlots > 0 && lens.length > 1;
+      const prio = (id: UUID) => deficit(id) - (rule && !rested.has(id) ? len : 0);
+      const sorted = [...avail]
+        .filter((p) => !forced.has(p.id))
+        .sort((a, b) => prio(b.id) - prio(a.id) || field.get(a.id)! - field.get(b.id)! || order.get(a.id)! - order.get(b.id)!);
       const f = fitFormation(input.formations?.[gi] ?? input.formation, size);
       // Lukitut: linjalle kentälle enintään linjan paikkojen verran (muut vuorottelevat); linja ilman paikkoja ei rajoita.
       const slots: Record<Line, number> = { def: f[0], mid: f[1], fwd: f[2] };
@@ -358,6 +406,7 @@ export function planLineup(input: LineupInput): LineupGame[] {
           if (input.develop && developsOn(byId.get(id)!, line)) devDone.add(id);
         }
       prev = now;
+      for (const p of avail) if (!now.has(p.id)) rested.add(p.id);
       elapsed += len * on.length;
       return { minutes: len, ...(gk ? { gk } : {}), ...lines };
     });
@@ -383,7 +432,7 @@ function fitFormation(f: Formation, count: number): Formation {
 }
 
 /** Tilastot suunnitelmasta (myös käsin muokatusta). */
-export function lineupStats(games: LineupGame[], players: LineupPlayer[], weights?: Partial<Record<UUID, PlayWeight>>): LineupStats {
+export function lineupStats(games: LineupGame[], players: LineupPlayer[], weights?: Partial<Record<UUID, PlayWeight>>, restEach?: boolean): LineupStats {
   const totals = new Map<UUID, PlayerTotals>(players.map((p) => [p.id, { field: 0, gk: 0, bench: 0, lines: { def: 0, mid: 0, fwd: 0 } }]));
   const byId = new Map(players.map((p) => [p.id, p]));
   let changes = 0;
@@ -417,7 +466,10 @@ export function lineupStats(games: LineupGame[], players: LineupPlayer[], weight
   const gameTotal = games.reduce((s, g) => s + g.segments.reduce((a, x) => a + x.minutes, 0), 0);
   // Ero: suurin kenttäaika – pienin. Pienimmästä jätetään pois pelaajat, jotka pelasivat kentällä kaiken
   // maalivahtivuoroilta vapaan ajan (enempää ei voinut saada).
-  const all2 = [...totals].map(([id, t]) => ({ v: t.field / factor(weights?.[id]), capped: t.field >= gameTotal - t.gk }));
+  // Kaikki käyvät vaihdossa: kenttäpelaajan pelissä enintään pelin pituus − lyhin jakso (8.12.2026).
+  const restLoss = (id: UUID) =>
+    restEach ? games.reduce((a, g) => a + (g.segments.length > 1 && !g.segments.some((s) => s.gk === id) ? Math.min(...g.segments.map((s) => s.minutes)) : 0), 0) : 0;
+  const all2 = [...totals].map(([id, t]) => ({ v: t.field / factor(weights?.[id]), capped: t.field >= gameTotal - t.gk - restLoss(id) }));
   const low = all2.filter((x) => !x.capped);
   const spread = all2.length > 1 ? Math.max(0, Math.round(Math.max(...all2.map((x) => x.v)) - Math.min(...(low.length ? low : all2).map((x) => x.v)))) : 0;
   return { totals, spread, changesPerGame: games.length ? changes / games.length : 0, fit: { good, all } };
@@ -441,7 +493,7 @@ export function suggestInterval(input: Omit<LineupInput, 'intervalMin'>): Sugges
   // Pisimmästä alkaen: tasatilanteessa vähemmän katkoja (esim. kun kaikki mahtuvat kentälle).
   for (const i of [...intervalCandidates(longest)].reverse()) {
     const games = planLineup({ ...input, intervalMin: i });
-    const st = lineupStats(games, input.players, input.weights);
+    const st = lineupStats(games, input.players, input.weights, input.restEach);
     // Jokainen vaihto per peli maksaa puoli minuuttia eroa: vähemmän katkoja, jos tasaisuus on lähes sama.
     const score = st.spread + 0.5 * st.changesPerGame;
     if (!best || score < best.score - 1e-9) best = { i, score, spread: st.spread, changes: st.changesPerGame };
@@ -499,7 +551,7 @@ export function suggestFormation(input: Omit<LineupInput, 'formation'>, choices?
       for (const s of g.segments) for (const line of LINES) for (const id of s[line]) score += (fitScore(byId.get(id)!, line) - (lk?.[id] && lk[id] !== 'gk' && lk[id] !== line ? 10 : 0)) * s.minutes;
     });
     score -= lockedOverflow(input, f) * 5;
-    const st = lineupStats(games, input.players, input.weights);
+    const st = lineupStats(games, input.players, input.weights, input.restEach);
     if (!best || score > best.score) best = { f, score, good: st.fit.good, all: st.fit.all };
   }
   if (!best) return { value: [1, 1, 1], reason: '' };

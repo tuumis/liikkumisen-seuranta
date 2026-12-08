@@ -61,7 +61,7 @@ export function ExactMinutes({ value, onChange, label, gameMin }: { value: strin
       <div className="mb-1 text-xs font-medium text-slate-600">tai tarkat pelatut minuutit</div>
       <div className="flex items-center gap-2">
         <input
-          className={`${inputClass} w-24 text-center`}
+          className={`${inputClass} max-w-24 text-center`}
           inputMode="numeric"
           value={value}
           placeholder="min"

@@ -18,6 +18,8 @@ export interface SimPlayer {
   foot?: PlayerFoot;
   /** Käänteinen laituri: keskikentällä ja hyökkäyksessä vastakkaiselle laidalle (2.12.2026). */
   inverted?: boolean;
+  /** Laita käsin (8.12.2026): ohittaa jalan ja käänteisen laiturin. */
+  side?: 'left' | 'right';
 }
 
 const SPEEDS = [1, 2, 4, 8, 16, 32] as const;
@@ -29,7 +31,10 @@ const PITCH_BOTTOM = 76;
 const BENCH_Y = 88.5;
 const FOOT_RANK: Record<PlayerFoot | 'none', number> = { left: 0, both: 1, none: 1, right: 2 };
 /** Paikka linjassa (0 = vasen laita hyökkäyssuuntaan katsottuna): vasenjalkainen vasemmalle, käänteinen laituri toisin päin. */
-export function sideRank(p: Pick<SimPlayer, 'foot' | 'inverted'> | undefined, line: FieldPosition): number {
+export function sideRank(p: Pick<SimPlayer, 'foot' | 'inverted' | 'side'> | undefined, line: FieldPosition): number {
+  // Käsin valittu laita ennen jalan mukaista järjestystä (8.12.2026).
+  if (p?.side === 'left') return -1;
+  if (p?.side === 'right') return 3;
   const f = p?.foot ?? 'none';
   const r = FOOT_RANK[f];
   return p?.inverted && line !== 'def' && line !== 'gk' && (f === 'left' || f === 'right') ? 2 - r : r;
@@ -57,6 +62,27 @@ export const TOKEN_COLOR: Record<FieldPosition | 'bench', { bg: string; ink: str
 
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
+/** Linjan pelaajat vasemmalta oikealle (hyökkäyssuuntaan katsottuna). */
+export function lineOrder(s: LineupSegment, line: Exclude<FieldPosition, 'gk'>, byId: Map<UUID, SimPlayer>, order: Map<UUID, number>): UUID[] {
+  return [...s[line]].sort((a, b) => sideRank(byId.get(a), line) - sideRank(byId.get(b), line) || (order.get(a) ?? 0) - (order.get(b) ?? 0));
+}
+
+export type SideSpot = 'left' | 'center' | 'right';
+export const SIDE_SHORT: Record<SideSpot, string> = { left: 'V', center: 'K', right: 'O' };
+export const SIDE_TEXT: Record<SideSpot, string> = { left: 'vasen', center: 'keski', right: 'oikea' };
+
+/** Pelaajan kohta linjassa jaksossa (8.12.2026); undefined, kun linjalla on vain hän tai hän ei ole kentällä. */
+export function sideSpot(s: LineupSegment, id: UUID, byId: Map<UUID, SimPlayer>, order: Map<UUID, number>): SideSpot | undefined {
+  for (const line of LINES) {
+    if (!s[line].includes(id)) continue;
+    const ids = lineOrder(s, line, byId, order);
+    if (ids.length < 2) return undefined;
+    const i = ids.indexOf(id);
+    return i === 0 ? 'left' : i === ids.length - 1 ? 'right' : 'center';
+  }
+  return undefined;
+}
+
 /** Pelaajien sijainnit jaksossa (% säiliöstä): kenttä linjoittain, muut penkillä. */
 export function positionsFor(s: LineupSegment, players: SimPlayer[], order: Map<UUID, number>): Map<UUID, { x: number; y: number; role?: FieldPosition }> {
   const out = new Map<UUID, { x: number; y: number; role?: FieldPosition }>();
@@ -64,9 +90,7 @@ export function positionsFor(s: LineupSegment, players: SimPlayer[], order: Map<
   const spread = (n: number, i: number, line?: FieldPosition) => PITCH_TOP + (PITCH_BOTTOM - PITCH_TOP) * lineSpread(n, i, line);
   if (s.gk) out.set(s.gk, { x: LINE_X.gk, y: spread(1, 0), role: 'gk' });
   for (const line of LINES) {
-    const ids = [...s[line]].sort(
-      (a, b) => sideRank(byId.get(a), line) - sideRank(byId.get(b), line) || (order.get(a) ?? 0) - (order.get(b) ?? 0),
-    );
+    const ids = lineOrder(s, line, byId, order);
     ids.forEach((id, i) => out.set(id, { x: LINE_X[line], y: spread(ids.length, i, line), role: line }));
   }
   const bench = players.filter((p) => !out.has(p.id));
