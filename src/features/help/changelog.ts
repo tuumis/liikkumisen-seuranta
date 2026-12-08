@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.201',
+    date: '8.12.2026',
+    items: ['Tulokset-sivun harjoituspeleissä rivit ovat nyt Peli 1, Peli 2 jne. kuten turnauksissa (ennen 1., 2.).'],
+  },
+  {
     version: '1.1.200',
     date: '8.12.2026',
     items: [

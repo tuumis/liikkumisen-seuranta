@@ -2146,3 +2146,4 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Pelipaikat ja peliaika -kortin selite kertoo, miten merkityt pelit löytyvät.
   - Ohje päivitetty.
   - **Tarkistettu esimerkkitilassa:** turnauksen pelin 2 rivillä näkyi merkintä. Napautus avasi turnauksen tiedot. Kun pelille 2 kirjattiin 20 min, merkintä poistui ja kentällä-prosentti laskettiin uudelleen. Puhelin 375 px tummana ilman ylivuotoa.
+- **8.12.2026 (1.1.201): harjoituspelien rivit "Peli N".** Käyttäjän toive: Tulokset-sivun harjoituspelien rivit näyttivät vain "1.", "2.", kun turnauksissa lukee "Peli 1". `GameLine` näyttää nyt molemmissa "Peli N". Tarkistettu esimerkkitilassa (harjoituspeli 5.11.: Peli 1, Peli 2).

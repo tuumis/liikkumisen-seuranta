@@ -286,7 +286,7 @@ function GameLine({ r, showDate, onLineup, onEdit }: { r: GameRow; showDate: boo
         {...(onEdit ? { type: 'button' as const, onClick: onEdit, title: 'Muokkaa peliä', 'aria-label': `Muokkaa: ${dayLabel(r.date)} vs ${r.opponent ?? 'vastustaja'}` } : {})}
         className={`flex w-full items-center gap-2 text-left ${onEdit ? 'press -mx-1 rounded-lg px-1 hover:bg-[var(--surface-sunk)]' : ''}`}
       >
-      <span className="w-14 shrink-0 text-xs text-slate-600">{showDate ? dayLabel(r.date) : friendly ? (r.index ? `${r.index}.` : '') : `Peli ${r.index ?? ''}`}</span>
+      <span className="w-14 shrink-0 text-xs text-slate-600">{showDate ? dayLabel(r.date) : r.index ? `Peli ${r.index}` : friendly ? '' : 'Peli'}</span>
       <span className="min-w-0 flex-1">
         {/* Vastustaja ensin: puhelimella pitkä oman joukkueen nimi katkaisi vastustajan kokonaan pois (1.1.181). */}
         <span className={`block truncate text-sm ${r.internal ? 'text-slate-600' : 'text-slate-900'}`}>
