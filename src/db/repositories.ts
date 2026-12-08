@@ -8,7 +8,8 @@ import { Dexie, type Table } from 'dexie';
 import { CURRENT_SCHEMA_VERSION, SYNCED_TABLES } from '../domain/migrations';
 import { activityTypeId, dayFlagId, newId, plannedSessionId, sessionIdFromPlanned, SETTINGS_ID, trainingSelfId } from '../domain/ids';
 import { computeSessionMinutes, DEFAULT_GAME_WARMUP_MIN, DEFAULT_PLAY_SHARE, INTENSITY_PRESETS, isIntensityPreset, roundMinutes, partsShares, supportsParts } from '../domain/intensity';
-import { defaultGameLength, DEFAULT_WARMUP_MIN, legacyTournamentStart, sortGamesByTime, tournamentStart } from '../domain/tournamentTime';
+import { defaultGameLength, DEFAULT_WARMUP_MIN, isIdentityOrder, legacyTournamentStart, sortGamesByTime, timeOrder, tournamentStart } from '../domain/tournamentTime';
+import { permuteLineupGames } from '../domain/lineupOrder';
 import { DEFAULT_SETTINGS } from '../domain/recommendations';
 import { addDays, datesBetween, isISODate, maxDate, seasonPeriod } from '../domain/dates';
 import { injuryRunAt, MAX_INJURY_DAYS, type InjuryRun } from '../domain/injury';
@@ -198,8 +199,11 @@ export interface FixtureInput {
   location?: string;
   level?: GameLevel;
   gamesCount?: number;
-  /** Turnauksen otteluohjelma. */
-  games?: ScheduledGame[];
+  /**
+   * Turnauksen otteluohjelma. `from` = rivin alkuperäinen indeksi tallennetussa ohjelmassa (8.12.2026): kun pelit
+   * järjestyvät kellonajan mukaan, peluutuksen pelikohtaiset tiedot siirtyvät pelien mukana.
+   */
+  games?: (ScheduledGame & { from?: number })[];
   format?: GameFormat;
   /** Turnauksen kesto otteluohjelmasta: yhden pelin pituus (min); puuttuessa pelimuodon oletus. */
   gameLengthMin?: number;
@@ -2596,7 +2600,7 @@ export function createRepositories(db: AppDB = defaultDb) {
 
   /** Muokkaus (vain kuittaamaton): päivä, aika, kesto ja lisätiedot. */
   async function updateFixture(planId: UUID, input: FixtureInput): Promise<void> {
-    await db.transaction('rw', [db.plannedSessions, db.fixtures, db.meta], async () => {
+    await db.transaction('rw', [db.plannedSessions, db.fixtures, db.lineups, db.meta], async () => {
       const plan = await db.plannedSessions.get(planId);
       if (!plan || plan.deletedAt) throw new Error('Peliä ei löydy');
       if (plan.status === 'done') throw new Error('Pelattu peli: muokkaa tulosta pelin kerrasta');
@@ -2609,8 +2613,49 @@ export function createRepositories(db: AppDB = defaultDb) {
       const old = await db.fixtures.get(planId);
       if (old && !old.deletedAt && old.previewNote) row.previewNote = old.previewNote;
       await db.fixtures.put(row);
+      // Pelien uusi aikajärjestys (8.12.2026): peluutuksen pelikohtaiset tiedot seuraavat pelejä, kun ohjelman pelit
+      // vain järjestyvät uudelleen (sama määrä, kaikki rivit tunnettuja).
+      const ins = input.kind === 'tournament' ? (input.games ?? []) : [];
+      const from = timeOrder(ins).map((k) => ins[k].from);
+      const lineup = await db.lineups.get(planId);
+      if (
+        lineup &&
+        !lineup.deletedAt &&
+        row.games?.length === ins.length &&
+        lineup.games.length === ins.length &&
+        from.every((v) => v !== undefined) &&
+        new Set(from).size === ins.length &&
+        from.every((v) => v! >= 0 && v! < ins.length) &&
+        !isIdentityOrder(from as number[])
+      )
+        await db.lineups.put(await stamp(permuteLineupGames(lineup, from as number[])));
     });
     await rememberOpponents(fixtureOpponents(input));
+  }
+
+  /**
+   * Turnausten otteluohjelmat aikajärjestykseen (8.12.2026; käynnistyksessä). Ennen 27.11.2026 tallennetut tai
+   * vanhemmalta versiolta synkronoidut ohjelmat voivat olla syöttöjärjestyksessä. Peluutuksen pelikohtaiset tiedot
+   * siirtyvät pelien mukana. Pelattuja (kuitattuja) ja tänään jo alkaneita päiviä ei muuteta.
+   */
+  async function normalizeFixtureOrder(today: ISODate): Promise<number> {
+    let changed = 0;
+    await db.transaction('rw', [db.plannedSessions, db.fixtures, db.lineups, db.meta], async () => {
+      for (const f of live(await db.fixtures.toArray())) {
+        if (!f.games || f.games.length < 2) continue;
+        const order = timeOrder(f.games);
+        if (isIdentityOrder(order)) continue;
+        const plan = await db.plannedSessions.get(f.plannedSessionId);
+        if (!plan || plan.deletedAt || plan.status === 'done' || plan.date < today) continue;
+        const lineup = await db.lineups.get(f.plannedSessionId);
+        const live2 = lineup && !lineup.deletedAt ? lineup : undefined;
+        if (live2?.progress?.date === today) continue;
+        await db.fixtures.put(await stamp({ ...f, games: order.map((i) => f.games![i]) }));
+        if (live2 && live2.games.length === order.length) await db.lineups.put(await stamp(permuteLineupGames(live2, order)));
+        changed++;
+      }
+    });
+    return changed;
   }
 
   /** Ennakkokuvan kommentti (tyhjä poistaa); synkronoituu tapahtuman mukana. */
@@ -3349,6 +3394,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     createFixture,
     createPlannedOnce,
     updateFixture,
+    normalizeFixtureOrder,
     deleteFixture,
     deletePlanned,
     restorePlanned,

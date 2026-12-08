@@ -54,7 +54,6 @@ import type { MonthItem } from '../../domain/monthView';
 import { FAMILY_WEEK_MAX } from '../../domain/familyLimit';
 import { useFamilyShown } from '../../ui/FamilyPicker';
 import { useFootballEnabled, useTypesFor } from '../football/useFootballEnabled';
-import { GameDayCard } from '../games/TournamentDay';
 import { FixtureSheet, fixtureKindOf, type FixtureDraft } from '../games/FixtureSheet';
 import type { SettingsSectionId } from '../settings/SettingsView';
 import { DaySheet } from './DaySheet';
@@ -772,7 +771,6 @@ export function WeekView({
 
       {profile && hasAnySessions === false && <GettingStarted onAdd={() => setQuickAdd({})} onOpenSettings={onOpenSettings} />}
       {profile && isCurrent && <InjuryNotice profile={profile} today={today} onEdit={() => setInjuryDay(today)} />}
-      {profile && isCurrent && <GameDayCard profile={profile} today={today} />}
       {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} />}
 
       <div ref={weekBody} className="settle empty:hidden">

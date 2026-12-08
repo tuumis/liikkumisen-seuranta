@@ -20,7 +20,6 @@ import { dayLabel, formatDate } from '../../ui/format';
 import { SKIP_REASON_LABEL } from '../../ui/labels';
 import { useToast } from '../../ui/Toast';
 import { today as todayFn } from '../../ui/today';
-import { GameDayCard } from './TournamentDay';
 import { FootballPanel } from '../football/FootballPanel';
 import { GamesView } from '../football/GamesView';
 import { SkipReasons } from '../review/SkipReasons';
@@ -36,7 +35,7 @@ import { DiaryView } from './DiaryView';
 import { OpponentLibrary } from './TeamLibrary';
 import { TeamNameFields, useTeamNameSuggestions } from './TeamNameFields';
 import { FootballHero } from './FootballHero';
-import { CoachDayCard } from './CoachDayCard';
+import { GameDayCard } from './GameDayCard';
 import { TacticsBoard } from './TacticsBoard';
 import { FootballTabs, PositionsBadge } from './FootballTabs';
 import { missingLabel, useMissingPositions } from './useMissingPositions';
@@ -106,25 +105,12 @@ export function GamesTab({ profile }: { profile?: Profile }) {
   const [playersPanel, setPlayersPanel] = useState(false);
   const coach = profile?.coach === true;
   const missing = useMissingPositions(profile);
-  // Valmentajan Pelipäivä-kortissa näkyvien pelien pikakirjaus avautuu siitä (2.12.2026): tämän päivän pelit, joilla
-  // on peluutus peleineen (sama ehto kuin Pelipäivä-kortilla), eivät näy erillisenä pikakirjauskorttina.
-  const today = todayFn();
-  const lineupIds = useLiveQuery(async () => {
-    if (!coach || !profile) return undefined;
-    const out = new Set<string>();
-    for (const { plan } of await repo.listFixtures(profile.id, today, today)) {
-      if (plan.deletedAt) continue;
-      const l = await repo.getLineup(plan.id);
-      if (l && !l.deletedAt && l.games.length) out.add(plan.id);
-    }
-    return out;
-  }, [coach, profile?.id, today]);
   useEffect(() => subscribeCommands(['players'], () => (coach ? setPlayersPanel(true) : false)), [coach]);
   if (!profile) return <Card>Lisää profiili Asetukset-välilehdellä.</Card>;
   return (
     <div className="flex flex-col gap-5">
-      {/* Valmentajan pelipäivä ylimpänä (1.1.153). */}
-      <CoachDayCard profile={profile} />
+      {/* Pelipäivä-kortti ylimpänä kaikille (8.12.2026): seuraava peli, tulosten kirjaus ja valmentajan työkalut. */}
+      <GameDayCard profile={profile} />
       {/* Esimerkkitilassa opas valmentajan työkaluihin (2.12.2026). */}
       {DEMO && coach && <DemoCoachCard name={profile.name} onPlayers={() => setPlayersPanel(true)} />}
       <FootballHero
@@ -134,8 +120,6 @@ export function GamesTab({ profile }: { profile?: Profile }) {
         onPlayers={coach ? () => setPlayersPanel(true) : undefined}
         onTeams={() => setView('teams')}
       />
-      {/* Pelipäivän pikakirjaus myös täällä (24.11.2026, käyttäjän valinta). */}
-      <GameDayCard profile={profile} today={todayFn()} exclude={coach ? lineupIds : undefined} />
 
       {/* Lisää kalenteriin -painike avaa valinnat (peli, harjoituspeli, turnaus). PC:llä painike on välilehtien rivillä
           (27.11.2026; aiemmin oma kortti), puhelimella ja tabletilla tässä. */}

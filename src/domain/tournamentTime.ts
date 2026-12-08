@@ -15,6 +15,16 @@ export function sortGamesByTime<T extends { time?: string }>(games: T[]): T[] {
   return games.map((g) => (g.time ? timed[i++] : g));
 }
 
+/**
+ * Aikajärjestys indekseinä (8.12.2026): uuden järjestyksen kohta k → alkuperäinen indeksi. Kellonajattomat pysyvät
+ * paikoillaan kuten `sortGamesByTime`-funktiossa.
+ */
+export function timeOrder(games: readonly { time?: string }[]): number[] {
+  return sortGamesByTime(games.map((g, i) => ({ time: g.time, i }))).map((g) => g.i);
+}
+
+export const isIdentityOrder = (order: readonly number[]): boolean => order.every((v, k) => v === k);
+
 /** Lämmittely ennen jokaista peliä (min): alkuverryttely alkaa 15 min ennen peliä. */
 export const DEFAULT_WARMUP_MIN = 15;
 /** Peleihin ja turnauksiin saavutaan aina 30 min ennen ensimmäistä peliä (käyttäjän tieto 13.11.2026). */

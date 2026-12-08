@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.196',
+    date: '8.12.2026',
+    items: [
+      'Turnauksen pelit ovat aina kellonajan mukaisessa järjestyksessä, vaikka ne olisi lisätty eri järjestyksessä. Peluutus siirtyy pelien mukana.',
+      'Pelipäivänä Jalkapallo-sivun ylimpänä on yksi tummanvihreä Pelipäivä-kortti kaikille: seuraava peli, aika alkuun ja päivän pelit. Tulos kirjataan pelirivin Kirjaa-painikkeella suoraan kortissa, ja kirjatut tulokset näkyvät riveillä.',
+      'Viikko-sivulla ei ole enää pelipäivän pikakirjausta. PC:n ilmoitus pelin päättymisestä avaa Jalkapallo-sivun ja sen pelin lomakkeen.',
+    ],
+  },
+  {
     version: '1.1.195',
     date: '8.12.2026',
     items: [

@@ -2104,3 +2104,20 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     - Laidan vaihto näkyi taulukossa ja kentällä.
     - Pikakirjaus ehdotti 18 min ja tallensi "pelasi 18 min".
     - 375 px: sivulla ei vaakavieritystä, ja taulukko vierii kortissa. Tumma teema toimii.
+- **8.12.2026 (1.1.196): turnauksen pelit aikajärjestykseen ja yksi Pelipäivä-kortti kaikille.** Käyttäjä huomasi, että eri järjestyksessä lisätyt turnauksen pelit näkyivät Pelipäivä-kortissa lisäysjärjestyksessä (Peli 3 klo 16.40 ennen peliä 2 klo 17.45). Lisäksi käyttäjä toivoi, että tulosten kirjaus olisi Pelipäivä-kortin tyylinen ja Jalkapallo-sivulla eikä Viikko-sivulla. Valinnat: yksi Pelipäivä-kortti kaikille, lomake kortin sisällä, Viikko-sivulle ei mitään.
+  - **Pelien järjestys:**
+    - Otteluohjelman tallennus järjestää pelit kellonajan mukaan (`sortGamesByTime`). Jos tapahtumalla on peluutus, sen pelikohtaiset tiedot siirtyvät pelien mukana (`permuteLineupGames`: pelit, pituudet, maalivahdit, painotukset, muodostelmat, lukitukset, toteuma ja edistyminen). `FixtureSheet` kertoo jokaisen rivin alkuperäisen paikan (`from`).
+    - Käynnistyksessä `normalizeFixtureOrder(today)` järjestää vanhat väärässä järjestyksessä olevat ohjelmat (myös synkronoidut). Ohitetaan poistetut, kuitatut ja menneet sekä peluutus, jonka pelipäivä on tänään käynnissä.
+  - **Pelipäivä-kortti** (`GameDayCard.tsx`, korvaa valmentajan kortin `CoachDayCard.tsx` ja pikakirjauskortit):
+    - Näkyy pelipäivänä Jalkapallo-välilehden ylimpänä kaikille, tummanvihreänä: seuraava tai käynnissä oleva peli ja aika alkuun sekä päivän pelit. Ilman pelikelloa peli on "Käynnissä", kun alkamisaika on ohi. Kun kaikki tulokset on kirjattu, kortti näyttää "Valmis" (yksittäisessä pelissä tulos ja Voitto/Tasapeli/Tappio).
+    - Jokaisella pelirivillä on tulos tai Kirjaa-painike (korostettu, kun peli on pelattu tai käynnissä). Lomake (`GameForm`, tarkat minuutit ja ehdotus mukana) aukeaa rivin alle sovelluksen tummalla teemalla (`.dark`-kääre). Tallennus avaa seuraavan jo pelatun, kirjaamattoman pelin; ilman kellonaikoja seuraavan kirjaamattoman. Turnaukseen voi lisätä pelin.
+    - Harjoituspelissä kortin sisällä on harjoituspelin kirjaus (`FriendlyEntry`, ilman omaa otsikkoa).
+    - Valmentajalle, jolla tapahtumaan on peluutus, lisäksi Pelikello, Peluutus, Taulu, Paikalla? ja aloituskokoonpano minikentällä kuten ennen.
+    - Valmis-painike ja kortin piilotus poistuivat; kortti näkyy koko pelipäivän.
+  - **Viikko-sivulla** ei ole enää pelipäivän pikakirjausta. PC:n ilmoitus pelin päättymisestä avaa Jalkapallo-välilehden ja kyseisen pelin lomakkeen (`onOpen(id, 'games')` + `requestGameEntry`).
+  - **Tarkistettu esimerkkitilassa:**
+    - Valmentaja (Aino): turnauksen pelin kirjaus kortissa, peluutuksen ehdotus 15 min, 1/3 kirjattu.
+    - Ei valmentaja (Eino): yksittäisen pelin kirjaus, ja kortti näytti tuloksen 2–0 Voitto.
+    - Harjoituspeli kirjattiin kortissa.
+    - Ilmoituspyyntö avasi pelin 3 lomakkeen.
+    - Ei ylivuotoa 375 px:ssä (rivien `min-w-0`-korjaus) eikä 1500 px:ssä. Tumma teema toimii.

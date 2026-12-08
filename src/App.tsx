@@ -211,6 +211,8 @@ export default function App() {
     if (!ready || !profileIds) return;
     const t = today();
     for (const id of profileIds.split(',')) void repo.ensurePlanned(id, defaultPlanningThrough(t), t);
+    // Turnausten otteluohjelmat aikajärjestykseen (8.12.2026; vanhat ja synkronoidut tallennukset).
+    void repo.normalizeFixtureOrder(t).catch(() => undefined);
   }, [ready, profileIds]);
 
   // Ensikäynnistys ilman profiileja → Asetukset.
@@ -579,9 +581,9 @@ export default function App() {
 
       {ready && !DEMO && profiles && profiles.length > 0 && (
         <DesktopAgent
-          onOpen={(id) => {
+          onOpen={(id, to) => {
             select(id);
-            setTab('week');
+            setTab(to ?? 'week');
           }}
         />
       )}

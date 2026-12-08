@@ -26,7 +26,7 @@ const EVENING_KEY = 'desktopEveningShown';
 const minOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
-export function DesktopAgent({ onOpen }: { onOpen: (profileId: string) => void }) {
+export function DesktopAgent({ onOpen }: { onOpen: (profileId: string, tab?: 'games') => void }) {
   const [settings] = useDesktopSettings();
   const toast = useToast();
   const [conflicts, setConflicts] = useState<MergeSummary | null>(null);
@@ -96,9 +96,9 @@ export function DesktopAgent({ onOpen }: { onOpen: (profileId: string) => void }
       for (const r of data.rows) {
         // Pelin päättyminen (24.11.2026): ilmoitus jokaisen pelin jälkeen; painallus avaa pikakirjauksen sille pelille.
         for (const g of gamesEndedBetween(r.games, prev.min, nowMin)) {
-          void showNotification(g.title, `${r.profile.name} · Kirjaa tulos heti pikakirjauksella`, gameSlotTag(g), () => {
-            onOpen(r.profile.id);
-            requestWeek(false);
+          void showNotification(g.title, `${r.profile.name} · Kirjaa tulos Pelipäivä-kortissa`, gameSlotTag(g), () => {
+            // 8.12.2026: kirjaus on Jalkapallo-välilehden Pelipäivä-kortissa.
+            onOpen(r.profile.id, 'games');
             requestGameEntry(g.planId, g.index);
           });
         }

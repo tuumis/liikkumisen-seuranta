@@ -48,7 +48,8 @@ const KIND_LABEL: Record<FixtureKind, string> = { game: 'Peli', tournament: 'Tur
 const KIND_EDIT: Record<FixtureKind, string> = { game: 'Muokkaa peliä', tournament: 'Muokkaa turnausta', friendly: 'Muokkaa harjoituspeliä' };
 
 /** internal: undefined = ehdotus seuran perusteella (25.11.2026), true/false = käyttäjän valinta. */
-type ScheduleRow = { time: string; opponent: string; location: string; homeAway: HomeAway | ''; internal?: boolean };
+// `from` = rivin indeksi tallennetussa ohjelmassa (8.12.2026): peluutus seuraa pelejä, kun järjestys muuttuu.
+type ScheduleRow = { time: string; opponent: string; location: string; homeAway: HomeAway | ''; internal?: boolean; from?: number };
 const emptyRow = (): ScheduleRow => ({ time: '', opponent: '', location: '', homeAway: '' });
 
 export function FixtureSheet({
@@ -125,7 +126,8 @@ export function FixtureSheet({
     setHomeAway(f?.homeAway ?? '');
     setInStats(!!f?.inStats);
     setSchedule(
-      sortGamesByTime(f?.games ?? []).map((g) => ({
+      sortGamesByTime((f?.games ?? []).map((g, i) => ({ ...g, from: i }))).map((g) => ({
+        from: g.from,
         time: g.time ?? '',
         opponent: g.opponent ?? '',
         location: g.location ?? '',
@@ -217,6 +219,7 @@ export function FixtureSheet({
               homeAway: g.homeAway || undefined,
               // Tallennetaan päällä oleva merkintä; false vain, kun käyttäjä poisti ehdotuksen.
               internal: isInternal(g) ? true : autoInternal(g) ? false : undefined,
+              from: g.from,
             }))
           : kind === 'friendly'
             ? opponents.map((o) => ({ opponent: o }))

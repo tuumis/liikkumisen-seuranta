@@ -151,3 +151,41 @@ describe('synkronoinnin avain (M3)', () => {
     expect((await pc.repo.getLineup(b))?.notes).toEqual({ b: 'y' });
   });
 });
+
+describe('turnauksen pelien aikajärjestys (8.12.2026)', () => {
+  const three = (ids: string[]): Lineup['games'] => ids.map((id) => ({ segments: [{ minutes: 20, def: [id], mid: [], fwd: [] }] }));
+  async function tournament(repo: Repositories, profileId: string, teamId: string) {
+    const e = await repo.createFixture(profileId, { kind: 'tournament', date: '2026-12-20', durationMin: 240, startTime: '15:30', teamId, eventName: 'Joulucup', games: [{ opponent: 'A', time: '16:00' }, { opponent: 'B', time: '17:45' }, { opponent: 'C', time: '16:40' }] });
+    return e.plan.id;
+  }
+
+  it('tallennus järjestää pelit, ja peluutus seuraa pelejä muokattaessa', async () => {
+    const { repo, profileId, teamId } = await setup();
+    const id = await tournament(repo, profileId, teamId);
+    expect((await repo.db.fixtures.get(id))!.games!.map((g) => g.opponent)).toEqual(['A', 'C', 'B']);
+    // Peluutus tallennetun järjestyksen mukaan: peli 2 (C) maalivahti k2.
+    await repo.saveLineup({ ...base(id, teamId), gameLengths: [20, 20, 20], games: three(['a', 'c', 'b']), keepers: [null, 'k2', null] });
+    // B siirtyy aikaisemmaksi kuin C: editori lähettää rivit näytetyssä järjestyksessä alkuperäisine indekseineen.
+    await repo.updateFixture(id, { kind: 'tournament', date: '2026-12-20', durationMin: 240, startTime: '15:30', teamId, eventName: 'Joulucup', games: [{ opponent: 'A', time: '16:00', from: 0 }, { opponent: 'C', time: '16:40', from: 1 }, { opponent: 'B', time: '16:20', from: 2 }] });
+    expect((await repo.db.fixtures.get(id))!.games!.map((g) => g.opponent)).toEqual(['A', 'B', 'C']);
+    const l = (await repo.getLineup(id))!;
+    expect(l.games.map((g) => g.segments[0].def[0])).toEqual(['a', 'b', 'c']);
+    expect(l.keepers).toEqual([null, null, 'k2']);
+  });
+
+  it('käynnistyksen korjaus järjestää vanhat ohjelmat ja peluutuksen; mennyttä päivää ei muuteta', async () => {
+    const { repo, profileId, teamId } = await setup();
+    const id = await tournament(repo, profileId, teamId);
+    // Vanha tallennus syöttöjärjestyksessä.
+    const f = (await repo.db.fixtures.get(id))!;
+    await repo.db.fixtures.put({ ...f, games: [f.games![0], f.games![2], f.games![1]] });
+    await repo.saveLineup({ ...base(id, teamId), gameLengths: [20, 20, 20], games: three(['a', 'b', 'c']), emphasis: [null, 'attack', null] });
+    expect(await repo.normalizeFixtureOrder('2026-12-21')).toBe(0);
+    expect(await repo.normalizeFixtureOrder('2026-12-08')).toBe(1);
+    expect((await repo.db.fixtures.get(id))!.games!.map((g) => g.time)).toEqual(['16:00', '16:40', '17:45']);
+    const l = (await repo.getLineup(id))!;
+    expect(l.games.map((g) => g.segments[0].def[0])).toEqual(['a', 'c', 'b']);
+    expect(l.emphasis).toEqual([null, null, 'attack']);
+    expect(await repo.normalizeFixtureOrder('2026-12-08')).toBe(0);
+  });
+});
