@@ -10,7 +10,7 @@ import { TermInfo } from '../../ui/glossary';
 import { HomeAwayChips, HomeAwaySelect } from '../games/HomeAway';
 import { DEFAULT_GAME_WARMUP_MIN, DEFAULT_PLAY_SHARE } from '../../domain/intensity';
 import { goalsLabel } from '../../ui/labels';
-import { GAME_FORMATS, isClubTraining, LEVEL_LABEL, POSITION_LABEL, POSITIONS } from '../../domain/football';
+import { GAME_FORMATS, isClubTraining, withTrainingSelf, LEVEL_LABEL, POSITION_LABEL, POSITIONS } from '../../domain/football';
 import { parseSelfMin, TrainingSelfFields } from './TrainingSelf';
 import { repo, type FootballDetailsInput } from '../../db/repositories';
 import { Button, Field, inputClass } from '../../ui/components';
@@ -213,11 +213,14 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
   const warmupMin = session.warmupMin ?? DEFAULT_GAME_WARMUP_MIN;
   const shareText = `~${Math.round((session.playShare ?? DEFAULT_PLAY_SHARE) * 100)} %`;
   const goals = goalsLabel(playerName);
-  const showSelf = kind === 'training' && isClubTraining(type) && !session.linkedTo;
-  const showTeam = showSelf;
+  const showSelf = kind === 'training' && withTrainingSelf(type) && !session.linkedTo;
+  const showTeam = kind === 'training' && isClubTraining(type) && !session.linkedTo;
   // Seuran sisäinen peli (25.11.2026): ehdotus, kun vastustajan seura on oman joukkueen seura; käyttäjä voi muuttaa.
   const ownTeam = teams?.find((t) => t.id === teamId);
   const ownNames = ownTeam ? [ownTeam.name] : team.trim() ? [team] : (teams ?? []).filter((t) => t.kind !== 'group').map((t) => t.name);
+  // Valmentajan kerta (8.12.2026): valmennettavan joukkueen peli tai Valmennus. Lapsen tiedot (pelasiko, omat maalit,
+  // viihtyminen, suoritusarvio) eivät koske valmentajaa.
+  const coachView = !!session.coaching || !!ownTeam?.coached;
   const autoInternal = (g: GameDraft) => isOwnClub(g.opponent, ownNames);
   const isInternal = (g: GameDraft) => g.internal ?? autoInternal(g);
 
@@ -322,7 +325,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
 
         {showTeam && <TrainingTeamField profileId={session.profileId} value={trainingTeam} onChange={setTrainingTeam} inPanel />}
 
-        {kind === 'training' && (
+        {kind === 'training' && !coachView && (
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
               Teho <TermInfo id="intensity" />
@@ -340,6 +343,8 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
           </div>
         )}
 
+        {!coachView && (
+        <>
         <div>
           <div className="mb-1 text-sm font-medium text-slate-700">Viihtyminen</div>
           <Segmented<0 | 1 | 2 | 3>
@@ -370,6 +375,8 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
           <p className="mt-1 text-xs text-slate-600">{rating ? `${rating} – ${RATING_LABEL[rating]}` : 'Ei arviota. 3 = tavallinen oma taso.'}</p>
           <p className="text-xs text-slate-500">Vanhemman arvio, ei mittaus. Ei vertailua muihin pelaajiin.</p>
         </div>
+        </>
+        )}
 
         {kind === 'training' && (
           <div>
@@ -479,6 +486,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
 
         {kind === 'game' && (
           <>
+            {!coachView && (
             <div>
               <div className="mb-1 text-sm font-medium text-slate-700">Pelasiko?</div>
               <PlayedChips
@@ -520,6 +528,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
                 Arvio: lämmittely {warmupMin} min treenin teholla, pelattu aika pelin teholla, vaihtopenkki ei kerrytä liikuntaa. Ilman valintaa käytetään peliaika-arviota ({shareText}).
               </p>
             </div>
+            )}
             <div>
               <div className="mb-1 text-sm font-medium text-slate-700">Vastustaja</div>
               <TeamNameFields value={opponent} onChange={setOpponent} suggestions={teamNames} label="Vastustaja" />
@@ -532,10 +541,12 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
                 <input className={`${inputClass} w-20 text-center`} inputMode="numeric" value={ga} onChange={(e) => setGa(e.target.value)} aria-label="Päästetyt maalit" />
               </div>
             </div>
+            {!coachView && (
             <div>
               <div className="mb-1 text-sm font-medium text-slate-700">{goals} ⚽</div>
               <GoalStepper value={playerGoals} onChange={setPlayerGoals} label={goals} />
             </div>
+            )}
           </>
         )}
 

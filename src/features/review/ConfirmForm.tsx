@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { isClubTraining } from '../../domain/football';
+import { withTrainingSelf } from '../../domain/football';
 import type { ActivityType, IntensityPreset, PlannedSession } from '../../domain/types';
 import type { ConfirmDetails } from '../../db/repositories';
 import { repo } from '../../db/repositories';
@@ -36,7 +36,7 @@ export function ConfirmForm({
   onConfirm: (d: ConfirmDetails) => Promise<void> | void;
   onCancel: () => void;
 }) {
-  const club = isClubTraining(type);
+  const club = withTrainingSelf(type);
   const item = useLiveQuery(
     async () => (club && plan.templateItemId ? ((await repo.listTemplateItems(plan.profileId)).find((i) => i.id === plan.templateItemId) ?? null) : null),
     [club, plan.profileId, plan.templateItemId],

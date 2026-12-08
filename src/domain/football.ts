@@ -46,7 +46,17 @@ export type GameOutcome = 'W' | 'D' | 'L';
 export const isClubFootball = (t: Pick<ActivityType, 'sport' | 'category'> | undefined): boolean => t?.sport === 'football' && t.category !== 'self_directed';
 
 /** Seuran jalkapallotreeni (ei omatoiminen): näille voi lisätä omatoimisen alku- ja loppuverryttelyn (17.11.2026). */
+/** Valmennus-laji (8.12.2026): aikuisen valmentajan kerta joukkueen kanssa. */
+export const COACHING_TYPE_KEY = 'football_coaching';
+export const isCoachingType = (t: Pick<ActivityType, 'key'> | undefined): boolean => t?.key === COACHING_TYPE_KEY;
+
+/** Valmentajan oma liikunta: valmennuskerrat (Session.coaching) eivät ole sitä. */
+export const isOwnActivity = (s: { coaching?: true }): boolean => !s.coaching;
+
 export const isClubTraining = (t: Pick<ActivityType, 'sport' | 'category' | 'footballKind'> | undefined): boolean => isClubFootball(t) && t?.footballKind === 'training';
+
+/** Omatoiminen verryttely kuuluu seuran treeniin, ei Valmennus-kertaan (8.12.2026). */
+export const withTrainingSelf = (t: Pick<ActivityType, 'sport' | 'category' | 'footballKind' | 'key'> | undefined): boolean => isClubTraining(t) && !isCoachingType(t);
 
 /**
  * "Jalkapallo – omatoiminen" profiilille, jolla jalkapallo ei ole käytössä (1.12.2026, käyttäjän päätös):

@@ -2160,3 +2160,18 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - "Mihin luvut perustuvat" -kortissa on 65+ -osio. Etusivun "Mihin sovellus vertaa?" ja Ohje kertovat suosituksen.
   - Käyttäjän toive samassa versiossa: profiilin luonnissa on Etusivulle-painike (tervetulosivun yläpalkissa ja vaiheiden otsikossa). `backToLanding()` näyttää alkusivun, ja sovellus pysyy taustalla, joten aloitus jatkuu samasta kohdasta. Alkusivulla on kutsukoodin tilalla "Jatka sovellukseen".
   - **Tarkistettu:** esimerkkitilassa profiili syntynyt 1955: Viikko "Yli 65-vuotias", Analyysi "Lihasvoima, tasapaino ja notkeus 0/2 päivää", 65+ -osio ja lähde näkyvät. Aloituksessa Etusivulle → Jatka sovellukseen palasi vaiheeseen 1 nimi tallessa. Puhelin 375 px ilman ylivuotoa.
+- **8.12.2026 (1.1.204): kaikenikäisille, vaihe C1: aikuisen valmennettavat joukkueet ja Valmennus.** Käyttäjän päätökset (kaikki suositellut): valmennettavan joukkueen pelit, turnaukset ja Valmennus-kerrat eivät ole valmentajan omaa liikuntaa; aikuisen joukkueella on valinta Valmennan / Pelaan itse (oletus Valmennan); "Liikuin itse" (omat minuutit ja teho) tulee vaiheessa C2.
+  - `Team.coached`. Joukkuelomakkeessa on aikuisen profiilille Rooli: Valmennan / Pelaan itse. Valmennettavalla joukkueella ei ole peliaika-arviota.
+  - Uusi sisäänrakennettu laji Valmennus (`football_coaching`, 📋). Se on seuran treeni, joten joukkueen voi valita, mutta omatoimista verryttelyä ei tule (`withTrainingSelf`). Laji näkyy valikoissa vain aikuiselle, jolla valmentaja on päällä (`useHiddenTypes`).
+  - `Session.coaching` ja `PlannedSession.coaching` johdetaan lajista ja joukkueesta (`domain/coaching`): Valmennus-laji, tai kerran, viikkorytmin rivin, pelin tai lisätietojen joukkue on valmennettava. Treenin verryttely seuraa treeniä.
+  - `repo.syncCoachingFlags()` kirjoittaa vain muuttuneet rivit eikä päivitä aikaleimaa, koska tieto on johdettu ja jokainen laite laskee sen itse. `useCoachingSync` ajaa sen 250 ms viiveellä, kun joukkueet, viikkorytmi, pelit, lisätiedot tai kerrat muuttuvat (myös synkronoinnissa).
+  - Liikunnan laskenta ohittaa valmennuksen: `dayTotals`, `periodReport` (kerrat, suunnitelmat, toteutuminen, tunnit), pitkä aikaväli, tarina, viikkoraportti, lämpökartan ennuste ja PC-ilmoitusten arkiliikunta.
+  - Viikko-näkymässä valmennus näkyy päivän rivillä tekstillä "valmennus, ei omaa liikuntaa". Päivien yhteenvedossa on erillinen "valmennus N".
+  - Valmennettavalle joukkueelle ei luoda omaa pelaajariviä (`ensureSelfPlayer`, Pelaajat-luettelot, aloitusopas). Lisätiedoista on piilotettu valmentajalta Pelasiko, omat maalit, viihtyminen, suoritusarvio ja Valmennus-kerran teho. Kauden kortissa on omien maalien tilalla Viimeiset, kun aikuinen vain valmentaa.
+  - **Tarkistettu esimerkkitilassa:** testiprofiili Valmentaja, jolla on valmennettava joukkue, 7 pelaajaa, peli, Valmennus ja juoksu.
+    - Peli ja Valmennus merkittiin, juoksu ei.
+    - Viikon liikuntatunnit 0,5 h ja yhteenveto "1 kerta · 30 min · … · valmennus 2".
+    - Joukkuelistalla "Valmennat · 7v7" ja 7 pelaajaa. Aino ei näe Valmennus-lajia.
+    - Puhelin 375 px tummana ilman ylivuotoa.
+  - **Testit:** db/coaching.test.ts.
+  - **Vaihe C2:** Liikuin itse ja valmentajan näkymien viimeistely (Tulokset-sivun peliaikakortti, pelaajakortti, turnauksen pelirivit).

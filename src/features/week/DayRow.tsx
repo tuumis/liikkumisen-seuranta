@@ -207,7 +207,7 @@ export function DayRow({
         <ul className="space-y-1 px-2 pb-2.5">
           {listed.map((s) => {
             const t = types.get(s.activityTypeId);
-            const tags = [s.muscle && 'lihas', s.bone && 'luusto'].filter(Boolean).join(' · ');
+            const tags = s.coaching ? '' : [s.muscle && 'lihas', s.bone && 'luusto'].filter(Boolean).join(' · ');
             const plan = s.plannedSessionId ? plannedById.get(s.plannedSessionId) : undefined;
             const isFootball = t?.sport === 'football';
             const fd = isFootball ? footballDetails?.get(s.id) : undefined;
@@ -254,7 +254,7 @@ export function DayRow({
                       {plan && plan.durationMin !== s.durationMin && ` (suunn. ${plan.durationMin})`}
                       {s.playedMin !== undefined && ` · pelattu ${s.playedMin}`}
                       {s.parts?.length ? ` · ${s.parts.map((x) => `${(types.get(x.activityTypeId)?.name ?? 'muu').toLowerCase()} ${x.durationMin}`).join(', ')}` : ''} ·{' '}
-                      {s.intensitySource === 'manual' ? 'reipas+rasittava' : 'arvio: reipas+rasittava'} {mvpaOf(s.minutes)} min
+                      {s.coaching ? 'valmennus, ei omaa liikuntaa' : `${s.intensitySource === 'manual' ? 'reipas+rasittava' : 'arvio: reipas+rasittava'} ${mvpaOf(s.minutes)} min`}
                       {tags && ` · ${tags}`}
                       {s.note && ` · ${s.note}`}
                       {selfOf(s.id) && ` · 🥾 ${trainingSelfText(selfOf(s.id)!)}`}
@@ -352,7 +352,7 @@ export function DayRow({
                       {skipped
                         ? `Ei tehty${p.skipReason ? ` · ${SKIP_REASON_LABEL[p.skipReason].toLowerCase()}` : ''}${p.skipNote ? ` · “${p.skipNote}”` : ''}`
                         : // Aika ja kesto ensin: pitkä vastustaja tai paikka katkaisi ne aiemmin pois näkyvistä (1.1.181).
-                          [`Suunniteltu${p.startTime ? ` klo ${clockText(p.startTime)}` : ''}`, `${p.durationMin} min`, ...fixtureParts(fixtures?.get(p.id), p.activityTypeId)].join(' · ')}
+                          [`Suunniteltu${p.startTime ? ` klo ${clockText(p.startTime)}` : ''}`, `${p.durationMin} min`, ...fixtureParts(fixtures?.get(p.id), p.activityTypeId), ...(p.coaching ? ['valmennus'] : [])].join(' · ')}
                     </span>
                   </span>
                 </button>

@@ -185,7 +185,7 @@ export function longTermSummary(report: PeriodReport, sessions: Session[], types
   for (const c of report.byCategory) ctx[contextOf(c.category)] += mvpaOf(c.logged);
   const ctxSum = ctx.organized + ctx.self_directed + ctx.everyday;
 
-  const own = sessions.filter((s) => !s.deletedAt && valid.has(s.date) && !isEstimateConfirmation(s));
+  const own = sessions.filter((s) => !s.deletedAt && !s.coaching && valid.has(s.date) && !isEstimateConfirmation(s));
   const byType = new Map<UUID, TypeTotal>();
   const groups = new Set<MovementGroup>();
   // Treenin verryttely lasketaan treenin lajiin (typeTotals), ei omaksi kerraksi.

@@ -119,7 +119,7 @@ export function weekReport(input: {
     const h = input.hours[i];
     const future = h?.future ?? false;
     const flag = flagByDate.get(t.date);
-    const daySessions = input.sessions.filter((s) => s.date === t.date && !s.deletedAt);
+    const daySessions = input.sessions.filter((s) => s.date === t.date && !s.deletedAt && !s.coaching);
     const real = daySessions.filter((s) => !isEstimateConfirmation(s)).sort((a, b) => (a.startTime ?? '99').localeCompare(b.startTime ?? '99') || a.createdAt.localeCompare(b.createdAt));
     // Treenin verryttely on osa treeniä: sama rivi ja yksi kerta (17.11.2026).
     const { rows, selfOf } = foldTrainingSelves(real);

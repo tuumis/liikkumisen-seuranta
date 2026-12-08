@@ -216,6 +216,8 @@ export interface PlannedSession extends SyncFields {
   teamId?: UUID;
   /** Viikkorytmin teho (26.11.2026), kopioitu pohjariviltä: kuittauksen oletus ja ennusteen teho. */
   intensityPreset?: IntensityPreset;
+  /** Valmennusta (8.12.2026): ei valmentajan omaa liikuntaa; johdetaan lajista ja joukkueesta (db/coaching). */
+  coaching?: true;
   createdAt: Timestamp;
 }
 
@@ -271,6 +273,11 @@ export interface Session extends SyncFields {
    * puuttuminen (Lisätiedot-painike) ei muutu.
    */
   teamId?: UUID;
+  /**
+   * Valmennusta (8.12.2026): Valmennus-laji tai valmennettavan joukkueen treeni, peli tai turnaus. Ei lasketa
+   * valmentajan omaan liikuntaan. Johdetaan lajista ja joukkueesta (db/coaching), ei aseteta käsin.
+   */
+  coaching?: true;
   createdAt: Timestamp;
 }
 
@@ -401,6 +408,12 @@ export interface Team extends SyncFields {
   series?: string;
   /** Peliaika-arvio: osuus peliajasta kentällä (0,1–1); puuttuessa 0,7. */
   playShare?: number;
+  /**
+   * Valmennettava joukkue (8.12.2026, kaikenikäisille vaihe C): aikuisen profiilin joukkue, jota hän valmentaa.
+   * Joukkueen pelit, turnaukset ja treenit eivät ole valmentajan omaa liikuntaa (Session.coaching), eikä
+   * pelaajalistalla ole omaa riviä. Puuttuu = oma joukkue (lapsen joukkue tai aikuinen pelaa itse).
+   */
+  coached?: true;
   archived: boolean;
   createdAt: Timestamp;
 }

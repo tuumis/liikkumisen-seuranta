@@ -116,7 +116,7 @@ function useHeatData(profile: Profile, start: ISODate, end: ISODate, withEstimat
     // Tulevat päivät: avoimet suunnitellut kerrat kirjausten tapaan (lajin tyypillinen teho, tavallinen ponnistelu).
     const plansByDate = new Map<ISODate, Session[]>();
     for (const p of raw.plans) {
-      if (p.deletedAt || p.status !== 'open' || p.date <= today) continue;
+      if (p.deletedAt || p.coaching || p.status !== 'open' || p.date <= today) continue;
       const type = types.get(p.activityTypeId);
       if (!type) continue;
       const pseudo = {

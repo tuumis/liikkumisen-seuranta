@@ -130,7 +130,7 @@ export function PlayersPanel({
   }, [team?.id]);
 
   const selfRow: Player | undefined =
-    stored && team && !stored.some((p) => p.self)
+    stored && team && !team.coached && !stored.some((p) => p.self)
       ? { id: SELF_DRAFT, teamId: team.id, profileId: profile.id, self: true, name: '', positions: [], skills: {}, createdAt: '', updatedAt: '', updatedBy: '' }
       : undefined;
   const allPlayers = stored ? sortPlayers([...stored, ...(selfRow ? [selfRow] : [])], profile) : undefined;

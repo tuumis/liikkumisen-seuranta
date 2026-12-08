@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.204',
+    date: '8.12.2026',
+    items: [
+      'Aikuinen voi valmentaa omaa joukkuettaan: joukkueelle valitaan Valmennan tai Pelaan itse. Valmennettavan joukkueen pelit, turnaukset ja treenit näkyvät kalenterissa ja peluutuksessa, mutta niitä ei lasketa valmentajan omaksi liikunnaksi.',
+      'Uusi Valmennus-kerta aikuisen valmentajan valikoissa ja viikkorytmissä, joukkueen valinnalla.',
+      'Valmennettavan joukkueen pelaajalistalla ei ole valmentajan omaa riviä, eikä tulosten kirjauksessa kysytä pelasiko tai omia maaleja.',
+    ],
+  },
+  {
     version: '1.1.203',
     date: '8.12.2026',
     items: [

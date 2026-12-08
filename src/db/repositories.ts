@@ -57,7 +57,8 @@ import type {
   Timestamp,
   UUID,
   Weekday, SessionPart, HomeAway } from '../domain/types';
-import { cleanSeries, isClubFootball, isClubTraining, isGameFormat, isHomeAway, labelKey, LEVEL_EFFORT, POSITIONS, selfMin, trainingSelfLabel, trainingSelfStart } from '../domain/football';
+import { coachingContext, planIsCoaching, sessionIsCoaching } from '../domain/coaching';
+import { cleanSeries, isClubFootball, isClubTraining, withTrainingSelf, isGameFormat, isHomeAway, labelKey, LEVEL_EFFORT, POSITIONS, selfMin, trainingSelfLabel, trainingSelfStart } from '../domain/football';
 import { BUILT_IN_ACTIVITY_TYPES, BUILT_IN_RENAMES, ESTIMATE_DEFAULT_TYPE_KEY } from '../seed/activityTypes';
 import { compareNotes, noteError, repeatDates, type CalendarNoteInput } from '../domain/calendarNotes';
 import { nowTimestamp, raiseClock } from './clock';
@@ -968,7 +969,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     return db.transaction('rw', db.sessions, db.activityTypes, db.meta, async () => {
       const t = await db.sessions.get(trainingId);
       if (!t || t.deletedAt) throw new Error('Kertaa ei löydy');
-      if (!isClubTraining(await db.activityTypes.get(t.activityTypeId))) throw new Error('Verryttelyn voi lisätä vain seuran jalkapallotreeniin');
+      if (!withTrainingSelf(await db.activityTypes.get(t.activityTypeId))) throw new Error('Verryttelyn voi lisätä vain seuran jalkapallotreeniin');
       return putTrainingSelf(t, self);
     });
   }
@@ -1286,9 +1287,9 @@ export function createRepositories(db: AppDB = defaultDb) {
       }
       await db.sessions.put(session); // put herättää poistomerkityn henkiin
       // Seuran treeni: kuittauksessa annettu omatoiminen verryttely (24.11.2026), muuten viikkorytmin oletus.
-      if (isClubTraining(type) && opts.self) {
+      if (withTrainingSelf(type) && opts.self) {
         if (opts.self.before || opts.self.after) await putTrainingSelf(session, opts.self);
-      } else if (isClubTraining(type) && plan.templateItemId) {
+      } else if (withTrainingSelf(type) && plan.templateItemId) {
         const item = await db.templateItems.get(plan.templateItemId);
         if (item && (item.selfBeforeMin || item.selfAfterMin)) await putTrainingSelf(session, { before: item.selfBeforeMin ?? 0, after: item.selfAfterMin ?? 0 });
       }
@@ -2080,7 +2081,7 @@ export function createRepositories(db: AppDB = defaultDb) {
   }
 
   /** `photo`: undefined poistaa kuvan, kenttä puuttuu = kuva ennallaan. */
-  async function saveTeam(profileId: UUID, input: { name: string; photo?: string; format?: GameFormat; series?: string; playShare?: number; kind?: 'team' | 'group' }, id?: UUID): Promise<Team> {
+  async function saveTeam(profileId: UUID, input: { name: string; photo?: string; format?: GameFormat; series?: string; playShare?: number; kind?: 'team' | 'group'; coached?: boolean }, id?: UUID): Promise<Team> {
     const group = input.kind === 'group';
     const share = !group && input.playShare !== undefined && input.playShare > 0 && input.playShare <= 1 ? input.playShare : undefined;
     const name = input.name.trim().replace(/\s+/g, ' ');
@@ -2111,6 +2112,11 @@ export function createRepositories(db: AppDB = defaultDb) {
         if (group) next.kind = 'group';
         else delete next.kind;
       }
+      if ('coached' in input) {
+        if (input.coached) next.coached = true;
+        else delete next.coached;
+      }
+      if (next.coached) delete next.playShare; // valmentajan joukkueella ei omaa peliaikaa
       if (next.kind === 'group') {
         // Treeniryhmällä ei ole pelien tietoja.
         delete next.format;
@@ -2126,7 +2132,8 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (group) team.kind = 'group';
     else if (isGameFormat(input.format)) team.format = input.format;
     if (!group && cleanSeries(input.series)) team.series = cleanSeries(input.series);
-    if (share !== undefined) team.playShare = share;
+    if (input.coached) team.coached = true;
+    else if (share !== undefined) team.playShare = share;
     const prevSole = await soleTeamId(profileId);
     await db.teams.add(team);
     await keepSoleTeam(profileId, prevSole);
@@ -2208,8 +2215,13 @@ export function createRepositories(db: AppDB = defaultDb) {
     await db.players.put(next);
   }
 
-  /** Oma lapsi joukkueen pelaajaksi (peluutus tarvitsee tunnisteen); olemassa oleva palautetaan. */
-  async function ensureSelfPlayer(teamId: UUID): Promise<Player> {
+  /**
+   * Oma lapsi joukkueen pelaajaksi (peluutus tarvitsee tunnisteen); olemassa oleva palautetaan. Valmennettavalla
+   * joukkueella (8.12.2026) ei ole omaa riviä: valmentaja ei pelaa.
+   */
+  async function ensureSelfPlayer(teamId: UUID): Promise<Player | undefined> {
+    const team = await db.teams.get(teamId);
+    if (team?.coached) return undefined;
     const own = (await listPlayers(teamId)).find((p) => p.self);
     return own ?? savePlayer(teamId, { self: true });
   }
@@ -2660,6 +2672,47 @@ export function createRepositories(db: AppDB = defaultDb) {
         if (live2 && live2.games.length === order.length) await db.lineups.put(await stamp(permuteLineupGames(live2, order)));
         changed++;
       }
+    });
+    return changed;
+  }
+
+  /**
+   * Valmennusmerkinnät ajan tasalle (8.12.2026): Session.coaching ja PlannedSession.coaching johdetaan lajista ja
+   * joukkueesta (domain/coaching). Merkintä on johdettu tieto, joten aikaleimaa ei päivitetä: jokainen laite
+   * laskee sen itse, eikä synkronointi kuljeta muutosta. Palauttaa muutettujen rivien määrän.
+   */
+  async function syncCoachingFlags(): Promise<number> {
+    let changed = 0;
+    await db.transaction('rw', [db.sessions, db.plannedSessions, db.teams, db.activityTypes, db.templateItems, db.fixtures, db.footballDetails], async () => {
+      const [teams, types, templateItems, fixtures, details, plans, sessions] = await Promise.all([
+        db.teams.toArray(),
+        db.activityTypes.toArray(),
+        db.templateItems.toArray(),
+        db.fixtures.toArray(),
+        db.footballDetails.toArray(),
+        db.plannedSessions.toArray(),
+        db.sessions.toArray(),
+      ]);
+      const c = coachingContext({ teams, types, templateItems, fixtures, details });
+      const planById = new Map(plans.map((p) => [p.id, p]));
+      const sessionById = new Map(sessions.map((s) => [s.id, s]));
+      const planRows: PlannedSession[] = [];
+      for (const p of plans) {
+        const on = planIsCoaching(p, c);
+        if (on === !!p.coaching) continue;
+        const { coaching: _drop, ...rest } = p;
+        planRows.push(on ? { ...rest, coaching: true } : rest);
+      }
+      const sessionRows: Session[] = [];
+      for (const s of sessions) {
+        const on = sessionIsCoaching(s, c, planById, sessionById);
+        if (on === !!s.coaching) continue;
+        const { coaching: _drop, ...rest } = s;
+        sessionRows.push(on ? { ...rest, coaching: true } : rest);
+      }
+      if (planRows.length) await db.plannedSessions.bulkPut(planRows);
+      if (sessionRows.length) await db.sessions.bulkPut(sessionRows);
+      changed = planRows.length + sessionRows.length;
     });
     return changed;
   }
@@ -3401,6 +3454,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     createPlannedOnce,
     updateFixture,
     normalizeFixtureOrder,
+    syncCoachingFlags,
     deleteFixture,
     deletePlanned,
     restorePlanned,

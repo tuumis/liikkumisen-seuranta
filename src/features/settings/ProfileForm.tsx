@@ -313,8 +313,12 @@ export function ProfileForm({
           <Switch
             on={coachOn}
             onChange={setCoachOn}
-            label={`Valmennan ${raw.name.trim() ? `joukkuetta, jossa ${raw.name.trim()} pelaa` : 'lapsen joukkuetta'}`}
-            text="Joukkueen tietoihin (Jalkapallo → Joukkueet) tulee Pelaajat: pelinumerot, pelipaikat ja taidot. Koskee vain tämän profiilin joukkueita. Pois päältä tiedot säilyvät piilossa."
+            label={raw.kind === 'adult' ? 'Valmennan joukkuetta' : `Valmennan ${raw.name.trim() ? `joukkuetta, jossa ${raw.name.trim()} pelaa` : 'lapsen joukkuetta'}`}
+            text={
+              raw.kind === 'adult'
+                ? 'Jalkapallo → Joukkueet: lisää joukkue, jota valmennat. Sen pelit, turnaukset ja Valmennus-kerrat näkyvät kalenterissa ja peluutuksessa, mutta niitä ei lasketa omaksi liikunnaksesi. Valmennus-kerran voi lisätä viikkorytmiin.'
+                : 'Joukkueen tietoihin (Jalkapallo → Joukkueet) tulee Pelaajat: pelinumerot, pelipaikat ja taidot. Koskee vain tämän profiilin joukkueita. Pois päältä tiedot säilyvät piilossa.'
+            }
           />
         )}
         {football && (

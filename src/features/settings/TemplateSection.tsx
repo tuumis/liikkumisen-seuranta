@@ -17,7 +17,7 @@ import { LabelField } from '../week/LabelField';
 import { typeOptionLabel, useHiddenTypes, visibleTypes } from '../week/useLoggableTypes';
 import { useFootballStatus, withoutClubFootball } from '../football/useFootballEnabled';
 import { DateInput } from '../../ui/DateInput';
-import { isClubTraining, trainingSelfText } from '../../domain/football';
+import { isClubTraining, withTrainingSelf, trainingSelfText } from '../../domain/football';
 import { parseSelfMin, TrainingSelfBackfill, TrainingSelfFields } from '../football/TrainingSelf';
 import { IconClose, IconPencil, IconPlus } from '../../ui/icons';
 import { TrainingTeamField } from '../football/TrainingTeam';
@@ -183,6 +183,7 @@ function TemplateForm({ profile, item, onDone }: { profile: Profile; item?: Temp
     teho: (item?.intensityPreset ?? 'profile') as IntensityPreset | 'profile',
   });
   const clubTraining = isClubTraining(types?.find((t) => t.id === v.activityTypeId));
+  const selfOn = withTrainingSelf(types?.find((t) => t.id === v.activityTypeId));
   // Uuden rivin oletuslaji, kun jalkapallon päättely ja lajit ovat valmiina.
   const firstId = types?.[0]?.id;
   useEffect(() => {
@@ -205,8 +206,8 @@ function TemplateForm({ profile, item, onDone }: { profile: Profile; item?: Temp
   async function save() {
     const r = schema.safeParse(v);
     if (!r.success) return setErrors(issuesByField(r.error));
-    const sb = clubTraining ? parseSelfMin(v.selfBefore) : 0;
-    const sa = clubTraining ? parseSelfMin(v.selfAfter) : 0;
+    const sb = selfOn ? parseSelfMin(v.selfBefore) : 0;
+    const sa = selfOn ? parseSelfMin(v.selfAfter) : 0;
     if (sb === null || sa === null) return setErrors({ self: 'Anna minuutit kokonaislukuina (0–180)' });
     setErrors({});
     setSaving(true);
@@ -349,7 +350,7 @@ function TemplateForm({ profile, item, onDone }: { profile: Profile; item?: Temp
         />
       )}
 
-      {clubTraining && (
+      {selfOn && (
         <TrainingSelfFields
           before={v.selfBefore}
           after={v.selfAfter}

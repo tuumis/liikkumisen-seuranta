@@ -112,7 +112,7 @@ export function GamesTab({ profile }: { profile?: Profile }) {
       {/* Pelipäivä-kortti ylimpänä kaikille (8.12.2026): seuraava peli, tulosten kirjaus ja valmentajan työkalut. */}
       <GameDayCard profile={profile} />
       {/* Esimerkkitilassa opas valmentajan työkaluihin (2.12.2026). */}
-      {DEMO && coach && <DemoCoachCard name={profile.name} onPlayers={() => setPlayersPanel(true)} />}
+      {DEMO && coach && profile.kind !== 'adult' && <DemoCoachCard name={profile.name} onPlayers={() => setPlayersPanel(true)} />}
       <FootballHero
         profile={profile}
         onOpen={(entry) => setDraft({ kind: 'game', entry })}
@@ -593,6 +593,9 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
   const [format, setFormat] = useState<GameFormat | ''>('');
   const [series, setSeries] = useState('');
   const [share, setShare] = useState(70); // peliaika-arvio %
+  // Aikuisen joukkue (8.12.2026): valmennettava (oletus) tai oma pelijoukkue.
+  const adult = profile.kind === 'adult';
+  const [coached, setCoached] = useState(adult);
   const logos = useClubLogos();
   const clubs = useClubs();
   const [country, setCountry] = useState<string | undefined>();
@@ -618,6 +621,7 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
     setFormat(t === 'new' ? '' : (t.format ?? ''));
     setSeries(t === 'new' ? '' : (t.series ?? ''));
     setShare(Math.round((t === 'new' ? 0.7 : (t.playShare ?? 0.7)) * 100));
+    setCoached(t === 'new' ? adult : !!t.coached);
     const info = t === 'new' ? undefined : clubFor(clubs, t.name);
     setCountry(info?.country);
     setCity(info?.city ?? '');
@@ -634,7 +638,10 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
       const teamPhoto = logoTouched && !hasClub ? logo : logoTouched && hasClub ? undefined : photo;
       await repo.saveTeam(
         profile.id,
-        group ? { name, photo: teamPhoto, kind } : { name, photo: teamPhoto, format: format || undefined, series, playShare: share === 70 ? undefined : share / 100, kind },
+        {
+          ...(group ? { name, photo: teamPhoto, kind } : { name, photo: teamPhoto, format: format || undefined, series, playShare: share === 70 || (adult && coached) ? undefined : share / 100, kind }),
+          ...(adult ? { coached } : {}),
+        },
         editing && editing !== 'new' ? editing.id : undefined,
       );
       toast(group ? 'Ryhmä tallennettu' : 'Joukkue tallennettu');
@@ -686,6 +693,24 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
               ? 'Treeniryhmä on vain treenejä varten, esim. pienryhmävalmennus, taitokoulu tai futsal-koulu. Anna sille nimi, jolla tunnistat treenit. Ryhmä ei näy pelien joukkuevalinnassa.'
               : 'Joukkue pelaa pelejä ja treenaa. Treenit voi merkitä joukkueelle viikkorytmissä tai treenin lisätiedoissa.'}
           </p>
+          {adult && (
+            <>
+              <Segmented<'coach' | 'play'>
+                label="Rooli"
+                value={coached ? 'coach' : 'play'}
+                onChange={(v) => setCoached(v === 'coach')}
+                options={[
+                  { value: 'coach', label: 'Valmennan' },
+                  { value: 'play', label: 'Pelaan itse' },
+                ]}
+              />
+              <p className="text-xs text-slate-500">
+                {coached
+                  ? `Joukkueen ${group ? 'treenit ja Valmennus-kerrat' : 'pelit, turnaukset, treenit ja Valmennus-kerrat'} näkyvät kalenterissa, mutta niitä ei lasketa omaksi liikunnaksesi.`
+                  : 'Joukkueen pelit ja treenit lasketaan omaksi liikunnaksesi.'}
+              </p>
+            </>
+          )}
           {group ? (
             <Field label="Ryhmän nimi">
               <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="esim. Pienryhmävalmennus, Taitokoulu" />
@@ -708,6 +733,7 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
           <Field label="Sarja (oletus peleille ja turnauksille)" hint="Esim. P9 tai T12. Esitäytetään uusiin peleihin ja turnauksiin; tapahtumakohtaisesti voi muuttaa.">
             <input className={inputClass} value={series} onChange={(e) => setSeries(e.target.value)} maxLength={20} placeholder="esim. P9" autoCapitalize="characters" />
           </Field>
+          {!(adult && coached) && (
           <div>
             <div className="mb-1 flex items-baseline justify-between gap-2 text-sm font-medium text-slate-700">
               <label htmlFor="team-share">Peliaika-arvio</label>
@@ -718,6 +744,7 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
               Kuinka suuren osan peliajasta pelaaja on tavallisesti kentällä, kun pelattuja minuutteja ei kirjata. Oletus 70 % (esim. 5v5 ja 7 pelaajan ryhmä: 5/7). Arvio tarkentuu, kun pelin jälkeen merkitset Ei / Osan / Koko pelin.
             </p>
           </div>
+          )}
           <OriginFields country={country} city={city} onCountry={setCountry} onCity={setCity} />
           </>
           )}
@@ -742,7 +769,9 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
       )}
       {teams?.length === 0 && !editing && (
         <EmptyState art="shirt" title="Ei vielä joukkueita" compact>
-          Lisää lapsen joukkue, niin se esitäyttyy peleihin. Treeniryhmän (esim. pienryhmävalmennus) voi lisätä samasta painikkeesta.
+          {adult
+            ? 'Lisää joukkue, jota valmennat tai jossa pelaat itse, niin se esitäyttyy peleihin. Treeniryhmän voi lisätä samasta painikkeesta.'
+            : 'Lisää lapsen joukkue, niin se esitäyttyy peleihin. Treeniryhmän (esim. pienryhmävalmennus) voi lisätä samasta painikkeesta.'}
         </EmptyState>
       )}
       <ul className="divide-y divide-slate-100">
@@ -758,8 +787,8 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-slate-500">
                   {t.kind === 'group'
-                    ? 'Treeniryhmä · vain treenit'
-                    : [clubFor(clubs, t.name)?.city, t.series, t.format, `peliaika ~${Math.round((t.playShare ?? 0.7) * 100)} %`].filter(Boolean).join(' · ')}
+                    ? `Treeniryhmä · vain treenit${t.coached ? ' · valmennat' : ''}`
+                    : [t.coached ? 'Valmennat' : undefined, clubFor(clubs, t.name)?.city, t.series, t.format, t.coached ? undefined : `peliaika ~${Math.round((t.playShare ?? 0.7) * 100)} %`].filter(Boolean).join(' · ')}
                 </span>
               </span>
               <span className="text-slate-400" aria-hidden>
@@ -769,7 +798,7 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
             <div className="ml-auto flex shrink-0 items-center gap-1">
             {coach && t.kind !== 'group' && !t.archived && (
               <Button variant="ghost" className="px-2" onClick={() => setPlayersOf(t)} aria-label={`Pelaajat: ${t.name}`}>
-                <IconUsers size="1rem" /> <span className="tabular-nums">{(counts?.get(t.id) ?? 0) + 1}</span>
+                <IconUsers size="1rem" /> <span className="tabular-nums">{(counts?.get(t.id) ?? 0) + (t.coached ? 0 : 1)}</span>
               </Button>
             )}
             {coach && t.kind !== 'group' && !t.archived && (

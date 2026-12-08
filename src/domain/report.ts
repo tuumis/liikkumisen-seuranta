@@ -78,7 +78,8 @@ const CATEGORY_ORDER: Category[] = ['hobby', 'school_pe', 'school_recess', 'dayc
 
 export function periodReport(input: ReportInput): PeriodReport {
   const { profile, period, today } = input;
-  const own = <T extends { profileId: UUID }>(rows: T[]) => rows.filter((r) => r.profileId === profile.id);
+  // Valmennuskerrat (8.12.2026) eivät ole profiilin omaa liikuntaa: pois laskennasta, toteumasta ja ennusteesta.
+  const own = <T extends { profileId: UUID; coaching?: true }>(rows: T[]) => rows.filter((r) => r.profileId === profile.id && !r.coaching);
   const sessions = own(input.sessions);
   const estimates = own(input.estimates);
   const flags = own(input.flags);

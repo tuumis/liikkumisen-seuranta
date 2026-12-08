@@ -180,7 +180,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   }, [onClose]);
   // Oma lapsi tarvitsee pelaajarivin peluutukseen.
   useEffect(() => {
-    if (team && playersRaw && !playersRaw.some((p) => p.self) && !ensured.current) {
+    if (team && !team.coached && playersRaw && !playersRaw.some((p) => p.self) && !ensured.current) {
       ensured.current = true;
       void repo.ensureSelfPlayer(team.id);
     }

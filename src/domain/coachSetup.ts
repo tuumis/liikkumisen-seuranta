@@ -41,7 +41,8 @@ export const ownTeams = (teams: readonly Team[]): Team[] => teams.filter((t) => 
 export function coachSetup(teams: readonly Team[], playerCounts: ReadonlyMap<UUID, number>, lineups: number): CoachSetup {
   const own = ownTeams(teams);
   const team = [...own].sort((a, b) => (playerCounts.get(b.id) ?? 0) - (playerCounts.get(a.id) ?? 0))[0];
-  const players = team ? (playerCounts.get(team.id) ?? 0) + 1 : 0;
+  // Oma lapsi lasketaan mukaan; valmennettavalla joukkueella (aikuinen valmentaja) omaa riviä ei ole.
+  const players = team ? (playerCounts.get(team.id) ?? 0) + (team.coached ? 0 : 1) : 0;
   const need = minPlayers(team?.format);
   const steps: SetupStep[] = [
     { id: 'team', done: !!team, detail: team ? undefined : 'Ei vielä joukkuetta' },

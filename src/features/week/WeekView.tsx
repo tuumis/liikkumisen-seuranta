@@ -219,7 +219,9 @@ export function WeekView({
       }),
     [],
   );
-  const adherence = planAdherence(plans ?? [], sessions ?? [], today);
+  // Valmennuskerrat (8.12.2026) eivät ole omaa liikuntaa: pois kerroista, kestosta ja toteutumasta, oma luku erikseen.
+  const adherence = planAdherence((plans ?? []).filter((p) => !p.coaching), (sessions ?? []).filter((s) => !s.coaching), today);
+  const coachingCount = (sessions ?? []).filter((s) => s.coaching && !s.deletedAt).length;
 
   // Viikkonavigointi: suunnitelmat selattavan tulevan viikon loppuun (yhtenäisenä enintään +8 vko);
   // kauempana selattu viikko suunnitellaan erikseen.
@@ -351,7 +353,7 @@ export function WeekView({
     }
   };
   // Kerrat ilman arkiliikunnan vahvistuksia (ne näkyvät päivän arkiliikuntarivillä).
-  const realSessions = (sessions ?? []).filter((s) => !isEstimateConfirmation(s));
+  const realSessions = (sessions ?? []).filter((s) => !isEstimateConfirmation(s) && !s.coaching);
   const week = {
     count: realSessions.length,
     duration: realSessions.reduce((a, s) => a + s.durationMin, 0),
@@ -536,6 +538,7 @@ export function WeekView({
             {familyWeek && `${profile.name}: `}
             {week.count} {week.count === 1 ? 'kerta' : 'kertaa'} · {fmtUnit(week.duration, unit)} {unit}
             {adherence.planned > 0 && ` · suunniteltu ${adherence.planned}, tehty ${adherence.done}`}
+            {coachingCount > 0 && ` · valmennus ${coachingCount}`}
           </span>
         </div>
         {canFamilyWeek && (

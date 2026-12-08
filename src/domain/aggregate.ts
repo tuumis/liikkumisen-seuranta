@@ -125,7 +125,8 @@ export function dayTotals(
   const replaced = new Set<Category>();
 
   for (const s of sessions) {
-    if (s.date !== date || s.deletedAt) continue;
+    // Valmennus (8.12.2026) ei ole valmentajan omaa liikuntaa.
+    if (s.date !== date || s.deletedAt || s.coaching) continue;
     if (isEstimateConfirmation(s)) confirmedMvpa += mvpaOf(s.minutes);
     const category = sessionCategory(s, types);
     if (replacesEstimate(s)) replaced.add(category);

@@ -183,6 +183,12 @@ export function FootballHero({
   // Valmentaja: tehty peluutus avautuu suoraan kortista (1.12.2026).
   const lineupIds = useLineupIds(profile);
   // Valmentaja (1.1.174): Tee peluutus seuraavan pelin painikkeissa, kun omia joukkueita on (ei erillistä riviä).
+  // Aikuinen, joka vain valmentaa (8.12.2026): ei omia maaleja; ruudussa viimeiset pelit.
+  const coachOnly = useLiveQuery(async () => {
+    if (profile.kind !== 'adult') return false;
+    const own = ownTeams(await repo.listTeams(profile.id));
+    return own.length > 0 && own.every((t) => t.coached);
+  }, [profile.id, profile.kind]);
   const coachTeams = useLiveQuery(async () => (profile.coach === true ? ownTeams(await repo.listTeams(profile.id)).length : 0), [profile.id, profile.coach]);
   const [lineupOpen, setLineupOpen] = useState<LineupOpen>(null);
   const rest = upcoming?.slice(1) ?? [];
@@ -362,7 +368,7 @@ export function FootballHero({
             {/* Viimeiset (PC): pallot mitoitetaan laatikon omasta leveydestä (28.11.2026); kapeassa laatikossa (sisältö < 6,5rem)
                 vain kolme viimeisintä, jotta merkit eivät mene laatikon yli. */}
             <Stat
-              className="hidden @container/vf"
+              className={coachOnly ? '@container/vf' : 'hidden @container/vf'}
               label="Viimeiset"
               i={5}
               value={
@@ -387,6 +393,7 @@ export function FootballHero({
               }
             />
             {/* Omat maalit: napautus piilottaa tai näyttää (muistetaan laitteella). */}
+            {!coachOnly && (
             <div className="hero-glass anim-rise relative min-w-0 rounded-2xl" style={{ ['--i' as string]: 6 }}>
               <button
                 type="button"
@@ -409,6 +416,7 @@ export function FootballHero({
                 </span>
               </button>
             </div>
+            )}
           </dl>
         ) : (
           <div className="h-14" />

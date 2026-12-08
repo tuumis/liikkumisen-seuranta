@@ -16,7 +16,7 @@ import { LabelField } from './LabelField';
 import { saveStrengthDefault, StrengthFields } from './StrengthFields';
 import { favoritesFirst, typeOptionLabel, useHiddenTypes } from './useLoggableTypes';
 import { useFootballEnabledById } from '../football/useFootballEnabled';
-import { isClubFootball, isClubTraining, typesForFootball } from '../../domain/football';
+import { isClubFootball, withTrainingSelf, typesForFootball } from '../../domain/football';
 import { parseSelfMin, TrainingSelfFields } from '../football/TrainingSelf';
 import { useToast } from '../../ui/Toast';
 import { today as todayFn } from '../../ui/today';
@@ -140,7 +140,7 @@ export function SessionEditor({
     const partList = type && supportsParts(type) ? partsFromDrafts(parts) : [];
     if (partList === null) errs.parts = 'Tarkista tekemisten minuutit';
     else if (d.success && partList.reduce((a, x) => a + x.durationMin, 0) > d.data) errs.parts = 'Tekemisten minuutit ylittävät keston';
-    const clubTraining = isClubTraining(type) && !session.linkedTo;
+    const clubTraining = withTrainingSelf(type) && !session.linkedTo;
     const sb = selfBefore === null ? self?.before ?? 0 : parseSelfMin(selfBefore);
     const sa = selfAfter === null ? self?.after ?? 0 : parseSelfMin(selfAfter);
     if (clubTraining && (sb === null || sa === null)) errs.self = 'Anna minuutit kokonaislukuina (0–180)';
@@ -262,7 +262,7 @@ export function SessionEditor({
             </div>
           )}
 
-          {isClubTraining(type) && !session.linkedTo && (
+          {withTrainingSelf(type) && !session.linkedTo && (
             <TrainingSelfFields
               before={selfBefore ?? (self?.before ? String(self.before) : '')}
               after={selfAfter ?? (self?.after ? String(self.after) : '')}

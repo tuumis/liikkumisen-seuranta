@@ -51,7 +51,8 @@ const fi = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,
 
 export function buildStory(input: StoryInput): StorySlide[] {
   const { name, seasonLabel, report, types } = input;
-  const sessions = input.sessions.filter((s) => !s.deletedAt && s.durationMin > 0 && !isEstimateConfirmation(s));
+  // Valmennuskerrat (8.12.2026) eivät ole profiilin omaa liikuntaa; jalkapallon diat käyttävät kaikkia kertoja.
+  const sessions = input.sessions.filter((s) => !s.deletedAt && !s.coaching && s.durationMin > 0 && !isEstimateConfirmation(s));
   // Kaikki liikunta kestona kuten tunneissa; treenin verryttely kuuluu treeniin (17.11.2026).
   const totalMin = report.days.reduce((a, d) => a + d.movingCombined, 0);
   const byType = typeTotals(sessions);

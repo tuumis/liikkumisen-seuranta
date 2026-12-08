@@ -62,7 +62,7 @@ export function DesktopAgent({ onOpen }: { onOpen: (profileId: string, tab?: 'ga
         // Päivän pelit pelikohtaisia ilmoituksia varten (24.11.2026); kuitatun kerran tulokset lisätiedoista.
         const details = await repo.footballDetailsFor(fixtures.filter((f) => f.plan.status === 'done').map((f) => sessionIdFromPlanned(f.plan.id)));
         const games = gameSlots(fixtures.map((f) => ({ ...f, details: details.get(sessionIdFromPlanned(f.plan.id)) })));
-        const day = weeklyHours({ period: { kind: 'week', start: t, end: t }, sessions, planned: todayPlans, estimates, flags, types, today: t, holidays: holidayDates(holidays, profile.id, t, t) }).days[0];
+        const day = weeklyHours({ period: { kind: 'week', start: t, end: t }, sessions: sessions.filter((s) => !s.coaching), planned: todayPlans.filter((p) => !p.coaching), estimates, flags, types, today: t, holidays: holidayDates(holidays, profile.id, t, t) }).days[0];
         return { profile, plans, games, endOf: await endOfFor(plans, t), arkiPending: !!day && !day.flagged && day.estimateMin > 0 };
       }),
     );

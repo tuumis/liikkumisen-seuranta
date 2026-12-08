@@ -4,13 +4,23 @@
 import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { ActivityType, UUID } from '../../domain/types';
+import { activityTypeId } from '../../domain/ids';
+import { COACHING_TYPE_KEY } from '../../domain/football';
 import { repo } from '../../db/repositories';
+
+/** Valmennus-laji (8.12.2026) näkyy vain aikuisen valmentajan valikoissa. */
+const COACHING_TYPE_ID = activityTypeId(COACHING_TYPE_KEY);
 
 const EMPTY: ReadonlySet<UUID> = new Set();
 
-/** Profiilin valikoista piilotetut lajit. */
+/** Profiilin valikoista piilotetut lajit; Valmennus vain aikuiselle, jolla valmentaja on päällä. */
 export function useHiddenTypes(profileId: UUID | undefined): ReadonlySet<UUID> {
-  const ids = useLiveQuery(async () => (profileId ? ((await repo.listProfiles({ includeArchived: true })).find((p) => p.id === profileId)?.hiddenTypeIds ?? []) : []), [profileId]);
+  const ids = useLiveQuery(async () => {
+    if (!profileId) return [];
+    const p = (await repo.listProfiles({ includeArchived: true })).find((x) => x.id === profileId);
+    const hidden = p?.hiddenTypeIds ?? [];
+    return p?.kind === 'adult' && p.coach ? hidden : [...hidden, COACHING_TYPE_ID];
+  }, [profileId]);
   return useMemo(() => (ids?.length ? new Set(ids) : EMPTY), [ids]);
 }
 

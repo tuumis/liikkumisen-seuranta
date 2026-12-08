@@ -67,7 +67,7 @@ export function PlayersSheet({
 
   // Oma lapsi on listalla aina; ennen tallennusta näytetään luonnosrivi.
   const selfRow: Player | undefined =
-    stored && team && !stored.some((p) => p.self)
+    stored && team && !team.coached && !stored.some((p) => p.self)
       ? { id: SELF_DRAFT_ID, teamId: team.id, profileId: profile.id, self: true, name: '', positions: [], skills: {}, createdAt: '', updatedAt: '', updatedBy: '' }
       : undefined;
   const players = stored ? sortPlayers([...stored, ...(selfRow ? [selfRow] : [])], profile) : undefined;

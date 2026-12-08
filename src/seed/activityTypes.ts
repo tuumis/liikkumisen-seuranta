@@ -69,6 +69,9 @@ const ROWS: Row[] = [
   ['floorball', 'Salibandy', '🏑', 'hobby', 'ball_games', 0.3, 0.4, 0.2, 'no', 'ask'],
   ['ice_hockey', 'Jääkiekko', '🏒', 'hobby', 'winter', 0.3, 0.4, 0.2, 'ask', 'no'],
   ['hiking', 'Retkeily ja metsäretki', '🌲', 'family', 'endurance', 0.65, 0.3, 0.05, 'no', 'no'],
+  // Lisätty 8.12.2026 (kaikenikäisille, vaihe C): aikuisen valmentajan Valmennus-kerta joukkueen kanssa. Ei laske
+  // valmentajan omaa liikuntaa (Session.coaching); osuudet ovat valmentajan oman liikkumisen lähtöarvio.
+  ['football_coaching', 'Valmennus', '📋', 'hobby', 'ball_games', 0.6, 0.1, 0, 'no', 'no', 'training'],
 ];
 
 /**
@@ -84,6 +87,7 @@ export const BUILT_IN_RENAMES: Readonly<Record<string, string>> = Object.freeze(
 const SORT_ORDER: Record<string, number> = {
   football_self: 2.5,
   football_friendly: 2.2,
+  football_coaching: 2.6,
   daycare_day: 4.5,
   daycare_outdoor: 4.6,
   activity_park: 8.5,

@@ -7,6 +7,7 @@ import { today } from './ui/today';
 import { WeekView } from './features/week/WeekView';
 import { SettingsView } from './features/settings/SettingsView';
 import { Onboarding } from './features/onboarding/Onboarding';
+import { useCoachingSync } from './features/coach/useCoachingSync';
 import { HelpSheet } from './features/help/HelpSheet';
 import type { SettingsSectionId } from './features/settings/SettingsView';
 import { GamesTab } from './features/games/GamesTab';
@@ -214,6 +215,9 @@ export default function App() {
     // Turnausten otteluohjelmat aikajärjestykseen (8.12.2026; vanhat ja synkronoidut tallennukset).
     void repo.normalizeFixtureOrder(t).catch(() => undefined);
   }, [ready, profileIds]);
+
+  // Valmennusmerkinnät (8.12.2026): valmennettavan joukkueen kerrat eivät ole valmentajan omaa liikuntaa.
+  useCoachingSync(ready);
 
   // Ensikäynnistys ilman profiileja → Asetukset.
   useEffect(() => {
