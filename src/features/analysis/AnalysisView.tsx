@@ -29,6 +29,8 @@ import { LongTermView } from './LongTermView';
 import { WeekReportButton } from './WeekReport';
 import { openCoachShare } from '../coach/CoachShare';
 import { HeatmapCard } from './HeatmapCard';
+import { SleepAnalysisCard } from '../sleep/SleepAnalysisCard';
+import { SleepSheet } from '../sleep/SleepSheet';
 import type { LongKind } from '../../domain/longTerm';
 import { Segmented } from '../../ui/controls';
 
@@ -56,6 +58,7 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
   const wk = isoWeek(weekStart);
   const isCurrent = weekStart === startOfIsoWeek(today);
   const [games, setGames] = useState(false);
+  const [sleepDay, setSleepDay] = useState<ISODate | null>(null);
   const [mode, setModeState] = useState<Mode>(readMode);
   const setMode = (m: Mode) => {
     setModeState(m);
@@ -69,12 +72,15 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
   const fullLayout = useAnalysisLayout();
   // Jalkapallo pois käytöstä: jalkapallo- ja kohokohtakortit (arviot, harjoitellut asiat) piiloon myös muokkauksesta.
   const footballOn = useFootballEnabled(profile);
-  const fbCard = (id: string) => id === 'football' || id === 'highlights';
-  const layoutApi = footballOn
-    ? fullLayout
-    : { ...fullLayout, cards: fullLayout.cards.filter((c) => !fbCard(c.id)), layout: { ...fullLayout.layout, order: fullLayout.layout.order.filter((id) => !fbCard(id)) } };
-  const topics = ANALYSIS_TOPICS.filter((t) => footballOn || !t.cards.every(fbCard));
-  const visible = fullLayout.visible.filter((id) => footballOn || !fbCard(id));
+  // Unikortti vain, kun profiilissa unen seuranta (15.12.2026).
+  const sleepOn = !!profile?.sleep;
+  const hide = (id: string) => (!footballOn && (id === 'football' || id === 'highlights')) || (!sleepOn && id === 'sleep');
+  const layoutApi =
+    footballOn && sleepOn
+      ? fullLayout
+      : { ...fullLayout, cards: fullLayout.cards.filter((c) => !hide(c.id)), layout: { ...fullLayout.layout, order: fullLayout.layout.order.filter((id) => !hide(id)) } };
+  const topics = ANALYSIS_TOPICS.filter((t) => !t.cards.every(hide));
+  const visible = fullLayout.visible.filter((id) => !hide(id));
 
   if (games && profile && footballOn) return <GamesView profile={profile} onBack={() => setGames(false)} />;
 
@@ -176,6 +182,8 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
                   </Card>
                 ) : id === 'insights' ? (
                   <InsightsCard profile={profile} weekStart={weekStart} />
+                ) : id === 'sleep' ? (
+                  <SleepAnalysisCard profile={profile} weekStart={weekStart} onEdit={setSleepDay} />
                 ) : id === 'days' ? (
                   <DaysCard report={report} />
                 ) : id === 'gauge' ? (
@@ -215,6 +223,7 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
             api={layoutApi}
             topics={topics}
           />
+          {profile.sleep && <SleepSheet profile={profile} date={sleepDay} onClose={() => setSleepDay(null)} />}
         </>
       )}
 

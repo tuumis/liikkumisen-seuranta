@@ -35,6 +35,7 @@ export const profileSchema = either(
     photo: photo.optional(),
     trackingStart: iso.optional(),
     football: z.boolean().optional(),
+    sleep: z.boolean().optional(),
     digestSeenWeek: iso.optional(),
     hiddenTypeIds: z.array(z.string()).optional(),
     insightsRec: z.boolean().optional(),
@@ -200,6 +201,20 @@ export const clubSchema = either(z.looseObject({ id: z.string().min(1), name: z.
 
 // Kalenterimerkintä (skeema v4, 27.11.2026).
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+// Uni (skeema v8, 15.12.2026). Tuntematon jaksaminen (uudempi versio) luetaan puuttuvaksi.
+export const sleepLogSchema = either(
+  z.looseObject({
+    id: z.string().min(1),
+    profileId: z.string().min(1),
+    date: iso,
+    bedtime: clock.optional(),
+    wake: clock.optional(),
+    napMin: z.number().int().min(0).max(600).optional(),
+    energy: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional().catch(undefined),
+    ...sync,
+  }),
+);
+
 export const calendarNoteSchema = either(
   z.looseObject({
     id: z.string().min(1),
@@ -295,6 +310,8 @@ const syncedData = {
   lineups: z.array(lineupSchema).default([]),
   // Skeema v7.
   tacticBoards: z.array(tacticBoardSchema).default([]),
+  // Skeema v8.
+  sleepLogs: z.array(sleepLogSchema).default([]),
 };
 
 const header = {

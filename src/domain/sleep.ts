@@ -1,0 +1,177 @@
+// Unen seuranta (15.12.2026): ikäsuositus, unen kesto ja aamukuittauksen esitäyttö.
+//
+// Suositukset (tunteina vuorokaudessa):
+// - lapset ja nuoret: American Academy of Sleep Medicine 2016 (Paruthi ym.), alle 6-vuotiailla päiväunet mukaan lukien;
+// - aikuiset 18–64 v ja 65+: National Sleep Foundation 2015 (Hirshkowitz ym.).
+// Sovellus vertaa kirjattua unta suositusväliin; se ei arvioi unen laatua eikä päättele vireystilaa.
+
+import { addDays, isWeekend, parseISODate } from './dates';
+import { ageInYears, recommendationGroup } from './groups';
+import type { Energy, HHmm, ISODate, Profile, SleepLog } from './types';
+
+export interface SleepRec {
+  /** Suositusvälin ala- ja yläraja tunteina. */
+  minH: number;
+  maxH: number;
+  /** Sisältääkö suositus päiväunet (alle kouluikäiset). */
+  withNaps: boolean;
+  /** Ikäryhmän kuvaus, esim. "6–12-vuotiaat". */
+  label: string;
+  source: string;
+}
+
+const AASM = 'American Academy of Sleep Medicine 2016';
+const NSF = 'National Sleep Foundation 2015';
+
+type AgeProfile = Pick<Profile, 'birthYear' | 'birthMonth' | 'schoolStart' | 'groupOverride'>;
+
+/** Ikä kuukausina; syntymäpäiväksi oletetaan kuun 15. päivä (kuten ageInYears). */
+export function ageInMonths(birthYear: number, birthMonth: number, on: ISODate): number {
+  const { year, month, day } = parseISODate(on);
+  return (year - birthYear) * 12 + (month - birthMonth) - (day < 15 ? 1 : 0);
+}
+
+/** Ikäsuositus; alle 4 kk vauvalle suositusta ei ole (null). */
+export function sleepRecommendation(p: AgeProfile, on: ISODate): SleepRec | null {
+  const months = ageInMonths(p.birthYear, p.birthMonth, on);
+  const age = ageInYears(p.birthYear, p.birthMonth, on);
+  if (months < 4) return null;
+  if (months < 12) return { minH: 12, maxH: 16, withNaps: true, label: '4–12 kk', source: AASM };
+  if (age < 3) return { minH: 11, maxH: 14, withNaps: true, label: '1–2-vuotiaat', source: AASM };
+  if (age < 6) return { minH: 10, maxH: 13, withNaps: true, label: '3–5-vuotiaat', source: AASM };
+  if (age < 13) return { minH: 9, maxH: 12, withNaps: false, label: '6–12-vuotiaat', source: AASM };
+  if (age < 18) return { minH: 8, maxH: 10, withNaps: false, label: '13–17-vuotiaat', source: AASM };
+  if (age < 65) return { minH: 7, maxH: 9, withNaps: false, label: '18–64-vuotiaat', source: NSF };
+  return { minH: 7, maxH: 8, withNaps: false, label: '65 vuotta täyttäneet', source: NSF };
+}
+
+/** Päiväunet kirjataan alle kouluikäisille (suositus sisältää ne). */
+export const tracksNaps = (p: AgeProfile, on: ISODate) => recommendationGroup(p, on) === 'early_years';
+
+const toMin = (t: HHmm) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+
+/** Yöunen kesto minuutteina: nukkumaanmeno edellisenä iltana (tai yli puolenyön) → herätys. */
+export function nightMinutes(bedtime: HHmm, wake: HHmm): number {
+  const d = toMin(wake) - toMin(bedtime);
+  return d > 0 ? d : d + 24 * 60;
+}
+
+export const hasNight = (l?: Pick<SleepLog, 'bedtime' | 'wake'>): l is Pick<SleepLog, 'bedtime' | 'wake'> & { bedtime: HHmm; wake: HHmm } =>
+  !!l?.bedtime && !!l?.wake;
+
+/** Vuorokauden uni minuutteina: yö + päiväunet (vain kun suositus sisältää ne); null, jos yötä ei ole kirjattu. */
+export function sleepMinutes(l: Pick<SleepLog, 'bedtime' | 'wake' | 'napMin'> | undefined, withNaps: boolean): number | null {
+  if (!l?.bedtime || !l.wake) return null;
+  return nightMinutes(l.bedtime, l.wake) + (withNaps ? (l.napMin ?? 0) : 0);
+}
+
+export type SleepStatus = 'below' | 'within' | 'above';
+
+export function sleepStatus(min: number, rec: SleepRec): SleepStatus {
+  if (min < rec.minH * 60) return 'below';
+  if (min > rec.maxH * 60) return 'above';
+  return 'within';
+}
+
+export const SLEEP_STATUS_TEXT: Record<SleepStatus, string> = { below: 'alle suosituksen', within: 'suosituksen mukaan', above: 'yli suosituksen' };
+
+/** "10 h 30 min" / "9 h" / "45 min". */
+export function durationText(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = Math.round(min % 60);
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/** "9–12 h". */
+export const recText = (rec: SleepRec) => `${rec.minH}–${rec.maxH} h`;
+
+export const ENERGY_LABEL: Record<Energy, string> = { 1: 'Väsynyt', 2: 'Ok', 3: 'Pirteä' };
+export const ENERGY_EMOJI: Record<Energy, string> = { 1: '😴', 2: '🙂', 3: '⚡' };
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const fromMin = (m: number) => {
+  const x = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+};
+
+/** Oletusyö ilman aiempia kirjauksia: herätys 7.00 ja nukkumaanmeno suositusvälin keskikohdan mukaan (15 min tarkkuus). */
+export function defaultNight(rec: SleepRec | null): { bedtime: HHmm; wake: HHmm } {
+  const wake = 7 * 60;
+  // Päiväunellisten suositus sisältää päiväunet: yöksi oletetaan 1,5 h vähemmän.
+  const nightH = rec ? (rec.minH + rec.maxH) / 2 - (rec.withNaps ? 1.5 : 0) : 8;
+  const bed = Math.round((wake - nightH * 60) / 15) * 15;
+  return { bedtime: fromMin(bed), wake: fromMin(wake) };
+}
+
+/**
+ * Aamukuittauksen esitäyttö: viimeisin kirjattu yö samanlaiselta aamulta (arkiaamu tai viikonloppuaamu), muuten
+ * viimeisin yö, muuten oletus. Haku enintään 28 päivää taaksepäin.
+ */
+export function prefillNight(logs: SleepLog[], date: ISODate, rec: SleepRec | null): { bedtime: HHmm; wake: HHmm; from: 'same' | 'last' | 'default' } {
+  const from = addDays(date, -28);
+  const nights = logs.filter((l) => !l.deletedAt && l.date < date && l.date >= from && hasNight(l)).sort((a, b) => b.date.localeCompare(a.date));
+  const same = nights.find((l) => isWeekend(l.date) === isWeekend(date));
+  if (same) return { bedtime: same.bedtime!, wake: same.wake!, from: 'same' };
+  if (nights[0]) return { bedtime: nights[0].bedtime!, wake: nights[0].wake!, from: 'last' };
+  return { ...defaultNight(rec), from: 'default' };
+}
+
+/** "21.30", "6.45" (kellonaika suomalaisittain pisteellä, tunnit ilman etunollaa). */
+export const clockFi = (t: HHmm) => t.replace(':', '.').replace(/^0(\d)/, '$1');
+
+// ---------- yhteenveto ja havainnot (vaihe 2) ----------
+
+export interface SleepSummary {
+  /** Kirjatut yöt jaksolla. */
+  nights: number;
+  /** Keskimääräinen uni (min/vrk), null jos ei öitä. */
+  avgMin: number | null;
+  /** Päivät, joiden uni jäi alle suosituksen. */
+  below: ISODate[];
+  above: ISODate[];
+  /** Jaksamismerkinnät: väsynyt / ok / pirteä. */
+  energy: Record<Energy, number>;
+}
+
+export function sleepSummary(logs: SleepLog[], from: ISODate, to: ISODate, rec: SleepRec | null, withNaps: boolean): SleepSummary {
+  const rows = logs.filter((l) => !l.deletedAt && l.date >= from && l.date <= to);
+  const mins = rows.map((l) => ({ date: l.date, min: sleepMinutes(l, withNaps) })).filter((x): x is { date: ISODate; min: number } => x.min !== null);
+  const energy: Record<Energy, number> = { 1: 0, 2: 0, 3: 0 };
+  for (const l of rows) if (l.energy) energy[l.energy]++;
+  return {
+    nights: mins.length,
+    avgMin: mins.length ? mins.reduce((a, b) => a + b.min, 0) / mins.length : null,
+    below: rec ? mins.filter((x) => sleepStatus(x.min, rec) === 'below').map((x) => x.date) : [],
+    above: rec ? mins.filter((x) => sleepStatus(x.min, rec) === 'above').map((x) => x.date) : [],
+    energy,
+  };
+}
+
+/** Jaksaminen lyhyiden (alle suosituksen) ja muiden öiden jälkeen: väsyneeksi merkityt / arvioidut päivät. */
+export interface EnergyAfterSleep {
+  shortTired: number;
+  shortRated: number;
+  otherTired: number;
+  otherRated: number;
+}
+
+export function energyAfterSleep(logs: SleepLog[], from: ISODate, to: ISODate, rec: SleepRec, withNaps: boolean): EnergyAfterSleep {
+  const out: EnergyAfterSleep = { shortTired: 0, shortRated: 0, otherTired: 0, otherRated: 0 };
+  for (const l of logs) {
+    if (l.deletedAt || l.date < from || l.date > to || !l.energy) continue;
+    const min = sleepMinutes(l, withNaps);
+    if (min === null) continue;
+    if (sleepStatus(min, rec) === 'below') {
+      out.shortRated++;
+      if (l.energy === 1) out.shortTired++;
+    } else {
+      out.otherRated++;
+      if (l.energy === 1) out.otherTired++;
+    }
+  }
+  return out;
+}

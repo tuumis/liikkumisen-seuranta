@@ -1,0 +1,129 @@
+// Analyysin unikortti (15.12.2026, unen seurannan vaihe 2): valitun viikon yöt suositusta vasten, jaksaminen ja
+// neljän edellisen viikon keskiarvot. Ei kaaviota: luvut ja yöt listana. Näkyy vain, kun profiilissa unen seuranta.
+
+import { useLiveQuery } from 'dexie-react-hooks';
+import { addDays, datesBetween, isoWeek } from '../../domain/dates';
+import {
+  clockFi,
+  durationText,
+  ENERGY_EMOJI,
+  ENERGY_LABEL,
+  recText,
+  sleepMinutes,
+  sleepRecommendation,
+  sleepStatus,
+  sleepSummary,
+  tracksNaps,
+} from '../../domain/sleep';
+import type { ISODate, Profile } from '../../domain/types';
+import { repo } from '../../db/repositories';
+import { Card } from '../../ui/components';
+import { formatDate } from '../../ui/format';
+import { today as todayFn } from '../../ui/today';
+
+const round5 = (m: number) => Math.round(m / 5) * 5;
+
+export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Profile; weekStart: ISODate; onEdit: (d: ISODate) => void }) {
+  const today = todayFn();
+  const end = addDays(weekStart, 6);
+  const from = addDays(weekStart, -28);
+  const logs = useLiveQuery(() => repo.sleepInRange(profile.id, from, end), [profile.id, from, end]);
+  if (!profile.sleep) return null;
+  const rec = sleepRecommendation(profile, end);
+  const naps = tracksNaps(profile, end);
+  if (!logs) return <div className="skeleton h-56 rounded-[1.75rem]" aria-busy="true" aria-label="Ladataan" />;
+  const s = sleepSummary(logs, weekStart, end, rec, naps);
+  const days = datesBetween(weekStart, end).filter((d) => d <= today);
+  const prevWeeks = [1, 2, 3, 4].map((k) => {
+    const start = addDays(weekStart, -7 * k);
+    return { start, s: sleepSummary(logs, start, addDays(start, 6), rec, naps) };
+  });
+  const rated = s.energy[1] + s.energy[2] + s.energy[3];
+
+  return (
+    <Card title={`Uni · ${profile.name}`} eyebrow="Viikon yöt">
+      {s.nights === 0 ? (
+        <p className="text-sm text-slate-600">Tältä viikolta ei ole kirjattuja öitä. Yön voi kirjata aamulla Viikko-näkymän kortista tai päivän valikosta (pitkä painallus päivään).</p>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+            <div>
+              <div className="stat text-3xl font-semibold text-slate-900">{durationText(round5(s.avgMin!))}</div>
+              <div className="text-xs text-slate-500">keskimäärin vuorokaudessa · {s.nights}/7 yötä</div>
+            </div>
+            {rec && (
+              <div className="text-sm text-slate-700">
+                <span className={s.below.length ? 'font-semibold text-amber-700' : 'font-semibold text-slate-900'}>{s.below.length}</span> alle suosituksen
+                <span className="block text-xs text-slate-500">
+                  Suositus {rec.label}: {recText(rec)}
+                  {rec.withNaps ? ' päiväunet mukaan lukien' : ''}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <ul className="divide-y divide-slate-100 text-sm" aria-label="Viikon yöt">
+            {days.map((d) => {
+              const l = logs.find((x) => x.date === d);
+              const min = sleepMinutes(l, naps);
+              const st = min !== null && rec ? sleepStatus(min, rec) : null;
+              return (
+                <li key={d}>
+                  <button type="button" onClick={() => onEdit(d)} className="press flex min-h-10 w-full items-center gap-3 py-1.5 text-left hover:bg-[var(--surface-sunk)]">
+                    <span className="w-[4.5rem] shrink-0 whitespace-nowrap tabular-nums text-slate-600">{formatDate(d, 'EEEEEE d.M.')}</span>
+                    {min !== null ? (
+                      <>
+                        <span className={`min-w-0 flex-1 ${st === 'below' ? 'text-amber-700' : 'text-slate-900'}`}>
+                          <strong className="font-semibold">{durationText(min)}</strong>
+                          <span className="ml-1.5 text-xs text-slate-500">
+                            {clockFi(l!.bedtime!)}–{clockFi(l!.wake!)}
+                            {naps && l?.napMin ? ` + päiväunet ${durationText(l.napMin)}` : ''}
+                          </span>
+                        </span>
+                      </>
+                    ) : (
+                      <span className="min-w-0 flex-1 text-slate-400">ei kirjattu</span>
+                    )}
+                    {l?.energy && (
+                      <span className="shrink-0" title={ENERGY_LABEL[l.energy]}>
+                        <span aria-hidden>{ENERGY_EMOJI[l.energy]}</span>
+                        <span className="sr-only">{ENERGY_LABEL[l.energy]}</span>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {rated > 0 && (
+            <p className="text-sm text-slate-700">
+              Jaksaminen:{' '}
+              {([3, 2, 1] as const)
+                .filter((e) => s.energy[e])
+                .map((e) => `${ENERGY_EMOJI[e]} ${ENERGY_LABEL[e].toLowerCase()} ${s.energy[e]}`)
+                .join(' · ')}
+            </p>
+          )}
+        </div>
+      )}
+
+      {prevWeeks.some((w) => w.s.nights > 0) && (
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Edelliset viikot</div>
+          <ul className="space-y-0.5 text-sm">
+            {prevWeeks.map(({ start, s: w }) => (
+              <li key={start} className="flex justify-between gap-3">
+                <span className="text-slate-600">Vk {isoWeek(start).week}</span>
+                <span className="tabular-nums text-slate-800">
+                  {w.avgMin !== null ? `${durationText(round5(w.avgMin))} · ${w.nights} yötä${w.below.length ? ` · ${w.below.length} alle` : ''}` : '–'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="mt-3 text-xs leading-relaxed text-slate-500">Uni näkyy vain tässä sovelluksessa; se ei ole mukana jaettavissa koosteissa eikä raportissa.</p>
+    </Card>
+  );
+}

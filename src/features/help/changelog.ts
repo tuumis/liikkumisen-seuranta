@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.211',
+    date: '15.12.2026',
+    items: [
+      'Uusi valinnainen unen seuranta: kytke se päälle profiilin asetuksista (Uni). Aamulla Viikko-näkymässä kysytään, miten yö meni. Ajat ovat valmiina edellisen samanlaisen aamun mukaan, joten yleensä riittää Kuittaa. Samalla voi merkitä päivän jaksamisen: väsynyt, ok tai pirteä. Alle kouluikäisille kirjataan myös päiväunet.',
+      'Unta verrataan ikäryhmän unisuositukseen. Yön pituus näkyy päivän rivillä, viikon yöt ja edelliset viikot Analyysin Uni-kortissa, ja Viikon huomiot kertovat, jos uni jäi alle suosituksen tai jos lyhyiden öiden jälkeen jaksaminen on ollut selvästi useammin väsynyt.',
+      'Uni näkyy vain perheen omassa sovelluksessa: se ei ole mukana valmentajalle jaettavassa koosteessa eikä PDF-raportissa.',
+    ],
+  },
+  {
     version: '1.1.210',
     date: '15.12.2026',
     items: ['Tulosten Vastustajat-, Turnaukset- ja muut tilastokortit näyttävät aluksi 10 pelatuinta riviä. Loput saa esiin Näytä kaikki -painikkeella, joten kortit pysyvät lyhyinä vuosienkin jälkeen.'],

@@ -29,6 +29,10 @@ import { FootballPanel } from '../football/FootballPanel';
 import { DayRow } from './DayRow';
 import { InjuryNotice } from './InjuryNotice';
 import { InjurySheet } from './InjurySheet';
+import { SleepCard } from '../sleep/SleepCard';
+import { SleepSheet } from '../sleep/SleepSheet';
+import { durationText, sleepMinutes, sleepRecommendation, sleepStatus, tracksNaps } from '../../domain/sleep';
+import type { DaySleep } from './DayRow';
 import { DayStrip, type StripDay } from './DayStrip';
 import { DayTable, fmtUnit, type MinuteUnit } from './DayTable';
 import { WeekDetails, WeekHero } from './WeekSummary';
@@ -115,6 +119,7 @@ export function WeekView({
   const [editing, setEditing] = useState<Session | null>(null);
   // Loukkaantumisjakson paneeli: päivä, jolta se avattiin (24.11.2026).
   const [injuryDay, setInjuryDay] = useState<ISODate | null>(null);
+  const [sleepDay, setSleepDay] = useState<ISODate | null>(null);
   const [dayMenu, setDayMenu] = useState<ISODate | null>(null);
   const [planOnce, setPlanOnce] = useState<ISODate | null>(null);
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
@@ -154,6 +159,20 @@ export function WeekView({
     () => (profile ? repo.dayFlagsInRange(profile.id, period.start, period.end) : Promise.resolve([] as DayFlag[])),
     [profile?.id, period.start, period.end],
   );
+  // Uni päivän rivillä (15.12.2026), kun profiilissa unen seuranta.
+  const sleepLogs = useLiveQuery(
+    () => (profile?.sleep ? repo.sleepInRange(profile.id, period.start, period.end) : Promise.resolve([])),
+    [profile?.id, profile?.sleep, period.start, period.end],
+  );
+  const sleepFor = (d: ISODate): DaySleep | undefined => {
+    if (!profile?.sleep || d > today) return undefined;
+    const l = sleepLogs?.find((x) => x.date === d);
+    const naps = tracksNaps(profile, d);
+    const min = sleepMinutes(l, naps);
+    if (min === null) return undefined;
+    const rec = sleepRecommendation(profile, d);
+    return { text: durationText(min), below: !!rec && sleepStatus(min, rec) === 'below', onOpen: () => setSleepDay(d) };
+  };
   const plans = useLiveQuery(
     () => (profile ? repo.plansInRange(profile.id, period.start, period.end) : Promise.resolve([] as PlannedSession[])),
     [profile?.id, period.start, period.end],
@@ -632,6 +651,7 @@ export function WeekView({
             onPlanConfirm={(p) => void planActions.confirm(p)}
             types={typeMap}
             flag={flagByDate.get(d)}
+            sleep={sleepFor(d)}
             barTarget={DAY_BAR_TARGET[info?.group ?? 'school_age']}
             earlyYears={info?.group === 'early_years'}
             schoolAge={info?.group === 'school_age'}
@@ -649,11 +669,11 @@ export function WeekView({
       {familyWeek ? (
         <p className="text-center text-xs text-slate-500">Valitun profiilin rivistä avautuu kerta; toisen profiilin rivi vaihtaa profiilin. Keltainen rivi: menot ovat päällekkäin.</p>
       ) : daysView === 'table' ? (
-        <p className="text-center text-xs text-slate-500">Päivän nimestä: lisää kerta, sairas-, matka- tai loukkaantumispäivä. Kerrasta muokkaus, Arki-napista arkiliikunnan tarkistus.</p>
+        <p className="text-center text-xs text-slate-500">Päivän nimestä: lisää kerta, sairas-, matka- tai loukkaantumispäivä{profile?.sleep ? ' sekä uni' : ''}. Kerrasta muokkaus, Arki-napista arkiliikunnan tarkistus.</p>
       ) : (
         <>
-          <p className="text-center text-xs text-slate-500 lg:hidden">Pitkä painallus päivään: sairas-, matka- tai loukkaantumispäivä. Pyyhkäise vaihtaaksesi viikkoa.</p>
-          <p className="hidden text-center text-xs text-slate-500 lg:block">Päivän ⋯ tai hiiren oikea painike: lisää kerta, sairas-, matka- tai loukkaantumispäivä.</p>
+          <p className="text-center text-xs text-slate-500 lg:hidden">Pitkä painallus päivään: sairas-, matka- tai loukkaantumispäivä{profile?.sleep ? ' sekä uni' : ''}. Pyyhkäise vaihtaaksesi viikkoa.</p>
+          <p className="hidden text-center text-xs text-slate-500 lg:block">Päivän ⋯ tai hiiren oikea painike: lisää kerta, sairas-, matka- tai loukkaantumispäivä{profile?.sleep ? ' sekä uni' : ''}.</p>
         </>
       )}
     </section>
@@ -709,6 +729,7 @@ export function WeekView({
           onPlanConfirm={(p) => void planActions.confirm(p)}
           types={typeMap}
           flag={flagByDate.get(day)}
+          sleep={sleepFor(day)}
           barTarget={DAY_BAR_TARGET[info?.group ?? 'school_age']}
           earlyYears={info?.group === 'early_years'}
           schoolAge={info?.group === 'school_age'}
@@ -721,7 +742,7 @@ export function WeekView({
           onNoteOpen={openNote}
         />
       </ol>
-      <p className="text-center text-xs text-slate-500">Pyyhkäise vaihtaaksesi päivää. Suunnitelman kuittaat tehdyksi pyyhkäisemällä sitä oikealle. Pitkä painallus päivään: sairas-, matka- tai loukkaantumispäivä.</p>
+      <p className="text-center text-xs text-slate-500">Pyyhkäise vaihtaaksesi päivää. Suunnitelman kuittaat tehdyksi pyyhkäisemällä sitä oikealle. Pitkä painallus päivään: sairas-, matka- tai loukkaantumispäivä{profile?.sleep ? ' sekä uni' : ''}.</p>
     </div>
   );
 
@@ -774,6 +795,7 @@ export function WeekView({
 
       {profile && hasAnySessions === false && <GettingStarted adult={info?.group === 'adult'} onAdd={() => setQuickAdd({})} onOpenSettings={onOpenSettings} />}
       {profile && isCurrent && <InjuryNotice profile={profile} today={today} onEdit={() => setInjuryDay(today)} />}
+      {profile?.sleep && isCurrent && !monthMode && !familyWeek && <SleepCard profile={profile} today={today} onEdit={() => setSleepDay(today)} />}
       {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} />}
 
       <div ref={weekBody} className="settle empty:hidden">
@@ -956,6 +978,14 @@ export function WeekView({
               setDayMenu(null);
               setInjuryDay(date);
             }}
+            onSleep={
+              profile.sleep
+                ? (date) => {
+                    setDayMenu(null);
+                    setSleepDay(date);
+                  }
+                : undefined
+            }
           />
           <PlanOnceSheet
             profile={profile}
@@ -968,6 +998,7 @@ export function WeekView({
           />
           <CalendarNoteSheet profile={profile} draft={noteDraft} onClose={() => setNoteDraft(null)} />
           <InjurySheet profile={profile} date={injuryDay} onClose={() => setInjuryDay(null)} />
+          {profile.sleep && <SleepSheet profile={profile} date={sleepDay} onClose={() => setSleepDay(null)} />}
         </>
       )}
     </div>

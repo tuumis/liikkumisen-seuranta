@@ -3,7 +3,7 @@
 // käyttävät sekä Dexien upgrade() että vanhan varmuuskopion tuonti.
 // Versio 1 on lähtötaso, joten migraatioita ei vielä ole.
 
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
 
 export const SYNCED_TABLES = [
   'profiles',
@@ -22,6 +22,7 @@ export const SYNCED_TABLES = [
   'players',
   'lineups',
   'tacticBoards',
+  'sleepLogs',
 ] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
@@ -62,8 +63,13 @@ export function migrateV6ToV7(data: TableData): TableData {
   return { ...data, tacticBoards: data.tacticBoards ?? [] };
 }
 
+/** v7 → v8: uusi taulu sleepLogs (unen seuranta, 15.12.2026). Olemassa oleva data ei muutu. */
+export function migrateV7ToV8(data: TableData): TableData {
+  return { ...data, sleepLogs: data.sleepLogs ?? [] };
+}
+
 /** MIGRATIONS[n] muuntaa version n datan versioksi n + 1. */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = Object.freeze({ 1: migrateV1ToV2, 2: migrateV2ToV3, 3: migrateV3ToV4, 4: migrateV4ToV5, 5: migrateV5ToV6, 6: migrateV6ToV7 });
+export const MIGRATIONS: Readonly<Record<number, Migration>> = Object.freeze({ 1: migrateV1ToV2, 2: migrateV2ToV3, 3: migrateV3ToV4, 4: migrateV4ToV5, 5: migrateV5ToV6, 6: migrateV6ToV7, 7: migrateV7ToV8 });
 
 /** Ajaa ketjun fromVersion → CURRENT_SCHEMA_VERSION. */
 export function migrateToCurrent(data: TableData, fromVersion: number): TableData {

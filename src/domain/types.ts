@@ -108,6 +108,8 @@ export interface Profile extends SyncFields {
    * tilastoihin kuten muutkin. Puuttuu = eivät ole mukana (oletus).
    */
   internalInStats?: boolean;
+  /** Unen seuranta (15.12.2026): aamukuittaus, jaksaminen ja ikäsuositus. Puuttuu = pois. Ei jaettavissa koosteissa. */
+  sleep?: boolean;
   sortOrder: number;
   archived: boolean;
   createdAt: Timestamp;
@@ -593,6 +595,25 @@ export interface TacticBoard extends SyncFields {
   tokens: BoardToken[];
   strokes: BoardStroke[];
   createdAt: Timestamp;
+}
+
+/** Jaksaminen päivällä (15.12.2026): 1 väsynyt, 2 ok, 3 pirteä. */
+export type Energy = 1 | 2 | 3;
+
+/**
+ * Uni (skeema v8, 15.12.2026): yksi rivi per profiili ja päivä. Päivä on heräämispäivä: yöuni on edeltävän illan
+ * nukkumaanmenosta tämän aamun heräämiseen. Päiväunet ja jaksaminen koskevat samaa päivää. Yö on kirjattu, kun
+ * sekä nukkumaanmeno että herätys on annettu.
+ */
+export interface SleepLog extends SyncFields {
+  id: UUID; // z:<profileId>:<date>
+  profileId: UUID;
+  date: ISODate;
+  bedtime?: HHmm;
+  wake?: HHmm;
+  /** Päiväunet minuutteina (alle kouluikäiset). */
+  napMin?: number;
+  energy?: Energy;
 }
 
 /** Seuralle tallennettu ryhmä ja ikäluokka (17.11.2026): valittavissa nimeä kirjoitettaessa. */

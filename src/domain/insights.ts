@@ -13,7 +13,7 @@ import type { PeriodReport } from './report';
 import type { ActivityType, DayTotals, ISODate, Profile, Session, TemplateItem, UUID, Weekday } from './types';
 
 /** Lähdetaso: virallinen suositus, tutkimus (vaihe 2) tai sovelluksen oma tulkinta. */
-export type InsightTier = 'official' | 'research' | 'app';
+export type InsightTier = 'official' | 'research' | 'app' | 'sleep';
 
 export type InsightId =
   | 'mvpa_avg'
@@ -25,7 +25,9 @@ export type InsightId =
   | 'adult_muscle'
   | 'hours_vs_age'
   | 'no_rest_day'
-  | 'load_spike';
+  | 'load_spike'
+  | 'sleep_short'
+  | 'sleep_energy';
 
 export interface Insight {
   id: InsightId;
@@ -86,6 +88,8 @@ export interface InsightInput {
   load?: boolean;
   /** Liikkumissuosituksen huomiot (oletus päällä). */
   rec?: boolean;
+  /** Unihuomiot (15.12.2026), kun profiilissa unen seuranta: valmiiksi lasketut (domain/sleepInsights). */
+  sleep?: Insight[];
 }
 
 /** Vähintään näin monta vertailtavaa päivää, jotta päivämäärätavoitteet ovat reiluja. */
@@ -325,6 +329,8 @@ export function weekInsights(input: InsightInput): InsightResult {
   const base = { insights: [] as Insight[], unconfirmed: report.adherence.unconfirmed, validDays: ev.n };
   const rec = input.rec !== false;
   const loadOn = input.load !== false && report.group.group !== 'adult';
+  const sleep = input.sleep ?? [];
+  if (report.period.end < today && !rec && !loadOn) return sleep.length ? { ...base, state: 'insights', insights: sleep } : { ...base, state: 'off' };
   if (!rec && !loadOn) return { ...base, state: 'off' };
   if (report.period.end >= today) return { ...base, state: 'current' };
   if (!ev.evaluable) return { ...base, state: 'none' };
@@ -357,5 +363,7 @@ export function weekInsights(input: InsightInput): InsightResult {
   insights.forEach((i, k) => {
     if (i.option && insights.slice(0, k).some((x) => x.option === i.option)) delete i.option;
   });
+  // Unihuomiot liikkumisen huomioiden jälkeen (ne eivät riipu liikkumisen kirjauksista, mutta näytetään samalla portilla).
+  insights.push(...sleep);
   return { ...base, state: insights.length ? 'insights' : 'ok', insights };
 }

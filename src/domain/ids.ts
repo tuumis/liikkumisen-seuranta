@@ -18,6 +18,8 @@ export const trainingSelfId = (sessionId: UUID): UUID => `w:${sessionId}`;
 
 /** Päivämerkintä: f:<profileId>:<date>. */
 export const dayFlagId = (profileId: UUID, date: ISODate): UUID => `f:${profileId}:${date}`;
+/** Unirivi (15.12.2026): yksi per profiili ja heräämispäivä. */
+export const sleepLogId = (profileId: UUID, date: ISODate): UUID => `z:${profileId}:${date}`;
 
 /** Asetusrivin kiinteä tunniste. */
 export const SETTINGS_ID = 'settings' as const;

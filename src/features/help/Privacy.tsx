@@ -16,7 +16,7 @@ const SECTIONS: { h: string; p: string[] }[] = [
   {
     h: 'Mitä sovellukseen tallennetaan',
     p: [
-      'Syötät tiedot itse: profiilien nimet tai kutsumanimet, syntymävuosi ja koulun aloitus, liikuntakerrat ja arkiliikunnan arviot, jalkapallon pelit, tulokset ja päiväkirja sekä itse lisäämäsi kuvat. Asetukset, kuten teema, tallentuvat selaimen paikalliseen tallennustilaan.',
+      'Syötät tiedot itse: profiilien nimet tai kutsumanimet, syntymävuosi ja koulun aloitus, liikuntakerrat ja arkiliikunnan arviot, jalkapallon pelit, tulokset ja päiväkirja, unen seurannan kellonajat ja jaksamismerkinnät (jos otettu käyttöön) sekä itse lisäämäsi kuvat. Asetukset, kuten teema, tallentuvat selaimen paikalliseen tallennustilaan.',
     ],
   },
   {

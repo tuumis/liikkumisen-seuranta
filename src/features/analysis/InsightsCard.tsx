@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, isoWeek, weekPeriod } from '../../domain/dates';
 import { weekInsights, type Insight, type InsightResult, type InsightTier } from '../../domain/insights';
+import { sleepInsights } from '../../domain/sleepInsights';
 import type { ActivityType, ISODate, Profile } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Card } from '../../ui/components';
@@ -17,6 +18,7 @@ const TIER_LABEL: Record<InsightTier, string> = {
   official: 'Liikkumissuositus',
   research: 'Tutkimus',
   app: 'Sovelluksen tulkinta',
+  sleep: 'Unisuositus',
 };
 
 /** Viikon huomiot; undefined, kun data on vielä tulossa. */
@@ -34,9 +36,15 @@ export function useWeekInsights(profile: Profile | undefined, weekStart: ISODate
     async () => (profile ? { key: `${profile.id}|${weekStart}`, rows: await repo.sessionsInRange(profile.id, from, to) } : undefined),
     [profile?.id, from, to],
   );
+  // Unihuomiot (15.12.2026): viikko ja viisi edeltävää, vain kun unen seuranta on päällä.
+  const sleepLogs = useLiveQuery(
+    async () => (profile?.sleep ? { key: `${profile.id}|${weekStart}`, rows: await repo.sleepInRange(profile.id, addDays(weekStart, -35), to) } : { key: `${profile?.id}|${weekStart}`, rows: [] }),
+    [profile?.id, profile?.sleep, weekStart, to],
+  );
   return useMemo(() => {
     // Live-haku voi hetken palauttaa edellisen viikon raportin: vain oikean viikon tiedoista.
     if (!report || !items || !types || !sessions || sessions.key !== `${profile?.id}|${weekStart}` || report.period.start !== weekStart) return undefined;
+    if (!sleepLogs || sleepLogs.key !== `${profile?.id}|${weekStart}`) return undefined;
     const at = (r: typeof report | undefined, start: ISODate) => (r && r.period.start === start ? r : undefined);
     return weekInsights({
       report,
@@ -48,8 +56,9 @@ export function useWeekInsights(profile: Profile | undefined, weekStart: ISODate
       sessions: sessions.rows,
       rec: profile?.insightsRec !== false,
       load: profile?.insightsLoad !== false,
+      sleep: profile?.sleep ? sleepInsights(sleepLogs.rows, weekStart, profile) : undefined,
     });
-  }, [report, prev1, prev2, items, types, sessions, profile, weekStart, today]);
+  }, [report, prev1, prev2, items, types, sessions, sleepLogs, profile, weekStart, today]);
 }
 
 /** Tilan viesti, kun huomioita ei näytetä. */

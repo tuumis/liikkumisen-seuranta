@@ -93,9 +93,10 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
     trackingStart: start,
     football: true,
     coach: true,
+    sleep: true,
     heroThemeDark: DEFAULT_HERO_DARK,
   });
-  const eino = await repo.createProfile({ name: DEMO_NAMES.early, kind: 'child', birthYear: year - 5, birthMonth: 2, color: '#ea580c', trackingStart: start, football: true, heroThemeDark: DEFAULT_HERO_DARK });
+  const eino = await repo.createProfile({ name: DEMO_NAMES.early, kind: 'child', birthYear: year - 5, birthMonth: 2, color: '#ea580c', trackingStart: start, football: true, sleep: true, heroThemeDark: DEFAULT_HERO_DARK });
   await repo.setTypeHidden(eino.id, t('floorball'), true);
   // Kalenterimerkinnät (27.11.2026): arjen muut menot tällä ja ensi viikolla, yksi koko perheelle.
   await repo.saveCalendarNote({ profileId: aino.id, date: wd(0, 3), title: 'Hammaslääkäri', startTime: '14:30', endTime: '15:15', location: 'Terveyskeskus', memo: 'Kela-kortti mukaan' });
@@ -358,6 +359,25 @@ export async function seedDemo(repo: Repo, today: ISODate): Promise<DemoIds> {
     await repo.recordGameResult({ planId: plan.id }, { goalsFor: 4, goalsAgainst: 4, playerGoals: 1, played: 'full' }, today);
   }
   await einoGame(addDays(nextSat, 8), { kind: 'game', startTime: '10:30', opponent: OPPONENTS[2], location: 'Harjun halli' });
+
+  // Uni (15.12.2026): kuusi viikkoa eiliseen asti; tämän aamun yö jää kuitattavaksi. Viikonloppuaamuina myöhempään,
+  // muutama lyhyt yö (myöhäinen ilta) ja jaksaminen useimpina päivinä, lyhyen yön jälkeen useammin väsynyt.
+  const hm = (min: number) => `${String(Math.floor((((min % 1440) + 1440) % 1440) / 60)).padStart(2, '0')}:${String((((min % 1440) + 1440) % 1440) % 60).padStart(2, '0')}`;
+  const five = (x: number) => Math.round(x / 5) * 5;
+  for (let i = 42; i >= 1; i--) {
+    const date = addDays(today, -i);
+    const free = isoWeekday(date) >= 6;
+    // Edellisellä viikolla myöhäisiä iltoja (esimerkki Viikon huomioiden unihuomiosta).
+    const late = !free && (rnd() < 0.12 || (date >= wd(-1, 1) && date <= wd(-1, 5)));
+    const bedA = five((free ? 21 * 60 + 45 : 20 * 60 + 40) + (rnd() - 0.5) * 40 + (late ? 110 : 0));
+    const wakeA = five((free ? 8 * 60 + 20 : 6 * 60 + 55) + (rnd() - 0.5) * 30);
+    const shortA = wakeA + 1440 - bedA < 9 * 60;
+    const energyA = rnd() < 0.25 ? undefined : shortA ? (rnd() < 0.7 ? 1 : 2) : rnd() < 0.55 ? 3 : 2;
+    await repo.saveSleep(aino.id, date, { bedtime: hm(bedA), wake: hm(wakeA), energy: energyA as 1 | 2 | 3 | undefined });
+    const bedE = five((free ? 20 * 60 + 15 : 19 * 60 + 50) + (rnd() - 0.5) * 30);
+    const wakeE = five((free ? 7 * 60 + 30 : 6 * 60 + 50) + (rnd() - 0.5) * 30);
+    await repo.saveSleep(eino.id, date, { bedtime: hm(bedE), wake: hm(wakeE), napMin: free && rnd() < 0.5 ? 45 : undefined, energy: rnd() < 0.5 ? (pick([2, 3, 3] as const)) : undefined });
+  }
 
   await repo.setMeta('onboarded', true);
   await repo.setMeta('demoSeeded', true);

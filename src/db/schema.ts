@@ -25,6 +25,7 @@ import type {
   Profile,
   Session,
   SettingsRow,
+  SleepLog,
   Team,
   TemplateItem,
 } from '../domain/types';
@@ -48,6 +49,7 @@ export class AppDB extends Dexie {
   players!: EntityTable<Player, 'id'>;
   lineups!: EntityTable<Lineup, 'plannedSessionId'>;
   tacticBoards!: EntityTable<TacticBoard, 'id'>;
+  sleepLogs!: EntityTable<SleepLog, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
 
   constructor(name = DB_NAME) {
@@ -103,6 +105,12 @@ export class AppDB extends Dexie {
       .stores({ tacticBoards: 'id, teamId, profileId, updatedAt' })
       .upgrade(async (tx) => {
         await tx.table('meta').put({ key: 'schemaVersion', value: 7 });
+      });
+    // Versio 8: uni (15.12.2026). Uusi taulu alkaa tyhjänä (migrateV7ToV8).
+    this.version(8)
+      .stores({ sleepLogs: 'id, &[profileId+date], updatedAt' })
+      .upgrade(async (tx) => {
+        await tx.table('meta').put({ key: 'schemaVersion', value: 8 });
       });
   }
 }

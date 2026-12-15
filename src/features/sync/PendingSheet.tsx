@@ -29,6 +29,7 @@ const TABLE_LABEL: Record<SyncedTable, string> = {
   players: 'Pelaaja',
   lineups: 'Peluutus',
   tacticBoards: 'Taulun tilanne',
+  sleepLogs: 'Uni',
 };
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);

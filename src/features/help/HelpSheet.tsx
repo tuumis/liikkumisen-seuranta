@@ -31,6 +31,17 @@ const TOPICS: { q: string; a: string[] }[] = [
     ],
   },
   {
+    q: 'Miten unen seuranta toimii?',
+    a: [
+      'Unen seuranta otetaan käyttöön profiilin asetuksista (Asetukset → Profiilit → Muokkaa → Uni). Se on profiilikohtainen ja oletuksena pois päältä.',
+      'Aamulla Viikko-näkymässä on kortti "Miten X nukkui?". Nukkumaanmeno ja herätys ovat valmiina edellisen samanlaisen aamun mukaan (arkiaamu tai viikonloppuaamu), ja Kuittaa tallentaa yön. Muuta ajat avaa unipaneelin. Kuittauksen jälkeen kortissa voi merkitä päivän jaksamisen: väsynyt, ok tai pirteä. Alle kouluikäisille kirjataan myös päiväunet.',
+      'Aiemman päivän unen voi kirjata tai korjata päivän valikosta (pitkä painallus päivään tai ⋯: Kirjaa tai muokkaa unta) tai napauttamalla päivän rivin unimerkkiä (😴). Yö lasketaan heräämispäivälle.',
+      'Unta verrataan ikäsuositukseen: 6–12-vuotiaille 9–12 tuntia, 13–17-vuotiaille 8–10 tuntia ja alle kouluikäisille 10–14 tuntia vuorokaudessa päiväunet mukaan lukien (American Academy of Sleep Medicine 2016), aikuisille 7–9 tuntia ja 65 vuotta täyttäneille 7–8 tuntia (National Sleep Foundation 2015).',
+      'Analyysissa Uni-kortti näyttää viikon yöt, jaksamisen ja edellisten viikkojen keskiarvot. Viikon huomioissa näkyy, jos viikon uni jäi keskimäärin alle suosituksen tai jos lyhyiden öiden jälkeen jaksaminen on merkitty väsyneeksi selvästi useammin. Ne ovat havaintoja omista merkinnöistä, eivät terveysneuvoja, eikä sovellus laske vireystilaa.',
+      'Uni näkyy vain tässä sovelluksessa: se ei ole mukana Jaa valmentajalle -koosteessa eikä PDF-raportissa. Se synkronoituu ja on varmuuskopiossa muiden tietojen tapaan.',
+    ],
+  },
+  {
     q: 'Mitä kevyt, reipas ja rasittava tarkoittavat?',
     a: [
       'Kevyt: ei hengästytä (esim. rauhallinen kävely).',

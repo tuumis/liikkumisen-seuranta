@@ -31,6 +31,7 @@ export function DaySheet({
   onAdd,
   onPlan,
   onInjury,
+  onSleep,
 }: {
   date: ISODate | null;
   flag?: DayFlag;
@@ -41,6 +42,8 @@ export function DaySheet({
   onPlan?: (date: ISODate) => void;
   /** Loukkaantumisjakson merkintä tai muokkaus (24.11.2026). */
   onInjury?: (date: ISODate) => void;
+  /** Unen kirjaus tai muokkaus (15.12.2026), kun profiilissa Unen seuranta. */
+  onSleep?: (date: ISODate) => void;
 }) {
   const toast = useToast();
   const today = todayFn();
@@ -76,6 +79,11 @@ export function DaySheet({
           {date > today && onPlan && (
             <Button className="w-full" onClick={() => onPlan(date)}>
               <IconPlus size="1rem" /> Suunnittele kerta tälle päivälle
+            </Button>
+          )}
+          {onSleep && date <= today && (
+            <Button variant="secondary" className="w-full" onClick={() => onSleep(date)}>
+              Kirjaa tai muokkaa unta
             </Button>
           )}
           {(Object.keys(FLAG_ACTION) as Exclude<DayFlagReason, 'injured'>[])

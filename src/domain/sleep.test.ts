@@ -1,0 +1,83 @@
+// Unen seuranta (15.12.2026): suositus, kesto ja esitäyttö.
+
+import { describe, expect, it } from 'vitest';
+import { ageInMonths, defaultNight, durationText, nightMinutes, prefillNight, sleepMinutes, sleepRecommendation, sleepStatus, tracksNaps } from './sleep';
+import type { SleepLog } from './types';
+
+const p = (birthYear: number, birthMonth = 1, extra = {}) => ({ birthYear, birthMonth, ...extra });
+const log = (date: string, bedtime?: string, wake?: string, over: Partial<SleepLog> = {}): SleepLog => ({ id: `z:p:${date}`, profileId: 'p', date, bedtime, wake, updatedAt: 'x', updatedBy: 'd', ...over });
+
+describe('sleepRecommendation', () => {
+  it('ikäryhmät AASM 2016 ja NSF 2015', () => {
+    const on = '2026-12-15';
+    expect(sleepRecommendation(p(2026, 11), on)).toBeNull(); // alle 4 kk
+    expect(sleepRecommendation(p(2026, 5), on)).toMatchObject({ minH: 12, maxH: 16, withNaps: true });
+    expect(sleepRecommendation(p(2025, 1), on)).toMatchObject({ minH: 11, maxH: 14, withNaps: true });
+    expect(sleepRecommendation(p(2022, 1), on)).toMatchObject({ minH: 10, maxH: 13, withNaps: true });
+    expect(sleepRecommendation(p(2017, 1), on)).toMatchObject({ minH: 9, maxH: 12, withNaps: false });
+    expect(sleepRecommendation(p(2011, 1), on)).toMatchObject({ minH: 8, maxH: 10 });
+    expect(sleepRecommendation(p(1985, 1), on)).toMatchObject({ minH: 7, maxH: 9 });
+    expect(sleepRecommendation(p(1950, 1), on)).toMatchObject({ minH: 7, maxH: 8 });
+  });
+  it('rajat: 6 v täyttänyt on 6–12-ryhmässä, 13 v täyttänyt 13–17-ryhmässä', () => {
+    expect(sleepRecommendation(p(2020, 12), '2026-12-15')?.minH).toBe(9);
+    expect(sleepRecommendation(p(2020, 12), '2026-12-14')?.minH).toBe(10);
+    expect(sleepRecommendation(p(2013, 12), '2026-12-15')?.minH).toBe(8);
+  });
+  it('ikä kuukausina', () => {
+    expect(ageInMonths(2026, 8, '2026-12-15')).toBe(4);
+    expect(ageInMonths(2026, 8, '2026-12-14')).toBe(3);
+  });
+  it('päiväunet alle kouluikäisille', () => {
+    expect(tracksNaps(p(2022, 1), '2026-12-15')).toBe(true);
+    expect(tracksNaps(p(2017, 1), '2026-12-15')).toBe(false);
+  });
+});
+
+describe('kesto', () => {
+  it('yö yli puolenyön ja puolenyön jälkeen', () => {
+    expect(nightMinutes('21:00', '07:00')).toBe(600);
+    expect(nightMinutes('00:30', '07:00')).toBe(390);
+    expect(nightMinutes('07:00', '07:00')).toBe(1440);
+  });
+  it('päiväunet vain, kun suositus sisältää ne; yötä ilman ei kestoa', () => {
+    const l = log('2026-12-15', '20:00', '06:30', { napMin: 60 });
+    expect(sleepMinutes(l, true)).toBe(690);
+    expect(sleepMinutes(l, false)).toBe(630);
+    expect(sleepMinutes(log('2026-12-15', undefined, undefined, { energy: 2 }), true)).toBeNull();
+  });
+  it('tila suositukseen nähden ja teksti', () => {
+    const rec = { minH: 9, maxH: 12, withNaps: false, label: '', source: '' };
+    expect(sleepStatus(539, rec)).toBe('below');
+    expect(sleepStatus(540, rec)).toBe('within');
+    expect(sleepStatus(721, rec)).toBe('above');
+    expect(durationText(630)).toBe('10 h 30 min');
+    expect(durationText(540)).toBe('9 h');
+    expect(durationText(45)).toBe('45 min');
+  });
+});
+
+describe('esitäyttö', () => {
+  const rec = { minH: 9, maxH: 12, withNaps: false, label: '', source: '' };
+  it('oletus suositusvälin keskeltä, herätys 7.00', () => {
+    expect(defaultNight(rec)).toEqual({ bedtime: '20:30', wake: '07:00' });
+    expect(defaultNight({ minH: 10, maxH: 13, withNaps: true, label: '', source: '' })).toEqual({ bedtime: '21:00', wake: '07:00' });
+    expect(defaultNight(null)).toEqual({ bedtime: '23:00', wake: '07:00' });
+  });
+  it('samanlainen aamu ensin (arki / viikonloppu), sitten viimeisin', () => {
+    const logs = [log('2026-12-12', '22:00', '09:00'), log('2026-12-14', '20:45', '06:45'), log('2026-12-13', undefined, undefined, { energy: 3 })];
+    expect(prefillNight(logs, '2026-12-15', rec)).toEqual({ bedtime: '20:45', wake: '06:45', from: 'same' }); // ti ← ma
+    expect(prefillNight(logs, '2026-12-19', rec)).toEqual({ bedtime: '22:00', wake: '09:00', from: 'same' }); // la ← la
+    expect(prefillNight([log('2026-12-14', '20:45', '06:45')], '2026-12-19', rec).from).toBe('last');
+    expect(prefillNight([log('2026-11-01', '20:45', '06:45')], '2026-12-15', rec).from).toBe('default');
+  });
+});
+
+describe('clockFi', () => {
+  it('piste ja ei etunollaa', async () => {
+    const { clockFi } = await import('./sleep');
+    expect(clockFi('06:45')).toBe('6.45');
+    expect(clockFi('21:30')).toBe('21.30');
+    expect(clockFi('00:15')).toBe('0.15');
+  });
+});

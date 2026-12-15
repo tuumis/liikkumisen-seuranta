@@ -35,6 +35,13 @@ import { isEstimateConfirmation } from '../../domain/hours';
 import { earlyYearsDay } from '../../domain/aggregate';
 import { DAY_TARGET, dayGoalMet } from '../../domain/dayTarget';
 
+/** Päivän uni riville (15.12.2026). */
+export interface DaySleep {
+  text: string;
+  below: boolean;
+  onOpen: () => void;
+}
+
 export function DayRow({
   index = 0,
   date,
@@ -51,6 +58,7 @@ export function DayRow({
   onFootball,
   types,
   flag,
+  sleep,
   barTarget,
   earlyYears,
   schoolAge,
@@ -87,6 +95,8 @@ export function DayRow({
   onFootball: (s: Session) => void;
   types: Map<UUID, ActivityType>;
   flag?: DayFlag;
+  /** Päivän uni (15.12.2026), kun profiilissa unen seuranta; napautus avaa unipaneelin. */
+  sleep?: DaySleep;
   barTarget: number;
   /** Alle kouluikäinen: päivän ✓, kun 3 h liikkumista (kesto) ja 1 h vauhdikasta täyttyvät. */
   earlyYears?: boolean;
@@ -163,6 +173,17 @@ export function DayRow({
             {isToday && <span className="sr-only"> ({dayLabel(date)})</span>}
           </div>
           {flag && <span className="whitespace-nowrap inline-block rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">{FLAG_LABEL[flag.reason]}</span>}
+          {sleep && (
+            <button
+              type="button"
+              onClick={sleep.onOpen}
+              className={`press hit whitespace-nowrap inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${sleep.below ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-[var(--surface-sunk)] text-slate-700 ring-slate-200'}`}
+              aria-label={`Yöuni ${sleep.text}${sleep.below ? ', alle suosituksen' : ''}. Muokkaa unta`}
+              title={sleep.below ? 'Yöuni, alle suosituksen' : 'Yöuni'}
+            >
+              <span aria-hidden>😴</span> {sleep.text}
+            </button>
+          )}
           {earlyYears && totals && !isFuture && !flag && earlyYearsDay(totals).met && (
             <span className="whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-green-700 px-2 py-0.5 text-xs font-bold text-white" title="Päiväsuositus täyttyi: vähintään 3 h liikkumista, josta 1 h vauhdikasta">
               <IconCheck size="0.75rem" strokeWidth={3} /> Suositus

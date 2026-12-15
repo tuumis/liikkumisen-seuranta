@@ -48,6 +48,7 @@ export type ProfileFormValues = Pick<Profile, 'name' | 'kind' | 'birthYear' | 'b
   internalInStats: Profile['internalInStats'];
   insightsRec: Profile['insightsRec'];
   insightsLoad: Profile['insightsLoad'];
+  sleep: Profile['sleep'];
 };
 
 export function ProfileForm({
@@ -90,6 +91,7 @@ export function ProfileForm({
   // Viikon huomiot (24.11.2026): oletuksena päällä; vain poisto tallennetaan.
   const [insightsRec, setInsightsRec] = useState(initial?.insightsRec !== false);
   const [insightsLoad, setInsightsLoad] = useState(initial?.insightsLoad !== false);
+  const [sleepOn, setSleepOn] = useState(initial?.sleep === true);
   // Oletus = luontipäivä (uudella profiililla tänään); vain poikkeava päivä tallennetaan.
   const defaultStart = initial ? timestampToLocalDate(initial.createdAt) : today();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -183,6 +185,7 @@ export function ProfileForm({
         internalInStats: football ? (internalOn ? true : undefined) : initial?.internalInStats,
         insightsRec: insightsRec ? undefined : false,
         insightsLoad: insightsLoad ? undefined : false,
+        sleep: sleepOn ? true : undefined,
       });
     } finally {
       setSaving(false);
@@ -329,6 +332,16 @@ export function ProfileForm({
             text="Oman seuran joukkuetta vastaan pelatut pelit lasketaan tuloksiin, maaleihin ja tilastoihin kuten muutkin. Pois päältä ne näkyvät pelilistassa, mutta eivät tuloksissa."
           />
         )}
+      </fieldset>
+
+      <fieldset>
+        <legend className="text-sm font-medium text-slate-700">Uni</legend>
+        <Switch
+          on={sleepOn}
+          onChange={setSleepOn}
+          label="Unen seuranta"
+          text="Aamulla Viikko-näkymässä yöuni kuitataan yhdellä napautuksella; vertailu ikäsuositukseen ja halutessa päivän jaksaminen. Näkyy vain tässä sovelluksessa, ei jaettavissa koosteissa."
+        />
       </fieldset>
 
       <fieldset>

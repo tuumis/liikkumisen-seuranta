@@ -6,7 +6,7 @@ import { findFinnishClub } from '../domain/finnishClubs';
 import { cleanPlayerInput, LINEUP_NOTE_MAX, MAX_PLAYERS, type PlayerInput } from '../domain/players';
 import { Dexie, type Table } from 'dexie';
 import { CURRENT_SCHEMA_VERSION, SYNCED_TABLES } from '../domain/migrations';
-import { activityTypeId, dayFlagId, newId, plannedSessionId, sessionIdFromPlanned, SETTINGS_ID, trainingSelfId } from '../domain/ids';
+import { activityTypeId, dayFlagId, sleepLogId, newId, plannedSessionId, sessionIdFromPlanned, SETTINGS_ID, trainingSelfId } from '../domain/ids';
 import { computeSessionMinutes, DEFAULT_GAME_WARMUP_MIN, DEFAULT_PLAY_SHARE, INTENSITY_PRESETS, isIntensityPreset, roundMinutes, partsShares, supportsParts } from '../domain/intensity';
 import { defaultGameLength, DEFAULT_WARMUP_MIN, isIdentityOrder, legacyTournamentStart, sortGamesByTime, timeOrder, tournamentStart } from '../domain/tournamentTime';
 import { permuteLineupGames } from '../domain/lineupOrder';
@@ -25,6 +25,7 @@ import type {
   Category,
   DayFlag,
   DayFlagReason,
+  SleepLog,
   DeviceId,
   Effort,
   Estimate,
@@ -424,7 +425,7 @@ export function createRepositories(db: AppDB = defaultDb) {
   }
 
   type ProfileInput = Pick<Profile, 'name' | 'kind' | 'birthYear' | 'birthMonth' | 'color'> &
-    Partial<Pick<Profile, 'schoolStart' | 'groupOverride' | 'trackingStart' | 'photo' | 'football' | 'hiddenTypeIds' | 'insightsRec' | 'insightsLoad' | 'heroTheme' | 'heroThemeDark' | 'shirtNumber' | 'coach' | 'internalInStats'>>;
+    Partial<Pick<Profile, 'schoolStart' | 'groupOverride' | 'trackingStart' | 'photo' | 'football' | 'hiddenTypeIds' | 'insightsRec' | 'insightsLoad' | 'heroTheme' | 'heroThemeDark' | 'shirtNumber' | 'coach' | 'internalInStats' | 'sleep'>>;
 
   async function createProfile(input: ProfileInput): Promise<Profile> {
     const all = await db.profiles.toArray();
@@ -3219,6 +3220,42 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (existing && !existing.deletedAt) await softDelete(db.dayFlags, id);
   }
 
+  // ---------- uni (15.12.2026) ----------
+
+  async function sleepInRange(profileId: UUID, from: ISODate, to: ISODate): Promise<SleepLog[]> {
+    const rows = await db.sleepLogs.where('[profileId+date]').between([profileId, from], [profileId, to], true, true).toArray();
+    return live(rows);
+  }
+
+  type SleepPatch = Partial<Pick<SleepLog, 'bedtime' | 'wake' | 'napMin' | 'energy'>>;
+
+  /**
+   * Päivän unirivin muutos: patchin undefined tyhjentää kentän. Jos rivistä ei jää mitään (ei yötä, päiväunia eikä
+   * jaksamista), se poistetaan. Poistettu rivi herätetään henkiin putilla. Palauttaa edellisen tilan kumoamista varten.
+   */
+  async function saveSleep(profileId: UUID, date: ISODate, patch: SleepPatch): Promise<SleepPatch | null> {
+    const id = sleepLogId(profileId, date);
+    return db.transaction('rw', db.sleepLogs, db.meta, async () => {
+      const cur = await db.sleepLogs.get(id);
+      const alive = cur && !cur.deletedAt ? cur : undefined;
+      const prev: SleepPatch | null = alive ? { bedtime: alive.bedtime, wake: alive.wake, napMin: alive.napMin, energy: alive.energy } : null;
+      const merged: SleepPatch = { ...(prev ?? {}), ...patch };
+      const fields = Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined && v !== '')) as SleepPatch;
+      if (Object.keys(fields).length === 0) {
+        if (alive) await softDelete(db.sleepLogs, id);
+        return prev;
+      }
+      const row: SleepLog = await stamp({ id, profileId, date, ...fields });
+      await db.sleepLogs.put(row);
+      return prev;
+    });
+  }
+
+  /** Kumoaa saveSleepin: palauttaa edellisen tilan (null = riviä ei ollut). */
+  async function restoreSleep(profileId: UUID, date: ISODate, prev: SleepPatch | null): Promise<void> {
+    await saveSleep(profileId, date, prev ?? { bedtime: undefined, wake: undefined, napMin: undefined, energy: undefined });
+  }
+
   // ---------- loukkaantumisjakso (24.11.2026) ----------
 
   /** Päivän sisältävä loukkaantumisjakso (domain/injury), tai null. */
@@ -3480,6 +3517,9 @@ export function createRepositories(db: AppDB = defaultDb) {
     dayFlagsInRange,
     setDayFlag,
     clearDayFlag,
+    sleepInRange,
+    saveSleep,
+    restoreSleep,
     getSettings,
     updateSettings,
     getDeviceRole,

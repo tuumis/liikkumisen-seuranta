@@ -293,6 +293,7 @@ export function Landing({ onUnlock, linkFailed, returning = false }: { onUnlock:
             'Sekuntikello: kellota treenin tai lenkin todellinen aika, ja kerta kirjautuu valmiiksi',
             'Kerran voi lisätä viikkorytmiin suoraan viikolta: Toista joka viikko',
             'Poissaolot ja peruutukset merkitään syineen',
+            'Halutessa unen seuranta: yöuni kuitataan aamulla, vertailu ikäsuositukseen ja päivän jaksaminen',
             'Muut menot, kuten hammaslääkäri tai mummolan kyläily, kalenterimerkintöinä viikolle ja pelikalenteriin',
           ]}
         >
@@ -308,6 +309,7 @@ export function Landing({ onUnlock, linkFailed, returning = false }: { onUnlock:
             'Kouluikäisillä 60 minuuttia reipasta ja rasittavaa liikuntaa päivässä',
             'Alle kouluikäisillä kolme tuntia liikkumista päivässä',
             'Viikon huomiot: suosituksen toteutuminen ja ohjatun urheilun kuormitus tutkimustiedon valossa',
+            'Uni ikäsuositusta vasten ja havainnot jaksamisesta, kun unen seuranta on päällä',
             'Raportti kaudesta PDF-tiedostona',
             'Jaa valmentajalle: kooste koko liikunnasta ja kuormituksesta viikoittain',
           ]}
