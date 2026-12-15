@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.210',
+    date: '15.12.2026',
+    items: ['Tulosten Vastustajat-, Turnaukset- ja muut tilastokortit näyttävät aluksi 10 pelatuinta riviä. Loput saa esiin Näytä kaikki -painikkeella, joten kortit pysyvät lyhyinä vuosienkin jälkeen.'],
+  },
+  {
     version: '1.1.209',
     date: '15.12.2026',
     items: [

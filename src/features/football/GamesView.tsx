@@ -484,10 +484,23 @@ function GroupList({ groups }: { groups: GroupedSummary[] }) {
   );
 }
 
+/** Ryhmäkortin rivit aluksi (15.12.2026): pelatuimmat ensin, loput "Näytä kaikki" -painikkeella. */
+const GROUP_LIMIT = 10;
+
 function GroupCard({ title, groups }: { title: string; groups: GroupedSummary[] }) {
+  const [all, setAll] = useState(false);
+  const cut = !all && groups.length > GROUP_LIMIT;
   return (
     <Card title={title}>
-      <GroupList groups={groups} />
+      <GroupList groups={cut ? groups.slice(0, GROUP_LIMIT) : groups} />
+      {groups.length > GROUP_LIMIT && (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-2">
+          <span className="text-xs text-slate-500">{cut ? `${GROUP_LIMIT} pelatuinta / ${groups.length}` : `Kaikki ${groups.length}`}</span>
+          <Button variant="ghost" className="!px-2 text-sm" onClick={() => setAll(!all)} aria-expanded={all}>
+            {cut ? `Näytä kaikki (${groups.length})` : 'Näytä vähemmän'}
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }

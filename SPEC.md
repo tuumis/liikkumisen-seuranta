@@ -2223,3 +2223,7 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     - Sarakkeet: Päivä, Tyyppi, Laji, Tapahtuma, Peli nro, Oma joukkue, Vastustaja, Tehdyt, Päästetyt, Tulos (V/T/H; harjoituspelissä tyhjä), Kesto min, Omatoiminen min, Pelatut min, Pelasi, Pelaajan maalit, Pelipaikka, Taso, Pelimuoto, Arvio (1–5), Viihtyminen, Harjoitellut asiat, Kommentti, Pelin kommentti, Muistiinpano.
     - Tallennus `saveFile`-funktiolla ilman awaitia ennen (iOS): puhelimella jakovalikko, PC:llä lataus. Tulosten "Vie CSV" on nyt "Vie Exceliin" ja käyttää samaa tallennusta.
   - **Testit:** diaryCsv.test.ts.
+- **15.12.2026 (1.1.210): Tilastokortit 10 riviin.** Käyttäjän kysymys: mitä Tulosten Vastustajat-taulukolle tapahtuu, kun merkintöjä kertyy paljon.
+  - Kortissa on rivi per vastustaja (ei per peli), pelatuin ensin; laskenta on nopea. Kun Kausi on Kaikki, usean vuoden jälkeen vastustajia voi olla 60–100, ja kortista tulee usean ruudun mittainen.
+  - `GroupCard` (Oma joukkue, Vastustajat, Turnaukset, Taso, Pelimuoto, Tulokset pelipaikoittain) näyttää aluksi 10 pelatuinta riviä. Alla teksti "10 pelatuinta / N" ja painike "Näytä kaikki (N)", avattuna "Näytä vähemmän" (aria-expanded). Alle 11 rivin kortit eivät muutu.
+  - Kaudet ja vuodet -kortti ennallaan: kausia kertyy kaksi vuodessa.
