@@ -38,8 +38,12 @@ import { IconChevronLeft, IconShare, IconUsers } from '../../ui/icons';
 import { InfoLink, SHARE_PILL } from '../../ui/InfoLink';
 import { openResultShare } from '../share/ResultShare';
 import { PlayerCard } from './PlayerCard';
+import { ShowMore } from '../../ui/ShowMore';
+import { saveFile } from '../sync/fileIO';
 
 const ALL = '';
+/** Pelilistan erä (15.12.2026): peli tai turnaus kerrallaan, uusimmat ensin. */
+const GAME_PAGE = 30;
 
 export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () => void }) {
   const data = useFootball(profile.id);
@@ -75,6 +79,9 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
   const [year, setYear] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [opponent, setOpponent] = useState(ALL);
+  // Listoissa ensin uusimmat (15.12.2026); tilastot lasketaan aina kaikista valintaan osuvista.
+  const [shownGames, setShownGames] = useState(GAME_PAGE);
+  const [shownFriendly, setShownFriendly] = useState(GAME_PAGE);
 
   const all = useMemo(() => (data ? gameRows(data.sessions, data.details, data.types) : []), [data]);
   // Harjoituspelit (17.11.2026): omana listanaan; tilastoissa (V–T–H, pelien määrä, peliaika) vain valittuina (28.11.2026).
@@ -130,15 +137,8 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
   const byFormat = summarizeBy(statRows, (r) => r.format).sort((a, b) => parseInt(a.label) - parseInt(b.label));
   const byPosition = summarizeByPosition(statRows);
 
-  function exportCsv() {
-    const blob = new Blob([gamesCsv(rows)], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `pelit-${profile.name.replace(/[^\p{L}\p{N}_-]+/gu, '_')}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+  // Puhelimella jakovalikko (Tallenna Tiedostoihin), PC:llä lataus; ei awaitia ennen (iOS).
+  const exportCsv = () => void saveFile(`pelit-${profile.name.replace(/[^\p{L}\p{N}_-]+/gu, '_')}.csv`, gamesCsv(rows), 'text/csv');
 
   // Ryhmitellään listaa varten: turnauksen pelit turnauksen nimen alle.
   const groups: { key: string; title?: string; rows: GameRow[] }[] = [];
@@ -153,7 +153,15 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
   const select = (label: string, value: string, set: (v: string) => void, opts: [string, string][]) => (
     <label className="block min-w-0">
       <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
-      <select className={inputClass} value={value} onChange={(e) => set(e.target.value)}>
+      <select
+        className={inputClass}
+        value={value}
+        onChange={(e) => {
+          set(e.target.value);
+          setShownGames(GAME_PAGE);
+          setShownFriendly(GAME_PAGE);
+        }}
+      >
         <option value={ALL}>Kaikki</option>
         {opts.map(([v, l]) => (
           <option key={v} value={v}>
@@ -199,14 +207,14 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
       </div>
 
       <div className="space-y-4 lg:col-span-7 @4xl:col-span-8">
-      <Card title={`Pelit (${listed.games})`} action={rows.length > 0 ? <Button variant="ghost" onClick={exportCsv}>Vie CSV</Button> : undefined}>
+      <Card title={`Pelit (${listed.games})`} action={rows.length > 0 ? <Button variant="ghost" onClick={exportCsv}>Vie Exceliin</Button> : undefined}>
         {data && groups.length === 0 && (
           <EmptyState art="ball" title="Ei pelejä valinnoilla" compact>
             Pelatut pelit ja turnaukset näkyvät tässä tuloksineen.
           </EmptyState>
         )}
         <ul className="space-y-2">
-          {groups.map((g) => (
+          {groups.slice(0, shownGames).map((g) => (
             <li key={g.key}>
               {g.title && (
                 // Painikkeet rivittyvät otsikon alle kapealla näytöllä (29.11.2026): aiemmin teksti meni niiden alle.
@@ -225,14 +233,19 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
             </li>
           ))}
         </ul>
-        {rows.length > 0 && <p className="mt-2 text-xs text-slate-500">CSV: yksi rivi per peli, puolipiste-erotin; avautuu suomenkielisessä Excelissä. Tiedosto sisältää lapsen tietoja.</p>}
+        {groups.length > shownGames && (
+          <div className="mt-3">
+            <ShowMore shown={shownGames} total={groups.length} step={GAME_PAGE} unit="tapahtumaa" onMore={() => setShownGames((n) => n + GAME_PAGE)} onAll={() => setShownGames(groups.length)} />
+          </div>
+        )}
+        {rows.length > 0 && <p className="mt-2 text-xs text-slate-500">Vie Exceliin: kaikki valintoihin osuvat pelit, yksi rivi per peli (CSV-tiedosto, avautuu Excelissä). Tiedosto sisältää lapsen tietoja.</p>}
       </Card>
 
       {friendlyGroups.length > 0 && (
         <Card title={`Harjoituspelit (${friendlyGroups.length})`}>
           <p className="-mt-1 mb-2 text-xs text-slate-500">Harjoituspeli on tilastoissa (pelien määrä, V–T–H, maalit ja peliaika) vain, jos sille on valittu Mukaan tilastoihin.</p>
           <ul className="space-y-2">
-            {friendlyGroups.map((g) => (
+            {friendlyGroups.slice(0, shownFriendly).map((g) => (
               <li key={g.key}>
                 <div className="mb-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
                   <span className="min-w-[min(100%,14rem)] flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">🤝 Harjoituspeli · {dayLabel(g.rows[0].date)}</span>
@@ -248,6 +261,11 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
               </li>
             ))}
           </ul>
+          {friendlyGroups.length > shownFriendly && (
+            <div className="mt-3">
+              <ShowMore shown={shownFriendly} total={friendlyGroups.length} step={GAME_PAGE} unit="harjoituspeliä" onMore={() => setShownFriendly((n) => n + GAME_PAGE)} onAll={() => setShownFriendly(friendlyGroups.length)} />
+            </div>
+          )}
         </Card>
       )}
 

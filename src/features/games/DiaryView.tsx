@@ -14,8 +14,13 @@ import { useToast } from '../../ui/Toast';
 import { TypeIcon } from '../week/Dashboard';
 import { FootballPanel } from '../football/FootballPanel';
 import { useFootball } from '../football/useFootball';
+import { saveFile } from '../sync/fileIO';
+import { diaryCsv, diaryCsvName } from './diaryCsv';
+import { ShowMore } from '../../ui/ShowMore';
 
 type Filter = 'all' | 'training' | 'games';
+/** Näytettävien merkintöjen erä (15.12.2026): pitkä historia ei hidasta avaamista eikä hakua. */
+const PAGE = 50;
 type Layout = 'cards' | 'table';
 
 function readLayout(): Layout {
@@ -28,9 +33,23 @@ function readLayout(): Layout {
 
 export function DiaryView({ profile }: { profile: Profile }) {
   const data = useFootball(profile.id);
-  const [filter, setFilter] = useState<Filter>('all');
-  const [onlyCommented, setOnlyCommented] = useState(false);
-  const [query, setQuery] = useState('');
+  const [filter, setFilterState] = useState<Filter>('all');
+  const [onlyCommented, setOnlyCommentedState] = useState(false);
+  const [query, setQueryState] = useState('');
+  const [shown, setShown] = useState(PAGE);
+  // Haku ja suodattimet koskevat koko historiaa; vaihdettaessa näytetään taas ensimmäinen erä.
+  const setQuery = (v: string) => {
+    setQueryState(v);
+    setShown(PAGE);
+  };
+  const setFilter = (v: Filter) => {
+    setFilterState(v);
+    setShown(PAGE);
+  };
+  const setOnlyCommented = (v: boolean) => {
+    setOnlyCommentedState(v);
+    setShown(PAGE);
+  };
   const [panel, setPanel] = useState<Session | null>(null);
   const [layout, setLayoutState] = useState<Layout>(readLayout);
   // Kerran tiedot aukeavat aina paneeliin (PC:llä oikeasta reunasta kuten muut muokkausikkunat); lista on koko
@@ -65,12 +84,18 @@ export function DiaryView({ profile }: { profile: Profile }) {
       .sort((a, b) => b.s.date.localeCompare(a.s.date) || b.s.createdAt.localeCompare(a.s.createdAt));
   }, [data, filter, onlyCommented, query]);
 
+  const visible = entries.slice(0, shown);
+  const left = entries.length - visible.length;
+  const monthTotal = new Map<string, number>();
+  for (const e of entries) monthTotal.set(e.s.date.slice(0, 7), (monthTotal.get(e.s.date.slice(0, 7)) ?? 0) + 1);
   const byMonth = new Map<string, typeof entries>();
-  for (const e of entries) {
+  for (const e of visible) {
     const k = e.s.date.slice(0, 7);
     byMonth.set(k, [...(byMonth.get(k) ?? []), e]);
   }
   const commented = (data?.sessions ?? []).filter((s) => !s.deletedAt && !s.linkedTo && hasComment(s, data?.details.get(s.id))).length;
+  // Ei awaitia ennen tallennusta: puhelimella jakovalikko vaatii käyttäjän eleen (iOS).
+  const exportCsv = () => void saveFile(diaryCsvName(profile.name, data?.today ?? ''), diaryCsv(entries), 'text/csv');
 
   return (
     <div className="@container min-w-0 space-y-4">
@@ -94,9 +119,16 @@ export function DiaryView({ profile }: { profile: Profile }) {
               Vain kommentoidut
             </ToggleChip>
           </div>
-          <p className="text-xs text-slate-500">
-            {data ? `${data.sessions.filter((s) => !s.deletedAt && !s.linkedTo).length} jalkapallokertaa, joista ${commented} kommentoitu. ` : ''}Uusi kerta kirjataan Viikko-näkymän +-painikkeella.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <p className="min-w-0 flex-1 text-xs text-slate-500">
+              {data ? `${data.sessions.filter((s) => !s.deletedAt && !s.linkedTo).length} jalkapallokertaa, joista ${commented} kommentoitu. ` : ''}Uusi kerta kirjataan Viikko-näkymän +-painikkeella.
+            </p>
+            {entries.length > 0 && (
+              <Button variant="ghost" className="shrink-0 !px-2 text-sm" onClick={exportCsv} title="CSV-tiedosto, avautuu Excelissä. Mukana hakuun ja valintoihin osuvat merkinnät.">
+                Vie Exceliin ({entries.length})
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
 
@@ -116,12 +148,12 @@ export function DiaryView({ profile }: { profile: Profile }) {
           )}
         </Card>
       ) : layout === 'table' ? (
-        <DiaryTable entries={entries} onOpen={setPanel} activeId={panel?.id} />
+        <DiaryTable entries={visible} onOpen={setPanel} activeId={panel?.id} />
       ) : (
         [...byMonth.entries()].map(([month, list]) => (
           <section key={month}>
             <h3 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {formatDate(`${month}-01`, 'LLLL yyyy')} · {list.length}
+              {formatDate(`${month}-01`, 'LLLL yyyy')} · {monthTotal.get(month) ?? list.length}
             </h3>
             <ul className="space-y-2 @2xl:grid @2xl:grid-cols-2 @2xl:gap-3 @2xl:space-y-0 @min-[68rem]:grid-cols-3">
               {list.map((e) => (
@@ -131,6 +163,8 @@ export function DiaryView({ profile }: { profile: Profile }) {
           </section>
         ))
       )}
+
+      {left > 0 && <ShowMore shown={visible.length} total={entries.length} step={PAGE} onMore={() => setShown((n) => n + PAGE)} onAll={() => setShown(entries.length)} />}
 
       <FootballPanel session={panel} type={panel ? data?.types.get(panel.activityTypeId) : undefined} onClose={() => setPanel(null)} />
     </div>

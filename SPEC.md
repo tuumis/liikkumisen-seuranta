@@ -2211,3 +2211,15 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
     - alkusivun kutsutekstissä: kutsua voi pyytää sähköpostilla tai Instagram-viestillä;
     - sovelluksen Ohje-ikkunan alareunassa version, Mitä uutta- ja Tietosuoja-linkkien vieressä.
   - Linkki avautuu uuteen ikkunaan (target _blank, rel noopener noreferrer). Sovellus ei lataa mitään Instagramista, joten verkkoliikennettä tai seurantaa ei synny ennen kuin käyttäjä itse napauttaa linkkiä.
+- **15.12.2026 (1.1.209): Näytä lisää ja päiväkirjan Excel-vienti.** Käyttäjän kysymys: kasvavatko jalkapallon tulokset ja päiväkirja liian suuriksi, tarvitaanko sivujako ja voiko kaikki merkinnät viedä Exceliin.
+  - **Mittaus ennen muutosta:** esimerkkitilaan kopioitiin noin 1 200 jalkapallokertaa (noin 6–7 vuoden historia). Päiväkirja ja Tulokset aukesivat noin sekunnissa, ja päiväkirjan haku hidastui jopa sekuntiin kirjainta kohden, koska kaikki merkinnät piirrettiin kerralla. Tietokannalle määrä ei ole ongelma.
+  - **Näytä lisää sivunumeroiden sijaan** (yhteinen `ShowMore`, ui/ShowMore):
+    - Päiväkirja näyttää ensin 50 uusinta merkintää; painikkeet "Näytä N lisää" ja "Näytä kaikki". Kuukauden otsikon määrä kertoo koko kuukauden merkinnät, vaikka osa ei vielä näy.
+    - Haku ja suodattimet (Kaikki, Treenit, Pelit ja turnaukset, Vain kommentoidut) etsivät koko historiasta; vaihdettaessa näytetään taas ensimmäinen erä. Sama raja Kortit- ja Taulukko-näkymässä.
+    - Tulosten Pelit-listassa ensin 30 uusinta peliä tai turnausta, Harjoituspelit-listassa 30 harjoituspeliä. Kausi-, vuosi-, joukkue- ja vastustajavalinta palauttaa ensimmäisen erän. Tilastot, pelaajakortti ja vienti lasketaan aina kaikista valintaan osuvista.
+  - **Päiväkirjan vienti Exceliin** (`diaryCsv`, features/games/diaryCsv):
+    - Painike "Vie Exceliin (N)" hakukortissa vie juuri ne merkinnät, jotka osuvat hakuun ja valintoihin, uusimmasta vanhimpaan.
+    - CSV kuten muutkin viennit: UTF-8 BOM ja puolipiste-erotin. Rivi per treeni tai peli; turnauksen ja harjoituspelin jokainen peli omana rivinään. Kesto, omatoiminen aika, arvio, viihtyminen, tagit, kommentti ja muistiinpano vain kerran ensimmäisellä rivillä, jotta summat eivät tuplaannu.
+    - Sarakkeet: Päivä, Tyyppi, Laji, Tapahtuma, Peli nro, Oma joukkue, Vastustaja, Tehdyt, Päästetyt, Tulos (V/T/H; harjoituspelissä tyhjä), Kesto min, Omatoiminen min, Pelatut min, Pelasi, Pelaajan maalit, Pelipaikka, Taso, Pelimuoto, Arvio (1–5), Viihtyminen, Harjoitellut asiat, Kommentti, Pelin kommentti, Muistiinpano.
+    - Tallennus `saveFile`-funktiolla ilman awaitia ennen (iOS): puhelimella jakovalikko, PC:llä lataus. Tulosten "Vie CSV" on nyt "Vie Exceliin" ja käyttää samaa tallennusta.
+  - **Testit:** diaryCsv.test.ts.

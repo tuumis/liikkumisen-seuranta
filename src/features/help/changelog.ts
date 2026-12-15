@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.209',
+    date: '15.12.2026',
+    items: [
+      'Jalkapallon päiväkirja ja tulokset näyttävät ensin uusimmat merkinnät, ja loput saa esiin Näytä lisää -painikkeella. Pitkäkään historia ei hidasta sivun avaamista eikä hakua; haku ja suodattimet etsivät silti kaikista merkinnöistä.',
+      'Päiväkirjan voi viedä Exceliin: Vie Exceliin -painike tallentaa hakuun ja valintoihin osuvat merkinnät tiedostoksi (esimerkiksi vain kommentoidut tai vain pelit). Tulosten pelilistan vienti tallentaa puhelimella nyt jakovalikon kautta.',
+    ],
+  },
+  {
     version: '1.1.208',
     date: '8.12.2026',
     items: ['Sovelluksella on Instagram-tili @liikkumisenseuranta: vinkkejä liikkumiseen ja uudet ominaisuudet. Linkki löytyy Ohjeen alareunasta ja alkusivulta, ja kutsukoodia voi pyytää myös Instagram-viestillä.'],
