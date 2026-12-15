@@ -1,7 +1,7 @@
 // Unen seuranta (15.12.2026): suositus, kesto ja esitäyttö.
 
 import { describe, expect, it } from 'vitest';
-import { ageInMonths, defaultNight, durationText, nightMinutes, prefillNight, sleepMinutes, sleepRecommendation, sleepStatus, tracksNaps } from './sleep';
+import { ageInMonths, defaultNight, durationShort, durationText, nightMinutes, prefillNight, sleepMinutes, sleepRecommendation, sleepStatus, tracksNaps } from './sleep';
 import type { SleepLog } from './types';
 
 const p = (birthYear: number, birthMonth = 1, extra = {}) => ({ birthYear, birthMonth, ...extra });
@@ -53,6 +53,9 @@ describe('kesto', () => {
     expect(sleepStatus(721, rec)).toBe('above');
     expect(durationText(630)).toBe('10 h 30 min');
     expect(durationText(540)).toBe('9 h');
+    expect(durationShort(770)).toBe('12 h 50');
+    expect(durationShort(540)).toBe('9 h');
+    expect(durationShort(45)).toBe('45 min');
     expect(durationText(45)).toBe('45 min');
   });
 });

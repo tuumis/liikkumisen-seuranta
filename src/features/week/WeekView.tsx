@@ -31,7 +31,7 @@ import { InjuryNotice } from './InjuryNotice';
 import { InjurySheet } from './InjurySheet';
 import { SleepCard } from '../sleep/SleepCard';
 import { SleepSheet } from '../sleep/SleepSheet';
-import { durationText, sleepMinutes, sleepRecommendation, sleepStatus, tracksNaps } from '../../domain/sleep';
+import { durationShort, durationText, sleepMinutes, sleepRecommendation, sleepStatus, tracksNaps } from '../../domain/sleep';
 import type { DaySleep } from './DayRow';
 import { DayStrip, type StripDay } from './DayStrip';
 import { DayTable, fmtUnit, type MinuteUnit } from './DayTable';
@@ -171,7 +171,7 @@ export function WeekView({
     const min = sleepMinutes(l, naps);
     if (min === null) return undefined;
     const rec = sleepRecommendation(profile, d);
-    return { text: durationText(min), below: !!rec && sleepStatus(min, rec) === 'below', onOpen: () => setSleepDay(d) };
+    return { text: durationShort(min), label: durationText(min), below: !!rec && sleepStatus(min, rec) === 'below', onOpen: () => setSleepDay(d) };
   };
   const plans = useLiveQuery(
     () => (profile ? repo.plansInRange(profile.id, period.start, period.end) : Promise.resolve([] as PlannedSession[])),

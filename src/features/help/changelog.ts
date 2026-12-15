@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.212',
+    date: '15.12.2026',
+    items: ['Päivän rivin unimerkki on lyhyempi (esimerkiksi 😴 12 h 50) ja tulee viimeisenä, joten puhelimella Suositus-merkki pysyy päivän nimen vieressä. Merkin napautus ei enää osu viereisiin teksteihin, eikä pitkä painallus avaa unipaneelia päivän valikon perään.'],
+  },
+  {
     version: '1.1.211',
     date: '15.12.2026',
     items: [

@@ -2244,3 +2244,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Tekstit:** alkusivun Kirjaaminen- ja Analyysi-listat, Ohjeeseen kohta "Miten unen seuranta toimii?", tietosuojaselosteen tallennettavien tietojen luettelo, päivän valikon vihjeet ("… sekä uni").
   - **Esimerkkitila:** Ainolla edellisellä arkiviikolla myöhäisiä iltoja, jotta unihuomiot näkyvät.
   - **Testit:** sleepInsights.test.ts.
+- **15.12.2026 (1.1.212): Unimerkki päivän rivillä mahtuu puhelimelle.** Käyttäjä pyysi tarkistamaan, aiheuttaako merkki tilaongelmia puhelimella. Ylivuotoa ei ollut (otsikkorivi rivittyy), mutta 375 px:llä merkki pakotti Suositus-merkin toiselle riville, ja .hit-alue (44 px) ulottui rivittyneenä viereisten rivien päälle.
+  - Merkki lyhyessä muodossa `durationShort` ("12 h 50", "9 h"); koko muoto aria-labelissa ja titlessa. Pienempi sisennys, ei .hit-luokkaa.
+  - Merkki viimeisenä otsikkorivillä: Suositus- ja Loma-merkit pysyvät päivän nimen vieressä, uni rivittyy tarvittaessa alle.
+  - Pitkä painallus merkin päällä avaa vain päivän valikon (`press.consumed()`), ei unipaneelia perään.
+  - Mitattu: 375 px Tänään + Suositus + uni = 2 riviä (otsikko 62 px), 320 px enintään 3 riviä; ylivuotoa 0.

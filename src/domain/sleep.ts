@@ -86,6 +86,14 @@ export function durationText(min: number): string {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
+/** Lyhyt muoto päivän rivin merkkiin (15.12.2026): "12 h 50", "9 h", "45 min". Koko muoto ruudunlukijalle. */
+export function durationShort(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = Math.round(min % 60);
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m}` : `${h} h`;
+}
+
 /** "9–12 h". */
 export const recText = (rec: SleepRec) => `${rec.minH}–${rec.maxH} h`;
 

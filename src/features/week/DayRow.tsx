@@ -37,7 +37,10 @@ import { DAY_TARGET, dayGoalMet } from '../../domain/dayTarget';
 
 /** Päivän uni riville (15.12.2026). */
 export interface DaySleep {
+  /** Lyhyt muoto merkkiin (12 h 50). */
   text: string;
+  /** Koko muoto ruudunlukijalle (12 h 50 min). */
+  label: string;
   below: boolean;
   onOpen: () => void;
 }
@@ -173,17 +176,6 @@ export function DayRow({
             {isToday && <span className="sr-only"> ({dayLabel(date)})</span>}
           </div>
           {flag && <span className="whitespace-nowrap inline-block rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">{FLAG_LABEL[flag.reason]}</span>}
-          {sleep && (
-            <button
-              type="button"
-              onClick={sleep.onOpen}
-              className={`press hit whitespace-nowrap inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${sleep.below ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-[var(--surface-sunk)] text-slate-700 ring-slate-200'}`}
-              aria-label={`Yöuni ${sleep.text}${sleep.below ? ', alle suosituksen' : ''}. Muokkaa unta`}
-              title={sleep.below ? 'Yöuni, alle suosituksen' : 'Yöuni'}
-            >
-              <span aria-hidden>😴</span> {sleep.text}
-            </button>
-          )}
           {earlyYears && totals && !isFuture && !flag && earlyYearsDay(totals).met && (
             <span className="whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-green-700 px-2 py-0.5 text-xs font-bold text-white" title="Päiväsuositus täyttyi: vähintään 3 h liikkumista, josta 1 h vauhdikasta">
               <IconCheck size="0.75rem" strokeWidth={3} /> Suositus
@@ -201,6 +193,21 @@ export function DayRow({
             <span className="whitespace-nowrap inline-block rounded-full bg-[var(--surface-sunk)] px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200" title="Lomapäivä: arkiliikunta viikonlopun arvoilla">
               Loma
             </span>
+          )}
+          {/* Uni viimeisenä: kapealla näytöllä se rivittyy alle, ja Suositus-merkki pysyy päivän nimen vieressä. */}
+          {sleep && (
+            <button
+              type="button"
+              // Pitkä painallus merkin päällä avaa päivän valikon; silloin unipaneeli ei aukea perään.
+              onClick={() => {
+                if (!press.consumed()) sleep.onOpen();
+              }}
+              className={`press whitespace-nowrap inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold ring-1 ${sleep.below ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-[var(--surface-sunk)] text-slate-700 ring-slate-200'}`}
+              aria-label={`Yöuni ${sleep.label}${sleep.below ? ', alle suosituksen' : ''}. Muokkaa unta`}
+              title={`Yöuni ${sleep.label}${sleep.below ? ', alle suosituksen' : ''}`}
+            >
+              <span aria-hidden>😴</span> {sleep.text}
+            </button>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
