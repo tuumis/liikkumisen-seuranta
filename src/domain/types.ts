@@ -110,6 +110,10 @@ export interface Profile extends SyncFields {
   internalInStats?: boolean;
   /** Unen seuranta (15.12.2026): aamukuittaus, jaksaminen ja ikäsuositus. Puuttuu = pois. Ei jaettavissa koosteissa. */
   sleep?: boolean;
+  /** Unirytmi (15.12.2026, 1.1.213): tavalliset ajat aamun mukaan; aamukuittauksen esitäyttö. Puuttuu = opitaan kirjauksista. */
+  sleepRhythm?: SleepRhythm;
+  /** Valmistautumisaika aamulla ennen menoa (min) nukkumaanmenosuositukseen (1.1.213). Puuttuu = 90. */
+  sleepPrepMin?: number;
   sortOrder: number;
   archived: boolean;
   createdAt: Timestamp;
@@ -605,6 +609,22 @@ export type Energy = 1 | 2 | 3;
  * nukkumaanmenosta tämän aamun heräämiseen. Päiväunet ja jaksaminen koskevat samaa päivää. Yö on kirjattu, kun
  * sekä nukkumaanmeno että herätys on annettu.
  */
+/** Tavallinen yö unirytmissä: nukkumaanmeno edellisenä iltana ja herätys; päiväunet alle kouluikäisille. */
+export interface SleepRhythmNight {
+  bedtime: HHmm;
+  wake: HHmm;
+  napMin?: number;
+}
+
+/**
+ * Unirytmi aamun viikonpäivän mukaan (0 = maanantaiaamu … 6 = sunnuntaiaamu): sunnuntai-illan nukkumaanmeno kuuluu
+ * maanantaiaamuun. `perDay` = käyttäjä valitsi eri ajat eri aamuille (muuten ma–pe ja la–su ovat samat).
+ */
+export interface SleepRhythm {
+  days: SleepRhythmNight[];
+  perDay?: boolean;
+}
+
 export interface SleepLog extends SyncFields {
   id: UUID; // z:<profileId>:<date>
   profileId: UUID;

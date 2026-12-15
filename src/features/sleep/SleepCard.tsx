@@ -1,5 +1,6 @@
 // Aamukuittaus (15.12.2026): kuluvan päivän yöuni esitäytettynä Viikko-näkymässä; yksi napautus kuittaa. Kuittauksen
 // jälkeen kortti tiivistyy riviksi, jossa päivän jaksamisen voi merkitä. Näkyy vain, kun profiilissa Unen seuranta.
+// 1.1.213: esitäyttö unirytmistä, ja kuittaamatta jääneet aiemmat yöt (enintään viikko) voi kuitata kerralla.
 
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, startOfIsoWeek } from '../../domain/dates';
@@ -8,6 +9,8 @@ import {
   durationText,
   ENERGY_EMOJI,
   ENERGY_LABEL,
+  missedNights,
+  PREFILL_TEXT,
   prefillNight,
   recText,
   sleepMinutes,
@@ -17,32 +20,36 @@ import {
   SLEEP_STATUS_TEXT,
   tracksNaps,
 } from '../../domain/sleep';
-import type { ISODate, Profile } from '../../domain/types';
+import type { ISODate, Profile, SleepLog } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Button, Card } from '../../ui/components';
+import { formatDate } from '../../ui/format';
 import { useToast } from '../../ui/Toast';
 
-export function SleepCard({ profile, today, onEdit }: { profile: Profile; today: ISODate; onEdit: () => void }) {
+export function SleepCard({ profile, today, onEdit }: { profile: Profile; today: ISODate; onEdit: (date: ISODate) => void }) {
   const toast = useToast();
-  const logs = useLiveQuery(() => repo.sleepInRange(profile.id, addDays(today, -28), today), [profile.id, today]);
+  const logs = useLiveQuery(() => repo.sleepInRange(profile.id, addDays(today, -35), today), [profile.id, today]);
   if (!profile.sleep || !logs) return null;
   const rec = sleepRecommendation(profile, today);
   const naps = tracksNaps(profile, today);
   const log = logs.find((l) => l.date === today);
   const min = sleepMinutes(log, naps);
+  const missed = missedNights(logs, today);
 
   if (min === null) {
-    const fill = prefillNight(logs, today, rec);
-    const est = sleepMinutes(fill, false)!;
+    const fill = prefillNight(logs, today, rec, profile.sleepRhythm);
+    const napMin = naps ? fill.napMin : undefined;
+    const est = sleepMinutes({ ...fill, napMin }, naps)!;
     const status = rec ? sleepStatus(est, rec) : null;
     const confirm = async () => {
-      const prev = await repo.saveSleep(profile.id, today, { bedtime: fill.bedtime, wake: fill.wake });
+      const prev = await repo.saveSleep(profile.id, today, { bedtime: fill.bedtime, wake: fill.wake, napMin });
       toast(`${profile.name}: yöuni ${durationText(est)} kuitattu`, { label: 'Kumoa', run: () => repo.restoreSleep(profile.id, today, prev) });
     };
     return (
       <Card eyebrow="Yöuni" title={`Miten ${profile.name} nukkui?`}>
         <p className="text-sm text-slate-700">
-          Nukkumaan {clockFi(fill.bedtime)} · herätys {clockFi(fill.wake)} · <strong className="font-semibold text-slate-900">{durationText(est)}</strong>
+          Nukkumaan {clockFi(fill.bedtime)} · herätys {clockFi(fill.wake)}
+          {napMin ? ` · päiväunet ${durationText(napMin)}` : ''} · <strong className="font-semibold text-slate-900">{durationText(est)}</strong>
           {rec && status && (
             <span className={status === 'below' ? 'text-amber-700' : 'text-slate-500'}>
               {' '}
@@ -50,13 +57,14 @@ export function SleepCard({ profile, today, onEdit }: { profile: Profile; today:
             </span>
           )}
         </p>
-        <p className="mt-1 text-xs text-slate-500">{fill.from === 'default' ? 'Arvio iän mukaan; muuta ajat, jos ne olivat toiset.' : fill.from === 'same' ? 'Ajat edellisen samanlaisen aamun mukaan.' : 'Ajat edellisen yön mukaan.'}</p>
+        <p className="mt-1 text-xs text-slate-500">{PREFILL_TEXT[fill.from]}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={confirm}>Kuittaa</Button>
-          <Button variant="secondary" onClick={onEdit}>
+          <Button variant="secondary" onClick={() => onEdit(today)}>
             Muuta ajat
           </Button>
         </div>
+        {missed.length > 0 && <MissedNights profile={profile} logs={logs} dates={missed} onEdit={onEdit} className="mt-4 border-t border-slate-100 pt-3" />}
       </Card>
     );
   }
@@ -71,7 +79,7 @@ export function SleepCard({ profile, today, onEdit }: { profile: Profile; today:
   };
   return (
     <section className="card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5" aria-label="Yöuni ja jaksaminen">
-      <button type="button" onClick={onEdit} className="press hit min-w-0 flex-1 text-left" aria-label={`Muokkaa unta: ${durationText(min)}`}>
+      <button type="button" onClick={() => onEdit(today)} className="press hit min-w-0 flex-1 text-left" aria-label={`Muokkaa unta: ${durationText(min)}`}>
         <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Yöuni{naps && log?.napMin ? ' ja päiväunet' : ''}</span>
         <span className="block text-sm text-slate-700">
           <strong className="font-semibold text-slate-900">{durationText(min)}</strong>
@@ -99,6 +107,48 @@ export function SleepCard({ profile, today, onEdit }: { profile: Profile; today:
           </button>
         ))}
       </div>
+      {missed.length > 0 && <MissedNights profile={profile} logs={logs} dates={missed} onEdit={onEdit} className="basis-full border-t border-slate-100 pt-2.5" />}
     </section>
+  );
+}
+
+/** Kuittaamatta jääneet aiemmat yöt: päivät avaavat unipaneelin, ja kaikki voi kuitata kerralla esitäytön ajoilla. */
+function MissedNights({ profile, logs, dates, onEdit, className = '' }: { profile: Profile; logs: SleepLog[]; dates: ISODate[]; onEdit: (d: ISODate) => void; className?: string }) {
+  const toast = useToast();
+  const n = dates.length;
+  const confirmAll = async () => {
+    const prevs: { date: ISODate; prev: Awaited<ReturnType<typeof repo.saveSleep>> }[] = [];
+    for (const d of dates) {
+      const rec = sleepRecommendation(profile, d);
+      const fill = prefillNight(logs, d, rec, profile.sleepRhythm);
+      const prev = await repo.saveSleep(profile.id, d, { bedtime: fill.bedtime, wake: fill.wake, napMin: tracksNaps(profile, d) ? fill.napMin : undefined });
+      prevs.push({ date: d, prev });
+    }
+    toast(`${profile.name}: ${n} ${n === 1 ? 'yö' : 'yötä'} kuitattu`, {
+      label: 'Kumoa',
+      run: async () => {
+        for (const p of prevs) await repo.restoreSleep(profile.id, p.date, p.prev);
+      },
+    });
+  };
+  return (
+    <div className={className}>
+      <p className="text-xs text-slate-600">
+        Kuittaamatta {n === 1 ? 'aiempi yö' : `${n} aiempaa yötä`}:{' '}
+        {dates.map((d, i) => (
+          <span key={d}>
+            {i > 0 && ', '}
+            <button type="button" onClick={() => onEdit(d)} className="press font-semibold text-slate-800 underline decoration-slate-300 underline-offset-2">
+              {formatDate(d, 'EEEEEE d.M.')}
+            </button>
+          </span>
+        ))}
+      </p>
+      <div className="mt-2">
+        <Button variant="secondary" onClick={() => void confirmAll()}>
+          {n === 1 ? 'Kuittaa' : `Kuittaa ${n} yötä`} {profile.sleepRhythm ? 'unirytmin mukaan' : 'tavallisilla ajoilla'}
+        </Button>
+      </div>
+    </div>
   );
 }

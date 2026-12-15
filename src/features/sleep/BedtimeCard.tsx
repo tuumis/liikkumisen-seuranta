@@ -1,0 +1,82 @@
+// Nukkumaanmenosuositus (15.12.2026, 1.1.213): jos huomenna on meno niin aikaisin, että herätys aikaistuu tavallisesta,
+// Viikko-näkymä ehdottaa iltapäivästä alkaen nukkumaanmenoaikaa. Herätys = menon alku − valmistautumisaika;
+// nukkumaan = herätys − tavallinen yö (vähintään ikäsuosituksen alaraja). Näkyy vain, kun profiilissa unen seuranta.
+
+import { useLiveQuery } from 'dexie-react-hooks';
+import { addDays } from '../../domain/dates';
+import {
+  bedtimeAdvice,
+  clockFi,
+  DEFAULT_PREP_MIN,
+  durationText,
+  prefillNight,
+  rhythmNight,
+  sleepRecommendation,
+  tracksNaps,
+  type MorningEvent,
+} from '../../domain/sleep';
+import type { ActivityType, ISODate, Profile } from '../../domain/types';
+import { repo } from '../../db/repositories';
+import { IconMoon } from '../../ui/icons';
+import { useMinuteTick } from '../review/unconfirmed';
+
+/** Iltapäivästä alkaen (klo 12). */
+const SHOW_FROM_MIN = 12 * 60;
+
+export function BedtimeCard({ profile, today, types }: { profile: Profile; today: ISODate; types: Map<string, ActivityType> }) {
+  const now = useMinuteTick();
+  const tomorrow = addDays(today, 1);
+  const data = useLiveQuery(async () => {
+    if (!profile.sleep) return null;
+    const [plans, fixtures, notes, logs] = await Promise.all([
+      repo.plansInRange(profile.id, tomorrow, tomorrow),
+      repo.listFixtures(profile.id, tomorrow, tomorrow),
+      repo.listCalendarNotes(profile.id, tomorrow, tomorrow),
+      repo.sleepInRange(profile.id, addDays(tomorrow, -35), today),
+    ]);
+    return { plans, fixtures, notes, logs };
+  }, [profile.id, profile.sleep, today, tomorrow]);
+  if (!profile.sleep || !data || now < SHOW_FROM_MIN) return null;
+
+  const fixtureByPlan = new Map(data.fixtures.filter((e) => e.fixture).map((e) => [e.plan.id, e.fixture!]));
+  const events: MorningEvent[] = [
+    ...data.plans
+      .filter((p) => p.status === 'open' && p.startTime)
+      .map((p) => {
+        const f = fixtureByPlan.get(p.id);
+        const name = types.get(p.activityTypeId)?.name ?? 'Meno';
+        return { title: f?.eventName ? `${name}: ${f.eventName}` : f?.opponent ? `${name} vs ${f.opponent}` : name, start: p.startTime! };
+      }),
+    ...data.notes.filter((n) => n.startTime).map((n) => ({ title: n.title, start: n.startTime! })),
+  ];
+  const rec = sleepRecommendation(profile, tomorrow);
+  const naps = tracksNaps(profile, tomorrow);
+  const r = rhythmNight(profile.sleepRhythm, tomorrow);
+  const usual = r ?? prefillNight(data.logs, tomorrow, rec);
+  const advice = bedtimeAdvice(events, { bedtime: usual.bedtime, wake: usual.wake, napMin: naps ? usual.napMin : undefined }, rec, profile.sleepPrepMin ?? DEFAULT_PREP_MIN);
+  if (!advice) return null;
+
+  return (
+    <section className="card flex items-start gap-3 px-4 py-3.5 sm:px-5" aria-label="Huomenna aikainen aamu">
+      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-sunk)] text-slate-700" aria-hidden>
+        <IconMoon size="1.1rem" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Huomenna aikainen aamu</p>
+        <p className="mt-0.5 text-base font-semibold text-slate-900">
+          {profile.name} nukkumaan noin klo {clockFi(advice.bedtime)}
+        </p>
+        <p className="mt-1 text-sm text-slate-700">
+          {advice.event.title} klo {clockFi(advice.event.start)}, joten herätys viimeistään {clockFi(advice.wakeBy)} (tavallisesti {clockFi(advice.usualWake)}).
+          {' '}
+          {advice.fromRec
+            ? `Yöunta ${durationText(advice.nightMin)}, ikäsuosituksen alarajan verran${naps ? ' päiväunet huomioiden' : ''}.`
+            : `Yöunta ${durationText(advice.nightMin)} kuten tavallisesti.`}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Aamulla aikaa {durationText(advice.prepMin)} ennen menoa. Ajan voi muuttaa profiilin asetuksista (Uni).
+        </p>
+      </div>
+    </section>
+  );
+}

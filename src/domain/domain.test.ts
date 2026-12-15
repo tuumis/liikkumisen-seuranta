@@ -218,3 +218,15 @@ describe('tunnisteet ja siemendata', () => {
     expect(() => migrateToCurrent(data, 9)).toThrow('Päivitä sovellus tällä laitteella ensin');
   });
 });
+
+describe('profiilin unirytmi (1.1.213)', () => {
+  it('kelvollinen rytmi säilyy, virheellinen luetaan puuttuvaksi', async () => {
+    const { profileSchema } = await import('./schemas');
+    const base = { id: 'p', name: 'A', kind: 'child', birthYear: 2016, birthMonth: 1, color: '#000', sortOrder: 0, archived: false, createdAt: 'x', updatedAt: 'x', updatedBy: 'd' };
+    const days = Array.from({ length: 7 }, () => ({ bedtime: '20:30', wake: '07:00' }));
+    const ok = profileSchema.parse({ ...base, sleepRhythm: { days } }) as { sleepRhythm?: unknown };
+    expect(ok.sleepRhythm).toEqual({ days });
+    const bad = profileSchema.parse({ ...base, sleepRhythm: { days: days.slice(0, 3) } }) as { sleepRhythm?: unknown };
+    expect(bad.sleepRhythm).toBeUndefined();
+  });
+});

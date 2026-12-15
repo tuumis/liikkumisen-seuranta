@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.213',
+    date: '15.12.2026',
+    items: [
+      'Unirytmi: profiilin asetuksiin (Uni) voi asettaa tavalliset nukkumaanmeno- ja heräämisajat arki- ja viikonloppuaamuille tai joka aamulle erikseen, alle kouluikäisille myös päiväunet. Aamun kortissa ajat ovat valmiina rytmin mukaan, joten yleensä riittää Kuittaa.',
+      'Kuittaamatta jääneet yöt (viikon ajalta) näkyvät aamun kortissa, ja ne voi kuitata kerralla. Yksittäisen yön saa auki päivää napauttamalla.',
+      'Nukkumaanmenosuositus: jos huomenna on aikainen meno, esimerkiksi turnaus klo 8.00, Viikko-näkymä kertoo iltapäivästä alkaen, milloin pitäisi herätä ja mihin aikaan kannattaa mennä nukkumaan, jotta yöunta tulee tavallisen verran. Aamun valmistautumisajan (oletus 1 h 30 min) voi muuttaa profiilin asetuksista.',
+    ],
+  },
+  {
     version: '1.1.212',
     date: '15.12.2026',
     items: ['Päivän rivin unimerkki on lyhyempi (esimerkiksi 😴 12 h 50) ja tulee viimeisenä, joten puhelimella Suositus-merkki pysyy päivän nimen vieressä. Merkin napautus ei enää osu viereisiin teksteihin, eikä pitkä painallus avaa unipaneelia päivän valikon perään.'],

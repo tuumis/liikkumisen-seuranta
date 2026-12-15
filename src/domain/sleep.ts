@@ -5,9 +5,9 @@
 // - aikuiset 18–64 v ja 65+: National Sleep Foundation 2015 (Hirshkowitz ym.).
 // Sovellus vertaa kirjattua unta suositusväliin; se ei arvioi unen laatua eikä päättele vireystilaa.
 
-import { addDays, isWeekend, parseISODate } from './dates';
+import { addDays, isoWeekday, isWeekend, parseISODate } from './dates';
 import { ageInYears, recommendationGroup } from './groups';
-import type { Energy, HHmm, ISODate, Profile, SleepLog } from './types';
+import type { Energy, HHmm, ISODate, Profile, SleepLog, SleepRhythm, SleepRhythmNight } from './types';
 
 export interface SleepRec {
   /** Suositusvälin ala- ja yläraja tunteina. */
@@ -115,17 +115,67 @@ export function defaultNight(rec: SleepRec | null): { bedtime: HHmm; wake: HHmm 
   return { bedtime: fromMin(bed), wake: fromMin(wake) };
 }
 
+/** Aamun viikonpäivä unirytmissä: 0 = maanantai … 6 = sunnuntai. */
+export const rhythmIndex = (date: ISODate) => isoWeekday(date) - 1;
+
+/** Unirytmin yö heräämispäivälle (null, jos rytmiä ei ole asetettu). */
+export function rhythmNight(rhythm: SleepRhythm | undefined, date: ISODate): SleepRhythmNight | null {
+  return rhythm?.days?.length === 7 ? rhythm.days[rhythmIndex(date)] : null;
+}
+
+/** Unirytmi arki- ja viikonloppuaamuista (ma–pe ja la–su samat). */
+export function rhythmFromTwo(weekday: SleepRhythmNight, weekend: SleepRhythmNight): SleepRhythm {
+  return { days: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ ...(i < 5 ? weekday : weekend) })) };
+}
+
+export type PrefillSource = 'rhythm' | 'same' | 'last' | 'default';
+
 /**
- * Aamukuittauksen esitäyttö: viimeisin kirjattu yö samanlaiselta aamulta (arkiaamu tai viikonloppuaamu), muuten
- * viimeisin yö, muuten oletus. Haku enintään 28 päivää taaksepäin.
+ * Aamukuittauksen esitäyttö: unirytmi, jos se on asetettu (1.1.213); muuten viimeisin kirjattu yö samanlaiselta
+ * aamulta (arkiaamu tai viikonloppuaamu), muuten viimeisin yö, muuten oletus. Haku enintään 28 päivää taaksepäin.
+ * Päiväunet vain unirytmistä.
  */
-export function prefillNight(logs: SleepLog[], date: ISODate, rec: SleepRec | null): { bedtime: HHmm; wake: HHmm; from: 'same' | 'last' | 'default' } {
+export function prefillNight(
+  logs: SleepLog[],
+  date: ISODate,
+  rec: SleepRec | null,
+  rhythm?: SleepRhythm,
+): { bedtime: HHmm; wake: HHmm; napMin?: number; from: PrefillSource } {
+  const r = rhythmNight(rhythm, date);
+  if (r) return { bedtime: r.bedtime, wake: r.wake, napMin: r.napMin || undefined, from: 'rhythm' };
   const from = addDays(date, -28);
   const nights = logs.filter((l) => !l.deletedAt && l.date < date && l.date >= from && hasNight(l)).sort((a, b) => b.date.localeCompare(a.date));
   const same = nights.find((l) => isWeekend(l.date) === isWeekend(date));
   if (same) return { bedtime: same.bedtime!, wake: same.wake!, from: 'same' };
   if (nights[0]) return { bedtime: nights[0].bedtime!, wake: nights[0].wake!, from: 'last' };
   return { ...defaultNight(rec), from: 'default' };
+}
+
+/** Esitäytön selite kortissa ja paneelissa. */
+export const PREFILL_TEXT: Record<PrefillSource, string> = {
+  rhythm: 'Ajat unirytmin mukaan.',
+  same: 'Ajat edellisen samanlaisen aamun mukaan.',
+  last: 'Ajat edellisen yön mukaan.',
+  default: 'Arvio iän mukaan; muuta ajat, jos ne olivat toiset.',
+};
+
+/**
+ * Kuittaamatta jääneet aiemmat yöt (1.1.213): viimeisen 7 päivän ajalta ennen tätä päivää, mutta vain ensimmäisen
+ * kirjatun yön jälkeen (`logs` kattaa vähintään 28 päivää), jottei käyttöönotto tuo pitkää listaa. Jos viikon aikana
+ * ei ole yhtään kirjattua yötä, seuranta on tauolla eikä listaa näytetä.
+ */
+export function missedNights(logs: SleepLog[], today: ISODate, days = 7): ISODate[] {
+  const recorded = logs.filter((l) => !l.deletedAt && hasNight(l)).map((l) => l.date);
+  if (!recorded.length) return [];
+  const first = recorded.reduce((a, b) => (a < b ? a : b));
+  if (!recorded.some((d) => d >= addDays(today, -days) && d <= today)) return [];
+  const have = new Set(recorded);
+  const out: ISODate[] = [];
+  for (let i = days; i >= 1; i--) {
+    const d = addDays(today, -i);
+    if (d > first && !have.has(d)) out.push(d);
+  }
+  return out;
 }
 
 /** "21.30", "6.45" (kellonaika suomalaisittain pisteellä, tunnit ilman etunollaa). */
@@ -182,4 +232,60 @@ export function energyAfterSleep(logs: SleepLog[], from: ISODate, to: ISODate, r
     }
   }
   return out;
+}
+
+// ---------- nukkumaanmenosuositus aikaisen menon perusteella (1.1.213) ----------
+
+/** Valmistautumisaika oletuksena: aamupala ja matka ennen menon alkua. */
+export const DEFAULT_PREP_MIN = 90;
+/** Suositus vasta, kun herätys aikaistuu vähintään näin paljon (min). */
+export const MIN_EARLIER = 15;
+
+export interface MorningEvent {
+  title: string;
+  start: HHmm;
+}
+
+export interface BedtimeAdvice {
+  event: MorningEvent;
+  wakeBy: HHmm;
+  bedtime: HHmm;
+  /** Tavoiteltu yöuni (min): tavallinen yö, vähintään suosituksen alaraja (päiväunellisilla yöosuus). */
+  nightMin: number;
+  usualWake: HHmm;
+  prepMin: number;
+  /** Tavoite tulee suosituksesta (tavallinen yö olisi lyhyempi). */
+  fromRec: boolean;
+}
+
+/**
+ * Nukkumaanmenosuositus (1.1.213): huomisen ensimmäinen kellonajallinen meno − valmistautumisaika = herätys
+ * viimeistään; nukkumaan = herätys − tavallinen yö (vähintään suosituksen alaraja). Vain kun herätys olisi
+ * vähintään vartin tavallista aiempi. Null ilman suositusta (alle 4 kk) tai jos menoja ei ole.
+ */
+export function bedtimeAdvice(
+  events: MorningEvent[],
+  usual: { bedtime: HHmm; wake: HHmm; napMin?: number },
+  rec: SleepRec | null,
+  prepMin = DEFAULT_PREP_MIN,
+): BedtimeAdvice | null {
+  if (!rec) return null;
+  const first = events.filter((e) => /^\d{2}:\d{2}$/.test(e.start)).sort((a, b) => a.start.localeCompare(b.start))[0];
+  if (!first) return null;
+  const wakeBy = Math.floor((toMin(first.start) - prepMin) / 5) * 5;
+  // Vähintään vartin aikaistus; muutaman minuutin ero ei ole suosituksen arvoinen.
+  if (wakeBy < 0 || wakeBy > toMin(usual.wake) - MIN_EARLIER) return null;
+  const usualNight = nightMinutes(usual.bedtime, usual.wake);
+  const recNight = rec.minH * 60 - (rec.withNaps ? usual.napMin ?? 90 : 0);
+  const nightMin = Math.max(usualNight, recNight);
+  const bed = Math.floor((wakeBy - nightMin) / 5) * 5;
+  return {
+    event: first,
+    wakeBy: fromMin(wakeBy),
+    bedtime: fromMin(((bed % 1440) + 1440) % 1440),
+    nightMin,
+    usualWake: usual.wake,
+    prepMin,
+    fromRec: recNight > usualNight,
+  };
 }

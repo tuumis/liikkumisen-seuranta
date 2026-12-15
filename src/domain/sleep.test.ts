@@ -84,3 +84,52 @@ describe('clockFi', () => {
     expect(clockFi('00:15')).toBe('0.15');
   });
 });
+
+describe('unirytmi ja kuittaamattomat yöt (1.1.213)', () => {
+  const rec = { minH: 9, maxH: 12, withNaps: false, label: '', source: '' };
+  it('rytmi ensin, aamun viikonpäivän mukaan; päiväunet mukana', async () => {
+    const { rhythmFromTwo, rhythmIndex } = await import('./sleep');
+    const r = rhythmFromTwo({ bedtime: '20:30', wake: '07:00', napMin: 60 }, { bedtime: '21:30', wake: '08:30' });
+    expect(r.days).toHaveLength(7);
+    expect(rhythmIndex('2026-12-14')).toBe(0); // ma
+    expect(rhythmIndex('2026-12-20')).toBe(6); // su
+    const logs = [log('2026-12-14', '22:00', '06:00')];
+    expect(prefillNight(logs, '2026-12-15', rec, r)).toEqual({ bedtime: '20:30', wake: '07:00', napMin: 60, from: 'rhythm' });
+    expect(prefillNight(logs, '2026-12-19', rec, r)).toEqual({ bedtime: '21:30', wake: '08:30', napMin: undefined, from: 'rhythm' });
+    expect(prefillNight(logs, '2026-12-15', rec, undefined).from).toBe('same');
+  });
+  it('kuittaamatta viikon ajalta, vain ensimmäisen kirjatun yön jälkeen', async () => {
+    const { missedNights } = await import('./sleep');
+    expect(missedNights([], '2026-12-15')).toEqual([]);
+    const logs = [log('2026-12-11', '20:30', '07:00'), log('2026-12-13', '20:30', '07:00'), log('2026-12-14', undefined, undefined, { energy: 2 })];
+    expect(missedNights(logs, '2026-12-15')).toEqual(['2026-12-12', '2026-12-14']);
+    const old = [log('2026-11-20', '20:30', '07:00')];
+    expect(missedNights(old, '2026-12-15')).toEqual([]); // tauko: ei listaa
+  });
+});
+
+describe('nukkumaanmenosuositus (1.1.213)', () => {
+  const rec = { minH: 9, maxH: 12, withNaps: false, label: '', source: '' };
+  it('turnaus klo 9: herätys 7.30, nukkumaan tavallisen yön verran aiemmin', async () => {
+    const { bedtimeAdvice } = await import('./sleep');
+    const a = bedtimeAdvice([{ title: 'Treeni', start: '17:00' }, { title: 'Turnaus', start: '09:00' }], { bedtime: '21:30', wake: '08:30' }, rec)!;
+    expect(a.event.title).toBe('Turnaus');
+    expect(a).toMatchObject({ wakeBy: '07:30', bedtime: '20:30', nightMin: 660, fromRec: false });
+  });
+  it('ei suositusta, jos herätys ei aikaistu tai menolla ei ole kellonaikaa', async () => {
+    const { bedtimeAdvice } = await import('./sleep');
+    expect(bedtimeAdvice([{ title: 'Koulu', start: '08:15' }], { bedtime: '20:30', wake: '06:45' }, rec)).toBeNull();
+    expect(bedtimeAdvice([{ title: 'Peli', start: '08:10' }], { bedtime: '20:30', wake: '06:45' }, rec)).toBeNull(); // 6.40: alle vartin
+    expect(bedtimeAdvice([{ title: 'Peli', start: '08:00' }], { bedtime: '20:30', wake: '06:45' }, rec)?.wakeBy).toBe('06:30');
+    expect(bedtimeAdvice([{ title: 'X', start: '' }], { bedtime: '20:30', wake: '07:00' }, rec)).toBeNull();
+    expect(bedtimeAdvice([{ title: 'X', start: '08:00' }], { bedtime: '20:30', wake: '07:00' }, null)).toBeNull();
+  });
+  it('lyhyt tavallinen yö nostetaan suosituksen alarajaan; päiväunelliset; valmistautumisaika', async () => {
+    const { bedtimeAdvice } = await import('./sleep');
+    expect(bedtimeAdvice([{ title: 'Peli', start: '08:00' }], { bedtime: '22:30', wake: '07:00' }, rec, 60)).toBeNull(); // 7.00 ei ole aiempi
+    const b = bedtimeAdvice([{ title: 'Peli', start: '08:00' }], { bedtime: '22:30', wake: '07:00' }, rec, 90)!;
+    expect(b).toMatchObject({ wakeBy: '06:30', bedtime: '21:30', nightMin: 540, fromRec: true });
+    const kid = bedtimeAdvice([{ title: 'Uinti', start: '09:00' }], { bedtime: '20:00', wake: '08:00', napMin: 60 }, { minH: 10, maxH: 13, withNaps: true, label: '', source: '' })!;
+    expect(kid).toMatchObject({ wakeBy: '07:30', bedtime: '19:30', nightMin: 720 });
+  });
+});

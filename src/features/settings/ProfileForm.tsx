@@ -13,6 +13,8 @@ import { DateInput } from '../../ui/DateInput';
 import { useFootballStatus } from '../football/useFootballEnabled';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
+import { SleepRhythmEditor } from '../sleep/SleepRhythmEditor';
+import { DEFAULT_PREP_MIN, durationText } from '../../domain/sleep';
 
 const currentYear = Number(today().slice(0, 4));
 
@@ -49,6 +51,8 @@ export type ProfileFormValues = Pick<Profile, 'name' | 'kind' | 'birthYear' | 'b
   insightsRec: Profile['insightsRec'];
   insightsLoad: Profile['insightsLoad'];
   sleep: Profile['sleep'];
+  sleepRhythm: Profile['sleepRhythm'];
+  sleepPrepMin: Profile['sleepPrepMin'];
 };
 
 export function ProfileForm({
@@ -92,6 +96,8 @@ export function ProfileForm({
   const [insightsRec, setInsightsRec] = useState(initial?.insightsRec !== false);
   const [insightsLoad, setInsightsLoad] = useState(initial?.insightsLoad !== false);
   const [sleepOn, setSleepOn] = useState(initial?.sleep === true);
+  const [rhythm, setRhythm] = useState(initial?.sleepRhythm);
+  const [prepMin, setPrepMin] = useState(initial?.sleepPrepMin ?? DEFAULT_PREP_MIN);
   // Oletus = luontipäivä (uudella profiililla tänään); vain poikkeava päivä tallennetaan.
   const defaultStart = initial ? timestampToLocalDate(initial.createdAt) : today();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -186,6 +192,9 @@ export function ProfileForm({
         insightsRec: insightsRec ? undefined : false,
         insightsLoad: insightsLoad ? undefined : false,
         sleep: sleepOn ? true : undefined,
+        // Unen seuranta pois: rytmi säilyy piilossa.
+        sleepRhythm: sleepOn ? rhythm : initial?.sleepRhythm,
+        sleepPrepMin: sleepOn ? (prepMin === DEFAULT_PREP_MIN ? undefined : prepMin) : initial?.sleepPrepMin,
       });
     } finally {
       setSaving(false);
@@ -342,6 +351,20 @@ export function ProfileForm({
           label="Unen seuranta"
           text="Aamulla Viikko-näkymässä yöuni kuitataan yhdellä napautuksella; vertailu ikäsuositukseen ja halutessa päivän jaksaminen. Näkyy vain tässä sovelluksessa, ei jaettavissa koosteissa."
         />
+        {sleepOn && <div className="mt-3"><SleepRhythmEditor value={rhythm} onChange={setRhythm} naps={preview === 'early_years'} adult={raw.kind === 'adult'} /></div>}
+        {sleepOn && (
+          <div className="mt-3">
+          <Field label="Aamulla ennen menoa" hint="Aamupala ja matka. Jos huomenna on meno niin aikaisin, että herätys aikaistuu, Viikko-näkymä ehdottaa nukkumaanmenoaikaa.">
+            <select className={`${inputClass} max-w-40`} value={prepMin} onChange={(e) => setPrepMin(Number(e.target.value))}>
+              {[30, 45, 60, 75, 90, 105, 120, 150, 180].map((m) => (
+                <option key={m} value={m}>
+                  {durationText(m)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          </div>
+        )}
       </fieldset>
 
       <fieldset>

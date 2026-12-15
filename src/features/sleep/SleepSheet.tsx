@@ -44,13 +44,15 @@ export function SleepSheet({ profile, date, onClose }: { profile: Profile; date:
     if (!date || !logs) return;
     const key = `${profile.id}|${date}`;
     if (loadedFor === key) return;
-    const fill = current?.bedtime && current.wake ? { bedtime: current.bedtime, wake: current.wake } : prefillNight(logs, date, rec);
+    const recorded = !!(current?.bedtime && current.wake);
+    const fill = recorded ? { bedtime: current!.bedtime!, wake: current!.wake! } : prefillNight(logs, date, rec, profile.sleepRhythm);
     setBedtime(fill.bedtime);
     setWake(fill.wake);
-    setNap(current?.napMin);
+    // Kirjaamattomalle yölle päiväunet unirytmistä (1.1.213).
+    setNap(recorded ? current?.napMin : (current?.napMin ?? ('napMin' in fill ? fill.napMin : undefined)));
     setEnergy(current?.energy);
     setLoadedFor(key);
-  }, [date, logs, current, profile.id, loadedFor, rec]);
+  }, [date, logs, current, profile.id, profile.sleepRhythm, loadedFor, rec]);
 
   const close = () => {
     setLoadedFor(null);

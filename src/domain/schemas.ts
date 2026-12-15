@@ -36,6 +36,15 @@ export const profileSchema = either(
     trackingStart: iso.optional(),
     football: z.boolean().optional(),
     sleep: z.boolean().optional(),
+    // Unirytmi (1.1.213): virheellinen rytmi luetaan puuttuvaksi, ei hylkää profiilia.
+    sleepRhythm: z
+      .object({
+        days: z.array(z.object({ bedtime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), wake: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), napMin: z.number().int().min(0).max(600).optional() })).length(7),
+        perDay: z.boolean().optional(),
+      })
+      .optional()
+      .catch(undefined),
+    sleepPrepMin: z.number().int().min(15).max(240).optional().catch(undefined),
     digestSeenWeek: iso.optional(),
     hiddenTypeIds: z.array(z.string()).optional(),
     insightsRec: z.boolean().optional(),

@@ -30,6 +30,7 @@ import { DayRow } from './DayRow';
 import { InjuryNotice } from './InjuryNotice';
 import { InjurySheet } from './InjurySheet';
 import { SleepCard } from '../sleep/SleepCard';
+import { BedtimeCard } from '../sleep/BedtimeCard';
 import { SleepSheet } from '../sleep/SleepSheet';
 import { durationShort, durationText, sleepMinutes, sleepRecommendation, sleepStatus, tracksNaps } from '../../domain/sleep';
 import type { DaySleep } from './DayRow';
@@ -795,7 +796,8 @@ export function WeekView({
 
       {profile && hasAnySessions === false && <GettingStarted adult={info?.group === 'adult'} onAdd={() => setQuickAdd({})} onOpenSettings={onOpenSettings} />}
       {profile && isCurrent && <InjuryNotice profile={profile} today={today} onEdit={() => setInjuryDay(today)} />}
-      {profile?.sleep && isCurrent && !monthMode && !familyWeek && <SleepCard profile={profile} today={today} onEdit={() => setSleepDay(today)} />}
+      {profile?.sleep && isCurrent && !monthMode && !familyWeek && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
+      {profile?.sleep && isCurrent && !monthMode && !familyWeek && <BedtimeCard profile={profile} today={today} types={typeMap} />}
       {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} />}
 
       <div ref={weekBody} className="settle empty:hidden">
