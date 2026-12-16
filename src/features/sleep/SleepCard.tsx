@@ -27,10 +27,10 @@ import { formatDate } from '../../ui/format';
 import { useToast } from '../../ui/Toast';
 
 /**
- * `slot` (1.1.214): leveällä näytöllä kuitattu yö näkyy pienenä palkkina sivupalstan yläosassa. 'main' = vain
- * kuittaamaton kortti (sivun yläosa), 'side' = vain kuitattu palkki; puuttuu = molemmat samassa kohdassa.
+ * `side` (1.1.214, kuittaamaton 1.1.215): leveällä näytöllä kortti on sivupalstan yläosassa tiiviinä: kuittaamaton
+ * yö kahdella rivillä ja pienillä painikkeilla, kuitattu yö palkkina.
  */
-export function SleepCard({ profile, today, onEdit, slot }: { profile: Profile; today: ISODate; onEdit: (date: ISODate) => void; slot?: 'main' | 'side' }) {
+export function SleepCard({ profile, today, onEdit, side = false }: { profile: Profile; today: ISODate; onEdit: (date: ISODate) => void; side?: boolean }) {
   const toast = useToast();
   const logs = useLiveQuery(() => repo.sleepInRange(profile.id, addDays(today, -35), today), [profile.id, today]);
   if (!profile.sleep || !logs) return null;
@@ -41,7 +41,6 @@ export function SleepCard({ profile, today, onEdit, slot }: { profile: Profile; 
   const missed = missedNights(logs, today);
 
   if (min === null) {
-    if (slot === 'side') return null;
     const fill = prefillNight(logs, today, rec, profile.sleepRhythm);
     const napMin = naps ? fill.napMin : undefined;
     const est = sleepMinutes({ ...fill, napMin }, naps)!;
@@ -50,6 +49,25 @@ export function SleepCard({ profile, today, onEdit, slot }: { profile: Profile; 
       const prev = await repo.saveSleep(profile.id, today, { bedtime: fill.bedtime, wake: fill.wake, napMin });
       toast(`${profile.name}: yöuni ${durationText(est)} kuitattu`, { label: 'Kumoa', run: () => repo.restoreSleep(profile.id, today, prev) });
     };
+    if (side)
+      return (
+        <section className="card px-4 py-3" aria-label={`Miten ${profile.name} nukkui?`}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Yöuni</p>
+          <p className="mt-0.5 text-sm font-semibold text-slate-900">Miten {profile.name} nukkui?</p>
+          <p className="mt-0.5 text-xs text-slate-600">
+            {clockFi(fill.bedtime)}–{clockFi(fill.wake)}
+            {napMin ? ` · päiväunet ${durationText(napMin)}` : ''} · <strong className="font-semibold text-slate-900">{durationText(est)}</strong>
+            {rec && status && <span className={status === 'below' ? 'text-amber-700' : 'text-slate-500'}> · {SLEEP_STATUS_TEXT[status]}</span>}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button className="min-h-10! px-3.5" onClick={confirm}>Kuittaa</Button>
+            <Button className="min-h-10! px-3.5" variant="secondary" onClick={() => onEdit(today)}>
+              Muuta ajat
+            </Button>
+          </div>
+          {missed.length > 0 && <MissedNights profile={profile} logs={logs} dates={missed} onEdit={onEdit} className="mt-3 border-t border-slate-100 pt-2.5" />}
+        </section>
+      );
     return (
       <Card eyebrow="Yöuni" title={`Miten ${profile.name} nukkui?`}>
         <p className="text-sm text-slate-700">
@@ -74,8 +92,6 @@ export function SleepCard({ profile, today, onEdit, slot }: { profile: Profile; 
     );
   }
 
-  if (slot === 'main') return null;
-  const side = slot === 'side';
   const status = rec ? sleepStatus(min, rec) : null;
   // Kuluvan viikon keskiarvo (vähintään kolme yötä), ettei yksi yö toistu kahdesti.
   const week = sleepSummary(logs, startOfIsoWeek(today), today, rec, naps);

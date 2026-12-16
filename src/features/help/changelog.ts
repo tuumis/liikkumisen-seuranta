@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.215',
+    date: '16.12.2026',
+    items: ['PC:llä myös aamun kortti Miten X nukkui? on pienenä oikean palstan yläosassa, eikä vie koko sivun leveyttä.'],
+  },
+  {
     version: '1.1.214',
     date: '16.12.2026',
     items: [

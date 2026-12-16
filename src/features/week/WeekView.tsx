@@ -798,8 +798,8 @@ export function WeekView({
 
       {profile && hasAnySessions === false && <GettingStarted adult={info?.group === 'adult'} onAdd={() => setQuickAdd({})} onOpenSettings={onOpenSettings} />}
       {profile && isCurrent && <InjuryNotice profile={profile} today={today} onEdit={() => setInjuryDay(today)} />}
-      {/* PC:llä kuitattu yö pienenä palkkina sivupalstan yläosassa (1.1.214); kuittaamaton kortti pysyy tässä. */}
-      {profile?.sleep && isCurrent && !monthMode && !familyWeek && <SleepCard profile={profile} today={today} onEdit={setSleepDay} slot={sleepSide ? 'main' : undefined} />}
+      {/* PC:llä unikortti tiiviinä sivupalstan yläosassa (1.1.214–1.1.215). */}
+      {profile?.sleep && isCurrent && !monthMode && !familyWeek && !sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
       {profile?.sleep && isCurrent && !monthMode && !familyWeek && <BedtimeCard profile={profile} today={today} types={typeMap} />}
       {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} />}
 
@@ -868,7 +868,7 @@ export function WeekView({
             </div>
             {sideIds.length > 0 && (
               <aside className="min-w-0 space-y-5 lg:col-span-5 @4xl:col-span-4" aria-label="Viikon yhteenveto">
-                {sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} slot="side" />}
+                {sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} side />}
                 {render(sideIds, false)}
               </aside>
             )}
