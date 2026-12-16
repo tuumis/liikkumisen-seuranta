@@ -15,6 +15,7 @@ import { repo, type FixtureEntry, type FixtureInput } from '../../db/repositorie
 import { Button, Field, inputClass } from '../../ui/components';
 import { normalizeLink } from '../../domain/link';
 import { TimeField } from '../../ui/TimeField';
+import { DepartField } from '../sleep/DepartField';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
@@ -73,6 +74,7 @@ export function FixtureSheet({
   const [opponents, setOpponents] = useState<string[]>(['']);
   const [date, setDate] = useState(todayFn());
   const [time, setTime] = useState('');
+  const [depart, setDepart] = useState('');
   const [duration, setDuration] = useState('60');
   const [teamId, setTeamId] = useState('');
   const [opponent, setOpponent] = useState('');
@@ -106,6 +108,7 @@ export function FixtureSheet({
     setKind(k);
     setDate(plan?.date ?? draft.date ?? todayFn());
     setTime(plan?.startTime ?? '');
+    setDepart(plan?.departTime ?? '');
     setDuration(String(plan?.durationMin ?? DEFAULT_DURATION[k]));
     const start = plan?.startTime ? toMin(plan.startTime) : undefined;
     setEndTime(start !== undefined && plan ? fromMin(start + plan.durationMin) : '');
@@ -195,12 +198,16 @@ export function FixtureSheet({
     const rows = schedule.filter((g) => g.time || g.opponent.trim() || g.location.trim() || g.homeAway);
     const gc = rows.length ? rows.length : gamesCount.trim() === '' ? undefined : Number(gamesCount);
     if (gc !== undefined && (!Number.isInteger(gc) || gc < 1 || gc > 20)) return setError('Tarkista pelien määrä');
+    const startForDepart = autoStart ?? time;
+    if (profile.sleep && depart && startForDepart && depart > startForDepart) return setError('Lähtö kotoa on alkamisajan jälkeen');
     const cleanLink = normalizeLink(link);
     if (cleanLink === null) return setError('Tarkista linkki, esim. https://tulospalvelu.fi/…');
     const input: FixtureInput = {
       kind,
       date,
       startTime: autoStart ?? (time || undefined),
+      // Lähtö kotoa (1.1.214); ilman unen seurantaa aiempi arvo säilyy.
+      departTime: ((profile.sleep ? depart : draft!.entry?.plan.departTime) || undefined) as HHmm | undefined,
       durationMin: dur,
       gameLengthMin: gameLen.trim() === '' ? undefined : timing.gameLengthMin,
       warmupMin: timing.warmupMin,
@@ -338,6 +345,7 @@ export function FixtureSheet({
             Paikalla <strong className="text-slate-800">{clockText(gameDay.arrival)}</strong> · lämmittely alkaa {clockText(gameDay.warmup)} · {kind === 'game' ? 'peli' : '1. peli'} {kickoff}
           </p>
         )}
+        {profile.sleep && <DepartField value={depart} onChange={setDepart} start={autoStart ?? time} />}
 
         <Field label="Oma joukkue">
           <select className={inputClass} value={teamId} onChange={(e) => setTeamId(e.target.value)}>

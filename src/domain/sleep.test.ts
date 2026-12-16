@@ -133,3 +133,14 @@ describe('nukkumaanmenosuositus (1.1.213)', () => {
     expect(kid).toMatchObject({ wakeBy: '07:30', bedtime: '19:30', nightMin: 720 });
   });
 });
+
+describe('lähtöaika nukkumaanmenosuosituksessa (1.1.214)', () => {
+  const rec = { minH: 9, maxH: 12, withNaps: false, label: '', source: '' };
+  it('herätys lähtöajasta miinus aamutoimet; aikaisimman herätyksen vaativa meno', async () => {
+    const { bedtimeAdvice } = await import('./sleep');
+    const a = bedtimeAdvice([{ title: 'Turnaus', start: '09:00', depart: '07:45' }, { title: 'Muu', start: '08:30' }], { bedtime: '21:00', wake: '08:00' }, rec)!;
+    expect(a).toMatchObject({ wakeBy: '06:45', byDepart: true, leadMin: 60 });
+    expect(a.event.title).toBe('Turnaus');
+    expect(bedtimeAdvice([{ title: 'X', depart: '07:00' }], { bedtime: '21:00', wake: '08:00' }, rec, 90, 30)?.wakeBy).toBe('06:30');
+  });
+});

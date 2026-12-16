@@ -45,6 +45,7 @@ export const profileSchema = either(
       .optional()
       .catch(undefined),
     sleepPrepMin: z.number().int().min(15).max(240).optional().catch(undefined),
+    sleepMorningMin: z.number().int().min(15).max(240).optional().catch(undefined),
     digestSeenWeek: iso.optional(),
     hiddenTypeIds: z.array(z.string()).optional(),
     insightsRec: z.boolean().optional(),
@@ -130,6 +131,7 @@ export const plannedSessionSchema = either(
     // Tuntematon syy (uudemman version tiedostosta) luetaan muotoon 'other'.
     skipReason: z.enum(['sick', 'injured', 'cancelled', 'holiday', 'other_commitment', 'other']).catch('other').optional(),
     skipNote: z.string().max(200).optional(),
+    departTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().catch(undefined),
     sessionId: z.string().optional(),
     intensityPreset: preset,
     createdAt: ts,
@@ -231,6 +233,7 @@ export const calendarNoteSchema = either(
     date: z.string().refine(isISODate),
     title: z.string().min(1).max(120),
     startTime: clock.optional(),
+    departTime: clock.optional().catch(undefined),
     endTime: clock.optional(),
     location: z.string().max(200).optional(),
     memo: z.string().max(2000).optional(),

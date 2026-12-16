@@ -11,6 +11,7 @@ import { DateInput } from '../../ui/DateInput';
 import { dayLabel } from '../../ui/format';
 import { Sheet } from '../../ui/Sheet';
 import { TimeField } from '../../ui/TimeField';
+import { DepartField } from '../sleep/DepartField';
 import { useToast } from '../../ui/Toast';
 import { today as todayFn } from '../../ui/today';
 import { useFootballEnabled, withoutClubFootball } from '../football/useFootballEnabled';
@@ -45,6 +46,7 @@ export function PlanOnceSheet({
   const [typeId, setTypeId] = useState('');
   const [day, setDay] = useState<ISODate>(addDays(today, 1));
   const [time, setTime] = useState('');
+  const [depart, setDepart] = useState('');
   const [duration, setDuration] = useState('60');
   const [label, setLabel] = useState('');
   const [error, setError] = useState<string>();
@@ -61,6 +63,7 @@ export function PlanOnceSheet({
     if (!date) return;
     setDay(date);
     setTime('');
+    setDepart('');
     setDuration('60');
     setLabel('');
     setCompanions([]);
@@ -104,7 +107,8 @@ export function PlanOnceSheet({
         return;
       }
       const base = { activityTypeId: typeId, date: day, startTime: (time || undefined) as HHmm | undefined, label };
-      const p = await repo.createPlannedOnce(profile.id, { ...base, durationMin: d, teamId: clubTraining ? teamId || undefined : undefined });
+      if (depart && time && depart > time) return setError('Lähtö kotoa on alkamisajan jälkeen');
+      const p = await repo.createPlannedOnce(profile.id, { ...base, durationMin: d, teamId: clubTraining ? teamId || undefined : undefined, departTime: (profile.sleep && depart ? depart : undefined) as HHmm | undefined });
       // Mukana myös: jokaiselle oma suunnitelma (kesto profiileittain), kuitataan kukin erikseen.
       const extra = [];
       for (const [i, c] of companions.entries()) extra.push(await repo.createPlannedOnce(c.profileId, { ...base, durationMin: mins[i]! }));
@@ -156,6 +160,7 @@ export function PlanOnceSheet({
               </Field>
             </div>
           </div>
+          {profile.sleep && !repeat && <DepartField value={depart} onChange={setDepart} start={time} />}
           {clubTraining && <TrainingTeamField profileId={profile.id} value={teamId} onChange={setTeamId} />}
           {typeId && <LabelField profileId={profile.id} activityTypeId={typeId} value={label} onChange={setLabel} placeholder="esim. Uintikoulu, Leiri" />}
           <CompanionsPicker mainProfileId={profile.id} value={companions} onChange={setCompanions} defaults={{ effort: 0, muscle: false, bone: false }} mainDuration={duration} />

@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.214',
+    date: '16.12.2026',
+    items: [
+      'Lähtö kotoa: peliin, turnaukseen, treeniin ja kalenterimerkintään voi antaa lähtöajan, esimerkiksi pitkän ajomatkan takia. Nukkumaanmenosuositus laskee silloin herätyksen lähtöajasta: turnaus klo 9.00 ja lähtö 7.15 tarkoittaa herätystä viimeistään 6.15. Aamutoimien ajan (oletus 1 h) voi muuttaa profiilin asetuksista (Uni).',
+      'PC:llä kuitattu yö ja jaksaminen näkyvät pienenä palkkina oikean palstan yläosassa, eivätkä vie koko sivun leveyttä.',
+    ],
+  },
+  {
     version: '1.1.213',
     date: '15.12.2026',
     items: [

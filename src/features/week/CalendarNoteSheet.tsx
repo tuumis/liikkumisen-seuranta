@@ -14,6 +14,7 @@ import { DateInput } from '../../ui/DateInput';
 import { dayLabel } from '../../ui/format';
 import { Sheet } from '../../ui/Sheet';
 import { TimeField } from '../../ui/TimeField';
+import { DepartField } from '../sleep/DepartField';
 import { useToast } from '../../ui/Toast';
 
 export type NoteDraft = { date: ISODate; note?: undefined } | { note: CalendarNote; date?: undefined };
@@ -33,6 +34,7 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
   const [date, setDate] = useState<ISODate>(note?.date ?? draft.date!);
   const [start, setStart] = useState(note?.startTime ?? '');
   const [end, setEnd] = useState(note?.endTime ?? '');
+  const [depart, setDepart] = useState(note?.departTime ?? '');
   const [place, setPlace] = useState(note?.location ?? '');
   const [memo, setMemo] = useState(note?.memo ?? '');
   // Uusi merkintä valitulle profiilille; koko perheen merkintä näkyy kaikilla profiileilla.
@@ -52,7 +54,7 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
   const dates = repeat && !noteError({ date, title: 'x', repeat }) ? repeatDates(date, repeat) : undefined;
 
   async function save() {
-    const input = { profileId: family ? undefined : profile.id, date, title, startTime: start || undefined, endTime: end || undefined, location: place, memo, repeat };
+    const input = { profileId: family ? undefined : profile.id, date, title, startTime: start || undefined, endTime: end || undefined, departTime: depart || undefined, location: place, memo, repeat };
     const err = noteError(input);
     if (err) return setError(err);
     setSaving(true);
@@ -131,6 +133,7 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
           <TimeField label="Päättyy" value={end} onChange={setEnd} />
         </Field>
       </div>
+      {profile.sleep && <DepartField value={depart} onChange={setDepart} start={start} />}
       {showRepeat && (
         <div>
           <div className="mb-1.5 text-[13px] font-semibold text-slate-700">Toistuu</div>

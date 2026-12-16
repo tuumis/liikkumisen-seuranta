@@ -114,6 +114,8 @@ export interface Profile extends SyncFields {
   sleepRhythm?: SleepRhythm;
   /** Valmistautumisaika aamulla ennen menoa (min) nukkumaanmenosuositukseen (1.1.213). Puuttuu = 90. */
   sleepPrepMin?: number;
+  /** Aamutoimet ennen lähtöä (min), kun menolle on annettu lähtöaika (1.1.214). Puuttuu = 60. */
+  sleepMorningMin?: number;
   sortOrder: number;
   archived: boolean;
   createdAt: Timestamp;
@@ -205,6 +207,8 @@ export interface PlannedSession extends SyncFields {
   activityTypeId: UUID;
   date: ISODate;
   startTime?: HHmm;
+  /** Lähtö kotoa (1.1.214, valinnainen): nukkumaanmenosuositus laskee herätyksen tästä. */
+  departTime?: HHmm;
   durationMin: number; // suunniteltu; ei muutu kuitatessa
   templateItemId?: UUID; // puuttuu, jos lisätty käsin
   status: PlannedStatus;
@@ -679,6 +683,8 @@ export interface CalendarNote extends SyncFields {
   startTime?: string;
   /** Päättymisaika HH:MM (valinnainen, vain alkamisajan kanssa). */
   endTime?: string;
+  /** Lähtö kotoa HH:MM (1.1.214, valinnainen): nukkumaanmenosuositus laskee herätyksen tästä. */
+  departTime?: string;
   /** Paikka (valinnainen, 27.11.2026). */
   location?: string;
   /** Muistiinpanot, esim. mitä pitää muistaa (valinnainen, 27.11.2026). */

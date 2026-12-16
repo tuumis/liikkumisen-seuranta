@@ -4,11 +4,12 @@
 import { clockText } from '../../domain/clock';
 import { presetText } from '../../domain/intensity';
 import { useEffect, useState } from 'react';
-import type { ActivityType, Fixture, PlannedSession, Session } from '../../domain/types';
+import type { HHmm, ActivityType, Fixture, PlannedSession, Session } from '../../domain/types';
 import { RepeatCard } from './RepeatFields';
 import { repo } from '../../db/repositories';
 import { Button, Field, inputClass } from '../../ui/components';
 import { TimeField } from '../../ui/TimeField';
+import { DepartField } from '../sleep/DepartField';
 import { dayLabel } from '../../ui/format';
 import { SKIP_REASON_LABEL } from '../../ui/labels';
 import { Sheet } from '../../ui/Sheet';
@@ -74,11 +75,14 @@ export function PlanSheet({
   const [editDuration, setEditDuration] = useState('');
   const [editTime, setEditTime] = useState('');
   const [editLabel, setEditLabel] = useState('');
+  const [editDepart, setEditDepart] = useState('');
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
   const [error, setError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [skipOnly, setSkipOnly] = useState(skipMode);
+  // Lähtö kotoa (1.1.214) vain, kun profiilissa unen seuranta.
+  const sleepOn = useLiveQuery(async () => (plan ? !!(await repo.listProfiles({ includeArchived: true })).find((p) => p.id === plan.profileId)?.sleep : false), [plan?.profileId]);
   const stopwatch = useLiveQuery(async () => (plan ? ((await repo.listStopwatches()).find((x) => x.profileId === plan.profileId) ?? null) : null), [plan?.profileId]);
 
   useEffect(() => {
@@ -86,6 +90,7 @@ export function PlanSheet({
     setEditDuration(plan ? String(plan.durationMin) : '');
     setEditTime(plan?.startTime ?? '');
     setEditLabel(plan?.label ?? '');
+    setEditDepart(plan?.departTime ?? '');
     setEditing(false);
     setDetails(false);
     setError(undefined);
@@ -117,7 +122,8 @@ export function PlanSheet({
     const d = durationSchema.safeParse(editDuration);
     if (!d.success) return setError(d.error.issues[0].message);
     try {
-      await repo.updatePlannedOccurrence(plan!.id, { durationMin: d.data, startTime: editTime || undefined, label: editLabel });
+      if (editDepart && editTime && editDepart > editTime) return setError('Lähtö kotoa on alkamisajan jälkeen');
+      await repo.updatePlannedOccurrence(plan!.id, { durationMin: d.data, startTime: editTime || undefined, label: editLabel, ...(sleepOn ? { departTime: (editDepart || '') as HHmm | '' } : {}) });
       toast(`Suunnitelma muutettu: ${dayLabel(plan!.date)} ${d.data} min`, undefined, 'success');
       onClose();
     } catch (e) {
@@ -278,6 +284,7 @@ export function PlanSheet({
                   </Field>
                 </div>
                 <LabelField profileId={plan.profileId} activityTypeId={plan.activityTypeId} value={editLabel} onChange={setEditLabel} />
+                {sleepOn && <DepartField value={editDepart} onChange={setEditDepart} start={editTime} />}
                 <p className="text-xs text-slate-500">
                   Muutos koskee vain tätä kertaa{plan.templateItemId ? '; viikkorytmi ja muut viikot pysyvät ennallaan' : ''}.
                 </p>

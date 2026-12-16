@@ -26,7 +26,11 @@ import { Button, Card } from '../../ui/components';
 import { formatDate } from '../../ui/format';
 import { useToast } from '../../ui/Toast';
 
-export function SleepCard({ profile, today, onEdit }: { profile: Profile; today: ISODate; onEdit: (date: ISODate) => void }) {
+/**
+ * `slot` (1.1.214): leveällä näytöllä kuitattu yö näkyy pienenä palkkina sivupalstan yläosassa. 'main' = vain
+ * kuittaamaton kortti (sivun yläosa), 'side' = vain kuitattu palkki; puuttuu = molemmat samassa kohdassa.
+ */
+export function SleepCard({ profile, today, onEdit, slot }: { profile: Profile; today: ISODate; onEdit: (date: ISODate) => void; slot?: 'main' | 'side' }) {
   const toast = useToast();
   const logs = useLiveQuery(() => repo.sleepInRange(profile.id, addDays(today, -35), today), [profile.id, today]);
   if (!profile.sleep || !logs) return null;
@@ -37,6 +41,7 @@ export function SleepCard({ profile, today, onEdit }: { profile: Profile; today:
   const missed = missedNights(logs, today);
 
   if (min === null) {
+    if (slot === 'side') return null;
     const fill = prefillNight(logs, today, rec, profile.sleepRhythm);
     const napMin = naps ? fill.napMin : undefined;
     const est = sleepMinutes({ ...fill, napMin }, naps)!;
@@ -69,6 +74,8 @@ export function SleepCard({ profile, today, onEdit }: { profile: Profile; today:
     );
   }
 
+  if (slot === 'main') return null;
+  const side = slot === 'side';
   const status = rec ? sleepStatus(min, rec) : null;
   // Kuluvan viikon keskiarvo (vähintään kolme yötä), ettei yksi yö toistu kahdesti.
   const week = sleepSummary(logs, startOfIsoWeek(today), today, rec, naps);
@@ -78,7 +85,7 @@ export function SleepCard({ profile, today, onEdit }: { profile: Profile; today:
     if (next) toast(`${profile.name}: ${ENERGY_LABEL[next].toLowerCase()}`, { label: 'Kumoa', run: () => repo.restoreSleep(profile.id, today, prev) });
   };
   return (
-    <section className="card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5" aria-label="Yöuni ja jaksaminen">
+    <section className={`card flex flex-wrap items-center gap-x-3 gap-y-2 ${side ? 'px-4 py-2.5' : 'px-4 py-3 sm:px-5'}`} aria-label="Yöuni ja jaksaminen">
       <button type="button" onClick={() => onEdit(today)} className="press hit min-w-0 flex-1 text-left" aria-label={`Muokkaa unta: ${durationText(min)}`}>
         <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Yöuni{naps && log?.napMin ? ' ja päiväunet' : ''}</span>
         <span className="block text-sm text-slate-700">
@@ -87,12 +94,14 @@ export function SleepCard({ profile, today, onEdit }: { profile: Profile; today:
         </span>
         {week.nights >= 3 && week.avgMin !== null && (
           <span className="block text-xs text-slate-500">
-            Viikolla keskimäärin {durationText(Math.round(week.avgMin / 5) * 5)} ({week.nights} yötä{rec ? `, suositus ${recText(rec)}` : ''})
+            {side
+              ? `Viikon ka. ${durationText(Math.round(week.avgMin / 5) * 5)}`
+              : `Viikolla keskimäärin ${durationText(Math.round(week.avgMin / 5) * 5)} (${week.nights} yötä${rec ? `, suositus ${recText(rec)}` : ''})`}
           </span>
         )}
       </button>
       <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label="Miten jaksoi tänään">
-        <span className="mr-0.5 hidden text-xs text-slate-500 sm:inline">Jaksaminen</span>
+        {!side && <span className="mr-0.5 hidden text-xs text-slate-500 sm:inline">Jaksaminen</span>}
         {([1, 2, 3] as const).map((e) => (
           <button
             key={e}
@@ -101,7 +110,7 @@ export function SleepCard({ profile, today, onEdit }: { profile: Profile; today:
             title={ENERGY_LABEL[e]}
             aria-label={ENERGY_LABEL[e]}
             onClick={() => void setEnergy(e)}
-            className={`press hit flex size-10 items-center justify-center rounded-full text-lg ${log?.energy === e ? 'bg-green-700 shadow-[0_4px_12px_-4px_rgb(var(--accent-rgb)/0.5)]' : 'bg-[var(--surface-sunk)] shadow-[inset_0_0_0_1px_var(--line)] grayscale-[0.4]'}`}
+            className={`press hit flex items-center justify-center rounded-full ${side ? 'size-8 text-base' : 'size-10 text-lg'} ${log?.energy === e ? 'bg-green-700 shadow-[0_4px_12px_-4px_rgb(var(--accent-rgb)/0.5)]' : 'bg-[var(--surface-sunk)] shadow-[inset_0_0_0_1px_var(--line)] grayscale-[0.4]'}`}
           >
             <span aria-hidden>{ENERGY_EMOJI[e]}</span>
           </button>

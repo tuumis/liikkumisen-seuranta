@@ -241,9 +241,15 @@ export const DEFAULT_PREP_MIN = 90;
 /** Suositus vasta, kun herätys aikaistuu vähintään näin paljon (min). */
 export const MIN_EARLIER = 15;
 
+/** Aamutoimet ennen lähtöä oletuksena, kun menolle on annettu lähtöaika (1.1.214). */
+export const DEFAULT_MORNING_MIN = 60;
+
 export interface MorningEvent {
   title: string;
-  start: HHmm;
+  /** Alkamisaika; voi puuttua, jos lähtöaika on annettu. */
+  start?: HHmm;
+  /** Lähtö kotoa (1.1.214). */
+  depart?: HHmm;
 }
 
 export interface BedtimeAdvice {
@@ -253,26 +259,42 @@ export interface BedtimeAdvice {
   /** Tavoiteltu yöuni (min): tavallinen yö, vähintään suosituksen alaraja (päiväunellisilla yöosuus). */
   nightMin: number;
   usualWake: HHmm;
-  prepMin: number;
+  /** Aika herätyksestä lähtöön (lähtöaika annettu) tai menon alkuun (min). */
+  leadMin: number;
+  /** Herätys laskettu lähtöajasta. */
+  byDepart: boolean;
   /** Tavoite tulee suosituksesta (tavallinen yö olisi lyhyempi). */
   fromRec: boolean;
 }
 
+const CLOCK_RE = /^\d{2}:\d{2}$/;
+
 /**
- * Nukkumaanmenosuositus (1.1.213): huomisen ensimmäinen kellonajallinen meno − valmistautumisaika = herätys
- * viimeistään; nukkumaan = herätys − tavallinen yö (vähintään suosituksen alaraja). Vain kun herätys olisi
- * vähintään vartin tavallista aiempi. Null ilman suositusta (alle 4 kk) tai jos menoja ei ole.
+ * Nukkumaanmenosuositus (1.1.213, lähtöaika 1.1.214): herätys viimeistään = lähtö kotoa − aamutoimet tai, ilman
+ * lähtöaikaa, menon alku − valmistautumisaika; menoista se, joka vaatii aikaisimman herätyksen. Nukkumaan = herätys −
+ * tavallinen yö (vähintään suosituksen alaraja). Vain kun herätys olisi vähintään vartin tavallista aiempi. Null ilman
+ * suositusta (alle 4 kk) tai jos menoja ei ole.
  */
 export function bedtimeAdvice(
   events: MorningEvent[],
   usual: { bedtime: HHmm; wake: HHmm; napMin?: number },
   rec: SleepRec | null,
   prepMin = DEFAULT_PREP_MIN,
+  morningMin = DEFAULT_MORNING_MIN,
 ): BedtimeAdvice | null {
   if (!rec) return null;
-  const first = events.filter((e) => /^\d{2}:\d{2}$/.test(e.start)).sort((a, b) => a.start.localeCompare(b.start))[0];
-  if (!first) return null;
-  const wakeBy = Math.floor((toMin(first.start) - prepMin) / 5) * 5;
+  const need = events
+    .map((e) => {
+      const depart = e.depart && CLOCK_RE.test(e.depart) ? e.depart : undefined;
+      const start = e.start && CLOCK_RE.test(e.start) ? e.start : undefined;
+      if (!depart && !start) return null;
+      const lead = depart ? morningMin : prepMin;
+      return { e: { ...e, start, depart }, lead, byDepart: !!depart, wake: Math.floor((toMin((depart ?? start)!) - lead) / 5) * 5 };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .sort((a, b) => a.wake - b.wake)[0];
+  if (!need) return null;
+  const wakeBy = need.wake;
   // Vähintään vartin aikaistus; muutaman minuutin ero ei ole suosituksen arvoinen.
   if (wakeBy < 0 || wakeBy > toMin(usual.wake) - MIN_EARLIER) return null;
   const usualNight = nightMinutes(usual.bedtime, usual.wake);
@@ -280,12 +302,13 @@ export function bedtimeAdvice(
   const nightMin = Math.max(usualNight, recNight);
   const bed = Math.floor((wakeBy - nightMin) / 5) * 5;
   return {
-    event: first,
+    event: need.e,
     wakeBy: fromMin(wakeBy),
     bedtime: fromMin(((bed % 1440) + 1440) % 1440),
     nightMin,
     usualWake: usual.wake,
-    prepMin,
+    leadMin: need.lead,
+    byDepart: need.byDepart,
     fromRec: recNight > usualNight,
   };
 }

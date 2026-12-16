@@ -706,6 +706,8 @@ export function WeekView({
       onNext={() => go(1)}
     />
   );
+  // Unipalkki sivupalstaan PC:llä (1.1.214), kun sivupalsta on käytössä.
+  const sleepSide = !!profile?.sleep && isLg && isCurrent && !monthMode && !familyWeek && sideIds.length > 0;
   const di = dates.indexOf(day);
   const dayCard = profile && di >= 0 && (
     <div className="space-y-1.5">
@@ -796,7 +798,8 @@ export function WeekView({
 
       {profile && hasAnySessions === false && <GettingStarted adult={info?.group === 'adult'} onAdd={() => setQuickAdd({})} onOpenSettings={onOpenSettings} />}
       {profile && isCurrent && <InjuryNotice profile={profile} today={today} onEdit={() => setInjuryDay(today)} />}
-      {profile?.sleep && isCurrent && !monthMode && !familyWeek && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
+      {/* PC:llä kuitattu yö pienenä palkkina sivupalstan yläosassa (1.1.214); kuittaamaton kortti pysyy tässä. */}
+      {profile?.sleep && isCurrent && !monthMode && !familyWeek && <SleepCard profile={profile} today={today} onEdit={setSleepDay} slot={sleepSide ? 'main' : undefined} />}
       {profile?.sleep && isCurrent && !monthMode && !familyWeek && <BedtimeCard profile={profile} today={today} types={typeMap} />}
       {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} />}
 
@@ -865,6 +868,7 @@ export function WeekView({
             </div>
             {sideIds.length > 0 && (
               <aside className="min-w-0 space-y-5 lg:col-span-5 @4xl:col-span-4" aria-label="Viikon yhteenveto">
+                {sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} slot="side" />}
                 {render(sideIds, false)}
               </aside>
             )}

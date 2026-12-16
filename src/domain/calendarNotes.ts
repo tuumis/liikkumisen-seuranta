@@ -16,6 +16,8 @@ export interface CalendarNoteInput {
   title: string;
   startTime?: string;
   endTime?: string;
+  /** Lähtö kotoa (1.1.214). */
+  departTime?: string;
   location?: string;
   memo?: string;
   /** Toisto (28.11.2026): uusi sarja tai "tämä ja tulevat" -muutos. */
@@ -69,6 +71,8 @@ export function noteError(input: CalendarNoteInput): string | undefined {
   if (input.startTime && !CLOCK.test(input.startTime)) return 'Tarkista alkamisaika';
   if (input.endTime && !CLOCK.test(input.endTime)) return 'Tarkista päättymisaika';
   if (input.endTime && !input.startTime) return 'Anna myös alkamisaika';
+  if (input.departTime && !CLOCK.test(input.departTime)) return 'Tarkista lähtöaika';
+  if (input.departTime && input.startTime && input.departTime > input.startTime) return 'Lähtö kotoa on alkamisajan jälkeen';
   if (input.startTime && input.endTime && input.endTime <= input.startTime) return 'Päättymisajan pitää olla alkamisajan jälkeen';
   if (input.repeat) {
     if (!isISODate(input.repeat.until)) return 'Tarkista viimeisen kerran päivä';

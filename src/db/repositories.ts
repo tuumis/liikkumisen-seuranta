@@ -194,6 +194,8 @@ export interface FixtureInput {
   kind: 'game' | 'tournament' | 'friendly';
   date: ISODate;
   startTime?: HHmm;
+  /** Lähtö kotoa (1.1.214); tallennetaan suunnitelmaan. */
+  departTime?: HHmm;
   durationMin: number;
   teamId?: UUID;
   opponent?: string;
@@ -425,7 +427,7 @@ export function createRepositories(db: AppDB = defaultDb) {
   }
 
   type ProfileInput = Pick<Profile, 'name' | 'kind' | 'birthYear' | 'birthMonth' | 'color'> &
-    Partial<Pick<Profile, 'schoolStart' | 'groupOverride' | 'trackingStart' | 'photo' | 'football' | 'hiddenTypeIds' | 'insightsRec' | 'insightsLoad' | 'heroTheme' | 'heroThemeDark' | 'shirtNumber' | 'coach' | 'internalInStats' | 'sleep' | 'sleepRhythm' | 'sleepPrepMin'>>;
+    Partial<Pick<Profile, 'schoolStart' | 'groupOverride' | 'trackingStart' | 'photo' | 'football' | 'hiddenTypeIds' | 'insightsRec' | 'insightsLoad' | 'heroTheme' | 'heroThemeDark' | 'shirtNumber' | 'coach' | 'internalInStats' | 'sleep' | 'sleepRhythm' | 'sleepPrepMin' | 'sleepMorningMin'>>;
 
   async function createProfile(input: ProfileInput): Promise<Profile> {
     const all = await db.profiles.toArray();
@@ -448,7 +450,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (!current || current.deletedAt) throw new Error('Profiilia ei löydy');
     const next: Profile = await stamp({ ...current, ...changes });
     // Valinnaisten kenttien tyhjennys: undefined poistaa kentän.
-    for (const k of ['schoolStart', 'groupOverride', 'trackingStart', 'photo', 'football', 'hiddenTypeIds', 'insightsRec', 'insightsLoad', 'heroTheme', 'heroThemeDark', 'shirtNumber', 'coach', 'internalInStats', 'sleep', 'sleepRhythm', 'sleepPrepMin'] as const) {
+    for (const k of ['schoolStart', 'groupOverride', 'trackingStart', 'photo', 'football', 'hiddenTypeIds', 'insightsRec', 'insightsLoad', 'heroTheme', 'heroThemeDark', 'shirtNumber', 'coach', 'internalInStats', 'sleep', 'sleepRhythm', 'sleepPrepMin', 'sleepMorningMin'] as const) {
       if (k in changes && changes[k] === undefined) delete next[k];
     }
     await db.profiles.put(next);
@@ -1534,13 +1536,18 @@ export function createRepositories(db: AppDB = defaultDb) {
    * Yksittäisen suunnitellun kerran muutos (kesto, kellonaika). Vain avoimelle kerralle;
    * merkitään overridden, jotta viikkopohjan myöhempi muokkaus ei palauta alkuperäistä.
    */
-  async function updatePlannedOccurrence(planId: UUID, changes: { durationMin: number; startTime?: HHmm; label?: string }): Promise<PlannedSession> {
+  async function updatePlannedOccurrence(planId: UUID, changes: { durationMin: number; startTime?: HHmm; label?: string; departTime?: HHmm | '' }): Promise<PlannedSession> {
     const plan = await db.plannedSessions.get(planId);
     if (!plan || plan.deletedAt) throw new Error('Suunnitelmaa ei löydy');
     if (plan.status !== 'open') throw new Error('Vain avointa suunnitelmaa voi muuttaa');
     const next = await stamp({ ...plan, durationMin: changes.durationMin, overridden: true });
     delete next.startTime;
     if (changes.startTime) next.startTime = changes.startTime;
+    // Lähtö kotoa (1.1.214): undefined = ennallaan, tyhjä poistaa.
+    if (changes.departTime !== undefined) {
+      delete next.departTime;
+      if (changes.departTime) next.departTime = changes.departTime;
+    }
     // Tarkenne tälle kerralle (28.11.2026): undefined = ennallaan, tyhjä poistaa.
     if (changes.label !== undefined) {
       const label = changes.label.trim().slice(0, 40);
@@ -2567,7 +2574,7 @@ export function createRepositories(db: AppDB = defaultDb) {
    */
   async function createPlannedOnce(
     profileId: UUID,
-    input: { activityTypeId: UUID; date: ISODate; durationMin: number; startTime?: HHmm; label?: string; teamId?: UUID },
+    input: { activityTypeId: UUID; date: ISODate; durationMin: number; startTime?: HHmm; label?: string; teamId?: UUID; departTime?: HHmm },
   ): Promise<PlannedSession> {
     if (!isISODate(input.date)) throw new Error('Tarkista päivä');
     if (!Number.isInteger(input.durationMin) || input.durationMin < 1 || input.durationMin > 1440) throw new Error('Tarkista kesto (min)');
@@ -2584,6 +2591,7 @@ export function createRepositories(db: AppDB = defaultDb) {
       updatedBy: await deviceId(),
     };
     if (input.startTime) plan.startTime = input.startTime;
+    if (input.departTime) plan.departTime = input.departTime;
     const label = input.label?.trim();
     if (label) plan.label = label;
     if (input.teamId) plan.teamId = input.teamId;
@@ -2608,6 +2616,7 @@ export function createRepositories(db: AppDB = defaultDb) {
         updatedBy: by,
       };
       if (input.startTime) plan.startTime = input.startTime;
+      if (input.departTime) plan.departTime = input.departTime;
       const fixture = fixtureRow(plan.id, input, by, ts);
       await db.plannedSessions.add(plan);
       await db.fixtures.put(fixture);
@@ -2625,7 +2634,9 @@ export function createRepositories(db: AppDB = defaultDb) {
       if (plan.status === 'done') throw new Error('Pelattu peli: muokkaa tulosta pelin kerrasta');
       const next = await stamp({ ...plan, activityTypeId: FIXTURE_TYPE[input.kind], date: input.date, durationMin: input.durationMin });
       delete next.startTime;
+      delete next.departTime;
       if (input.startTime) next.startTime = input.startTime;
+      if (input.departTime) next.departTime = input.departTime;
       await db.plannedSessions.put(next);
       const row = fixtureRow(planId, input, next.updatedBy, next.updatedAt);
       // Ennakkokuvan kommentti ei ole kalenterilomakkeella: säilyy muokattaessa.
@@ -2776,6 +2787,7 @@ export function createRepositories(db: AppDB = defaultDb) {
       ...(input.profileId ? { profileId: input.profileId } : {}),
       ...(input.startTime ? { startTime: input.startTime } : {}),
       ...(input.startTime && input.endTime ? { endTime: input.endTime } : {}),
+      ...(input.departTime ? { departTime: input.departTime } : {}),
       ...(input.location?.trim() ? { location: input.location.trim() } : {}),
       ...(input.memo?.trim() ? { memo: input.memo.trim() } : {}),
     };
@@ -2799,7 +2811,7 @@ export function createRepositories(db: AppDB = defaultDb) {
           for (const n of series) if (n.date >= from) await softDelete(db.calendarNotes, n.id);
           return createSeries(current.seriesId);
         }
-        const { profileId: _p, startTime: _s, endTime: _e, location: _l, memo: _m, ...rest } = current;
+        const { profileId: _p, startTime: _s, endTime: _e, departTime: _d, location: _l, memo: _m, ...rest } = current;
         const next = await stamp({ ...rest, ...fields });
         await db.calendarNotes.put(next);
         return next;

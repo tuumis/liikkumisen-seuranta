@@ -524,3 +524,13 @@ describe('ennakkokuvan kommentti (17.11.2026)', () => {
     expect((await db.fixtures.get(e.plan.id))!.previewNote).toBeUndefined();
   });
 });
+
+describe('lähtö kotoa (1.1.214)', () => {
+  it('tallentuu peliin ja säilyy tai poistuu muokattaessa', async () => {
+    const { db, repo } = await device('depart');
+    const e = await repo.createFixture('p1', { kind: 'game', date: '2026-11-21', startTime: '09:00', departTime: '07:45', durationMin: 60, opponent: 'HJK' });
+    expect((await db.plannedSessions.get(e.plan.id))!.departTime).toBe('07:45');
+    await repo.updateFixture(e.plan.id, { kind: 'game', date: '2026-11-21', startTime: '09:00', durationMin: 60, opponent: 'HJK' });
+    expect((await db.plannedSessions.get(e.plan.id))!.departTime).toBeUndefined();
+  });
+});

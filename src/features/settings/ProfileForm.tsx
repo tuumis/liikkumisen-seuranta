@@ -14,7 +14,7 @@ import { useFootballStatus } from '../football/useFootballEnabled';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
 import { SleepRhythmEditor } from '../sleep/SleepRhythmEditor';
-import { DEFAULT_PREP_MIN, durationText } from '../../domain/sleep';
+import { DEFAULT_MORNING_MIN, DEFAULT_PREP_MIN, durationText } from '../../domain/sleep';
 
 const currentYear = Number(today().slice(0, 4));
 
@@ -53,6 +53,7 @@ export type ProfileFormValues = Pick<Profile, 'name' | 'kind' | 'birthYear' | 'b
   sleep: Profile['sleep'];
   sleepRhythm: Profile['sleepRhythm'];
   sleepPrepMin: Profile['sleepPrepMin'];
+  sleepMorningMin: Profile['sleepMorningMin'];
 };
 
 export function ProfileForm({
@@ -98,6 +99,7 @@ export function ProfileForm({
   const [sleepOn, setSleepOn] = useState(initial?.sleep === true);
   const [rhythm, setRhythm] = useState(initial?.sleepRhythm);
   const [prepMin, setPrepMin] = useState(initial?.sleepPrepMin ?? DEFAULT_PREP_MIN);
+  const [morningMin, setMorningMin] = useState(initial?.sleepMorningMin ?? DEFAULT_MORNING_MIN);
   // Oletus = luontipäivä (uudella profiililla tänään); vain poikkeava päivä tallennetaan.
   const defaultStart = initial ? timestampToLocalDate(initial.createdAt) : today();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -195,6 +197,7 @@ export function ProfileForm({
         // Unen seuranta pois: rytmi säilyy piilossa.
         sleepRhythm: sleepOn ? rhythm : initial?.sleepRhythm,
         sleepPrepMin: sleepOn ? (prepMin === DEFAULT_PREP_MIN ? undefined : prepMin) : initial?.sleepPrepMin,
+        sleepMorningMin: sleepOn ? (morningMin === DEFAULT_MORNING_MIN ? undefined : morningMin) : initial?.sleepMorningMin,
       });
     } finally {
       setSaving(false);
@@ -353,16 +356,26 @@ export function ProfileForm({
         />
         {sleepOn && <div className="mt-3"><SleepRhythmEditor value={rhythm} onChange={setRhythm} naps={preview === 'early_years'} adult={raw.kind === 'adult'} /></div>}
         {sleepOn && (
-          <div className="mt-3">
-          <Field label="Aamulla ennen menoa" hint="Aamupala ja matka. Jos huomenna on meno niin aikaisin, että herätys aikaistuu, Viikko-näkymä ehdottaa nukkumaanmenoaikaa.">
-            <select className={`${inputClass} max-w-40`} value={prepMin} onChange={(e) => setPrepMin(Number(e.target.value))}>
-              {[30, 45, 60, 75, 90, 105, 120, 150, 180].map((m) => (
-                <option key={m} value={m}>
-                  {durationText(m)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Field label="Aamutoimet ennen lähtöä" hint="Kun menolle on annettu lähtöaika (Lähtö kotoa).">
+              <select className={`${inputClass} max-w-40`} value={morningMin} onChange={(e) => setMorningMin(Number(e.target.value))}>
+                {[15, 30, 45, 60, 75, 90, 120].map((m) => (
+                  <option key={m} value={m}>
+                    {durationText(m)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Ilman lähtöaikaa: aikaa ennen menoa" hint="Aamupala ja matka, kun lähtöaikaa ei ole annettu.">
+              <select className={`${inputClass} max-w-40`} value={prepMin} onChange={(e) => setPrepMin(Number(e.target.value))}>
+                {[30, 45, 60, 75, 90, 105, 120, 150, 180].map((m) => (
+                  <option key={m} value={m}>
+                    {durationText(m)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <p className="text-xs leading-relaxed text-slate-500 sm:col-span-2">Jos huomenna on meno niin aikaisin, että herätys aikaistuu, Viikko-näkymä ehdottaa nukkumaanmenoaikaa.</p>
           </div>
         )}
       </fieldset>

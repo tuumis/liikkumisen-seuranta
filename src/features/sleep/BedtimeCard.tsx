@@ -7,6 +7,7 @@ import { addDays } from '../../domain/dates';
 import {
   bedtimeAdvice,
   clockFi,
+  DEFAULT_MORNING_MIN,
   DEFAULT_PREP_MIN,
   durationText,
   prefillNight,
@@ -41,19 +42,19 @@ export function BedtimeCard({ profile, today, types }: { profile: Profile; today
   const fixtureByPlan = new Map(data.fixtures.filter((e) => e.fixture).map((e) => [e.plan.id, e.fixture!]));
   const events: MorningEvent[] = [
     ...data.plans
-      .filter((p) => p.status === 'open' && p.startTime)
+      .filter((p) => p.status === 'open' && (p.startTime || p.departTime))
       .map((p) => {
         const f = fixtureByPlan.get(p.id);
         const name = types.get(p.activityTypeId)?.name ?? 'Meno';
-        return { title: f?.eventName ? `${name}: ${f.eventName}` : f?.opponent ? `${name} vs ${f.opponent}` : name, start: p.startTime! };
+        return { title: f?.eventName ? `${name}: ${f.eventName}` : f?.opponent ? `${name} vs ${f.opponent}` : name, start: p.startTime, depart: p.departTime };
       }),
-    ...data.notes.filter((n) => n.startTime).map((n) => ({ title: n.title, start: n.startTime! })),
+    ...data.notes.filter((n) => n.startTime || n.departTime).map((n) => ({ title: n.title, start: n.startTime, depart: n.departTime })),
   ];
   const rec = sleepRecommendation(profile, tomorrow);
   const naps = tracksNaps(profile, tomorrow);
   const r = rhythmNight(profile.sleepRhythm, tomorrow);
   const usual = r ?? prefillNight(data.logs, tomorrow, rec);
-  const advice = bedtimeAdvice(events, { bedtime: usual.bedtime, wake: usual.wake, napMin: naps ? usual.napMin : undefined }, rec, profile.sleepPrepMin ?? DEFAULT_PREP_MIN);
+  const advice = bedtimeAdvice(events, { bedtime: usual.bedtime, wake: usual.wake, napMin: naps ? usual.napMin : undefined }, rec, profile.sleepPrepMin ?? DEFAULT_PREP_MIN, profile.sleepMorningMin ?? DEFAULT_MORNING_MIN);
   if (!advice) return null;
 
   return (
@@ -67,14 +68,16 @@ export function BedtimeCard({ profile, today, types }: { profile: Profile; today
           {profile.name} nukkumaan noin klo {clockFi(advice.bedtime)}
         </p>
         <p className="mt-1 text-sm text-slate-700">
-          {advice.event.title} klo {clockFi(advice.event.start)}, joten herätys viimeistään {clockFi(advice.wakeBy)} (tavallisesti {clockFi(advice.usualWake)}).
+          {advice.event.title}
+          {advice.event.start ? ` klo ${clockFi(advice.event.start)}` : ''}
+          {advice.byDepart && advice.event.depart ? `, lähtö ${clockFi(advice.event.depart)}` : ''}, joten herätys viimeistään {clockFi(advice.wakeBy)} (tavallisesti {clockFi(advice.usualWake)}).
           {' '}
           {advice.fromRec
             ? `Yöunta ${durationText(advice.nightMin)}, ikäsuosituksen alarajan verran${naps ? ' päiväunet huomioiden' : ''}.`
             : `Yöunta ${durationText(advice.nightMin)} kuten tavallisesti.`}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          Aamulla aikaa {durationText(advice.prepMin)} ennen menoa. Ajan voi muuttaa profiilin asetuksista (Uni).
+          {advice.byDepart ? `Aamutoimiin ${durationText(advice.leadMin)} ennen lähtöä.` : `Aamulla aikaa ${durationText(advice.leadMin)} ennen menoa; menolle voi antaa myös lähtöajan.`} Ajat voi muuttaa profiilin asetuksista (Uni).
         </p>
       </div>
     </section>
