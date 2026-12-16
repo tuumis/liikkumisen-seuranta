@@ -708,6 +708,9 @@ export function WeekView({
   );
   // Unipalkki sivupalstaan PC:llä (1.1.214), kun sivupalsta on käytössä.
   const sleepSide = !!profile?.sleep && isLg && isCurrent && !monthMode && !familyWeek && sideIds.length > 0;
+  // Puhelimella unikortit ovat valitun päivän kortin alla, joten vain tänään valittuna (1.1.216): muuten tämän aamun
+  // uni näyttäisi kuuluvan valitulle päivälle.
+  const sleepHere = !!profile?.sleep && isCurrent && !monthMode && !familyWeek && (isLg || day === today);
   const di = dates.indexOf(day);
   const dayCard = profile && di >= 0 && (
     <div className="space-y-1.5">
@@ -799,8 +802,8 @@ export function WeekView({
       {profile && hasAnySessions === false && <GettingStarted adult={info?.group === 'adult'} onAdd={() => setQuickAdd({})} onOpenSettings={onOpenSettings} />}
       {profile && isCurrent && <InjuryNotice profile={profile} today={today} onEdit={() => setInjuryDay(today)} />}
       {/* PC:llä unikortti tiiviinä sivupalstan yläosassa (1.1.214–1.1.215). */}
-      {profile?.sleep && isCurrent && !monthMode && !familyWeek && !sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
-      {profile?.sleep && isCurrent && !monthMode && !familyWeek && <BedtimeCard profile={profile} today={today} types={typeMap} />}
+      {profile && sleepHere && !sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
+      {profile && sleepHere && <BedtimeCard profile={profile} today={today} types={typeMap} />}
       {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} />}
 
       <div ref={weekBody} className="settle empty:hidden">

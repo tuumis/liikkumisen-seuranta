@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.216',
+    date: '16.12.2026',
+    items: ['Puhelimella unen kortti näkyy vain tämän päivän kohdalla. Toista päivää katsottaessa tämän aamun uni ei enää näytä kuuluvan sille päivälle.'],
+  },
+  {
     version: '1.1.215',
     date: '16.12.2026',
     items: ['PC:llä myös aamun kortti Miten X nukkui? on pienenä oikean palstan yläosassa, eikä vie koko sivun leveyttä.'],
