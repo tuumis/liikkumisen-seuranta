@@ -1,12 +1,12 @@
 // Analyysin unikortti (15.12.2026, unen seurannan vaihe 2): valitun viikon yöt suositusta vasten, jaksaminen ja
 // neljän edellisen viikon keskiarvot. Ei kaaviota: luvut ja yöt listana. Näkyy vain, kun profiilissa unen seuranta.
 
+import { EnergyIcon } from './EnergyIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, datesBetween, isoWeek } from '../../domain/dates';
 import {
   clockFi,
   durationText,
-  ENERGY_EMOJI,
   ENERGY_LABEL,
   recText,
   sleepMinutes,
@@ -86,7 +86,7 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
                     )}
                     {l?.energy && (
                       <span className="shrink-0" title={ENERGY_LABEL[l.energy]}>
-                        <span aria-hidden>{ENERGY_EMOJI[l.energy]}</span>
+                        <EnergyIcon level={l.energy} size="1.2rem" className="text-slate-500" />
                         <span className="sr-only">{ENERGY_LABEL[l.energy]}</span>
                       </span>
                     )}
@@ -101,8 +101,12 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
               Jaksaminen:{' '}
               {([3, 2, 1] as const)
                 .filter((e) => s.energy[e])
-                .map((e) => `${ENERGY_EMOJI[e]} ${ENERGY_LABEL[e].toLowerCase()} ${s.energy[e]}`)
-                .join(' · ')}
+                .map((e, i) => (
+                  <span key={e} className="whitespace-nowrap">
+                    {i > 0 && ' · '}
+                    <EnergyIcon level={e} size="1.15rem" className="inline align-[-0.3em] text-slate-500" /> {ENERGY_LABEL[e].toLowerCase()} {s.energy[e]}
+                  </span>
+                ))}
             </p>
           )}
         </div>

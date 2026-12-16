@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.217',
+    date: '16.12.2026',
+    items: ['Jaksaminen merkitään nyt patterikuvilla hymiöiden sijaan: väsynyt on lähes tyhjä punainen patteri, ok puoliksi ladattu keltainen ja pirteä täysi vihreä. Kuvat näyttävät samalta kaikilla laitteilla.'],
+  },
+  {
     version: '1.1.216',
     date: '16.12.2026',
     items: ['Puhelimella unen kortti näkyy vain tämän päivän kohdalla. Toista päivää katsottaessa tämän aamun uni ei enää näytä kuuluvan sille päivälle.'],

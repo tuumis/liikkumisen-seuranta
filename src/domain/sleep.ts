@@ -98,7 +98,6 @@ export function durationShort(min: number): string {
 export const recText = (rec: SleepRec) => `${rec.minH}–${rec.maxH} h`;
 
 export const ENERGY_LABEL: Record<Energy, string> = { 1: 'Väsynyt', 2: 'Ok', 3: 'Pirteä' };
-export const ENERGY_EMOJI: Record<Energy, string> = { 1: '😴', 2: '🙂', 3: '⚡' };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const fromMin = (m: number) => {

@@ -1,12 +1,12 @@
 // Unen kirjaus ja muokkaus (15.12.2026): yöuni (nukkumaanmeno edellisenä iltana → herätys), päiväunet alle
 // kouluikäisille ja päivän jaksaminen. Avataan aamukortista ja päivän valikosta.
 
+import { EnergyIcon } from './EnergyIcon';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays } from '../../domain/dates';
 import {
   durationText,
-  ENERGY_EMOJI,
   ENERGY_LABEL,
   prefillNight,
   recText,
@@ -147,9 +147,9 @@ export function SleepSheet({ profile, date, onClose }: { profile: Profile; date:
                   type="button"
                   aria-pressed={energy === e}
                   onClick={() => setEnergy(energy === e ? undefined : e)}
-                  className={`press hit inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ${energy === e ? 'bg-green-700 text-white' : 'bg-[var(--surface-sunk)] text-slate-700 shadow-[inset_0_0_0_1px_var(--line)]'}`}
+                  className={`press hit inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ${energy === e ? 'bg-[var(--surface-sunk)] text-slate-900 shadow-[inset_0_0_0_2px_rgb(var(--accent-rgb))]' : 'bg-[var(--surface-sunk)] text-slate-700 shadow-[inset_0_0_0_1px_var(--line)]'}`}
                 >
-                  <span aria-hidden>{ENERGY_EMOJI[e]}</span> {ENERGY_LABEL[e]}
+                  <EnergyIcon level={e} size="1.35rem" /> {ENERGY_LABEL[e]}
                 </button>
               ))}
             </div>

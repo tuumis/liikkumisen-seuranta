@@ -7,7 +7,6 @@ import { addDays, startOfIsoWeek } from '../../domain/dates';
 import {
   clockFi,
   durationText,
-  ENERGY_EMOJI,
   ENERGY_LABEL,
   missedNights,
   PREFILL_TEXT,
@@ -22,6 +21,7 @@ import {
 } from '../../domain/sleep';
 import type { ISODate, Profile, SleepLog } from '../../domain/types';
 import { repo } from '../../db/repositories';
+import { EnergyIcon } from './EnergyIcon';
 import { Button, Card } from '../../ui/components';
 import { formatDate } from '../../ui/format';
 import { useToast } from '../../ui/Toast';
@@ -126,9 +126,9 @@ export function SleepCard({ profile, today, onEdit, side = false }: { profile: P
             title={ENERGY_LABEL[e]}
             aria-label={ENERGY_LABEL[e]}
             onClick={() => void setEnergy(e)}
-            className={`press hit flex items-center justify-center rounded-full ${side ? 'size-8 text-base' : 'size-10 text-lg'} ${log?.energy === e ? 'bg-green-700 shadow-[0_4px_12px_-4px_rgb(var(--accent-rgb)/0.5)]' : 'bg-[var(--surface-sunk)] shadow-[inset_0_0_0_1px_var(--line)] grayscale-[0.4]'}`}
+            className={`press hit flex items-center justify-center rounded-full ${side ? 'size-8' : 'size-10'} ${log?.energy === e ? 'bg-[var(--surface-sunk)] text-slate-900 shadow-[inset_0_0_0_2px_rgb(var(--accent-rgb))]' : 'bg-[var(--surface-sunk)] text-slate-500 shadow-[inset_0_0_0_1px_var(--line)] [&_svg]:opacity-70'}`}
           >
-            <span aria-hidden>{ENERGY_EMOJI[e]}</span>
+            <EnergyIcon level={e} size={side ? '1.3rem' : '1.55rem'} />
           </button>
         ))}
       </div>
