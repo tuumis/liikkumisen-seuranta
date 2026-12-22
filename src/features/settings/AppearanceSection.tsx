@@ -3,7 +3,9 @@ import { Segmented } from '../../ui/controls';
 import { playSound, soundsSupported, useSoundsEnabled } from '../../ui/sound';
 import type { Profile } from '../../domain/types';
 import { heroThemeFor, saveHeroTheme, swatchStyle } from '../week/HeroThemePicker';
-import { ACCENT_THEMES, BACKGROUNDS, FONT_CHOICES, HERO_THEMES, useIsDark, useAccent, useBackground, useFontChoice, useThemeChoice, type BackgroundId, type ThemeChoice } from '../../ui/theme';
+import { Art } from '../../ui/Art';
+import type { ArtName } from '../../ui/artwork';
+import { ACCENT_THEMES, ART_STYLES, BACKGROUNDS, FONT_CHOICES, HERO_THEMES, useIsDark, setArtStyle, useAccent, useArtStyle, useBackground, useFontChoice, useThemeChoice, type BackgroundId, type ThemeChoice } from '../../ui/theme';
 import { useRef, useState } from 'react';
 import { resizeBackground } from '../../ui/image';
 import { useToast } from '../../ui/Toast';
@@ -68,6 +70,8 @@ export function AppearanceSection({ profile }: { profile?: Profile }) {
         <p className="mt-3 text-xs text-slate-500">Väriteema vaihtaa korostevärit, navigaation ja kaavioiden pääsävyn. Kaaviovärit on tarkistettu erottuviksi myös värisokeille.</p>
       </Card>
 
+      <ArtStyleCard />
+
       <FontCard name={profile?.name} />
 
       {profile && <HeroThemeCard profile={profile} />}
@@ -110,6 +114,48 @@ const CHECK = (
 );
 
 /** Sovelluksen tausta (17.11.2026): piirretyt taustat (vaalea ja tumma) ja oma kuva himmennettynä, vain tällä laitteella. */
+const ART_SAMPLES: ArtName[] = ['ball', 'school', 'bike', 'swim', 'gym', 'good'];
+
+/** Kuvatyyli (1.1.220): lajien ja fiilisten kuvien piirtotapa, jokainen vaihtoehto omilla kuvillaan. */
+function ArtStyleCard() {
+  const style = useArtStyle();
+  return (
+    <Card title="Lajien kuvat">
+      <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Lajien kuvat">
+        {ART_STYLES.map((s) => {
+          const on = style === s.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setArtStyle(s.id)}
+              className={`press card-interactive flex flex-col gap-2.5 rounded-[1.25rem] p-4 text-left ${on ? 'bg-[var(--surface-raised)] shadow-md ring-2 ring-green-700' : 'card'}`}
+            >
+              <span className="flex w-full items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-slate-900">{s.label}</span>
+                {on && <span className="rounded-full bg-green-700 px-2 py-0.5 text-2xs font-bold text-white">Käytössä</span>}
+              </span>
+              <span className="flex flex-wrap gap-1.5" aria-hidden>
+                {ART_SAMPLES.map((name) => (
+                  <span key={name} className="art-ink art-tile flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-sage)] text-lg">
+                    <Art name={name} artStyle={s.id} />
+                  </span>
+                ))}
+              </span>
+              <span className="block text-xs leading-snug text-slate-500">{s.text}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-xs text-slate-500">
+        Koskee lajien, kalenterin tapahtumien ja fiilisten kuvia. Itse lisättyjen lajien emojit ja omat kuvat pysyvät ennallaan. Valinta koskee vain tätä laitetta.
+      </p>
+    </Card>
+  );
+}
+
 /** Fonttivalinta (25.11.2026): jokainen vaihtoehto näytetään omalla fontillaan. */
 function FontCard({ name }: { name?: string }) {
   const [font, setFont] = useFontChoice();

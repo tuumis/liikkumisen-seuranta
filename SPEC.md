@@ -2297,3 +2297,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Tekstikoot:** sovelluksen näkymissä vain 11 (`text-2xs`), 12, 14, 16, 18, 20, 24, 30 ja 36 px. Poikkeukset: tulosteet, jakokuvat, alkusivu, aloitus, pelaajakortti ja jalkapallon kausikortti, joissa koot on sovitettu asetteluun.
   - **Päiväkaavio:** päivän luvulla on kortin värinen pohja, joten tavoiteviiva ei kulje sen yli.
   - **Testit:** yhdistetyn kortin siirto tallennetussa asettelussa; jokaisella sisäänrakennetulla lajilla, pikatestin lajilla ja kalenterin tapahtumalla on oma kuva, käyttäjän emoji säilyy, piirrosten polut kelvollisia.
+- **22.12.2026 (1.1.220): Kuvatyylin valinta.** Käyttäjän toive: myös luonnokset A ja C valittaviksi (Asetukset → Ulkoasu → Lajien kuvat, `ArtStyleCard`).
+  - **Tyylit** (`theme.ts` `ArtStyle`): `duo` Kaksivärinen (oletus), `line` Viivapiirros (ei täyttöä), `tile` Väriruudut (valkoinen viiva, ruudun väri lajin tyypin mukaan, `TILE_COLOR`). Laitekohtainen kuten fontti (`localStorage.artStyle`, vain muu kuin oletus tallennetaan); ei synkronoidu eikä ole varmuuskopiossa.
+  - Kaikki kuvat samoista piirroksista: `Art` lukee tyylin (`useArtStyle`), joten vaihto näkyy heti kaikkialla; myös kalenterin tuloste ja kauden tarinan kuva (`drawArt`).
+  - **Väriruudut:** kuvakkeen kehys (`.art-tile`) täyttyy ruudulla, fiiliskasvot ovat värillisiä ympyröitä, ja suunniteltu kerta on himmeämpi (`.art-muted`) myös kuukausinäkymässä ja taulukossa. Itse lisättyjen lajien emojit ja kuvat ennallaan.
+  - **Testit:** valkoinen viiva erottuu jokaisesta ruudun väristä vähintään 3:1, ja oletustyyli on Kaksivärinen.

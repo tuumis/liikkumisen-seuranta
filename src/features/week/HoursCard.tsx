@@ -181,7 +181,7 @@ function CategoryItems({ items }: { items: CategoryItem[] }) {
     <ul className="mt-2 space-y-1.5 rounded-xl bg-[var(--surface-sunk)] p-2.5">
       {items.map((it) => (
         <li key={it.key} className="flex items-center gap-2.5 text-sm">
-          <span className="grid size-7 shrink-0 place-items-center art-ink rounded-lg bg-[var(--surface)] text-sm" aria-hidden>
+          <span className="grid size-7 shrink-0 place-items-center art-ink art-tile rounded-lg bg-[var(--surface)] text-sm" aria-hidden>
             {it.icon ? <TypeGlyph t={{ icon: it.icon, builtIn: it.builtIn }} /> : (it.kind === 'estimate' ? <IconSun size="1rem" /> : <IconCheck size="1rem" />)}
           </span>
           <span className="min-w-0 flex-1">

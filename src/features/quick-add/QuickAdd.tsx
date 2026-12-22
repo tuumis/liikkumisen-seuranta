@@ -54,7 +54,7 @@ function TypeButton({ t, onPick, label, football }: { t: ActivityType; onPick: (
         football ? 'bg-[var(--surface-raised)] shadow-sm' : 'card'
       }`}
     >
-      <span className="flex size-10 items-center justify-center rounded-2xl art-ink bg-[var(--surface-sage)] text-2xl transition-transform duration-300 group-hover:scale-110" aria-hidden>
+      <span className="flex size-10 items-center justify-center rounded-2xl art-ink art-tile bg-[var(--surface-sage)] text-2xl transition-transform duration-300 group-hover:scale-110" aria-hidden>
         <TypeGlyph t={t} />
       </span>
       <span className="text-xs font-semibold leading-tight text-slate-800">{label ?? t.name}</span>

@@ -67,7 +67,7 @@ export function PartsEditor({
         <ul className="space-y-2">
           {drafts.map((d) => (
             <li key={d.key} className="grid grid-cols-[2.25rem_minmax(0,1fr)_4.5rem_2.25rem] items-center gap-2">
-              <span className="flex size-9 shrink-0 items-center justify-center art-ink rounded-xl bg-[var(--surface-raised)] text-lg" aria-hidden>
+              <span className="flex size-9 shrink-0 items-center justify-center art-ink art-tile rounded-xl bg-[var(--surface-raised)] text-lg" aria-hidden>
                 <TypeGlyph t={byId.get(d.typeId)} />
               </span>
               <select className={`${inputClass} !bg-[var(--surface-raised)]`} value={d.typeId} onChange={(e) => set(d.key, { typeId: e.target.value })} aria-label="Tekeminen">

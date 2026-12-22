@@ -28,11 +28,11 @@ const median = (xs: number[]) => {
   return v.length ? v[Math.floor(v.length / 2)] : 0;
 };
 
-/** Lajin ikoni pehmeässä ruudussa (omat kaksiväriset kuvat; käyttäjän lisäämällä lajilla emoji tai kuva). */
+/** Lajin ikoni pehmeässä ruudussa (omat kuvat; käyttäjän lisäämällä lajilla emoji tai kuva). */
 export function TypeIcon({ t, muted = false, size = 'md' }: { t?: ActivityType; muted?: boolean; size?: 'sm' | 'md' }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-2xl art-ink ${size === 'sm' ? 'size-9 text-lg' : 'size-11 text-xl'} ${
+      className={`flex shrink-0 items-center justify-center rounded-2xl art-ink art-tile ${muted ? 'art-muted' : ''} ${size === 'sm' ? 'size-9 text-lg' : 'size-11 text-xl'} ${
         muted ? 'bg-[var(--surface-sunk)] grayscale-[0.25]' : 'bg-[var(--surface-sage)] shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.06)]'
       }`}
       aria-hidden

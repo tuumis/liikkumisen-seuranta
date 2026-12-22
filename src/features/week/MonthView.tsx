@@ -440,7 +440,7 @@ function DayCell({
       {/* Puhelin: lajikuvakkeet; valittu päivä näyttää tiedot ruudukon alla. */}
       <div className="pointer-events-none relative mt-0.5 flex flex-wrap gap-0.5 text-sm leading-none sm:hidden" aria-hidden>
         {items.slice(0, 3).map((i) => (
-          <span key={i.key} className={`relative flex h-[18px] min-w-[18px] items-center justify-center rounded-md px-px ${itemClass(i)} ${i.kind === 'note' || i.kind === 'skipped' ? 'opacity-70' : ''}`}>
+          <span key={i.key} className={`relative flex h-[18px] min-w-[18px] items-center justify-center rounded-md px-px ${i.kind === 'open' ? 'art-muted' : ''} ${itemClass(i)} ${i.kind === 'note' || i.kind === 'skipped' ? 'opacity-70' : ''}`}>
             {glyph(i)}
             {colorOf(i) && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full ring-1 ring-[var(--surface-raised)]" style={{ background: colorOf(i) }} />}
           </span>

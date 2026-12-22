@@ -1,16 +1,34 @@
-// Oma kaksivärinen kuva (artwork.ts). Ääriviiva seuraa tekstin väriä, joten kuva toimii vaaleassa ja tummassa teemassa
-// ja värillisellä painikkeella; täyttö on teeman --art-fill. Koko seuraa tekstin kokoa (em).
+// Oma kuva (artwork.ts) laitteella valitulla kuvatyylillä (theme.ts ArtStyle). Ääriviiva seuraa tekstin väriä, joten kuva toimii vaaleassa ja tummassa teemassa
+// ja värillisellä painikkeella; täyttö on teeman --art-fill. Väriruudussa (tile) viiva on valkoinen; .art-tile-kehyksessä
+// ruutu täyttää koko kehyksen (index.css). Koko seuraa tekstin kokoa (em).
 
 import { Fragment, type ReactNode } from 'react';
-import { ART, artOfEmoji, MOOD_ART, type ArtName } from './artwork';
+import { ART, artOfEmoji, MOOD_ART, TILE_COLOR, tileOf, type ArtName } from './artwork';
+import { useArtStyle, type ArtStyle } from './theme';
 
-export function Art({ name, size = '1.25em', className = '', label }: { name: ArtName; size?: string; className?: string; /** Ruudunlukijalle, kun kuvan vieressä ei ole samaa tekstinä. */ label?: string }) {
+export function Art({ name, size = '1.25em', className = '', label, artStyle }: { name: ArtName; size?: string; className?: string; /** Näytteessä kiinteä tyyli; muuten laitteen valinta. */ artStyle?: ArtStyle; /** Ruudunlukijalle, kun kuvan vieressä ei ole samaa tekstinä. */ label?: string }) {
   const a = ART[name];
+  const chosen = useArtStyle();
+  const style = artStyle ?? chosen;
+  const tile = style === 'tile' ? tileOf(name) : undefined;
+  const d = tile ?? a;
+  const drawing = (
+    <>
+      {style === 'duo' && <path d={a.fill} fill="var(--art-fill)" stroke="none" />}
+      <path d={d.line} />
+      {d.thin && <path d={d.thin} strokeWidth={1.1} />}
+    </>
+  );
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className={`inline-block shrink-0 align-[-0.28em] ${className}`}>
-      <path d={a.fill} fill="var(--art-fill)" stroke="none" />
-      <path d={a.line} />
-      {a.thin && <path d={a.thin} strokeWidth={1.1} />}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={tile ? '#ffffff' : 'currentColor'} strokeWidth={tile ? 1.8 : 1.6} strokeLinecap="round" strokeLinejoin="round" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className={`inline-block shrink-0 align-[-0.28em] ${tile ? 'art-c' : ''} ${className}`}>
+      {tile ? (
+        <>
+          <rect width="24" height="24" rx={tile.rx} fill={TILE_COLOR[name]} stroke="none" />
+          <g className={a.face ? undefined : 'art-in'} transform={`translate(${12 * (1 - tile.scale)} ${12 * (1 - tile.scale)}) scale(${tile.scale})`}>{drawing}</g>
+        </>
+      ) : (
+        drawing
+      )}
     </svg>
   );
 }

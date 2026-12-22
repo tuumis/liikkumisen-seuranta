@@ -1,7 +1,9 @@
-// Sovelluksen omat kaksiväriset kuvat (22.12.2026, 1.1.219; käyttäjän valinta B): lämmin täyttö sinisen ääriviivan alla.
+// Sovelluksen omat kuvat (22.12.2026, 1.1.219; käyttäjän valinta B): lämmin täyttö sinisen ääriviivan alla. Asetuksista
+// voi valita myös viivapiirroksen tai väriruudut (1.1.220, theme.ts ArtStyle).
 // Piirrokset ovat pelkkiä polkuja (24 × 24), joten samat kuvat toimivat sivulla (Art.tsx) ja jakokuvan canvasissa (drawArt).
 
 import type { ActivityType } from '../domain/types';
+import type { ArtStyle } from './theme';
 
 /** Ympyrä polkuna. */
 const c = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
@@ -13,6 +15,8 @@ export interface ArtDef {
   line: string;
   /** Ohuet apuviivat (verkko, saumat). */
   thin?: string;
+  /** Kasvojen piirteet ilman ympyrää: väriruututyylissä koko ympyrä on värillinen. */
+  face?: string;
 }
 
 const BIKE = 'M6 16.3 9.5 9.5h6l2.5 6.8M9.5 9.5l3 6.8H6M12.5 16.3l3-6.8-.8-3h2.3M8 7h3';
@@ -174,9 +178,9 @@ const DEFS = {
     fill: c(12, 12, 8.5),
     line: c(12, 12, 8.5) + 'M3.5 12h17M12 3.5v17M6.2 5.8c3 3.4 3 9 0 12.4M17.8 5.8c-3 3.4-3 9 0 12.4',
   },
-  bad: { fill: c(12, 12, 8.5), line: c(12, 12, 8.5) + 'M8.3 16c1.9-2.3 5.5-2.3 7.4 0M9 9.3v.8M15 9.3v.8' },
-  okay: { fill: c(12, 12, 8.5), line: c(12, 12, 8.5) + 'M8.5 14.3c1.9 1.3 5.1 1.3 7 0M9 9.3v.8M15 9.3v.8' },
-  good: { fill: c(12, 12, 8.5), line: c(12, 12, 8.5) + 'M7.8 13.2h8.4a4.2 4.2 0 0 1-8.4 0zM9 9v.8M15 9v.8' },
+  bad: { fill: c(12, 12, 8.5), line: c(12, 12, 8.5) + 'M8.3 16c1.9-2.3 5.5-2.3 7.4 0M9 9.3v.8M15 9.3v.8', face: 'M8.3 16c1.9-2.3 5.5-2.3 7.4 0M9 9.3v.8M15 9.3v.8' },
+  okay: { fill: c(12, 12, 8.5), line: c(12, 12, 8.5) + 'M8.5 14.3c1.9 1.3 5.1 1.3 7 0M9 9.3v.8M15 9.3v.8', face: 'M8.5 14.3c1.9 1.3 5.1 1.3 7 0M9 9.3v.8M15 9.3v.8' },
+  good: { fill: c(12, 12, 8.5), line: c(12, 12, 8.5) + 'M7.8 13.2h8.4a4.2 4.2 0 0 1-8.4 0zM9 9v.8M15 9v.8', face: 'M7.8 13.2h8.4a4.2 4.2 0 0 1-8.4 0zM9 9v.8M15 9v.8' },
   calendar: {
     fill: 'M4 9.5V6.5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v3z',
     line: 'M5 5.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1zM4 9.5h16M8 3.5v3.5M16 3.5v3.5M8 13h.6M12 13h.6M16 13h.6M8 16.5h.6M12 16.5h.6',
@@ -197,6 +201,41 @@ const DEFS = {
 
 export type ArtName = keyof typeof DEFS;
 export const ART: Record<ArtName, ArtDef> = DEFS;
+
+/** Väriruutujen väri (ArtStyle tile): samantapaiset lajit samalla värillä. Valkoinen viiva erottuu kaikista (testi). */
+const GREEN = '#2f7d5b';
+const VIOLET = '#6b5ca5';
+const ORANGE = '#b8692c';
+const BLUE = '#2778a5';
+const RED = '#a34860';
+const OLIVE = '#6f7d26';
+const PINK = '#ad4f86';
+const SLATE = '#5b6b76';
+export const TILE_COLOR: Record<ArtName, string> = {
+  // Pallopelit
+  ball: GREEN, goal: GREEN, cup: GREEN, friendly: GREEN, boot: GREEN, shoe: GREEN, clipboard: GREEN, floorball: GREEN, basketball: GREEN,
+  // Koulu ja päiväkoti
+  school: VIOLET, slide: VIOLET, teddy: VIOLET, mitten: VIOLET,
+  // Kävely, juoksu, pyörät ja retket
+  walk: ORANGE, schoolwalk: ORANGE, bike: ORANGE, schoolbike: ORANGE, scooter: ORANGE, roller: ORANGE, run: ORANGE, family: ORANGE, tent: ORANGE, medal: ORANGE,
+  // Vesi ja talvi
+  swim: BLUE, skate: BLUE, ski: BLUE, sled: BLUE, hockey: BLUE,
+  // Voima ja kamppailu
+  gym: RED, climb: RED, gi: RED,
+  // Leikki
+  tree: OLIVE, park: OLIVE, swing: OLIVE,
+  // Hypyt, voimistelu ja tanssi
+  trampoline: PINK, cartwheel: PINK, dance: PINK,
+  // Fiilikset
+  bad: '#b4534b', okay: '#b97a35', good: '#4a925a',
+  // Muut
+  spark: SLATE, calendar: SLATE, bulb: '#b97a35', shirt: SLATE, moon: '#4b5a94',
+};
+/** Väriruudun muoto: ruudun pyöristys, piirros ja sen koko. Kehyksessä (.art-tile) piirros on pienempi, index.css. */
+export function tileOf(name: ArtName): { rx: number; line: string; thin?: string; scale: number } {
+  const a = ART[name];
+  return a.face ? { rx: 12, line: a.face, scale: 1.15 } : { rx: 6.5, line: a.line, thin: a.thin, scale: 0.78 };
+}
 
 /** Sisäänrakennetun lajin emoji → oma kuva. Emoji jää lajin tietoihin valikoita, vientejä ja kalenteria varten. */
 const EMOJI_ART: Readonly<Record<string, ArtName>> = Object.freeze({
@@ -253,20 +292,32 @@ export function artOfType(t: Pick<ActivityType, 'icon' | 'image'> & { builtIn?: 
 export const MOOD_ART: Record<1 | 2 | 3, ArtName> = { 1: 'bad', 2: 'okay', 3: 'good' };
 
 /** Piirtää kuvan canvasiin; x ja y ovat vasen yläkulma. */
-export function drawArt(ctx: CanvasRenderingContext2D, name: ArtName, x: number, y: number, size: number, line: string, fill: string): void {
+export function drawArt(ctx: CanvasRenderingContext2D, name: ArtName, x: number, y: number, size: number, line: string, fill: string, style: ArtStyle): void {
   const a = ART[name];
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size / 24, size / 24);
-  ctx.fillStyle = fill;
-  ctx.fill(new Path2D(a.fill));
-  ctx.strokeStyle = line;
+  const tile = style === 'tile' ? tileOf(name) : undefined;
+  if (tile) {
+    ctx.fillStyle = TILE_COLOR[name];
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 24, 24, tile.rx);
+    ctx.fill();
+    ctx.translate(12 * (1 - tile.scale), 12 * (1 - tile.scale));
+    ctx.scale(tile.scale, tile.scale);
+  }
+  if (style === 'duo') {
+    ctx.fillStyle = fill;
+    ctx.fill(new Path2D(a.fill));
+  }
+  ctx.strokeStyle = tile ? '#ffffff' : line;
   ctx.lineCap = ctx.lineJoin = 'round';
   ctx.lineWidth = 1.6;
-  ctx.stroke(new Path2D(a.line));
-  if (a.thin) {
+  const d = tile ?? a;
+  ctx.stroke(new Path2D(d.line));
+  if (d.thin) {
     ctx.lineWidth = 1.1;
-    ctx.stroke(new Path2D(a.thin));
+    ctx.stroke(new Path2D(d.thin));
   }
   ctx.restore();
 }

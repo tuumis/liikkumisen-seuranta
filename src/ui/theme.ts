@@ -132,6 +132,41 @@ export function useFontChoice(): [FontChoice, (f: FontChoice) => void] {
   ];
 }
 
+/**
+ * Kuvatyyli (1.1.220): sovelluksen omien kuvien (ui/Art) piirtotapa, laitekohtainen kuten fontti.
+ * duo = kaksivärinen (oletus), line = viivapiirros, tile = valkoinen viiva värillisessä ruudussa.
+ */
+export type ArtStyle = 'duo' | 'line' | 'tile';
+export const DEFAULT_ART_STYLE: ArtStyle = 'duo';
+export const ART_STYLES: { id: ArtStyle; label: string; text: string }[] = [
+  { id: 'duo', label: 'Kaksivärinen', text: 'Lämmin täyttö ääriviivan alla (oletus)' },
+  { id: 'line', label: 'Viivapiirros', text: 'Pelkkä ääriviiva, rauhallisin' },
+  { id: 'tile', label: 'Väriruudut', text: 'Valkoinen kuva, väri lajin mukaan' },
+];
+const ART_KEY = 'artStyle';
+
+export function getArtStyle(): ArtStyle {
+  try {
+    const v = localStorage.getItem(ART_KEY);
+    return ART_STYLES.some((s) => s.id === v) ? (v as ArtStyle) : DEFAULT_ART_STYLE;
+  } catch {
+    return DEFAULT_ART_STYLE;
+  }
+}
+
+export function setArtStyle(s: ArtStyle): void {
+  try {
+    if (s === DEFAULT_ART_STYLE) localStorage.removeItem(ART_KEY);
+    else localStorage.setItem(ART_KEY, s);
+  } catch {
+    /* ei tallennusta */
+  }
+  // Kaikki näkyvät kuvat vaihtuvat heti (useArtStyle).
+  window.dispatchEvent(new Event('themechange'));
+}
+
+export const useArtStyle = (): ArtStyle => useSyncExternalStore(subscribeTheme, getArtStyle);
+
 export type AccentTheme = 'forest' | 'fjord' | 'heather' | 'graphite';
 export const ACCENT_THEMES: { id: AccentTheme; label: string; text: string; swatch: [string, string, string] }[] = [
   { id: 'fjord', label: 'Vuono', text: 'Syvä sinivihreä ja persikka', swatch: ['#1f4a5b', '#d6e8ee', '#efbf94'] },

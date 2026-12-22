@@ -82,7 +82,7 @@ function StopwatchRow({ sw, profile, showName, now, variant }: { sw: Stopwatch; 
         {showName && profile ? (
           <Avatar name={profile.name} photo={profile.photo} color={profile.color} size="sm" />
         ) : (
-          <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-lg ${side ? 'art-on-dark bg-white/10' : 'art-ink bg-[var(--surface-sage)]'}`} aria-hidden>
+          <span className={`art-tile flex size-8 shrink-0 items-center justify-center rounded-full text-lg ${side ? 'art-on-dark bg-white/10' : 'art-ink bg-[var(--surface-sage)]'}`} aria-hidden>
             {type ? <TypeGlyph t={type} /> : <IconClock size="1.1rem" />}
           </span>
         )}

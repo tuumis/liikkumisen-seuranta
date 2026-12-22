@@ -222,7 +222,7 @@ function AddChoices({ className, onPick }: { className: string; onPick: (kind: F
           onClick={() => onPick(kind)}
           className={`press card-interactive flex items-center gap-3 rounded-[1.25rem] p-3 text-left ${kind === 'game' ? 'bg-green-700 text-white shadow-md' : 'card-sunk'}`}
         >
-          <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl text-xl ${kind === 'game' ? 'bg-white/15' : 'art-ink bg-[var(--surface-raised)] shadow-xs'}`} aria-hidden>
+          <span className={`art-tile flex size-11 shrink-0 items-center justify-center rounded-2xl text-xl ${kind === 'game' ? 'bg-white/15' : 'art-ink bg-[var(--surface-raised)] shadow-xs'}`} aria-hidden>
             <Art name={icon} />
           </span>
           <span className="min-w-0 flex-1">

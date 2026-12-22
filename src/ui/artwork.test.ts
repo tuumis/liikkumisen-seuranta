@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { QUICK_ADULT_ACTIVITIES, QUICK_HOBBIES } from '../domain/quickCheck';
 import { KIND_ICON } from '../domain/monthCalendar';
 import { BUILT_IN_ACTIVITY_TYPES } from '../seed/activityTypes';
-import { ART, artOfEmoji, artOfType } from './artwork';
+import { ART, artOfEmoji, artOfType, TILE_COLOR, type ArtName } from './artwork';
+import { ART_STYLES, DEFAULT_ART_STYLE, getArtStyle } from './theme';
 
 describe('omat kuvat', () => {
   it('jokaisella sisäänrakennetulla lajilla on oma kuva', () => {
@@ -15,6 +16,18 @@ describe('omat kuvat', () => {
     expect(artOfType({ icon: '🏃', builtIn: false })).toBeUndefined();
     expect(artOfType({ icon: '🏃' })).toBeUndefined();
     expect(artOfType({ icon: '🏃', builtIn: true, image: 'data:image/jpeg;base64,x' })).toBeUndefined();
+  });
+  it('väriruudun valkoinen viiva erottuu jokaisesta väristä (vähintään 3:1)', () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const name of Object.keys(ART) as ArtName[]) expect(1.05 / (lum(TILE_COLOR[name]) + 0.05), name).toBeGreaterThanOrEqual(3);
+  });
+  it('oletustyyli on kaksivärinen, kun laitteella ei ole valintaa', () => {
+    expect(getArtStyle()).toBe(DEFAULT_ART_STYLE);
+    expect(DEFAULT_ART_STYLE).toBe('duo');
+    expect(ART_STYLES.map((s) => s.id)).toEqual(['duo', 'line', 'tile']);
   });
   it('polut ovat kelvollisia ja alkavat aina absoluuttisella siirtymällä', () => {
     // Yhdistetyssä polussa suhteellinen m siirtyisi edellisen osan lopusta väärään kohtaan.

@@ -998,6 +998,23 @@ html[data-bg] body::before {
 .dark .art-ink {
   color: var(--on-dark-accent);
 }
+/* Väriruudut (1.1.220): kehyksen oma pohja väistyy ja kuva täyttää sen, ettei ruudun sisällä ole toista ruutua. */
+.art-tile:has(> .art-c) {
+  background: transparent;
+  box-shadow: none;
+}
+.art-tile > .art-c {
+  width: 100%;
+  height: 100%;
+}
+/* Isossa kehyksessä piirroksen ympärillä on enemmän väriä kuin tekstin seassa. */
+.art-tile > .art-c > .art-in {
+  transform: translate(3.6px, 3.6px) scale(0.7);
+}
+/* Suunniteltu kerta erottuu tehdystä myös väriruutuna. */
+.art-muted > .art-c {
+  opacity: 0.55;
+}
 .dark .text-green-800,
 .dark .text-green-900 {
   color: var(--on-dark-accent);

@@ -365,7 +365,7 @@ export function DayTable({
                               className={`${chip} border border-dashed border-slate-300 text-slate-500 ${skipped ? 'line-through' : ''}`}
                               title={`Suunniteltu: ${t?.name ?? ''}${p.startTime ? ` klo ${clockText(p.startTime)}` : ''}${p.departTime ? `, ${departText(p.departTime)}` : ''} ${p.durationMin} min${skipped ? ' (ei tehty)' : ` · teho: ${presetText(p.intensityPreset)}`}`}
                             >
-                              <span aria-hidden className="grayscale-[0.25]">
+                              <span aria-hidden className="art-muted grayscale-[0.25]">
                                 <TypeGlyph t={t} />
                               </span>
                               <span className="truncate">{shortName(p, t)}</span>

@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.220',
+    date: '22.12.2026',
+    items: [
+      'Lajien kuville voi valita tyylin: Asetukset → Ulkoasu → Lajien kuvat. Vaihtoehdot ovat Kaksivärinen (oletus), Viivapiirros ja Väriruudut, jossa väri kertoo lajin tyypin. Valinta koskee vain tätä laitetta.',
+    ],
+  },
+  {
     version: '1.1.219',
     date: '22.12.2026',
     items: [
