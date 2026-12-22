@@ -1,6 +1,7 @@
 // Pelit ja tulokset (SPEC 8): kaikki pelit yhdessä näkymässä, suodatus ja yhteenvedot samasta listasta.
 // Ei sarjataulukoita eikä lapsen henkilökohtaisia pisteitä.
 
+import { Art, JoinNodes } from '../../ui/Art';
 import { clockText } from '../../domain/clock';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -220,7 +221,7 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
               {g.title && (
                 // Painikkeet rivittyvät otsikon alle kapealla näytöllä (29.11.2026): aiemmin teksti meni niiden alle.
                 <div className="mb-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-                  <span className="min-w-[min(100%,14rem)] flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">🏆 {g.title}</span>
+                  <span className="min-w-[min(100%,14rem)] flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500"><Art name="cup" /> {g.title}</span>
                   {g.rows[0].link && <InfoLink href={g.rows[0].link} compact />}
                   {lineupFor(g.rows[0].sessionId) && <LineupButton onClick={lineupFor(g.rows[0].sessionId)!} />}
                   {g.rows.some((r) => r.outcome) && <ShareButton sessionId={g.rows[0].sessionId} />}
@@ -249,8 +250,8 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
             {friendlyGroups.slice(0, shownFriendly).map((g) => (
               <li key={g.key}>
                 <div className="mb-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-                  <span className="min-w-[min(100%,14rem)] flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">🤝 Harjoituspeli · {dayLabel(g.rows[0].date)}</span>
-                  {g.rows[0].inStats && <span className="rounded-full bg-[var(--surface-sunk)] px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">Tilastoissa</span>}
+                  <span className="min-w-[min(100%,14rem)] flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500"><Art name="friendly" /> Harjoituspeli · {dayLabel(g.rows[0].date)}</span>
+                  {g.rows[0].inStats && <span className="rounded-full bg-[var(--surface-sunk)] px-2 py-0.5 text-2xs font-semibold text-slate-700 ring-1 ring-slate-200">Tilastoissa</span>}
                   {g.rows.some((r) => r.outcome) && <ShareButton sessionId={g.key} />}
                   {g.rows[0].link && <InfoLink href={g.rows[0].link} compact />}
                 </div>
@@ -317,7 +318,7 @@ function GameLine({ r, showDate, onLineup, onEdit }: { r: GameRow; showDate: boo
         )}
         {(r.internal || r.playedMin !== undefined || r.time || r.format || r.positions || r.playerGoals || r.homeAway || r.series) && (
           <span className="block text-xs text-slate-500">
-            {[
+            <JoinNodes parts={[
               r.internal && 'seuran sisäinen, ei tuloksissa',
               r.time && `klo ${clockText(r.time)}`,
               r.homeAway && HOME_AWAY_LABEL[r.homeAway],
@@ -325,10 +326,12 @@ function GameLine({ r, showDate, onLineup, onEdit }: { r: GameRow; showDate: boo
               r.format,
               r.positions?.map((p) => POSITION_LABEL[p].toLowerCase()).join(', '),
               r.playedMin !== undefined && `pelattu ${r.playedEstimate ? '~' : ''}${r.playedMin} min`,
-              r.playerGoals ? `⚽ ${r.playerGoals} ${r.playerGoals === 1 ? 'maali' : 'maalia'}` : undefined,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+              r.playerGoals ? (
+                <>
+                  <Art name="ball" /> {r.playerGoals} {r.playerGoals === 1 ? 'maali' : 'maalia'}
+                </>
+              ) : undefined,
+            ]} />
           </span>
         )}
         {r.note && <span className="block text-xs italic text-slate-600">“{r.note}”</span>}
@@ -391,7 +394,7 @@ function SummaryBlock({ s, name }: { s: ReturnType<typeof summarizeGames>; name:
       )}
       {s.playerGoalsGames > 0 && (
         <>
-          <dt className="text-slate-600">{goalsLabel(name)} ⚽</dt>
+          <dt className="text-slate-600">{goalsLabel(name)}</dt>
           <dd className="text-right tabular-nums">
             {s.playerGoals}
             <span className="text-slate-500"> ({s.playerGoalsGames} pelissä)</span>
@@ -464,7 +467,7 @@ function PlayCard({ rows }: { rows: GameRow[] }) {
                 })}
               </ul>
             )}
-            {s.positionGames > 0 && s.positionGames < s.games && <p className="mt-1 text-[11px] text-slate-500">Pelipaikka merkitty {s.positionGames}/{s.games} peliin; peli lasketaan jokaiselle merkitylle paikalle.</p>}
+            {s.positionGames > 0 && s.positionGames < s.games && <p className="mt-1 text-2xs text-slate-500">Pelipaikka merkitty {s.positionGames}/{s.games} peliin; peli lasketaan jokaiselle merkitylle paikalle.</p>}
           </section>
         ))}
       </div>

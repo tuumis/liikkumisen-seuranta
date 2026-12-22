@@ -1,7 +1,8 @@
 // Treeni- ja pelihistoria (19.11.2026): treenit ja pelit joukkueittain ja treeniryhmittäin Jalkapallo-sivun Joukkueet-näkymässä
 // omien joukkueiden alla. Oletuksena suljettu; näkyy, kun omia joukkueita tai ryhmiä on ainakin yksi. Joukkueet ja ryhmät erikseen.
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Art } from '../../ui/Art';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { seasonPeriod, yearPeriod } from '../../domain/dates';
 import { seasonKey } from '../../domain/football';
@@ -41,7 +42,7 @@ export function TeamBreakdownCard({ profile }: { profile: Profile }) {
       <div className="flex items-center justify-between gap-3">
         {/* Otsikkoalue avaa myös (painike on CollapseToggle). */}
         <div onClick={toggle} className="min-w-0 flex-1 cursor-pointer select-none">
-          <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{rangeText}</div>
+          <div className="mb-0.5 text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">{rangeText}</div>
           <h2 id="team-history-title" className="font-display text-lg font-semibold text-slate-900">
             Treeni- ja pelihistoria
           </h2>
@@ -118,7 +119,7 @@ function Row({ r, name }: { r: TeamBreakdownRow; name: string }) {
 function Stats({ t, group, name }: { t: TeamTotals; group: boolean; name: string }) {
   const g = t.games;
   const res = g.wins + g.draws + g.losses;
-  const items: [string, string][] = [
+  const items: [string, string, ReactNode?][] = [
     ['Treenit', String(t.training.count)],
     ['Treeniaika', trainingTime(t.training.minutes)],
   ];
@@ -128,13 +129,13 @@ function Stats({ t, group, name }: { t: TeamTotals; group: boolean; name: string
       items.push(['V–T–H', `${g.wins}–${g.draws}–${g.losses}`]);
       items.push(['Maalit', `${g.goalsFor}–${g.goalsAgainst}`]);
     }
-    if (g.playerGoalsGames > 0) items.push([`${name || 'Pelaaja'} ⚽`, String(g.playerGoals)]);
+    if (g.playerGoalsGames > 0) items.push(['playerGoals', String(g.playerGoals), <>{name || 'Pelaaja'} <Art name="ball" label="maalit" /></>]);
   }
   return (
     <dl className="mt-1.5 grid grid-cols-3 gap-x-3 gap-y-1.5 sm:grid-cols-6">
-      {items.map(([l, v]) => (
+      {items.map(([l, v, node]) => (
         <div key={l} className="min-w-0">
-          <dt className="truncate text-[11px] font-medium text-slate-500">{l}</dt>
+          <dt className="truncate text-2xs font-medium text-slate-500">{node ?? l}</dt>
           <dd className="text-sm font-semibold tabular-nums text-slate-900">{v}</dd>
         </div>
       ))}

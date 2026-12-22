@@ -129,16 +129,16 @@ function FontCard({ name }: { name?: string }) {
             >
               <span className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-900">{f.label}</span>
-                {on && <span className="rounded-full bg-green-700 px-2 py-0.5 text-[11px] font-bold text-white">Käytössä</span>}
+                {on && <span className="rounded-full bg-green-700 px-2 py-0.5 text-2xs font-bold text-white">Käytössä</span>}
               </span>
               <span
-                className="block truncate text-[22px] leading-tight text-slate-900"
+                className="block truncate text-xl leading-tight text-slate-900"
                 style={{ fontFamily: f.display, fontWeight: f.id === 'sport' ? 400 : 600, letterSpacing: f.id === 'sport' ? '0.01em' : '-0.015em', fontSynthesis: 'none' }}
               >
                 Viikko{name ? ` · ${name}` : ''}
               </span>
               <span className="flex items-baseline gap-1.5 text-slate-800">
-                <span className="text-[30px] leading-none tabular-nums" style={{ fontFamily: f.display, fontWeight: f.id === 'sport' ? 400 : 600, fontSynthesis: 'none' }}>
+                <span className="text-3xl leading-none tabular-nums" style={{ fontFamily: f.display, fontWeight: f.id === 'sport' ? 400 : 600, fontSynthesis: 'none' }}>
                   18,1
                 </span>
                 <span className="text-sm" style={{ fontFamily: f.sans }}>
@@ -286,7 +286,7 @@ function HeroThemeRow({ profile, dark, active }: { profile: Profile; dark: boole
             >
               <span className="size-10 shrink-0 rounded-xl shadow-sm" style={swatchStyle(t.id, profile)} aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-[15px] font-semibold leading-tight text-slate-900">{t.label}</span>
+                <span className="block font-display text-base font-semibold leading-tight text-slate-900">{t.label}</span>
                 <span className="block text-xs leading-snug text-slate-500">{t.text}</span>
               </span>
             </button>

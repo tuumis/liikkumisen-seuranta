@@ -1,5 +1,6 @@
 // Kerran muokkaus ja poisto (SPEC 10: poisto pyytää vahvistusta ja tarjoaa kumoamisen 5 s).
 
+import { Art } from '../../ui/Art';
 import { formatTimed, timedMinutes } from '../../domain/stopwatch';
 import { PartsEditor, partCandidates, partDraftsOf, partsFromDrafts, type PartDraft } from './PartsEditor';
 import { partsShares, supportsParts } from '../../domain/intensity';
@@ -273,7 +274,7 @@ export function SessionEditor({
           )}
           {session.linkedTo && (
             <p className="card-sunk p-3 text-xs text-slate-600">
-              🥾 Treeniin kuuluva omatoiminen verryttely: näkyy treenin rivillä, eikä sitä arvioida tai kommentoida erikseen. Minuutit muutetaan treenin muokkauksesta; poisto poistaa vain verryttelyn.
+              <Art name="boot" /> Treeniin kuuluva omatoiminen verryttely: näkyy treenin rivillä, eikä sitä arvioida tai kommentoida erikseen. Minuutit muutetaan treenin muokkauksesta; poisto poistaa vain verryttelyn.
             </p>
           )}
 
@@ -292,7 +293,7 @@ export function SessionEditor({
                 onFootball(session);
               }}
             >
-              ⚽ Jalkapallon lisätiedot
+              <Art name="ball" /> Jalkapallon lisätiedot
             </Button>
           )}
 

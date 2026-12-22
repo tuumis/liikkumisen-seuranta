@@ -3,6 +3,7 @@
 // lämmittely (kesto = lämmittely + pelit × pituus) sekä jokaisen pelin vastustaja ja tulos. Vastustaja
 // valitaan kalenterin vastustajista (vuorotellen esivalittuna) tai kirjoitetaan.
 
+import { GoalMark } from '../../ui/Art';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { defaultGameLength } from '../../domain/tournamentTime';
@@ -155,7 +156,7 @@ export function FriendlyEntry({ entry, profile, today, onDone, bare }: { entry: 
 
   return (
     <section className={bare ? 'scroll-mt-4' : 'card anim-rise scroll-mt-4 p-4 sm:p-5'} aria-label={bare ? undefined : 'Harjoituspeli: pikakirjaus'}>
-      {!bare && <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Harjoituspeli · pikakirjaus</div>}
+      {!bare && <div className="text-2xs font-semibold uppercase tracking-[0.16em] text-slate-500">Harjoituspeli · pikakirjaus</div>}
       {/* Pelipäivä-kortissa (8.12.2026) otsikko ja linkki ovat kortin yläosassa. */}
       {!bare && (
       <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
@@ -202,7 +203,7 @@ export function FriendlyEntry({ entry, profile, today, onDone, bare }: { entry: 
                 {hasResult(g) && open !== i && (
                   <div className="mt-0.5 text-base font-semibold tabular-nums text-slate-900">
                     {g.goalsFor}–{g.goalsAgainst}
-                    {g.playerGoals ? <span className="ml-2 text-xs font-normal text-slate-600">{profile.name} ⚽ {g.playerGoals}</span> : null}
+                    {g.playerGoals ? <span className="ml-2 text-xs font-normal text-slate-600">{profile.name} <GoalMark n={g.playerGoals} /></span> : null}
                     {g.playedMin !== undefined ? <span className="ml-2 text-xs font-normal text-slate-600">pelasi {g.playedMin} min</span> : null}
                   </div>
                 )}

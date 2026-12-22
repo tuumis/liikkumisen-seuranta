@@ -136,7 +136,7 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
       {(profile.sleep || note?.departTime || depart) && <DepartField value={depart} onChange={setDepart} start={start} />}
       {showRepeat && (
         <div>
-          <div className="mb-1.5 text-[13px] font-semibold text-slate-700">Toistuu</div>
+          <div className="mb-1.5 text-sm font-semibold text-slate-700">Toistuu</div>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Toistuu">
             {(
               [
@@ -178,7 +178,7 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
         />
       </Field>
       <div>
-        <div className="mb-1.5 text-[13px] font-semibold text-slate-700">Kenelle</div>
+        <div className="mb-1.5 text-sm font-semibold text-slate-700">Kenelle</div>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Kenelle">
           <ToggleChip on={!family} onChange={() => setFamily(false)}>
             {profile.name}

@@ -1,6 +1,7 @@
 // Jalkapallon lisätietopaneeli (SPEC 8). Kaikki valinnaisia; "Myöhemmin" ohittaa, ja kerta on silti tallessa (D3).
 // Viihtyminen ennen suoritusarviota: liikkumisen ilo on pysyvien tottumusten perusta.
 
+import { TypeGlyph } from '../../ui/TypeGlyph';
 import { clockText } from '../../domain/clock';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -98,7 +99,8 @@ export function GoalStepper({ value, onChange, label }: { value: string; onChang
 const toNum = (s: string) => (s.trim() === '' ? undefined : Number.isInteger(Number(s)) && Number(s) >= 0 ? Number(s) : NaN);
 const str = (n?: number) => (n === undefined ? '' : String(n));
 
-export function FootballPanel({ session, type, onClose }: { session: Session | null; type?: ActivityType; onClose: () => void }) {
+/** `noteFirst`: kommentti paneelin alkuun (päiväkirjasta avattaessa, 1.1.219). */
+export function FootballPanel({ session, type, onClose, noteFirst = false }: { session: Session | null; type?: ActivityType; onClose: () => void; noteFirst?: boolean }) {
   const toast = useToast();
   const kind = type?.footballKind;
   const names = useLiveQuery(() => (session ? repo.footballNameSuggestions(session.profileId) : undefined), [session?.profileId]);
@@ -311,8 +313,14 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
     </datalist>
   );
 
+  const noteField = (
+    <Field label="Kommentti (päiväkirja)" hint="Lyhyt muistiinpano treenistä tai pelistä; löytyy myöhemmin Jalkapallo → Päiväkirja.">
+      <textarea className={`${inputClass} min-h-20 py-2`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} />
+    </Field>
+  );
+
   return (
-    <Sheet open onClose={onClose} title={`${type.icon} ${type.name} · ${dayLabel(session.date)}`}>
+    <Sheet open onClose={onClose} icon={<TypeGlyph t={type} />} title={`${type.name} · ${dayLabel(session.date)}`}>
       <form
         className="space-y-4"
         noValidate
@@ -322,6 +330,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
         }}
       >
         <p className="text-xs text-slate-500">Kaikki tiedot ovat valinnaisia. Kerta on jo tallennettu.</p>
+        {noteFirst && noteField}
 
         {showTeam && <TrainingTeamField profileId={session.profileId} value={trainingTeam} onChange={setTrainingTeam} inPanel />}
 
@@ -543,7 +552,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
             </div>
             {!coachView && (
             <div>
-              <div className="mb-1 text-sm font-medium text-slate-700">{goals} ⚽</div>
+              <div className="mb-1 text-sm font-medium text-slate-700">{goals}</div>
               <GoalStepper value={playerGoals} onChange={setPlayerGoals} label={goals} />
             </div>
             )}
@@ -596,7 +605,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
                     className={`${inputClass} ml-auto w-20 px-1 text-center`}
                     inputMode="numeric"
                     value={g.playerGoals}
-                    placeholder="⚽ maalit"
+                    placeholder="maalit"
                     aria-label={`Vastustaja ${i + 1}: ${goals}`}
                     onChange={(e) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, playerGoals: e.target.value } : x)))}
                   />
@@ -616,7 +625,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
             </Button>
             {games.length === 0 && (
               <div>
-                <div className="mb-1 text-sm font-medium text-slate-700">{goals} ⚽</div>
+                <div className="mb-1 text-sm font-medium text-slate-700">{goals}</div>
                 <GoalStepper value={playerGoals} onChange={setPlayerGoals} label={goals} />
               </div>
             )}
@@ -643,7 +652,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
                   <input className={inputClass} inputMode="numeric" value={played} onChange={(e) => setPlayed(e.target.value)} />
                 </Field>
                 <div className="col-span-2">
-                  <div className="mb-1 text-sm font-medium text-slate-700">{goals} yhteensä ⚽</div>
+                  <div className="mb-1 text-sm font-medium text-slate-700">{goals} yhteensä</div>
                   <GoalStepper value={playerGoals} onChange={setPlayerGoals} label={`${goals} yhteensä`} />
                 </div>
               </div>
@@ -701,7 +710,7 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
                     className={`${inputClass} ml-auto w-16 px-1 text-center`}
                     inputMode="numeric"
                     value={g.playerGoals}
-                    placeholder="⚽ maalit"
+                    placeholder="maalit"
                     aria-label={`Peli ${i + 1}: ${goals}`}
                     onChange={(e) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, playerGoals: e.target.value } : x)))}
                   />
@@ -760,18 +769,19 @@ export function FootballPanel({ session, type, onClose }: { session: Session | n
           />
         )}
 
-        <Field label="Kommentti (päiväkirja)" hint="Lyhyt muistiinpano treenistä tai pelistä; löytyy myöhemmin Jalkapallo → Päiväkirja.">
-          <textarea className={`${inputClass} min-h-20 py-2`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} />
-        </Field>
+        {!noteFirst && noteField}
 
-        {error && <p className="text-sm text-red-700">{error}</p>}
-        <div className="flex gap-2">
-          <Button type="submit" disabled={saving} className="flex-1">
-            Tallenna
-          </Button>
-          <Button variant="secondary" onClick={onClose}>
-            Myöhemmin
-          </Button>
+        {/* Tallennus aina näkyvissä kuten kerran kirjauksessa (1.1.219): pitkää paneelia ei tarvitse vierittää loppuun. */}
+        <div className="sticky bottom-0 z-10 -mx-5 space-y-2 bg-[linear-gradient(to_top,var(--surface)_75%,transparent)] px-5 pb-1 pt-5 lg:-mx-7 lg:px-7">
+          {error && <p className="text-sm text-red-700">{error}</p>}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={saving} className="flex-1">
+              Tallenna
+            </Button>
+            <Button variant="secondary" onClick={onClose}>
+              Myöhemmin
+            </Button>
+          </div>
         </div>
       </form>
     </Sheet>

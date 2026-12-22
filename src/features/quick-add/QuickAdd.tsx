@@ -54,7 +54,7 @@ function TypeButton({ t, onPick, label, football }: { t: ActivityType; onPick: (
         football ? 'bg-[var(--surface-raised)] shadow-sm' : 'card'
       }`}
     >
-      <span className="flex size-10 items-center justify-center rounded-2xl bg-[var(--surface-sage)] text-2xl transition-transform duration-300 group-hover:scale-110" aria-hidden>
+      <span className="flex size-10 items-center justify-center rounded-2xl art-ink bg-[var(--surface-sage)] text-2xl transition-transform duration-300 group-hover:scale-110" aria-hidden>
         <TypeGlyph t={t} />
       </span>
       <span className="text-xs font-semibold leading-tight text-slate-800">{label ?? t.name}</span>
@@ -367,7 +367,7 @@ export function QuickAdd({
           )}
           {football.length > 0 && (
             <section className="card-sage p-2.5" aria-label="Jalkapallo">
-              <h3 className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-bold uppercase tracking-[0.12em] text-green-800">
+              <h3 className="mb-2 flex items-center gap-1.5 px-1 text-2xs font-bold uppercase tracking-[0.12em] text-green-800">
                 <IconBall size="0.95rem" /> Jalkapallo
               </h3>
               <div className={`grid gap-2 ${football.length >= 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
@@ -377,7 +377,7 @@ export function QuickAdd({
               </div>
             </section>
           )}
-          <h3 className="px-1 pt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Muut lajit</h3>
+          <h3 className="px-1 pt-1 text-2xs font-bold uppercase tracking-[0.12em] text-slate-500">Muut lajit</h3>
           <div className="grid grid-cols-3 gap-2">
             {recent.map((t) => (
               <TypeButton key={t.id} t={t} onPick={pick} />
@@ -392,7 +392,7 @@ export function QuickAdd({
               if (!inCat.length) return null;
               return (
                 <div key={c}>
-                  <h3 className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">{CATEGORY_LABEL[c]}</h3>
+                  <h3 className="mb-1.5 px-1 text-2xs font-bold uppercase tracking-[0.12em] text-slate-500">{CATEGORY_LABEL[c]}</h3>
                   <div className="grid grid-cols-3 gap-2">
                     {inCat.map((t) => (
                       <TypeButton key={t.id} t={t} onPick={pick} />
@@ -565,7 +565,7 @@ export function QuickAdd({
                 <IconChevronLeft size="1.05rem" className="-ml-1" />
                 Laji
               </Button>
-              <Button className="min-h-12 flex-1 text-[15px]" disabled={saving || !duration} onClick={() => void save()}>
+              <Button className="min-h-12 flex-1 text-base" disabled={saving || !duration} onClick={() => void save()}>
                 {duration ? `Tallenna · ${dayLabel(date)} · ${duration} min` : 'Valitse kesto'}
               </Button>
             </div>

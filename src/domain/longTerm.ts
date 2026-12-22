@@ -59,6 +59,7 @@ export interface TypeTotal {
   typeId: UUID;
   name: string;
   icon: string;
+  builtIn?: boolean;
   count: number;
   minutes: number;
 }
@@ -192,7 +193,7 @@ export function longTermSummary(report: PeriodReport, sessions: Session[], types
   for (const [typeId, v] of typeTotals(own)) {
     const t = types.get(typeId);
     if (t && !NOT_VARIETY.includes(t.movementGroup)) groups.add(t.movementGroup);
-    byType.set(typeId, { typeId, name: t?.name ?? 'Muu', icon: t?.icon ?? '•', count: v.count, minutes: v.minutes });
+    byType.set(typeId, { typeId, name: t?.name ?? 'Muu', icon: t?.icon ?? '•', builtIn: t?.builtIn, count: v.count, minutes: v.minutes });
   }
   let fbMin = 0;
   let allMin = 0;

@@ -66,7 +66,7 @@ export function HolidaysSection({ profile }: { profile: Profile }) {
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setDraft({ ...h })}>
                   <div className={`font-semibold ${past ? 'text-slate-600' : 'text-slate-900'}`}>
                     {h.label}
-                    {h.start <= today && today <= h.end && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-900">nyt</span>}
+                    {h.start <= today && today <= h.end && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-2xs font-bold text-green-900">nyt</span>}
                   </div>
                   <div className="text-xs tabular-nums text-slate-500">
                     {range(h)} · {days} {days === 1 ? 'päivä' : 'päivää'}
@@ -153,7 +153,7 @@ function HolidayForm({ draft, profiles, onSave, onCancel }: { draft: Holiday; pr
       </div>
       {profiles.length > 1 && (
         <fieldset>
-          <legend className="mb-1.5 text-[13px] font-semibold text-slate-700">Koskee</legend>
+          <legend className="mb-1.5 text-sm font-semibold text-slate-700">Koskee</legend>
           <div className="flex flex-wrap gap-2">
             {profiles.map((p) => (
               <label key={p.id} className="flex min-h-10 items-center gap-2 rounded-xl bg-[var(--surface-sunk)] px-3 text-sm font-medium text-slate-800 ring-1 ring-slate-200">

@@ -14,6 +14,7 @@ import { isOrganized, longestBreak, mainSport, sportDates, sportKey } from '../.
 export interface StoryBar {
   label: string;
   icon?: string;
+  builtIn?: boolean;
   value: string;
   /** Osuus suurimmasta (0–1). */
   pct: number;
@@ -87,7 +88,7 @@ export function buildStory(input: StoryInput): StorySlide[] {
       kicker: 'Eniten aikaa',
       title: types.get(top[0][0])?.name ?? 'Suosikkilaji',
       lines: [`${byType.size} eri ${byType.size === 1 ? 'laji' : 'lajia'} kauden aikana`],
-      bars: top.map(([id, min]) => ({ label: types.get(id)?.name ?? 'Laji', icon: types.get(id)?.icon, value: formatHours(min), pct: min / max })),
+      bars: top.map(([id, min]) => ({ label: types.get(id)?.name ?? 'Laji', icon: types.get(id)?.icon, builtIn: types.get(id)?.builtIn, value: formatHours(min), pct: min / max })),
     });
   }
 

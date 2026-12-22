@@ -2,6 +2,8 @@
 // (kuukaudella viikoittain), vertailu edelliseen samanlaiseen jaksoon, ohjatun osuus, monipuolisuus,
 // lajit, viikkotavoitteiden toteutuminen ja datan laatu trendin rinnalla. Ei ennätyksiä eikä putkia.
 
+import { Art } from '../../ui/Art';
+import { TypeGlyph } from '../../ui/TypeGlyph';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Bar, BarChart, CartesianGrid, Rectangle, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type BarShapeProps } from 'recharts';
@@ -133,7 +135,7 @@ export function LongTermView({ profile, kind }: { profile: Profile; kind: LongKi
             <IconChevronLeft />
           </button>
           <div className="min-w-0 flex-1 px-2 text-center sm:w-56 sm:flex-none">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500">{periodName(period)}</div>
+            <div className="text-2xs font-bold uppercase tracking-[0.14em] text-slate-500">{periodName(period)}</div>
             <div className="truncate text-sm font-bold text-slate-900">
               {formatDate(period.start, 'd.M.')} – {formatDate(period.end, 'd.M.yyyy')}
             </div>
@@ -430,14 +432,14 @@ function ContextBars({ s, p, prevName }: { s: LongTermSummary; p?: LongTermSumma
             <div className="flex items-baseline justify-between gap-2 text-sm">
               <span className="min-w-0 text-slate-700">
                 {CONTEXT_LABEL[k]}
-                <span className="block text-[11px] text-slate-500">kategoriat: {contextContents(k)}</span>
+                <span className="block text-2xs text-slate-500">kategoriat: {contextContents(k)}</span>
               </span>
               <span className="shrink-0 font-semibold tabular-nums text-slate-900">{pct(s.context![k])}</span>
             </div>
             <div className="mt-1 h-2 overflow-hidden rounded-full bg-[var(--viz-track)]">
               <div className="h-full rounded-full bg-[var(--viz-logged)]" style={{ width: `${Math.round(s.context![k] * 100)}%` }} />
             </div>
-            {p?.context && <div className="mt-0.5 text-[11px] tabular-nums text-slate-500">{prevName}: {pct(p.context[k])}</div>}
+            {p?.context && <div className="mt-0.5 text-2xs tabular-nums text-slate-500">{prevName}: {pct(p.context[k])}</div>}
           </li>
         ))}
       </ul>
@@ -459,7 +461,7 @@ function FootballShare({ f, p, prevName }: { f: NonNullable<LongTermSummary['foo
   return (
     <div className="mb-3 rounded-2xl bg-[var(--surface-sunk)] p-3">
       <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="text-slate-700">⚽ Jalkapallon osuus</span>
+        <span className="text-slate-700"><Art name="ball" /> Jalkapallon osuus</span>
         <span className="stat shrink-0 font-semibold tabular-nums text-slate-900">{pct(f.share)}</span>
       </div>
       <div
@@ -503,7 +505,7 @@ function Variety({ s, p, prevName }: { s: LongTermSummary; p?: LongTermSummary; 
             <li key={t.typeId}>
               <div className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="min-w-0 truncate text-slate-700">
-                  {t.icon} {t.name}
+                  <TypeGlyph t={t} /> {t.name}
                 </span>
                 <span className="shrink-0 tabular-nums text-slate-600">
                   {t.count} {t.count === 1 ? 'kerta' : 'kertaa'} · <span className="font-semibold text-slate-900">{(t.minutes / 60).toFixed(1).replace('.', ',')} h</span>
@@ -567,7 +569,7 @@ function Quality({ s, p, prevName }: { s: LongTermSummary; p?: LongTermSummary; 
           ] as const
         ).map(([l, v]) => (
           <div key={l} className="rounded-2xl bg-[var(--surface-sunk)] px-3 py-2">
-            <dt className="text-[11px] font-semibold leading-tight text-slate-500">{l}</dt>
+            <dt className="text-2xs font-semibold leading-tight text-slate-500">{l}</dt>
             <dd className="stat text-base font-semibold tabular-nums text-slate-900">{v}</dd>
           </div>
         ))}

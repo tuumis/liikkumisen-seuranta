@@ -114,6 +114,9 @@
   --color-amber-950: #2e1e10;
 
   /* Pyöristykset: yksi asteikko koko sovellukselle. */
+  /* 1.1.219: pienin tekstikoko (11 px); muuten Tailwindin 12, 14, 16, 18, 20, 24, 30 ja 36 px. */
+  --text-2xs: 0.6875rem;
+
   --radius-lg: 0.625rem;
   --radius-xl: 0.875rem;
   --radius-2xl: 1.25rem;
@@ -867,7 +870,8 @@ html[data-bg] body::before {
  * (SVG-suodin) ei käytetä, koska se ei toimi iPhonen Safarissa. Vähennä läpinäkyvyyttä -asetuksella umpinainen.
  */
 .glass-nav {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.58), rgb(255 255 255 / 0.36));
+  /* 1.1.219: pohja selvästi peittävämpi, ettei sivun teksti sekoitu valikon nimiin. */
+  background: linear-gradient(180deg, rgb(252 251 247 / 0.94), rgb(246 245 240 / 0.88));
   -webkit-backdrop-filter: blur(16px) saturate(190%);
   backdrop-filter: blur(16px) saturate(190%);
   box-shadow:
@@ -888,7 +892,7 @@ html[data-bg] body::before {
   color: var(--accent);
 }
 .dark .glass-nav {
-  background: linear-gradient(180deg, rgb(52 60 56 / 0.62), rgb(22 28 25 / 0.5));
+  background: linear-gradient(180deg, rgb(44 52 48 / 0.95), rgb(24 30 27 / 0.9));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.22),
     inset 0 -1px 0 rgb(255 255 255 / 0.06),
@@ -976,6 +980,23 @@ html[data-bg] body::before {
 }
 .dark .ring-sky-200 {
   --tw-ring-color: #1d4a5a;
+}
+/* Omat kaksiväriset kuvat (ui/Art, 1.1.219): ääriviiva = tekstin väri, täyttö = --art-fill. Tummalla pohjalla
+   (tumma teema, värilliset painikkeet, tarina, Pelipäivä) täyttö on syvempi, jotta vaalea viiva erottuu siitä. */
+:root {
+  --art-fill: #edbd8e;
+  --art-fill-deep: #a06a3a;
+}
+.dark,
+.art-on-dark,
+.text-white {
+  --art-fill: var(--art-fill-deep);
+}
+.art-ink {
+  color: var(--color-green-700);
+}
+.dark .art-ink {
+  color: var(--on-dark-accent);
 }
 .dark .text-green-800,
 .dark .text-green-900 {

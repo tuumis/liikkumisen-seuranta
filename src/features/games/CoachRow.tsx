@@ -60,7 +60,7 @@ export function CoachRow({
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-t border-[var(--hero-line)] pt-2.5 @min-[40rem]/fh:col-span-full @min-[40rem]/fh:order-last" aria-label="Valmentaja">
-      <span className="mr-1 text-[10.5px] font-bold uppercase tracking-wider text-[var(--hero-ink-soft)]">Valmentaja</span>
+      <span className="mr-1 text-2xs font-bold uppercase tracking-wider text-[var(--hero-ink-soft)]">Valmentaja</span>
       <button type="button" onClick={() => setOpen(true)} className={accent}>
         Aloitus {setup.done}/{setup.steps.length} · Jatka
       </button>

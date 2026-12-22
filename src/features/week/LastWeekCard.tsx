@@ -151,7 +151,7 @@ export function LastWeekCard({ profile, today, onOpenWeek }: { profile: Profile;
   return (
     <section className="card anim-rise p-4 sm:px-5" aria-label="Viime viikko lyhyesti">
       <div className="-mr-2 -mt-2 flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+        <span className="min-w-0 flex-1 truncate text-2xs font-semibold uppercase tracking-[0.16em] text-slate-500">
           Viime viikko · vk {isoWeek(start).week}
           <span className="max-sm:hidden">
             {' · '}
@@ -180,7 +180,7 @@ export function LastWeekCard({ profile, today, onOpenWeek }: { profile: Profile;
               <span className="min-w-0">{main.label}</span>
             </div>
             <div className="mt-1.5 flex items-baseline gap-1.5">
-              <span className={`stat text-[2.25rem] font-semibold leading-none tabular-nums ${tone.text}`}>{Math.round(main.value)}</span>
+              <span className={`stat text-4xl font-semibold leading-none tabular-nums ${tone.text}`}>{Math.round(main.value)}</span>
               <span className={`text-sm font-semibold ${tone.text} opacity-80`}>{main.unit}</span>
             </div>
             <div className={`mt-2.5 h-1.5 overflow-hidden rounded-full ${tone.track}`} role="img" aria-label={`${Math.round(progress * 100)} % suosituksesta`}>
@@ -203,7 +203,7 @@ export function LastWeekCard({ profile, today, onOpenWeek }: { profile: Profile;
               <span className="min-w-0">{t.label}</span>
             </div>
             <div className="mt-1.5 flex items-baseline gap-1.5">
-              <span className="stat text-[2.25rem] font-semibold leading-none tabular-nums text-slate-900">{t.value}</span>
+              <span className="stat text-4xl font-semibold leading-none tabular-nums text-slate-900">{t.value}</span>
               {t.unit && <span className="text-sm font-semibold text-slate-600">{t.unit}</span>}
             </div>
             {t.sub && <div className="mt-2 text-xs text-slate-600">{t.sub}</div>}

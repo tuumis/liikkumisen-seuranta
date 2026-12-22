@@ -1,6 +1,7 @@
 // Vastustajan historia pelikalenterissa (SPEC 16): aiemmat kohtaamiset saman ryhmän ja seuran
 // kanssa (tulokset, oman pelaajan maalit ja kommentit) joukkuekirjaston tiedoista.
 
+import { GoalMark } from '../../ui/Art';
 import { useMemo } from 'react';
 import { OUTCOME_LABEL, statsRows, type GameOutcome, type GameRow } from '../../domain/football';
 import { displayTeamName, parseTeamName, squadLabel } from '../../domain/opponent';
@@ -57,7 +58,7 @@ function Line({ r, profile, squad }: { r: GameRow; profile: Profile; squad?: boo
         </span>
         {r.playerGoals ? (
           <span className="shrink-0 text-xs font-semibold text-slate-700" title={`${profile.name}: maalit`}>
-            ⚽ {r.playerGoals}
+            <GoalMark n={r.playerGoals} />
           </span>
         ) : null}
         <span className={`shrink-0 tabular-nums ${r.outcome ? 'font-semibold text-slate-900' : 'text-slate-500'}`}>{score(r)}</span>
@@ -80,13 +81,18 @@ export function OpponentHistoryCard({ profile, opponent }: { profile: Profile; o
       <div className="flex items-center gap-3">
         <TeamLogo logo={logoFor(logos, opponent)} name={opponent} size="md" />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Aiemmat kohtaamiset</div>
+          <div className="text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">Aiemmat kohtaamiset</div>
           <div className="truncate text-sm font-semibold text-slate-900">{displayTeamName(opponent)}</div>
           {h.squad.length > 0 ? (
             <div className="text-xs tabular-nums text-slate-600">
               {s.games} {s.games === 1 ? 'peli' : 'peliä'}
               {s.wins + s.draws + s.losses > 0 && noBreak(` · V–T–H ${s.wins}–${s.draws}–${s.losses} · maalit ${s.goalsFor}–${s.goalsAgainst}`)}
-              {s.playerGoalsGames > 0 && ` · ${profile.name}: ⚽ ${s.playerGoals}`}
+              {s.playerGoalsGames > 0 && (
+                <>
+                  {` · ${profile.name}: `}
+                  <GoalMark n={s.playerGoals} />
+                </>
+              )}
             </div>
           ) : (
             <div className="text-xs text-slate-600">Ei aiempia pelejä tätä ryhmää vastaan.</div>

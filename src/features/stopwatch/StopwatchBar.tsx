@@ -82,7 +82,7 @@ function StopwatchRow({ sw, profile, showName, now, variant }: { sw: Stopwatch; 
         {showName && profile ? (
           <Avatar name={profile.name} photo={profile.photo} color={profile.color} size="sm" />
         ) : (
-          <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-lg ${side ? 'bg-white/10' : 'bg-[var(--surface-sage)]'}`} aria-hidden>
+          <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-lg ${side ? 'art-on-dark bg-white/10' : 'art-ink bg-[var(--surface-sage)]'}`} aria-hidden>
             {type ? <TypeGlyph t={type} /> : <IconClock size="1.1rem" />}
           </span>
         )}
@@ -167,7 +167,7 @@ export function StopwatchMini({ profiles, onExpand }: { profiles: Profile[] | nu
         <IconClock size="1.2rem" />
         {running && <span className="absolute -right-1 -top-1 size-2 animate-pulse rounded-full bg-[var(--hero-accent)]" aria-hidden />}
       </span>
-      <span className="text-[10px] font-bold tabular-nums">{clock}</span>
+      <span className="text-2xs font-bold tabular-nums">{clock}</span>
       <SideTip>Sekuntikello{visible.length > 1 ? ` (${visible.length})` : ''}</SideTip>
     </button>
   );

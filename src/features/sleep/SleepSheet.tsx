@@ -145,7 +145,7 @@ export function SleepSheet({ profile, date, onClose }: { profile: Profile; date:
           </p>
 
           <fieldset>
-            <legend className="mb-1.5 text-[13px] font-semibold text-slate-700">Miten jaksoi päivällä? (valinnainen)</legend>
+            <legend className="mb-1.5 text-sm font-semibold text-slate-700">Miten jaksoi päivällä? (valinnainen)</legend>
             <div className="flex flex-wrap gap-2">
               {([1, 2, 3] as const).map((e) => (
                 <button

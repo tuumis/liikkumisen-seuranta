@@ -1,6 +1,7 @@
 // Perusarvioiden hallinta (SPEC 3, 6, 12). Perusarvio täyttää vain ne kategoriat,
 // joille päivällä ei ole kirjauksia, eikä se koskaan tuota rasittavaa tai vahvistavaa päivää.
 
+import { typeOptionName } from '../week/useLoggableTypes';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
@@ -255,7 +256,7 @@ function EstimateForm({ profile, draft, onDone }: { profile: Profile; draft: Dra
           {e && <option value="">Nykyinen ({shares && `${pct(shares.light)} / ${pct(shares.moderate)} / ${pct(shares.vigorous)}`})</option>}
           {types?.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.icon} {t.name} ({pct(t.shares.light)} / {pct(t.shares.moderate)} / {pct(t.shares.vigorous)})
+              {typeOptionName(t)} ({pct(t.shares.light)} / {pct(t.shares.moderate)} / {pct(t.shares.vigorous)})
             </option>
           ))}
         </select>

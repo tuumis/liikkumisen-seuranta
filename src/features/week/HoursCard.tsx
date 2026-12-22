@@ -1,11 +1,12 @@
 // Viikon liikuntatunnit (kaikki liikunta kestona, myös kevyt).
 // HoursCard: pääasia selkeästi – toteutunut ja arvio koko viikolle sekä yksi palkki, joka näyttää
-// mistä toteuma koostuu (kerrat, arkiliikunta) ja mitä on vielä tulossa.
+// mistä toteuma koostuu (kerrat, arkiliikunta) ja mitä on vielä tulossa. Kouluikäisillä alla liikunnan määrän luokka.
 // HoursDetailCard: erittely päivittäin ja lajeittain omana korttinaan (valittavissa näkymään).
 
+import { TypeGlyph } from '../../ui/TypeGlyph';
 import { useState } from 'react';
 import type { PeriodReport } from '../../domain/report';
-import { formatHours, type CategoryItem } from '../../domain/hours';
+import { formatHours, hoursBand, type CategoryItem } from '../../domain/hours';
 import type { Category } from '../../domain/types';
 import { Collapse, CollapseToggle, useCollapsible } from '../../ui/Collapse';
 import { isoWeekday } from '../../domain/dates';
@@ -13,6 +14,7 @@ import { categoryLabel } from '../../ui/labels';
 import { dayLabel } from '../../ui/format';
 import { InfoTip } from '../../ui/InfoTip';
 import { IconCheck, IconSun } from '../../ui/icons';
+import { HoursBand } from './HoursBand';
 
 // CSS-muuttujat (index.css) vaihtuvat vaalean ja tumman teeman mukana.
 const C = {
@@ -45,7 +47,7 @@ function HowCounted({ isCurrentWeek }: { isCurrentWeek: boolean }) {
       className="text-xs font-semibold text-slate-500"
       tip={
         <>
-          <strong className="block text-[13px]">Miten tunnit lasketaan</strong>
+          <strong className="block text-sm">Miten tunnit lasketaan</strong>
           Kesto kellotunteina, kaikki liikunta (myös kevyt). Toteuma = kirjatut kerrat + arkiliikunta: vahvistettu tai perusarvio päiville, joilta saman kategorian kirjaus puuttuu
           {isCurrentWeek ? ' (tähän päivään asti)' : ''}. Arvio koko viikolle = toteuma + tulevat ja kuittaamattomat suunnitellut kerrat + arkiliikunnan arvio tuleville päiville. "Ei tehty" tai
           poistettu kerta putoaa pois. Sairas- ja matkapäiviltä ja ennen seurannan alkua mukana ovat vain kirjatut kerrat, ei arkiliikunnan arviota. Tunnit kertovat liikunnan
@@ -80,17 +82,21 @@ export function HoursCard({ report, isCurrentWeek }: { report: PeriodReport; isC
   const total = Math.max(h.forecastMin, h.actualMin, 1);
   const w = (m: number) => `${(m / total) * 100}%`;
   const [open, toggle] = useCollapsible('hoursCard');
+  // Liikuntamäärän luokat (7 h = 60 min/pv) koskevat kouluikäisiä.
+  const bands = report.group.group === 'school_age';
+  const band = hoursBand(pastWeek ? h.actualMin : h.forecastMin);
 
   return (
-    <section className="card p-4 sm:p-5 lg:p-6">
+    <section className="@container card p-4 sm:p-5 lg:p-6">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Kaikki liikunta kestona</div>
+          <div className="text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">Kaikki liikunta kestona</div>
           <h2 className="font-display text-lg font-semibold text-slate-900">Viikon liikuntatunnit</h2>
           {!open && !empty && (
             <p className="text-sm font-semibold tabular-nums text-slate-700">
               {formatHours(h.actualMin)}
               {!pastWeek && ` / ${formatHours(h.forecastMin)}`}
+              {bands && ` · ${band.label.toLowerCase()}`}
             </p>
           )}
         </div>
@@ -105,12 +111,12 @@ export function HoursCard({ report, isCurrentWeek }: { report: PeriodReport; isC
             <div className="mt-4 flex items-end justify-between gap-4">
               <div>
                 <div className="text-xs font-semibold text-slate-500">{pastWeek ? 'Koko viikko' : 'Toteutunut'}</div>
-                <div className="stat text-[2.5rem] font-semibold leading-none text-slate-900">{formatHours(h.actualMin)}</div>
+                <div className="stat text-4xl font-semibold leading-none text-slate-900">{formatHours(h.actualMin)}</div>
               </div>
               {!pastWeek && (
                 <div className="text-right">
                   <div className="text-xs font-semibold text-slate-500">Arvio koko viikolle</div>
-                  <div className="stat text-[2.5rem] font-semibold leading-none text-slate-500">{formatHours(h.forecastMin)}</div>
+                  <div className="stat text-4xl font-semibold leading-none text-slate-500">{formatHours(h.forecastMin)}</div>
                 </div>
               )}
             </div>
@@ -149,6 +155,7 @@ export function HoursCard({ report, isCurrentWeek }: { report: PeriodReport; isC
               )}
               <HowCounted isCurrentWeek={isCurrentWeek} />
             </div>
+            {bands && <HoursBand hours={h} isCurrentWeek={isCurrentWeek} />}
           </>
         )}
       </Collapse>
@@ -174,8 +181,8 @@ function CategoryItems({ items }: { items: CategoryItem[] }) {
     <ul className="mt-2 space-y-1.5 rounded-xl bg-[var(--surface-sunk)] p-2.5">
       {items.map((it) => (
         <li key={it.key} className="flex items-center gap-2.5 text-sm">
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--surface)] text-sm" aria-hidden>
-            {it.icon ?? (it.kind === 'estimate' ? <IconSun size="1rem" /> : <IconCheck size="1rem" />)}
+          <span className="grid size-7 shrink-0 place-items-center art-ink rounded-lg bg-[var(--surface)] text-sm" aria-hidden>
+            {it.icon ? <TypeGlyph t={{ icon: it.icon, builtIn: it.builtIn }} /> : (it.kind === 'estimate' ? <IconSun size="1rem" /> : <IconCheck size="1rem" />)}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-slate-800">{it.label}</span>
@@ -212,7 +219,7 @@ export function HoursDetailCard({ report, isCurrentWeek }: { report: PeriodRepor
     <section className="card p-4 sm:p-5 lg:p-6">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Erittely</div>
+          <div className="text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">Erittely</div>
           <h2 className="font-display text-lg font-semibold text-slate-900">Tunnit päivittäin ja lajeittain</h2>
         </div>
         <CollapseToggle open={open} onToggle={toggle} label="Tunnit päivittäin ja lajeittain" />

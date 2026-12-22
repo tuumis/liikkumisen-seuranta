@@ -90,7 +90,7 @@ export function Term({ id, children, vigorousMin, className = '', align }: { id:
       align={align}
       tip={
         <>
-          <strong className="mb-1 block text-[13px]">{t.title}</strong>
+          <strong className="mb-1 block text-sm">{t.title}</strong>
           {t.body}
         </>
       }
@@ -109,12 +109,12 @@ export function TermInfo({ id, vigorousMin, align = 'left' }: { id: TermId; vigo
       className="text-slate-400 hover:text-slate-700"
       tip={
         <>
-          <strong className="mb-1 block text-[13px]">{t.title}</strong>
+          <strong className="mb-1 block text-sm">{t.title}</strong>
           {t.body}
         </>
       }
     >
-      <span className="flex size-6 items-center justify-center rounded-full ring-1 ring-current text-[11px] font-bold" aria-label={`Mitä tarkoittaa: ${t.title}`}>
+      <span className="flex size-6 items-center justify-center rounded-full ring-1 ring-current text-2xs font-bold" aria-label={`Mitä tarkoittaa: ${t.title}`}>
         i
       </span>
     </InfoTip>

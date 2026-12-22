@@ -16,7 +16,6 @@ import { DAY_BAR_TARGET } from '../week/WeekView';
 import { DailyMvpaChart, SERIES } from './DailyMvpaChart';
 import { GoalCard } from './GoalCard';
 import { HoursCard, HoursDetailCard } from '../week/HoursCard';
-import { HoursGauge } from '../week/HoursGauge';
 import { useReport } from './useReport';
 import { FootballSection } from '../football/FootballSection';
 import { GamesView } from '../football/GamesView';
@@ -124,7 +123,7 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
             <IconChevronLeft />
           </button>
           <div className="min-w-0 flex-1 px-2 text-center sm:w-56 sm:flex-none">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500">Viikko {wk.week}</div>
+            <div className="text-2xs font-bold uppercase tracking-[0.14em] text-slate-500">Viikko {wk.week}</div>
             <div className="truncate text-sm font-bold text-slate-900">
               {formatDate(period.start, 'd.M.')} – {formatDate(period.end, 'd.M.yyyy')}
             </div>
@@ -188,8 +187,6 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
                   <SleepAnalysisCard profile={profile} weekStart={weekStart} onEdit={setSleepDay} />
                 ) : id === 'days' ? (
                   <DaysCard report={report} />
-                ) : id === 'gauge' ? (
-                  report.group.group === 'school_age' ? <HoursGauge hours={report.hours} isCurrentWeek={isCurrent} /> : null
                 ) : id === 'hours' ? (
                   <HoursCard report={report} isCurrentWeek={isCurrent} />
                 ) : id === 'hoursDetail' ? (

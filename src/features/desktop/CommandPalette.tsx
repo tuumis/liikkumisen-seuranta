@@ -207,7 +207,7 @@ function Palette({ ctx, onClose }: { ctx: PaletteContext; onClose: () => void })
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Hae toimintoa, näkymää, profiilia tai peliä…"
-            className="min-h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400"
+            className="min-h-14 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400"
             role="combobox"
             aria-expanded="true"
             aria-controls="palette-list"
@@ -223,7 +223,7 @@ function Palette({ ctx, onClose }: { ctx: PaletteContext; onClose: () => void })
             lastGroup = it.group;
             return (
               <li key={it.id} role="presentation">
-                {head && <div className="px-3 pb-1 pt-2.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500">{it.group}</div>}
+                {head && <div className="px-3 pb-1 pt-2.5 text-2xs font-bold uppercase tracking-[0.14em] text-slate-500">{it.group}</div>}
                 <div
                   id={`pal-${it.id}`}
                   data-i={i}
@@ -243,7 +243,7 @@ function Palette({ ctx, onClose }: { ctx: PaletteContext; onClose: () => void })
             );
           })}
         </ul>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200/70 px-4 py-2.5 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200/70 px-4 py-2.5 text-2xs text-slate-500">
           <span>
             <kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> valitse
           </span>

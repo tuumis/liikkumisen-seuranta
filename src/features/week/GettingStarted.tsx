@@ -12,7 +12,7 @@ const stepsFor = (adult: boolean): { Icon: typeof IconPlus; title: string; text:
 export function GettingStarted({ adult = false, onAdd, onOpenSettings }: { adult?: boolean; onAdd: () => void; onOpenSettings: (s?: SettingsSectionId) => void }) {
   return (
     <section className="card-sage anim-rise p-5 lg:p-6">
-      <div className="mb-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-green-800">
+      <div className="mb-1 flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.14em] text-green-800">
         <IconSparkle size="1rem" /> Tervetuloa
       </div>
       <h2 className="font-display text-2xl font-semibold text-slate-900">Aloita näistä</h2>
@@ -30,7 +30,7 @@ export function GettingStarted({ adult = false, onAdd, onOpenSettings }: { adult
                 <s.Icon size="1.3rem" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Askel {i + 1}</span>
+                <span className="block text-2xs font-bold uppercase tracking-wider text-slate-500">Askel {i + 1}</span>
                 <span className="block text-sm font-semibold text-slate-900">{s.title}</span>
                 <span className="block text-xs leading-snug text-slate-500">{s.text}</span>
               </span>

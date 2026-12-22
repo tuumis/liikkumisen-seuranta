@@ -1,6 +1,7 @@
 // Treenin omatoiminen alku- ja loppuverryttely (17.11.2026): kentät viikkorytmiin ja kerran muokkaukseen
 // sekä työkalu, jolla verryttely lisätään menneille treeneille valitusta päivästä alkaen.
 
+import { Art } from '../../ui/Art';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays } from '../../domain/dates';
@@ -40,7 +41,7 @@ export function TrainingSelfFields({
   return (
     <fieldset className="card-sunk space-y-2 p-3">
       <legend className="sr-only">Omatoiminen verryttely</legend>
-      <p className="text-sm font-medium text-slate-800">🥾 Omatoiminen verryttely</p>
+      <p className="text-sm font-medium text-slate-800"><Art name="boot" /> Omatoiminen verryttely</p>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Ennen treeniä (min)">
           <input className={inputClass} inputMode="numeric" value={before} onChange={(e) => onBefore(e.target.value)} placeholder="0" aria-label="Omatoiminen ennen (min)" />

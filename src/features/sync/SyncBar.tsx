@@ -170,11 +170,11 @@ export function SyncBar({ variant = 'bar', onExpand }: { variant?: 'bar' | 'side
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block text-sm font-semibold text-[var(--side-ink-soft)] group-hover:text-white">Synkronoi</span>
-              <span className={`block text-[11px] ${busy ? '' : 'truncate'} ${(phoneHasNew || failed) && !busy ? 'font-semibold text-[var(--hero-accent)]' : 'text-[var(--side-muted)]'}`}>{sub}</span>
+              <span className={`block text-2xs ${busy ? '' : 'truncate'} ${(phoneHasNew || failed) && !busy ? 'font-semibold text-[var(--hero-accent)]' : 'text-[var(--side-muted)]'}`}>{sub}</span>
             </span>
           </button>
           {failedNote(
-            'px-4 pb-1 text-[11px] leading-snug text-[var(--side-ink-soft)]',
+            'px-4 pb-1 text-2xs leading-snug text-[var(--side-ink-soft)]',
             'press mt-2 rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-[var(--side-ink)] hover:bg-white/[0.14]',
           )}
           </>
@@ -184,7 +184,7 @@ export function SyncBar({ variant = 'bar', onExpand }: { variant?: 'bar' | 'side
               <IconSync size="1.25rem" />
               Synkronointi
             </div>
-            <div className="mt-0.5 pl-7 text-[11px] text-[var(--side-muted)]">{synced(state.lastSyncRunAt)}</div>
+            <div className="mt-0.5 pl-7 text-2xs text-[var(--side-muted)]">{synced(state.lastSyncRunAt)}</div>
             <div className="mt-2 flex gap-2 pl-7">
               <button type="button" disabled={busy} onClick={() => run(actions.importFile)} className="press rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-[var(--side-ink)] hover:bg-white/[0.14] disabled:opacity-60">
                 Tuo puhelimelta

@@ -1,5 +1,7 @@
 // Viikkopohjan hallinta (SPEC 12 Asetukset; SPEC 10 pohjan muokkaus koskee vain tulevia avoimia suunnitelmia).
 
+import { Art } from '../../ui/Art';
+import { TypeGlyph } from '../../ui/TypeGlyph';
 import { clockText, departText } from '../../domain/clock';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -73,7 +75,16 @@ export function TemplateSection({ profile }: { profile: Profile }) {
   };
   const typeName = (id: string) => {
     const t = types?.find((x) => x.id === id);
-    return t ? `${t.icon} ${t.name}` : '?';
+    return t ? (
+      <>
+        <span className="art-ink" aria-hidden>
+          <TypeGlyph t={t} />
+        </span>{' '}
+        {t.name}
+      </>
+    ) : (
+      '?'
+    );
   };
 
   if (editing) {
@@ -127,7 +138,12 @@ export function TemplateSection({ profile }: { profile: Profile }) {
                   {i.startTime && ` klo ${clockText(i.startTime)}`}
                   {i.departTime && ` · ${departText(i.departTime)}`} · {i.durationMin} min
                   {i.intensityPreset && ` · ${presetText(i.intensityPreset)}`}
-                  {(i.selfBeforeMin || i.selfAfterMin) && isClubTraining(types?.find((t) => t.id === i.activityTypeId)) ? ` · 🥾 ${trainingSelfText(i)}` : ''}
+                  {(i.selfBeforeMin || i.selfAfterMin) && isClubTraining(types?.find((t) => t.id === i.activityTypeId)) ? (
+                    <>
+                      {' · '}
+                      <Art name="boot" /> {trainingSelfText(i)}
+                    </>
+                  ) : null}
                 </span>
                 <span className="block text-xs text-slate-500">
                   {formatDate(i.validFrom, 'd.M.yyyy')} – {i.validTo ? formatDate(i.validTo, 'd.M.yyyy') : 'toistaiseksi'}

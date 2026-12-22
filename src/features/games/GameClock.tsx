@@ -415,8 +415,8 @@ export function GameClock({
         <label className="relative flex h-12 min-w-0 flex-1 items-center gap-2 rounded-2xl bg-white/[0.07] px-3.5 ring-1 ring-white/10 lg:max-w-md">
           <span className="min-w-0 flex-1">
             {/* Puhelimella tila (Valmis, Käy …) tässä otsikkorivillä, jotta pelin nimelle jää tilaa (2.12.2026). */}
-            <span className="hidden text-[10px] font-bold uppercase leading-tight tracking-[0.2em] text-white/50 sm:block">Pelikello</span>
-            <span className={`flex items-center gap-1 truncate text-[10px] font-bold uppercase leading-tight tracking-[0.16em] sm:hidden ${status ? statusCls : 'text-white/50'}`}>
+            <span className="hidden text-2xs font-bold uppercase leading-tight tracking-[0.2em] text-white/50 sm:block">Pelikello</span>
+            <span className={`flex items-center gap-1 truncate text-2xs font-bold uppercase leading-tight tracking-[0.16em] sm:hidden ${status ? statusCls : 'text-white/50'}`}>
               {status && <span className={`size-1.5 shrink-0 rounded-full bg-current ${running ? 'live-dot' : ''}`} />}
               {status || 'Pelikello'}
             </span>
@@ -491,7 +491,7 @@ export function GameClock({
                     );
                   })}
                 </div>
-                <div className="mt-1.5 flex justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55 lg:text-xs">
+                <div className="mt-1.5 flex justify-between text-2xs font-semibold uppercase tracking-[0.16em] text-white/55 lg:text-xs">
                   <span>
                     Jakso {view.seg + 1}/{game.segments.length}
                   </span>
@@ -506,7 +506,7 @@ export function GameClock({
                 <div className={`relative px-4 pb-3 pt-2.5 lg:px-6 lg:pb-4 lg:pt-4 ${tone.head}`}>
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
-                      <div className={`text-[11px] font-bold uppercase tracking-[0.2em] lg:text-xs ${tone.kicker}`}>
+                      <div className={`text-2xs font-bold uppercase tracking-[0.2em] lg:text-xs ${tone.kicker}`}>
                         {mode === 'due' ? `Suunniteltu ${mmss(c?.at ?? 0)}` : mode === 'warn' ? 'Valmistele vaihto' : mode === 'next' ? 'Seuraava vaihto' : mode === 'ended' ? 'Peli' : 'Vaihdot'}
                       </div>
                       <div className="clock-face mt-1 text-[clamp(1.9rem,min(10vw,5.2dvh),3.75rem)] leading-none [overflow-wrap:anywhere]">
@@ -515,13 +515,13 @@ export function GameClock({
                     </div>
                     {(mode === 'next' || mode === 'warn') && (
                       <div className="shrink-0 text-right">
-                        <div className={`text-[10px] font-bold uppercase tracking-[0.18em] ${tone.kicker}`}>Aikaa</div>
+                        <div className={`text-2xs font-bold uppercase tracking-[0.18em] ${tone.kicker}`}>Aikaa</div>
                         <div className="clock-face text-[clamp(2.4rem,min(13vw,6.5dvh),4.5rem)] leading-[0.85]">{mmss(view.untilChange ?? 0)}</div>
                       </div>
                     )}
                     {mode === 'due' && late >= 5 && (
                       <div className="shrink-0 text-right">
-                        <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/85">Myöhässä</div>
+                        <div className="text-2xs font-bold uppercase tracking-[0.18em] text-white/85">Myöhässä</div>
                         <div className="clock-face text-[clamp(2rem,min(11vw,5.5dvh),3.75rem)] leading-[0.85]">+{mmss(late)}</div>
                       </div>
                     )}
@@ -535,7 +535,7 @@ export function GameClock({
 
                 {c && pairs.length > 0 && mode !== 'ended' && (
                   <div className="px-3 py-2.5 lg:px-6 lg:py-4">
-                    <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] gap-1.5 px-1 text-[10px] font-bold uppercase tracking-[0.2em] lg:text-xs">
+                    <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] gap-1.5 px-1 text-2xs font-bold uppercase tracking-[0.2em] lg:text-xs">
                       <span className="text-[#fca5a5]">Ulos</span>
                       <span />
                       <span className="text-[#86efac]">Sisään</span>
@@ -574,7 +574,7 @@ export function GameClock({
                 )}
                 {c && c.change.moves.length > 0 && mode !== 'ended' && (
                   <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pb-3 lg:px-6 lg:pb-4 ${pairs.length ? '' : 'pt-3'}`}>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fcd34d] lg:text-xs">Paikka vaihtuu</span>
+                    <span className="text-2xs font-bold uppercase tracking-[0.2em] text-[#fcd34d] lg:text-xs">Paikka vaihtuu</span>
                     {c.change.moves.map((m) => (
                       <span key={m.id} className="flex items-center gap-1.5 text-sm font-semibold lg:text-base">
                         {disc(m.id, 'plain', 'size-6 text-sm')}
@@ -593,7 +593,7 @@ export function GameClock({
               {/* Kentällä nyt: rivit hyökkäyksestä maalivahtiin, numerot pelipaikan väreillä */}
               {field && (
                 <section className={`rounded-3xl bg-white/[0.04] px-4 ring-1 ring-white/10 lg:px-6 lg:py-4 ${dense >= 3 ? 'py-1.5' : 'py-2.5'}`} aria-label="Kentällä nyt">
-                  <div className={`mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50 lg:mb-2 lg:block lg:text-xs ${dense >= 1 ? 'hidden' : ''}`}>Kentällä nyt</div>
+                  <div className={`mb-1 text-2xs font-bold uppercase tracking-[0.2em] text-white/50 lg:mb-2 lg:block lg:text-xs ${dense >= 1 ? 'hidden' : ''}`}>Kentällä nyt</div>
                   <ul className={`lg:space-y-2 ${dense >= 3 ? 'space-y-0.5' : 'space-y-[0.6dvh]'}`}>
                     {dense < 4 && [...LINES].reverse().filter((l) => field[l].length).map((l) => (
                       <li key={l} className="flex min-w-0 items-center gap-2">
@@ -712,11 +712,11 @@ export function GameClock({
               className={`press flex h-11 w-full min-w-0 items-center gap-2.5 rounded-xl px-3 text-left ring-1 ${mode === 'due' ? 'bg-[#dc2626] text-white ring-white/30' : mode === 'warn' ? 'bg-[#f59e0b] text-[#1c1407] ring-black/10' : 'bg-white/[0.07] text-white ring-white/15'}`}
             >
               <span className={`size-2 shrink-0 rounded-full bg-current ${running ? 'live-dot' : 'opacity-60'}`} />
-              <span className="clock-face text-[1.6rem] leading-none">{mmss(view.t)}</span>
+              <span className="clock-face text-2xl leading-none">{mmss(view.t)}</span>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                 {mode === 'due' ? 'Vaihto nyt!' : mode === 'warn' ? `Vaihto ${mmss(view.untilChange ?? 0)}` : mode === 'next' ? `Vaihtoon ${mmss(view.untilChange ?? 0)}` : view.ended ? 'Peli päättyi' : running ? 'Käy' : 'Tauko'}
               </span>
-              <span className="hidden shrink-0 text-[11px] font-bold uppercase tracking-[0.14em] opacity-75 sm:inline">Kelloon</span>
+              <span className="hidden shrink-0 text-2xs font-bold uppercase tracking-[0.14em] opacity-75 sm:inline">Kelloon</span>
             </button>
           }
         />
@@ -888,7 +888,7 @@ function MenuItem({ title, text, onClick, disabled }: { title: string; text: str
     <button type="button" onClick={onClick} disabled={disabled} className="press flex min-h-16 w-full items-center gap-3 rounded-2xl bg-white/[0.06] px-4 py-3 text-left ring-1 ring-white/10 hover:bg-white/[0.1] disabled:opacity-40">
       <span className="min-w-0 flex-1">
         <span className="block text-base font-bold">{title}</span>
-        <span className="mt-0.5 block text-[13px] leading-snug text-white/65">{text}</span>
+        <span className="mt-0.5 block text-sm leading-snug text-white/65">{text}</span>
       </span>
       <IconChevronRight size="1.2rem" className="shrink-0 text-white/50" />
     </button>

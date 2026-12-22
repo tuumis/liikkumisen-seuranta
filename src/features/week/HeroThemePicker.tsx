@@ -95,7 +95,7 @@ export function HeroThemePicker({ profile }: { profile: Profile }) {
               );
             })}
           </div>
-          <div className="mt-2 text-[11px] text-slate-500">{HERO_THEMES.find((t) => t.id === current)?.label} · myös Asetukset → Ulkoasu</div>
+          <div className="mt-2 text-2xs text-slate-500">{HERO_THEMES.find((t) => t.id === current)?.label} · myös Asetukset → Ulkoasu</div>
         </div>
       )}
     </div>

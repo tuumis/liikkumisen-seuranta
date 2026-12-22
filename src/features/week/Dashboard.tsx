@@ -28,12 +28,12 @@ const median = (xs: number[]) => {
   return v.length ? v[Math.floor(v.length / 2)] : 0;
 };
 
-/** Lajin ikoni pehmeässä ruudussa (lajien ikonit ovat käyttäjän muokattavia emojeja). */
+/** Lajin ikoni pehmeässä ruudussa (omat kaksiväriset kuvat; käyttäjän lisäämällä lajilla emoji tai kuva). */
 export function TypeIcon({ t, muted = false, size = 'md' }: { t?: ActivityType; muted?: boolean; size?: 'sm' | 'md' }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-2xl ${size === 'sm' ? 'size-9 text-lg' : 'size-11 text-xl'} ${
-        muted ? 'bg-[var(--surface-sunk)] grayscale-[0.6]' : 'bg-[var(--surface-sage)] shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.06)]'
+      className={`flex shrink-0 items-center justify-center rounded-2xl art-ink ${size === 'sm' ? 'size-9 text-lg' : 'size-11 text-xl'} ${
+        muted ? 'bg-[var(--surface-sunk)] grayscale-[0.25]' : 'bg-[var(--surface-sage)] shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.06)]'
       }`}
       aria-hidden
     >
@@ -183,7 +183,7 @@ export function DailyChart({ report, today, target: dayTarget, title }: { report
                       ))}
                       {/* Päivän luku jokaisen palkin yläpuolella (24.11.2026); tulevien päivien arvio himmeämpänä. */}
                       <span
-                        className={`absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-0.5 text-[11px] tabular-nums ${future ? 'font-semibold text-slate-500' : 'font-bold text-slate-700'}`}
+                        className={`absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--surface)] px-1 text-2xs leading-4 tabular-nums ${future ? 'font-semibold text-slate-500' : 'font-bold text-slate-700'}`}
                       >
                         {Math.round(d.total)}
                       </span>
@@ -193,7 +193,7 @@ export function DailyChart({ report, today, target: dayTarget, title }: { report
                 <span className={`relative flex h-5 min-w-7 items-center justify-center rounded-full px-1.5 text-xs font-bold ${isToday ? 'bg-green-700 text-white' : active === i ? 'text-slate-900' : 'text-slate-500'}`}>
                   {WD[isoWeekday(d.date) - 1]}
                   {metDay(i) && (
-                    <span className="absolute -right-1.5 -top-1.5 flex size-3.5 items-center justify-center rounded-full bg-green-700 text-[8px] font-black text-white ring-2 ring-[var(--surface)]" title="Päiväsuositus täyttyi: 3 h liikkumista, josta 1 h vauhdikasta">
+                    <span className="absolute -right-1.5 -top-1.5 flex size-3.5 items-center justify-center rounded-full bg-green-700 text-2xs font-black text-white ring-2 ring-[var(--surface)]" title="Päiväsuositus täyttyi: 3 h liikkumista, josta 1 h vauhdikasta">
                       <IconCheck size="0.6rem" strokeWidth={3.5} />
                     </span>
                   )}
@@ -233,7 +233,7 @@ export function DailyChart({ report, today, target: dayTarget, title }: { report
         )}
         {early && days.some((_, i) => metDay(i)) && (
           <span className="flex items-center gap-1.5">
-            <span className="flex size-3.5 items-center justify-center rounded-full bg-green-700 text-[8px] font-black text-white"><IconCheck size="0.6rem" strokeWidth={3.5} /></span> Päiväsuositus täyttyi
+            <span className="flex size-3.5 items-center justify-center rounded-full bg-green-700 text-2xs font-black text-white"><IconCheck size="0.6rem" strokeWidth={3.5} /></span> Päiväsuositus täyttyi
           </span>
         )}
       </div>
@@ -292,7 +292,7 @@ export function RhythmCard({ report, today }: { report: PeriodReport; today: ISO
                   return (
                     <div
                       key={d.date}
-                      className={`anim-pop flex h-8 items-center justify-center rounded-xl text-[11px] font-bold ${
+                      className={`anim-pop flex h-8 items-center justify-center rounded-xl text-2xs font-bold ${
                         on ? 'bg-green-700 text-white shadow-[0_4px_10px_-4px_rgb(var(--accent-rgb)/0.6)]' : future ? 'border border-dashed border-slate-300 text-slate-500' : 'bg-[var(--surface-sunk)] text-slate-500'
                       }`}
                       style={{ animationDelay: `${ri * 120 + i * 40 + 200}ms` }}
@@ -364,7 +364,7 @@ export function UpcomingCard({
               <li key={p.id}>
                 <button type="button" onClick={() => onOpen(p)} className="press flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-[var(--surface-sunk)]">
                   <span className={`flex w-12 shrink-0 flex-col items-center rounded-xl py-1 ${isToday ? 'bg-green-700 text-white' : 'bg-[var(--surface-sunk)] text-slate-700'}`}>
-                    <span className={`font-bold uppercase opacity-80 ${isToday ? 'text-[10.5px] tracking-normal' : 'text-[11px] tracking-wider'}`}>{isToday ? 'tänään' : formatDate(p.date, 'EEEEEE')}</span>
+                    <span className={`font-bold uppercase opacity-80 ${isToday ? 'text-2xs tracking-normal' : 'text-2xs tracking-wider'}`}>{isToday ? 'tänään' : formatDate(p.date, 'EEEEEE')}</span>
                     <span className="stat text-lg font-semibold">{Number(p.date.slice(8, 10))}</span>
                   </span>
                   <TypeIcon t={t} size="sm" />

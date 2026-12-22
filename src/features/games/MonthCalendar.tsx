@@ -2,6 +2,7 @@
 // tekstinä ruuduissa, puhelimella merkkeinä; valitun päivän tapahtumat ja lisäyspainikkeet ruudukon alla.
 // Kuukautta vaihdetaan nuolilla, "Tämä kuukausi" -painikkeella tai puhelimella pyyhkäisemällä.
 
+import { Art, EmojiArt } from '../../ui/Art';
 import { useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { useDayRollover } from '../../ui/today';
 import { departText, fromMinutes, toMinutes } from '../../domain/clock';
@@ -215,7 +216,7 @@ export function MonthCalendar({
       <div className="@container">
       <div className="@min-[67rem]/fcal:grid @min-[67rem]/fcal:grid-cols-[minmax(0,1fr)_19rem] @min-[67rem]/fcal:items-start @min-[67rem]/fcal:gap-6">
       <div className="mt-3 select-none" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        <div className="grid grid-cols-[1.5rem_repeat(7,minmax(0,1fr))] gap-px text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[2rem_repeat(7,minmax(0,1fr))]" aria-hidden>
+        <div className="grid grid-cols-[1.5rem_repeat(7,minmax(0,1fr))] gap-px text-center text-2xs font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[2rem_repeat(7,minmax(0,1fr))]" aria-hidden>
           <div className="py-1">Vk</div>
           {WEEKDAYS.map((d) => (
             <div key={d} className="py-1">
@@ -226,7 +227,7 @@ export function MonthCalendar({
         <div className={`overflow-hidden rounded-2xl bg-slate-200 ring-1 ring-slate-200 transition-opacity ${data ? '' : 'opacity-60'}`} role="grid" aria-label={`${monthTitle(shown)} – pelikalenteri`}>
           {weeks.map((w) => (
             <div key={w.days[0]} role="row" className="grid grid-cols-[1.5rem_repeat(7,minmax(0,1fr))] gap-px sm:grid-cols-[2rem_repeat(7,minmax(0,1fr))] [&:not(:first-child)]:mt-px">
-              <div role="rowheader" className="flex items-start justify-center bg-[var(--surface-sunk)] pt-1.5 text-[11px] font-semibold text-slate-500" aria-label={`Viikko ${w.week}`}>
+              <div role="rowheader" className="flex items-start justify-center bg-[var(--surface-sunk)] pt-1.5 text-2xs font-semibold text-slate-500" aria-label={`Viikko ${w.week}`}>
                 {w.week}
               </div>
               {w.days.map((d) => (
@@ -257,12 +258,12 @@ export function MonthCalendar({
             ))}
           </div>
         )}
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
-          <span>⚽ ottelu</span>
-          <span>🏆 turnaus</span>
-          <span>🤝 harjoituspeli</span>
-          {trainings && <span>👟 treeni</span>}
-          {notesOn && <span>📅 muu merkintä</span>}
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-slate-500">
+          <span><Art name="ball" /> ottelu</span>
+          <span><Art name="cup" /> turnaus</span>
+          <span><Art name="friendly" /> harjoituspeli</span>
+          {trainings && <span><Art name="shoe" /> treeni</span>}
+          {notesOn && <span><Art name="calendar" /> muu merkintä</span>}
           <span className="inline-flex items-center gap-1">
             <span className="size-2.5 rounded-full bg-amber-50 ring-1 ring-amber-200" /> tulos puuttuu
           </span>
@@ -304,12 +305,12 @@ export function MonthCalendar({
               {dayEvents.map((e) => {
                 const body = (
                   <>
-                    <span className="text-lg leading-none" aria-hidden>
-                      {KIND_ICON[e.kind]}
+                    <span className="art-ink text-lg leading-none" aria-hidden>
+                      <EmojiArt emoji={KIND_ICON[e.kind]} />
                     </span>
                     <span className="min-w-0 flex-1">
                       {family && e.profileId && (
-                        <span className="mb-0.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                        <span className="mb-0.5 inline-flex items-center gap-1 text-2xs font-bold uppercase tracking-wide text-slate-600">
                           <span className="size-2.5 rounded-full" style={{ background: colorOf(e) }} aria-hidden />
                           {memberById.get(e.profileId)?.name}
                         </span>
@@ -317,9 +318,9 @@ export function MonthCalendar({
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className={`truncate font-medium ${e.state === 'skipped' ? 'text-slate-500 line-through' : isSubdued(e) ? 'text-slate-600' : 'text-slate-900'}`}>{eventTitle(e, 'full')}</span>
                         {e.result && <span className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${chipClass(e)}`}>{e.result}</span>}
-                        {STATE_NOTE[e.state] && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${chipClass(e)}`}>{STATE_NOTE[e.state]}</span>}
+                        {STATE_NOTE[e.state] && <span className={`rounded-full px-2 py-0.5 text-2xs font-semibold ring-1 ${chipClass(e)}`}>{STATE_NOTE[e.state]}</span>}
                         {e.infoMissing && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200" title={e.missingNote}>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-2xs font-semibold text-amber-900 ring-1 ring-amber-200" title={e.missingNote}>
                             <IconWarning size="0.8rem" /> Tietoja puuttuu
                           </span>
                         )}
@@ -432,12 +433,12 @@ function DayCell({
         </span>
         <span className="flex items-center gap-0.5">
           {games > 0 && events.some((e) => e.infoMissing) && (
-            <span className={`text-[11px] text-amber-700 ${clash ? 'hidden sm:inline' : ''}`} aria-hidden title="Tietoja puuttuu">
+            <span className={`text-2xs text-amber-700 ${clash ? 'hidden sm:inline' : ''}`} aria-hidden title="Tietoja puuttuu">
               <IconWarning size="0.75rem" />
             </span>
           )}
           {clash && (
-            <span className="text-[11px] font-bold text-red-700" aria-hidden title="Päällekkäin">
+            <span className="text-2xs font-bold text-red-700" aria-hidden title="Päällekkäin">
               <IconOverlap size="0.8rem" strokeWidth={2.25} />
             </span>
           )}
@@ -447,12 +448,12 @@ function DayCell({
       {/* Puhelin: merkit (tulos kirjaimena); valittu päivä näyttää tiedot ruudukon alla. */}
       <div className="pointer-events-none relative mt-0.5 flex flex-wrap gap-0.5 sm:hidden" aria-hidden>
         {events.slice(0, 3).map((e) => (
-          <span key={e.key} className={`relative flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-0.5 text-[10px] font-bold leading-none ring-1 ${chipClass(e)} ${isSubdued(e) ? 'opacity-70' : ''}`}>
-            {e.state === 'played' && e.outcome ? OUTCOME_LABEL[e.outcome] : KIND_ICON[e.kind]}
+          <span key={e.key} className={`relative flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-0.5 text-2xs font-bold leading-none ring-1 ${chipClass(e)} ${isSubdued(e) ? 'opacity-70' : ''}`}>
+            {e.state === 'played' && e.outcome ? OUTCOME_LABEL[e.outcome] : <EmojiArt emoji={KIND_ICON[e.kind]} />}
             {colorOf(e) && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full ring-1 ring-[var(--surface-raised)]" style={{ background: colorOf(e) }} />}
           </span>
         ))}
-        {more > 0 && <span className="text-[10px] font-semibold text-slate-500">+{more}</span>}
+        {more > 0 && <span className="text-2xs font-semibold text-slate-500">+{more}</span>}
       </div>
 
       {/* PC: tapahtumat tekstinä; painallus avaa muokkauksen tai kirjatun pelin tiedot. */}
@@ -464,21 +465,21 @@ function DayCell({
               type="button"
               onClick={() => onOpen(e)}
               title={`${KIND_LABEL[e.kind]}: ${eventTitle(e, 'full')}${e.result ? ` ${e.result}` : ''}${STATE_NOTE[e.state] ? ` – ${STATE_NOTE[e.state]}` : ''}`}
-              className={`press block w-full truncate @min-[5rem]:line-clamp-2 @min-[5rem]:whitespace-normal rounded-md px-1 py-0.5 text-left text-[11px] font-medium leading-tight ring-1 ${chipClass(e)} ${hide4(idx)}`}
+              className={`press block w-full truncate @min-[5rem]:line-clamp-2 @min-[5rem]:whitespace-normal rounded-md px-1 py-0.5 text-left text-2xs font-medium leading-tight ring-1 ${chipClass(e)} ${hide4(idx)}`}
               style={colorOf(e) ? { borderLeft: `3px solid ${colorOf(e)}` } : undefined}
             >
-              <span aria-hidden>{KIND_ICON[e.kind]}</span>{' '}
+              <span aria-hidden><EmojiArt emoji={KIND_ICON[e.kind]} /></span>{' '}
               {e.infoMissing && <IconWarning size="0.7rem" className="mr-0.5 inline-block align-[-1px] text-amber-700" />}
               {chipText(e)}
             </button>
           ) : (
-            <div key={e.key} className={`pointer-events-none truncate @min-[5rem]:line-clamp-2 @min-[5rem]:whitespace-normal rounded-md px-1 py-0.5 text-[11px] leading-tight ring-1 ${chipClass(e)} ${hide4(idx)}`} style={colorOf(e) ? { borderLeft: `3px solid ${colorOf(e)}` } : undefined}>
-              <span aria-hidden>{KIND_ICON[e.kind]}</span> {chipText(e)}
+            <div key={e.key} className={`pointer-events-none truncate @min-[5rem]:line-clamp-2 @min-[5rem]:whitespace-normal rounded-md px-1 py-0.5 text-2xs leading-tight ring-1 ${chipClass(e)} ${hide4(idx)}`} style={colorOf(e) ? { borderLeft: `3px solid ${colorOf(e)}` } : undefined}>
+              <span aria-hidden><EmojiArt emoji={KIND_ICON[e.kind]} /></span> {chipText(e)}
             </div>
           ),
         )}
-        {more > 0 && <div className="pointer-events-none px-1 text-[11px] font-semibold text-slate-500 @min-[5rem]:hidden">+{more} muuta</div>}
-        {more > 1 && <div className="pointer-events-none hidden px-1 text-[11px] font-semibold text-slate-500 @min-[5rem]:block">+{more - 1} muuta</div>}
+        {more > 0 && <div className="pointer-events-none px-1 text-2xs font-semibold text-slate-500 @min-[5rem]:hidden">+{more} muuta</div>}
+        {more > 1 && <div className="pointer-events-none hidden px-1 text-2xs font-semibold text-slate-500 @min-[5rem]:block">+{more - 1} muuta</div>}
       </div>
     </div>
   );

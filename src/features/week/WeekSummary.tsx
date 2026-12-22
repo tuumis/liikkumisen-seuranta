@@ -144,7 +144,7 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
           menivät rinnakkain liian kapeiksi ja tekstit päällekkäin. */}
       <div className="@container relative z-10">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--hero-ink-soft)]">
+          <div className="text-2xs font-semibold uppercase tracking-[0.16em] text-[var(--hero-ink-soft)]">
             {isCurrentWeek ? 'Tämä viikko' : 'Viikon tilanne'} · {groupLabel(report.group.group, report.group.over64)}
           </div>
           {main && ev.evaluable && (
@@ -176,8 +176,8 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
                 track="var(--hero-track)"
                 label={`${main.label}: ${num1(Math.round(main.value))} ${main.unit}, ${Math.round(main.m.ratio * 100)} % tavoitteesta`}
               >
-                <span className="stat text-[40px] font-semibold"><CountUp value={main ? main.value : 0} format={(v) => v.toFixed(decimals).replace('.', ',')} /></span>
-                <span className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--hero-ink-soft)]">{main.unit}</span>
+                <span className="stat text-4xl font-semibold"><CountUp value={main ? main.value : 0} format={(v) => v.toFixed(decimals).replace('.', ',')} /></span>
+                <span className="mt-1 text-2xs font-semibold uppercase tracking-wider text-[var(--hero-ink-soft)]">{main.unit}</span>
               </ProgressRing>
               <div className="min-w-0 @xl:hidden">
                 <div className="text-sm font-semibold leading-snug">{main.label}</div>
@@ -196,7 +196,7 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
               <dl className="grid grid-cols-3 gap-2 @xl:mt-5 @xl:gap-3">
                 {tiles.map((t, i) => (
                   <div key={t.label} className="hero-glass anim-rise rounded-2xl px-3 py-2.5" style={{ ['--i' as string]: i + 2 }}>
-                    <dt className="min-h-[2lh] text-[11px] font-bold uppercase leading-tight tracking-wide text-[var(--hero-ink-soft)] @xl:min-h-0">
+                    <dt className="min-h-[2lh] text-2xs font-bold uppercase leading-tight tracking-wide text-[var(--hero-ink-soft)] @xl:min-h-0">
                       {t.term ? (
                         <Term id={t.term} vigorousMin={report.vigorousDay.min} className="!decoration-[color:var(--hero-line)] text-left" align={i === 2 ? 'right' : 'left'}>
                           {t.label}
@@ -205,8 +205,8 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
                         t.label
                       )}
                     </dt>
-                    <dd className="stat mt-1.5 text-[22px] font-semibold lg:text-[26px]">{t.value}</dd>
-                    {t.sub && <dd className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--hero-ink-soft)] @xl:text-xs">{t.sub}</dd>}
+                    <dd className="stat mt-1.5 text-xl font-semibold lg:text-2xl">{t.value}</dd>
+                    {t.sub && <dd className="mt-1 line-clamp-2 text-2xs leading-snug text-[var(--hero-ink-soft)] @xl:text-xs">{t.sub}</dd>}
                   </div>
                 ))}
               </dl>
@@ -236,7 +236,7 @@ export function WeekDetails({ report }: { report: PeriodReport; isCurrentWeek?: 
     <section className="card p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Suositusvertailu</div>
+          <div className="text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">Suositusvertailu</div>
           <h2 className="font-display text-lg font-semibold text-slate-900">Tarkemmat luvut</h2>
           {!open && <p className="text-xs text-slate-500">Kirjatut ja arvioidut minuutit erikseen, rasittavat ja vahvistavat päivät</p>}
         </div>

@@ -2,6 +2,7 @@
 // vaihetta: 1 profiili, 2 viikkopohja, 3 perusarvio, 4 laitteen rooli ja asennusohje.
 // "Tuo tiedot" ohittaa vaiheet 1–3 (vahvistettu tulkinta). PC:llä koko näytön levyinen asettelu.
 
+import { EmojiArt } from '../../ui/Art';
 import { useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { activityTypeId } from '../../domain/ids';
@@ -617,7 +618,7 @@ function QuizHobbies({ profile, hobbies }: { profile: Profile; hobbies: QuickPre
           <li key={h.typeKey + i} className="rounded-2xl bg-[var(--surface-sunk)] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-slate-900">
-                {h.icon} {h.label}{' '}
+                <EmojiArt emoji={h.icon} /> {h.label}{' '}
                 <span className="text-sm font-normal text-slate-600">
                   · {h.perWeek} × {h.minutes} min viikossa{h.intensity ? `, ${presetText(h.intensity)}` : ''}
                 </span>

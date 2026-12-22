@@ -197,7 +197,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
               {labels[i] ?? `Peli ${i + 1}`}
             </ToggleChip>
           ))}
-        <span className="ml-auto text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Hyökkäyssuunta →</span>
+        <span className="ml-auto text-2xs font-bold uppercase tracking-[0.16em] text-slate-500">Hyökkäyssuunta →</span>
       </div>
 
       {/* Leveässä tilassa (1.1.153) kenttä vasemmalla ja ohjaimet, aikajana ja seuraava vaihto oikealla, jolloin
@@ -241,11 +241,11 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
           <IconRestart size="1.25rem" />
         </button>
         <div className="flex items-baseline gap-1.5 px-1 tabular-nums" aria-live="off">
-          <span className="clock-face text-[2.4rem] leading-none text-slate-900">{mmss(t)}</span>
+          <span className="clock-face text-4xl leading-none text-slate-900">{mmss(t)}</span>
           <span className="text-sm font-semibold text-slate-500">/ {mmss(total)}</span>
         </div>
         <div className="flex min-w-0 items-center gap-2 sm:ml-auto @3xl:ml-0 @3xl:w-full">
-          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Nopeus</span>
+          <span className="text-2xs font-bold uppercase tracking-[0.14em] text-slate-500">Nopeus</span>
           <div className="flex min-w-0 rounded-full bg-[var(--surface-sunk)] p-1 ring-1 ring-[var(--line)] @3xl:flex-1 @3xl:justify-between" role="group" aria-label="Nopeus">
             {SPEEDS.map((s) => (
               <button
@@ -298,7 +298,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
             aria-hidden
           />
         </div>
-        <div className="relative h-4 text-[11px] font-semibold tabular-nums text-slate-500" aria-hidden>
+        <div className="relative h-4 text-2xs font-semibold tabular-nums text-slate-500" aria-hidden>
           {[...starts, total].map((st, i, all) => (
             <span
               key={st}
@@ -317,18 +317,18 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
           <>
             <div className="flex items-end justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Seuraava vaihto</div>
-                <div className="clock-face text-[1.9rem] leading-none text-slate-900">Kello {mmss(nextChange.at)}</div>
+                <div className="text-2xs font-bold uppercase tracking-[0.16em] text-slate-500">Seuraava vaihto</div>
+                <div className="clock-face text-3xl leading-none text-slate-900">Kello {mmss(nextChange.at)}</div>
               </div>
               <div className="text-right">
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Peliaikaa</div>
-                <div className="clock-face text-[1.9rem] leading-none text-slate-900">{mmss(Math.max(0, nextChange.at - t))}</div>
+                <div className="text-2xs font-bold uppercase tracking-[0.16em] text-slate-500">Peliaikaa</div>
+                <div className="clock-face text-3xl leading-none text-slate-900">{mmss(Math.max(0, nextChange.at - t))}</div>
               </div>
             </div>
             {nextChange.ins.length || nextChange.outs.length ? (
               <div className="mt-3 grid gap-3 sm:@max-3xl:grid-cols-2">
                 <div>
-                  <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-red-700">Ulos</div>
+                  <div className="mb-1.5 text-2xs font-bold uppercase tracking-[0.16em] text-red-700">Ulos</div>
                   <div className="flex flex-wrap gap-1.5">
                     {nextChange.outs.map((p) => (
                       <span key={p.id} className="flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--surface)] py-1 pl-1 pr-3 text-sm font-semibold text-slate-900 ring-1 ring-red-200">
@@ -342,7 +342,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
                   </div>
                 </div>
                 <div>
-                  <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-green-800">Sisään</div>
+                  <div className="mb-1.5 text-2xs font-bold uppercase tracking-[0.16em] text-green-800">Sisään</div>
                   <div className="flex flex-wrap gap-1.5">
                     {nextChange.ins.map((p) => {
                       const r = roleIn(nextChange.to, p.id);
@@ -354,7 +354,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
                           </span>
                           <span className="truncate">{p.name}</span>
                           {r && (
-                            <span className="shrink-0 rounded-full px-1.5 text-[11px] font-extrabold" style={{ background: col.bg, color: col.ink }}>
+                            <span className="shrink-0 rounded-full px-1.5 text-2xs font-extrabold" style={{ background: col.bg, color: col.ink }}>
                               {roleText(r)}
                             </span>
                           )}

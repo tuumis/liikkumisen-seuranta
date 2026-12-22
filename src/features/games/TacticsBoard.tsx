@@ -437,9 +437,9 @@ export function TacticsBoard({
 
   // Puhelimen työkalupalkki (2.12.2026): kuvake ja nimi allekkain; toiminnot kevyempinä.
   const tile = (on: boolean) =>
-    `press flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold ${on ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/80 hover:bg-white/[0.06]'}`;
+    `press flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-2xs font-semibold ${on ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/80 hover:bg-white/[0.06]'}`;
   const act = (on = false) =>
-    `press flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold disabled:opacity-35 ${on ? 'bg-white/[0.14] text-white ring-1 ring-white/20' : 'text-white/70 hover:bg-white/[0.06]'}`;
+    `press flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-2xs font-semibold disabled:opacity-35 ${on ? 'bg-white/[0.14] text-white ring-1 ring-white/20' : 'text-white/70 hover:bg-white/[0.06]'}`;
   const pickColor = (c: StrokeColor) => {
     setColor(c);
     if (tool === 'erase') setTool('pen');
@@ -460,7 +460,7 @@ export function TacticsBoard({
     >
       <header className="flex items-center gap-2 px-3 pb-2 pt-2.5 short:pb-1 short:pt-1.5 sm:px-4">
         <div className={`min-w-0 ${strip ? 'hidden sm:block sm:max-w-[16rem]' : 'flex-1'}`}>
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Taulu</div>
+          <div className="text-2xs font-bold uppercase tracking-[0.2em] text-white/50">Taulu</div>
           {/* 1.1.182 (L5): pitkä pelin nimi (esim. vastustaja) kahdelle riville katkeamisen sijaan. */}
           <div className="line-clamp-2 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{current ?? (lineup && lineup.games.length > 1 ? (labels[gi] ?? `Peli ${gi + 1}`) : title)}</div>
         </div>
@@ -515,7 +515,7 @@ export function TacticsBoard({
                 type="button"
                 onClick={() => setView(v.id)}
                 aria-pressed={view === v.id}
-                className={`hit press min-h-8 rounded-full text-[12px] font-semibold ${view === v.id ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/75'}`}
+                className={`hit press min-h-8 rounded-full text-xs font-semibold ${view === v.id ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/75'}`}
               >
                 {v.label}
               </button>
@@ -581,7 +581,7 @@ export function TacticsBoard({
         <>
           {/* Vaihtopelaajat: veto kentälle tai napautus; kentältä vedetty alas palaa tänne. */}
           <div className="flex min-h-14 short:min-h-10 items-center gap-2 overflow-x-auto overscroll-x-contain px-3 py-1.5 short:py-0.5 sm:px-4" aria-label="Vaihdossa">
-            <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-white/50">Vaihdossa</span>
+            <span className="shrink-0 text-2xs font-bold uppercase tracking-[0.18em] text-white/50">Vaihdossa</span>
             {bench.length === 0 ? (
               <span className="text-xs text-white/45">Vedä pelaaja tänne kentän alle</span>
             ) : (
@@ -781,7 +781,7 @@ function SavedPanel<T extends SavedRow>({
     >
       <div className="flex items-center gap-2 px-4 pb-1 pt-3">
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Tilanteet</div>
+          <div className="text-2xs font-bold uppercase tracking-[0.2em] text-white/50">Tilanteet</div>
           {teamName && <div className="truncate text-sm font-semibold">{teamName}</div>}
         </div>
         <button type="button" onClick={onClose} aria-label="Sulje tilanteet" className="press grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.07] ring-1 ring-white/15">
@@ -803,7 +803,7 @@ function SavedPanel<T extends SavedRow>({
           placeholder={current ? `esim. ${current}` : 'Nimi, esim. Kulmapotku'}
           aria-label="Tilanteen nimi"
           enterKeyHint="done"
-          className="h-11 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-3 text-[16px] text-white ring-1 ring-white/15 placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 sm:text-sm"
+          className="h-11 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-3 text-base text-white ring-1 ring-white/15 placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 sm:text-sm"
         />
         <button type="submit" disabled={!name.trim()} className="press h-11 shrink-0 rounded-xl bg-[#ffffff] px-4 text-sm font-semibold text-[#0b1712] disabled:opacity-40">
           {replaces ? 'Korvaa' : 'Tallenna'}
@@ -819,7 +819,7 @@ function SavedPanel<T extends SavedRow>({
               <button type="button" onClick={() => onOpen(s)} className="press flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left hover:bg-white/[0.06]">
                 <IconBookmark size="1rem" />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.name}</span>
-                {current === s.name && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/70">auki</span>}
+                {current === s.name && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-2xs text-white/70">auki</span>}
               </button>
               <button type="button" onClick={() => onDelete(s)} aria-label={`Poista: ${s.name}`} title="Poista" className="press grid size-11 shrink-0 place-items-center rounded-xl text-white/60 hover:bg-white/[0.06] hover:text-white">
                 <IconTrash size="1.05rem" />

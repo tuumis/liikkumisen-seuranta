@@ -42,7 +42,7 @@ export function TypeIntensityNote({ type, align = 'right' }: { type: ActivityTyp
         className="font-medium text-slate-600 underline decoration-dotted decoration-slate-400 underline-offset-[3px] hover:text-slate-900"
         tip={
           <>
-            <strong className="mb-1 block text-[13px]">{type.name}: miksi tämä jako?</strong>
+            <strong className="mb-1 block text-sm">{type.name}: miksi tämä jako?</strong>
             {text}
           </>
         }
@@ -121,7 +121,7 @@ export function IntensityPicker({
                   ] as const
                 ).map(([label, v]) => (
                   <div key={label} className="rounded-lg bg-[var(--surface)] px-2 py-1.5">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+                    <dt className="text-2xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
                     <dd className="text-base font-semibold tabular-nums text-slate-900">
                       {v} <span className="text-xs font-medium text-slate-500">min</span>
                     </dd>

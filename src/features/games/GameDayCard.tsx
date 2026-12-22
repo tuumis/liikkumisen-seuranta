@@ -8,6 +8,7 @@
 // Paikalla? (1.1.159): ennen päivän ensimmäistä peliä pelaajasirun napautus merkitsee poissa olevaksi (tai takaisin),
 // ja suunnitelma lasketaan uudelleen kuten peluutuksessa; Kumoa palauttaa edellisen.
 
+import { GoalMark, JoinNodes } from '../../ui/Art';
 import { clockText, toMinutes } from '../../domain/clock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -302,7 +303,7 @@ function DayCard({
 
   const list = entry ? (
     <div className="min-w-0">
-      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#ffffff]/55">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-2xs font-bold uppercase tracking-[0.16em] text-[#ffffff]/55">
         <span>{single ? 'Tulos' : 'Päivän pelit'}</span>
         {!single && (
           <span className="tabular-nums">
@@ -319,8 +320,8 @@ function DayCard({
           const opp = oppOf(i);
           const h = !rec && past && opp ? historyLine(opponentHistory(past, opp)) : undefined;
           const sub = rec
-            ? [g.playerGoals ? `${profile.name} ⚽ ${g.playerGoals}` : '', g.played ? PLAYED_TEXT[g.played] : g.playedMin !== undefined ? `pelasi ${g.playedMin} min` : ''].filter(Boolean).join(' · ')
-            : [single && fx?.homeAway && HOME_AWAY_LABEL[fx.homeAway], h].filter(Boolean).join(' · ');
+            ? [g.playerGoals ? <>{profile.name} <GoalMark n={g.playerGoals} /></> : '', g.played ? PLAYED_TEXT[g.played] : g.playedMin !== undefined ? `pelasi ${g.playedMin} min` : ''].filter(Boolean)
+            : [single && fx?.homeAway && HOME_AWAY_LABEL[fx.homeAway], h].filter(Boolean);
           const ask = !rec && (played(i) || now || state.phase === 'done');
           return (
             <li key={i} className={`min-w-0 rounded-xl ${form === i ? 'bg-[#ffffff]/[0.07] ring-1 ring-[#ffffff]/15' : now ? 'bg-[#ffffff]/[0.1] ring-1 ring-[#86efac]/40' : ''}`}>
@@ -334,7 +335,7 @@ function DayCard({
                 )}
                 <div className="min-w-0 flex-1">
                   <div className={`truncate text-sm font-semibold ${st === 'played' && !rec ? 'text-[#ffffff]/75' : ''}`}>{single ? (rec ? 'Tulos' : (fx?.location ?? 'Ottelu')) : label(i)}</div>
-                  {sub && <div className="truncate text-xs text-[#ffffff]/60">{sub}</div>}
+                  {sub.length > 0 && <div className="art-on-dark truncate text-xs text-[#ffffff]/60"><JoinNodes parts={sub} /></div>}
                 </div>
                 <span className="shrink-0 text-right tabular-nums">
                   {rec ? (
@@ -406,7 +407,7 @@ function DayCard({
       <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-6">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#86efac]">
+            <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.2em] text-[#86efac]">
               <span className={`size-2 rounded-full bg-current ${state.phase === 'live' ? 'live-dot' : ''}`} /> Pelipäivä
               {link && <InfoLink href={link} compact className="ml-auto" />}
             </div>
@@ -417,12 +418,12 @@ function DayCard({
           </div>
 
           <div className="rounded-2xl bg-[#ffffff]/[0.06] p-3 ring-1 ring-[#ffffff]/10">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#ffffff]/55">
+            <div className="text-2xs font-bold uppercase tracking-[0.16em] text-[#ffffff]/55">
               {kicker}
               {n > 1 && state.phase !== 'done' ? ` · ${label(gi)}` : ''}
             </div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3">
-              <span className="clock-face text-[2.6rem] leading-none">{headline}</span>
+              <span className="clock-face text-4xl leading-none">{headline}</span>
               {until && <span className="text-sm font-semibold text-[#ffffff]/70">alkuun {until}</span>}
               {state.phase === 'done' && single && r0 && hasResult(r0) && outcomeOf(r0.goalsFor, r0.goalsAgainst) && (
                 <span className="text-sm font-semibold text-[#ffffff]/70">{{ W: 'Voitto', D: 'Tasapeli', L: 'Tappio' }[outcomeOf(r0.goalsFor, r0.goalsAgainst)!]}</span>
@@ -469,7 +470,7 @@ function DayCard({
 
         {pitch ? (
           <figure className="min-w-0 self-center">
-            <figcaption className="mb-2 flex items-baseline justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#ffffff]/55">
+            <figcaption className="mb-2 flex items-baseline justify-between gap-2 text-2xs font-bold uppercase tracking-[0.16em] text-[#ffffff]/55">
               <span>Aloituskokoonpano{n === 1 ? '' : ` · peli ${gi + 1}`}</span>
               <span className="tabular-nums">{formationOf(pitch.seg)}</span>
             </figcaption>
@@ -549,7 +550,7 @@ function PresentRow({ profile, lineup, players, format }: { profile: Profile; li
               disabled={busy}
               aria-pressed={on}
               aria-label={`${nm}: ${on ? 'paikalla, merkitse poissa olevaksi' : 'poissa, merkitse paikalla olevaksi'}`}
-              className={`press flex h-9 items-center gap-1.5 rounded-full pl-0.5 pr-2.5 text-[13px] font-semibold ring-1 disabled:opacity-60 ${
+              className={`press flex h-9 items-center gap-1.5 rounded-full pl-0.5 pr-2.5 text-sm font-semibold ring-1 disabled:opacity-60 ${
                 on ? 'bg-[#ffffff]/[0.08] text-[#f8fafc] ring-[#ffffff]/15' : 'bg-[#f87171]/[0.12] text-[#f8fafc]/55 line-through ring-[#f87171]/45'
               }`}
             >

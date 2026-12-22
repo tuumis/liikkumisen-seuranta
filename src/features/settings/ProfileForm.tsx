@@ -1,3 +1,4 @@
+import { Art } from '../../ui/Art';
 import { Switch } from './DesktopSection';
 import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -317,7 +318,7 @@ export function ProfileForm({
               className={`min-h-11 rounded-xl text-sm font-medium ring-1 ${football === on ? 'bg-green-700 text-white ring-green-700' : 'bg-[var(--surface-sunk)] text-slate-800 ring-slate-200'}`}
               aria-pressed={football === on}
             >
-              {on ? '⚽ Kyllä' : 'Ei'}
+              {on ? <><Art name="ball" /> Kyllä</> : 'Ei'}
             </button>
           ))}
         </div>

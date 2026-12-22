@@ -30,7 +30,9 @@ export function favoritesFirst<T extends ActivityType>(types: T[]): T[] {
 }
 
 /** Lajin nimi valikkoon: suosikilla tähti. */
-export const typeOptionLabel = (t: ActivityType) => `${t.icon} ${t.name}${t.favorite ? ' ★' : ''}`;
+/** Pudotusvalikon teksti: valikkoon ei voi piirtää omaa kuvaa, joten vain käyttäjän lisäämän lajin emoji näkyy (1.1.219). */
+export const typeOptionName = (t: Pick<ActivityType, 'icon' | 'name' | 'builtIn'>) => (t.builtIn ? t.name : `${t.icon} ${t.name}`);
+export const typeOptionLabel = (t: ActivityType) => `${typeOptionName(t)}${t.favorite ? ' ★' : ''}`;
 
 /** Suodattaa piilotetut lajit (suosikit ensin); `keepId` (esim. muokattavan kerran nykyinen laji) jää aina näkyviin. */
 export function visibleTypes<T extends ActivityType>(types: T[] | undefined, hidden: ReadonlySet<UUID>, keepId?: string): T[] | undefined {

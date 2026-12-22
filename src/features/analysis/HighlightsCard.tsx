@@ -1,6 +1,7 @@
 // Jakson kohokohdat: yleisarvio suoritustasosta (vanhemman arviot suhteessa omaan tavalliseen
 // tasoon), viihtyminen, harjoitellut asiat ja kommentit viikolta, kuukaudelta tai kaudelta.
 
+import { Art, MoodIcon } from '../../ui/Art';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, monthPeriod, seasonPeriod } from '../../domain/dates';
@@ -74,7 +75,7 @@ export function HighlightsCard({ profile, week, fixed, className = '' }: { profi
             Kommentit ja yleisarvio
           </h2>
         </div>
-        {!fixed && <div className="inline-flex rounded-xl bg-[var(--surface-sunk)] p-0.5 text-[11px] font-bold" role="radiogroup" aria-label="Jakso">
+        {!fixed && <div className="inline-flex rounded-xl bg-[var(--surface-sunk)] p-0.5 text-2xs font-bold" role="radiogroup" aria-label="Jakso">
           {(
             [
               ['week', 'Viikko'],
@@ -117,13 +118,13 @@ export function HighlightsCard({ profile, week, fixed, className = '' }: { profi
             <div className="card-sunk mt-4 flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
               <div className="flex items-center gap-4">
                 <div>
-                  <div className="stat text-[44px] font-semibold text-slate-900"><CountUp value={h?.rating.avg ?? 0} format={(v) => v.toFixed(1).replace('.', ',')} /></div>
+                  <div className="stat text-4xl font-semibold text-slate-900"><CountUp value={h?.rating.avg ?? 0} format={(v) => v.toFixed(1).replace('.', ',')} /></div>
                   <Stars value={h.rating.avg ?? 0} />
                 </div>
                 <div className="min-w-0">
                   <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${VERDICT[verdict].cls}`}>{VERDICT[verdict].label}</span>
                   <p className="mt-1.5 text-xs leading-snug text-slate-600">{VERDICT[verdict].text}</p>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-2xs text-slate-500">
                     {h.rating.count} {h.rating.count === 1 ? 'arvio' : 'arviota'}
                     {trend !== null && Math.abs(trend) >= 0.3 && ` · ${trend > 0 ? 'nousussa' : 'laskussa'} edelliseen jaksoon`}
                     {trend !== null && Math.abs(trend) < 0.3 && ' · samaa tasoa kuin edellinen jakso'}
@@ -137,7 +138,7 @@ export function HighlightsCard({ profile, week, fixed, className = '' }: { profi
                   return (
                     <div key={i} className="flex flex-1 flex-col items-center gap-1">
                       <div className="anim-grow-y w-full rounded-t-md" style={{ height: `${Math.max(4, (n / max) * 40)}px`, background: n ? 'var(--viz-logged)' : 'var(--viz-track)', ['--i' as string]: i }} />
-                      <span className="text-[10px] font-bold text-slate-500">{i + 1}★</span>
+                      <span className="text-2xs font-bold text-slate-500">{i + 1}★</span>
                     </div>
                   );
                 })}
@@ -148,10 +149,10 @@ export function HighlightsCard({ profile, week, fixed, className = '' }: { profi
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
             {h.enjoyment.avg !== null && (
               <span className="rounded-full bg-[var(--surface-sage)] px-3 py-1.5 font-semibold text-green-900">
-                {['', '🙁', '🙂', '😄'][Math.round(h.enjoyment.avg)]} Viihtyminen: {ENJOYMENT_LABEL[Math.round(h.enjoyment.avg) as 1 | 2 | 3].toLowerCase()}
+                <MoodIcon level={Math.round(h.enjoyment.avg) as 1 | 2 | 3} /> Viihtyminen: {ENJOYMENT_LABEL[Math.round(h.enjoyment.avg) as 1 | 2 | 3].toLowerCase()}
               </span>
             )}
-            {h.playerGoals > 0 && <span className="rounded-full bg-[var(--surface-sage)] px-3 py-1.5 font-semibold text-green-900">⚽ {goalsLabel(profile.name)} {h.playerGoals}</span>}
+            {h.playerGoals > 0 && <span className="rounded-full bg-[var(--surface-sage)] px-3 py-1.5 font-semibold text-green-900"><Art name="ball" /> {goalsLabel(profile.name)} {h.playerGoals}</span>}
             {h.topTags.map((t) => (
               <span key={t.tag} className="rounded-full bg-[var(--surface-sunk)] px-3 py-1.5 font-semibold text-slate-700">
                 {focusTagLabel(t.tag)} ×{t.count}
@@ -165,7 +166,7 @@ export function HighlightsCard({ profile, week, fixed, className = '' }: { profi
                 <li key={`${c.sessionId}-${c.source}-${c.gameIndex ?? 0}`} className="anim-rise flex gap-3 rounded-2xl p-2" style={{ ['--i' as string]: i }}>
                   <TypeIcon t={data?.types.get(c.activityTypeId)} size="sm" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <div className="text-2xs font-bold uppercase tracking-wider text-slate-500">
                       {dayLabel(c.date)}
                       {c.source === 'game' && ` · peli ${c.gameIndex}${c.opponent ? ` vs ${c.opponent}` : ''}`}
                       {c.source === 'diary' && c.opponent && ` · vs ${c.opponent}`}
@@ -181,7 +182,7 @@ export function HighlightsCard({ profile, week, fixed, className = '' }: { profi
               {showAll ? 'Näytä vähemmän' : `Näytä kaikki ${h.comments.length} kommenttia`}
             </button>
           )}
-          <p className="mt-3 text-[11px] text-slate-500">Yleisarvio on vanhemman antamien tähtien keskiarvo suhteessa lapsen omaan tavalliseen tasoon (3 = tavallinen). Ei vertailua muihin.</p>
+          <p className="mt-3 text-2xs text-slate-500">Yleisarvio on vanhemman antamien tähtien keskiarvo suhteessa lapsen omaan tavalliseen tasoon (3 = tavallinen). Ei vertailua muihin.</p>
         </>
       )}
     </section>

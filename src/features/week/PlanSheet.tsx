@@ -1,6 +1,7 @@
 // Yksittäisen suunnitelman toiminnot Viikko-näkymästä: kuittaus (kuten suunniteltu tai muulla
 // kestolla), tämän kerran muutos (kesto, kellonaika) myös etukäteen, ohitus syineen.
 
+import { TypeGlyph } from '../../ui/TypeGlyph';
 import { clockText, departText } from '../../domain/clock';
 import { presetText } from '../../domain/intensity';
 import { useEffect, useState } from 'react';
@@ -132,10 +133,10 @@ export function PlanSheet({
     }
   }
 
-  const title = `${type?.icon ?? ''} ${plan.label ?? type?.name ?? 'Suunnitelma'}`.trim();
+  const title = plan.label ?? type?.name ?? 'Suunnitelma';
   if (skipOnly && plan.status === 'open')
     return (
-      <Sheet open onClose={onClose} title={`${title} · ei tehty`}>
+      <Sheet open onClose={onClose} title={`${title} · ei tehty`} icon={type && <TypeGlyph t={type} />}>
         <div className="space-y-4">
           <p className="text-sm text-slate-700">
             Suunniteltu {dayLabel(plan.date)}
@@ -158,7 +159,7 @@ export function PlanSheet({
     );
 
   return (
-    <Sheet open onClose={onClose} title={title}>
+    <Sheet open onClose={onClose} title={title} icon={type && <TypeGlyph t={type} />}>
       <div className="space-y-4">
         <p className="text-sm text-slate-700">
           Suunniteltu {dayLabel(plan.date)}

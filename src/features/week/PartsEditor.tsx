@@ -1,6 +1,7 @@
 // Kerran osat (14.11.2026): esim. liikuntapuistossa trampoliini 60 min, potkulauta 45 min ja kiipeily 30 min.
 // Kerran teho lasketaan osien lajeista (domain/intensity partsShares); osien ulkopuolinen aika on taukoja.
 
+import { typeOptionName } from './useLoggableTypes';
 import { activityTypeId } from '../../domain/ids';
 import { supportsParts } from '../../domain/intensity';
 import type { ActivityType, SessionPart } from '../../domain/types';
@@ -66,13 +67,13 @@ export function PartsEditor({
         <ul className="space-y-2">
           {drafts.map((d) => (
             <li key={d.key} className="grid grid-cols-[2.25rem_minmax(0,1fr)_4.5rem_2.25rem] items-center gap-2">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-raised)] text-lg" aria-hidden>
+              <span className="flex size-9 shrink-0 items-center justify-center art-ink rounded-xl bg-[var(--surface-raised)] text-lg" aria-hidden>
                 <TypeGlyph t={byId.get(d.typeId)} />
               </span>
               <select className={`${inputClass} !bg-[var(--surface-raised)]`} value={d.typeId} onChange={(e) => set(d.key, { typeId: e.target.value })} aria-label="Tekeminen">
                 {types.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.icon} {t.name}
+                    {typeOptionName(t)}
                   </option>
                 ))}
               </select>

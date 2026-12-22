@@ -39,13 +39,11 @@ import { DayStrip, type StripDay } from './DayStrip';
 import { DayTable, fmtUnit, type MinuteUnit } from './DayTable';
 import { WeekDetails, WeekHero } from './WeekSummary';
 import { DailyChart, RecentCard, RhythmCard, UpcomingCard } from './Dashboard';
-import { useScrolling } from '../../ui/motion';
 import { IconCalendarClock, IconChevronLeft, IconChevronRight, IconPlus, IconSettings } from '../../ui/icons';
 import { useMediaQuery } from '../../ui/cardLayout';
 import { EditLayoutSheet } from '../../ui/EditLayoutSheet';
 import { isEstimateConfirmation } from '../../domain/hours';
 import { useWeekLayout, type WeekCardId } from './layout';
-import { HoursGauge } from './HoursGauge';
 import { HoursCard, HoursDetailCard } from './HoursCard';
 import { GettingStarted } from './GettingStarted';
 import { LastWeekCard } from './LastWeekCard';
@@ -285,53 +283,6 @@ export function WeekView({
 
   // Päiväkoosteet korvausperiaatteella (kirjaukset + perusarviot) ja suositusvertailu.
   const report = useReport(profile, period);
-  // +-painike väistyy vierityksen ajaksi ja palaa, kun vieritys pysähtyy.
-  const scrolling = useScrolling();
-  // +-painike väistyy myös, kun se peittäisi valitun päivän kortin painikkeita (19.11.2026);
-  // kortissa on oma +-painike, joten lisääminen onnistuu silti.
-  const fabRef = useRef<HTMLButtonElement>(null);
-  const dayCardRef = useRef<HTMLOListElement>(null);
-  const [fabCovers, setFabCovers] = useState(false);
-  // Tarkistus pidetään ajan tasalla myös vierityksen aikana ja tehdään ennen ruudun piirtoa: kun vieritys
-  // pysähtyy kortin kohdalle, painike pysyy piilossa eikä välähdä näkyviin (korjaus 19.11.2026).
-  const checkFabCover = () => {
-    // Paikka ilman siirtymää (offset* ei huomioi transformia), ettei piilotus itse muuta tulosta.
-    const el = fabRef.current;
-    const card = dayCardRef.current;
-    // Ei asettelun mittausta, kun päivän korttia ei ole (PC) tai paneeli on auki (24.11.2026: mittaus jokaisen
-    // piirron jälkeen pakotti koko sivun asettelun ja hidasti paneelin avausta).
-    if (!el || !card) return setFabCovers(false);
-    if (document.querySelector('[role="dialog"]')) return;
-    if (!el.offsetWidth) return setFabCovers(false);
-    const fab = { left: el.offsetLeft, top: el.offsetTop, right: el.offsetLeft + el.offsetWidth, bottom: el.offsetTop + el.offsetHeight };
-    const hit = [...card.querySelectorAll('button')].some((b) => {
-      const r = b.getBoundingClientRect();
-      return r.width > 0 && r.left < fab.right && r.right > fab.left && r.top < fab.bottom && r.bottom > fab.top;
-    });
-    setFabCovers(hit);
-  };
-  const checkFabRef = useRef(checkFabCover);
-  checkFabRef.current = checkFabCover;
-  useLayoutEffect(() => checkFabRef.current());
-  useEffect(() => {
-    let raf = 0;
-    const onMove = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        checkFabRef.current();
-      });
-    };
-    window.addEventListener('scroll', onMove, { passive: true });
-    window.addEventListener('resize', onMove);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', onMove);
-      window.removeEventListener('resize', onMove);
-    };
-  }, []);
-  // Liikuntamäärän luokat (7 h = 60 min/pv) koskevat kouluikäisiä.
-  const showGauge = report?.group.group === 'school_age';
   // Muokattava näkymä (Muokkaa näkymää).
   const layoutApi = useWeekLayout();
   const [editingLayout, setEditingLayout] = useState(false);
@@ -339,7 +290,6 @@ export function WeekView({
   // Kortit, jotka eivät koske profiilin suositusryhmää (näkymän muokkauksessa himmennettyinä syineen).
   const group = report?.group.group;
   const unavailable: Partial<Record<WeekCardId, string>> = {
-    ...(group && group !== 'school_age' ? { gauge: 'Ei käytössä: luokittelu koskee kouluikäisiä' } : {}),
     ...(group === 'early_years' ? { rhythm: 'Ei käytössä: alle kouluikäisen suositus on päivittäinen (3 h, josta 1 h vauhdikasta), ei rasittavia eikä vahvistavia päiviä' } : {}),
   };
   const cardIds: WeekCardId[] = layoutApi.visible.filter((id) => !unavailable[id]);
@@ -498,7 +448,7 @@ export function WeekView({
           <IconChevronLeft />
         </button>
         <div className="min-w-0 flex-1 px-2 text-center lg:w-56 lg:flex-none">
-          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Viikko {wk.week}</div>
+          <div className="text-2xs font-bold uppercase tracking-[0.14em] text-slate-500">Viikko {wk.week}</div>
           <div className="truncate text-sm font-bold text-slate-900">
             {formatDate(period.start, 'd.M.')} – {formatDate(period.end, 'd.M.yyyy')}
           </div>
@@ -721,7 +671,7 @@ export function WeekView({
   const di = dates.indexOf(day);
   const dayCard = profile && di >= 0 && (
     <div className="space-y-1.5">
-      <ol ref={dayCardRef} aria-label="Valittu päivä" onTouchStart={onDayTouchStart} onTouchEnd={onDayTouchEnd}>
+      <ol aria-label="Valittu päivä" onTouchStart={onDayTouchStart} onTouchEnd={onDayTouchEnd}>
         <DayRow
           key={day}
           index={0}
@@ -825,8 +775,6 @@ export function WeekView({
               return <DailyChart report={report} today={today} target={DAY_BAR_TARGET[info?.group ?? 'school_age']} title={chartTitle} />;
             case 'rhythm':
               return <RhythmCard report={report} today={today} />;
-            case 'gauge':
-              return showGauge ? <HoursGauge hours={report.hours} isCurrentWeek={isCurrent} /> : null;
             case 'hours':
               return <HoursCard report={report} isCurrentWeek={isCurrent} />;
             case 'hoursDetail':
@@ -891,20 +839,6 @@ export function WeekView({
 
       {profile && (
         <>
-          {/* Lisäyspainike (24.11.2026, käyttäjän valinta B): pieni pyöreä, ei hehkuvaa varjoa. */}
-          <button
-            ref={fabRef}
-            type="button"
-            onClick={() => setQuickAdd({})}
-            tabIndex={scrolling || fabCovers ? -1 : 0}
-            className={`fixed bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.5rem)] short:bottom-[calc(max(0.375rem,env(safe-area-inset-bottom))+4rem)] right-5 z-20 flex size-13 items-center justify-center rounded-full bg-green-700 text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.35)] ring-1 ring-black/5 transition-[transform,opacity] duration-300 [transition-timing-function:var(--ease-out)] hover:bg-green-800 active:scale-95 sm:right-[max(1.25rem,calc(50%-19rem))] md:right-[max(1.25rem,calc(50%-21rem))] lg:hidden ${
-              scrolling || fabCovers ? 'pointer-events-none translate-y-6 scale-90 opacity-0' : 'opacity-100'
-            }`}
-            aria-label="Lisää kerta"
-          >
-            <IconPlus size="1.5rem" strokeWidth={2.2} />
-          </button>
-
           <EditLayoutSheet
             open={editingLayout}
             onClose={() => setEditingLayout(false)}

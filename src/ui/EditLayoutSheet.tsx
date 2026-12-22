@@ -60,7 +60,7 @@ export function EditLayoutSheet<Id extends string>({
               </label>
               <div className="flex shrink-0 items-center gap-1">
                 {columns && (
-                  <div className="mr-1 hidden rounded-xl bg-[var(--surface-sunk)] p-0.5 text-[11px] font-semibold lg:flex" role="group" aria-label={`Palsta: ${c.title}`}>
+                  <div className="mr-1 hidden rounded-xl bg-[var(--surface-sunk)] p-0.5 text-2xs font-semibold lg:flex" role="group" aria-label={`Palsta: ${c.title}`}>
                     {[false, true].map((s) => (
                       <button
                         key={String(s)}

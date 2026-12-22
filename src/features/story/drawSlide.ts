@@ -1,6 +1,7 @@
 // Tarinakortti kuvaksi (1080 × 1920, 9:16): piirretään canvasille samoista tiedoista kuin näkymä,
 // teeman väreillä ja sovelluksen fonteilla. Ei verkkoa; kuva jää laitteelle tai jaetaan käyttäjän valitsemaan paikkaan.
 
+import { artOfType, drawArt } from '../../ui/artwork';
 import type { StorySlide } from './story';
 
 const W = 1080;
@@ -138,7 +139,10 @@ export function drawSlide(slide: StorySlide, opts: { index: number; count: numbe
           const yy = y + 60 + k * 120;
           ctx.font = `600 40px ${sans}`;
           ctx.fillStyle = ink;
-          ctx.fillText(`${b.icon ? `${b.icon}  ` : ''}${b.label}`, PAD, yy);
+          // Sisäänrakennetun lajin oma kuva kuten näkymässä; muuten lajin emoji.
+          const art = artOfType({ icon: b.icon ?? '', builtIn: b.builtIn });
+          if (art) drawArt(ctx, art, PAD, yy - 40, 52, ink, css('--art-fill-deep', '#a06a3a'));
+          ctx.fillText(art ? b.label : `${b.icon ? `${b.icon}  ` : ''}${b.label}`, PAD + (art ? 68 : 0), yy);
           ctx.fillStyle = soft;
           const vw = ctx.measureText(b.value).width;
           ctx.fillText(b.value, W - PAD - vw, yy);

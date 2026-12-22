@@ -490,7 +490,7 @@ function HeatBody({
           )}
         </div>
       </div>
-      <p className="-mt-2 text-right text-[11px] text-slate-500">Asteikko: {['ei liikuntaa', ...LEVEL_LABELS[measure]].join(' · ')}</p>
+      <p className="-mt-2 text-right text-2xs text-slate-500">Asteikko: {['ei liikuntaa', ...LEVEL_LABELS[measure]].join(' · ')}</p>
 
       <div className={`grid grid-cols-2 gap-3 ${planned ? `sm:grid-cols-3 ${big ? 'lg:grid-cols-5 lg:gap-5' : '@4xl:grid-cols-5'}` : big ? 'lg:grid-cols-4 lg:gap-5' : 'sm:grid-cols-4'}`}>
         <Stat

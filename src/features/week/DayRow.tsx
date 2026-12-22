@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { Art, JoinNodes, MoodIcon } from '../../ui/Art';
 import { clockText, departText } from '../../domain/clock';
 import type { ActivityType, CalendarNote, DayFlag, DayTotals, Fixture, FootballDetails, ISODate, PlannedSession, Session, UUID } from '../../domain/types';
 import { noteTimeText, repeatText } from '../../domain/calendarNotes';
@@ -30,7 +32,7 @@ import { IconCalendarClock, IconCheck, IconClose, IconPlus, IconSun } from '../.
 import { SwipeRow } from '../../ui/SwipeRow';
 import { isFresh, useConfirmFeedback } from '../../ui/fresh';
 import { morphOpen } from '../../ui/morph';
-import { categoryLabel } from '../../ui/labels';
+import { categoryLabel, ENJOYMENT_LABEL } from '../../ui/labels';
 import { isEstimateConfirmation } from '../../domain/hours';
 import { earlyYearsDay } from '../../domain/aggregate';
 import { DAY_TARGET, dayGoalMet } from '../../domain/dayTarget';
@@ -166,8 +168,8 @@ export function DayRow({
           Päivän luvut ovat kortin alalaidan tietorivillä. */}
       <div {...press.handlers} className="no-callout grid select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 pb-1.5 pt-3">
         <div className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-2xl leading-none ${isToday ? 'bg-green-700 text-white shadow-[0_6px_14px_-6px_rgb(var(--accent-rgb)/0.7)]' : isFuture ? 'bg-[var(--surface-sunk)] text-slate-500' : 'bg-[var(--surface-sunk)] text-slate-800'}`}>
-          <span className="text-[10.5px] font-bold uppercase tracking-wider opacity-80">{weekday}</span>
-          <span className="stat text-[17px] font-semibold">{dayNo}</span>
+          <span className="text-2xs font-bold uppercase tracking-wider opacity-80">{weekday}</span>
+          <span className="stat text-lg font-semibold">{dayNo}</span>
         </div>
         {/* Päivän nimi näkyy aina kokonaan (17.11.2026); merkki nimen vieressä, kapealla näytöllä tarvittaessa alla. */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -206,7 +208,7 @@ export function DayRow({
               aria-label={`Yöuni ${sleep.label}${sleep.below ? ', alle suosituksen' : ''}. Muokkaa unta`}
               title={`Yöuni ${sleep.label}${sleep.below ? ', alle suosituksen' : ''}`}
             >
-              <span aria-hidden>😴</span> {sleep.text}
+              <Art name="moon" /> {sleep.text}
             </button>
           )}
         </div>
@@ -241,7 +243,7 @@ export function DayRow({
             const plan = s.plannedSessionId ? plannedById.get(s.plannedSessionId) : undefined;
             const isFootball = t?.sport === 'football';
             const fd = isFootball ? footballDetails?.get(s.id) : undefined;
-            const fbText = fd ? footballSummary(t?.footballKind, fd) : '';
+            const fbParts = fd ? footballSummary(t?.footballKind, fd) : [];
             // Joukkue: treenille kerran joukkue, peleille ja turnauksille lisätietojen joukkue (19.11.2026).
             const team = s.linkedTo
               ? undefined
@@ -287,12 +289,21 @@ export function DayRow({
                       {s.coaching ? 'valmennus, ei omaa liikuntaa' : `${s.intensitySource === 'manual' ? 'reipas+rasittava' : 'arvio: reipas+rasittava'} ${mvpaOf(s.minutes)} min`}
                       {tags && ` · ${tags}`}
                       {s.note && ` · ${s.note}`}
-                      {selfOf(s.id) && ` · 🥾 ${trainingSelfText(selfOf(s.id)!)}`}
+                      {selfOf(s.id) && (
+                        <>
+                          {' · '}
+                          <Art name="boot" /> {trainingSelfText(selfOf(s.id)!)}
+                        </>
+                      )}
                     
                         </>
                       )}
                     </span>
-                    {fbText && <span className="block truncate text-xs font-medium text-slate-700">{fbText}</span>}
+                    {fbParts.length > 0 && (
+                      <span className="block truncate text-xs font-medium text-slate-700">
+                        <JoinNodes parts={fbParts} />
+                      </span>
+                    )}
                   </span>
                 </button>
                 {isFootball && footballDetails && !fd && (
@@ -430,10 +441,10 @@ export function DayRow({
                 aina palkin sisään (korjaus 19.11.2026). */}
             {hours && hours.actualMin > 0 && (
               <InfoTip
-                className="shrink-0 whitespace-nowrap text-[13px] font-bold text-slate-900"
+                className="shrink-0 whitespace-nowrap text-sm font-bold text-slate-900"
                 tip={
                   <>
-                    <strong className="block text-[13px]">Liikuntaa yhteensä {hours.actualMin} min</strong>
+                    <strong className="block text-sm">Liikuntaa yhteensä {hours.actualMin} min</strong>
                     Kaikki liikunta kestona: kevyt, reipas ja rasittava. {hours.actualLoggedMin} min kirjatuista kerroista
                     {hours.actualMin > hours.actualLoggedMin && `, ${hours.actualMin - hours.actualLoggedMin} min arkiliikunnan perusarviosta`}.
                     {earlyYears && totals && (
@@ -444,7 +455,7 @@ export function DayRow({
                   </>
                 }
               >
-                <span className="stat text-[15px]">{hours.actualMin}</span>
+                <span className="stat text-base">{hours.actualMin}</span>
                 <span className="text-xs font-semibold text-slate-500">
                   min
                   <span className="hidden sm:inline">{hours.actualMin > hours.actualLoggedMin ? `, josta arvio ${hours.actualMin - hours.actualLoggedMin}` : ' yhteensä'}</span>
@@ -460,7 +471,7 @@ export function DayRow({
               className="shrink-0 whitespace-nowrap text-xs font-semibold text-slate-700"
               tip={
                 <>
-                  <strong className="block text-[13px]">Reipas ja rasittava liikunta</strong>
+                  <strong className="block text-sm">Reipas ja rasittava liikunta</strong>
                   {logged} min kirjatuista kerroista{estimated ? ' (arvio lajin tyypillisestä tehosta)' : ''}.
                   {est > 0 && (
                     <>
@@ -474,7 +485,7 @@ export function DayRow({
               <span className="tabular-nums">{logged}</span>
               {est > 0 && <span className="text-slate-500">+{est}</span>}
               <span className="font-medium text-slate-500">reipas+</span>
-              {(estimated || est > 0) && <span className="rounded-full bg-amber-100 px-1.5 text-[11px] font-bold text-amber-900">arvio</span>}
+              {(estimated || est > 0) && <span className="rounded-full bg-amber-100 px-1.5 text-2xs font-bold text-amber-900">arvio</span>}
             </InfoTip>
             </div>
           </div>
@@ -484,8 +495,8 @@ export function DayRow({
 }
 
 /** Lyhyt jalkapallorivi: tulos, turnaus, viihtyminen ja tagit. */
-function footballSummary(kind: string | undefined, d: FootballDetails): string {
-  const parts: string[] = [];
+function footballSummary(kind: string | undefined, d: FootballDetails): ReactNode[] {
+  const parts: ReactNode[] = [];
   if (kind === 'game' && d.goalsFor !== undefined && d.goalsAgainst !== undefined) {
     const o = outcomeOf(d.goalsFor, d.goalsAgainst)!;
     parts.push(`${d.goalsFor}–${d.goalsAgainst} ${OUTCOME_LABEL[o]}${d.opponent ? ` vs ${d.opponent}` : ''}`);
@@ -499,9 +510,9 @@ function footballSummary(kind: string | undefined, d: FootballDetails): string {
         .join(' · '),
     );
   if (d.attendance === 'partial') parts.push('osittain');
-  if (d.enjoyment) parts.push(['', '🙁', '🙂', '😄'][d.enjoyment]);
+  if (d.enjoyment) parts.push(<MoodIcon level={d.enjoyment} label={ENJOYMENT_LABEL[d.enjoyment]} />);
   if (d.parentRating) parts.push('★'.repeat(d.parentRating));
   if (d.focusTags.length) parts.push(`${d.focusTags.length} tagia`);
   if (d.ratingNote) parts.push(`”${d.ratingNote.split(/\r?\n/)[0].slice(0, 60)}”`);
-  return parts.join(' · ');
+  return parts;
 }

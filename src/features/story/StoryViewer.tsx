@@ -1,6 +1,7 @@
 // Kauden kooste kokoruudun tarinakortteina (SPEC 16): pyyhkäisy / napautus / nuolinäppäimet,
 // automaattinen eteneminen, kortin tallennus kuvaksi ja jakaminen (laitteella, ei verkkoa).
 
+import { TypeGlyph } from '../../ui/TypeGlyph';
 import { useEffect, useRef, useState } from 'react';
 import { useBackClose } from '../../ui/backClose';
 import { createPortal } from 'react-dom';
@@ -207,7 +208,11 @@ function StoryViewer({ profile, onClose }: { profile: Profile; onClose: () => vo
                   <li key={b.label} className="story-in" style={{ ['--d' as string]: `${200 + k * 90}ms` }}>
                     <div className="flex items-baseline justify-between gap-3 text-sm font-semibold">
                       <span className="truncate">
-                        {b.icon && <span aria-hidden>{b.icon} </span>}
+                        {b.icon && (
+                          <span className="art-on-dark" aria-hidden>
+                            <TypeGlyph t={{ icon: b.icon, builtIn: b.builtIn }} />{' '}
+                          </span>
+                        )}
                         {b.label}
                       </span>
                       <span className="tabular-nums text-[var(--hero-ink-soft)]">{b.value}</span>

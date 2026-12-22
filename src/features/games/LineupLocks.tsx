@@ -95,7 +95,7 @@ export function LineupLocks({
         <div className="scroll-thin overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="text-left text-[11px] font-semibold text-slate-500">
+              <tr className="text-left text-2xs font-semibold text-slate-500">
                 <th className="sticky left-0 z-[1] bg-[var(--surface)] py-1 pr-2 font-semibold">Pelaaja</th>
                 <th className="w-[5.75rem] min-w-[5.75rem] px-0.5 py-1 font-semibold">{multi ? 'Kaikki pelit' : 'Paikka'}</th>
                 {showGames &&

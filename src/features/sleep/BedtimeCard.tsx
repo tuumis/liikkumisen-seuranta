@@ -73,7 +73,7 @@ export function BedtimeCard({ profile, today, types, side = false }: { profile: 
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Huomenna aikainen aamu</p>
+        <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">Huomenna aikainen aamu</p>
         <p className={`mt-0.5 font-semibold text-slate-900 ${side ? 'text-sm' : 'text-base'}`}>
           {late ? `${profile.name} nukkumaan mahdollisimman pian` : `${profile.name} nukkumaan noin klo ${clockFi(advice.bedtime)}`}
         </p>

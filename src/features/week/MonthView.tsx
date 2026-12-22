@@ -2,6 +2,7 @@
 // kalenterimerkinnät kuukauden ruudukossa. Päivän valinta näyttää saman päiväkortin kuin viikolla (kuittaus,
 // lisäys, merkinnät). Kuukautta vaihdetaan nuolilla tai puhelimella pyyhkäisemällä.
 
+import { Art } from '../../ui/Art';
 import { clockText } from '../../domain/clock';
 import { hhmmToMin } from '../../domain/reminders';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react';
@@ -243,7 +244,7 @@ export function MonthView({
         {family && familyPicker && <div className="mt-3">{familyPicker}</div>}
 
         <div className="mt-3 select-none" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          <div className="grid grid-cols-[1.5rem_repeat(7,minmax(0,1fr))] gap-px text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[2rem_repeat(7,minmax(0,1fr))]" aria-hidden>
+          <div className="grid grid-cols-[1.5rem_repeat(7,minmax(0,1fr))] gap-px text-center text-2xs font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[2rem_repeat(7,minmax(0,1fr))]" aria-hidden>
             <div className="py-1">Vk</div>
             {WEEKDAYS.map((d) => (
               <div key={d} className="py-1">
@@ -258,7 +259,7 @@ export function MonthView({
                   type="button"
                   role="rowheader"
                   onClick={() => actions.onOpenWeek(w.days[0])}
-                  className="flex items-start justify-center bg-[var(--surface-sunk)] pt-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-900"
+                  className="flex items-start justify-center bg-[var(--surface-sunk)] pt-1.5 text-2xs font-semibold text-slate-500 hover:text-slate-900"
                   aria-label={`Avaa viikko ${w.week}`}
                   title={`Avaa viikko ${w.week}`}
                 >
@@ -301,14 +302,14 @@ export function MonthView({
               ))}
             </div>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-slate-500">
             <span className="inline-flex items-center gap-1">
               <span className="size-2.5 rounded-sm bg-[var(--surface-sage)] ring-1 ring-slate-200" /> kirjattu
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="size-2.5 rounded-sm border border-dashed border-slate-400" /> suunniteltu
             </span>
-            <span>📅 muu merkintä</span>
+            <span><Art name="calendar" /> muu merkintä</span>
             <span className="sm:hidden">· pyyhkäise vaihtaaksesi kuukautta</span>
           </div>
         </div>
@@ -362,16 +363,16 @@ export function MonthView({
                       return (
                         <li key={i.key} className="flex items-start gap-2.5 p-2">
                           <span className="text-lg leading-none" aria-hidden>
-                            {i.kind === 'note' ? '📅' : <TypeGlyph t={i.typeId ? types.get(i.typeId) : undefined} />}
+                            {i.kind === 'note' ? <Art name="calendar" /> : <TypeGlyph t={i.typeId ? types.get(i.typeId) : undefined} />}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="mb-0.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                            <span className="mb-0.5 inline-flex items-center gap-1 text-2xs font-bold uppercase tracking-wide text-slate-600">
                               <span className="size-2.5 rounded-full" style={{ background: p.color }} aria-hidden />
                               {p.name}
                             </span>
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                               <span className={`truncate font-medium ${i.kind === 'skipped' ? 'text-slate-500 line-through' : i.kind === 'note' ? 'text-slate-600' : 'text-slate-900'}`}>{i.title}</span>
-                              {badge && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${badge.cls}`}>{badge.text}</span>}
+                              {badge && <span className={`rounded-full px-2 py-0.5 text-2xs font-semibold ring-1 ${badge.cls}`}>{badge.text}</span>}
                             </span>
                             <span className="block text-xs text-slate-600">{monthItemDetail(i, itemTeamName(team, i, i.typeId ? types.get(i.typeId) : undefined))}</span>
                             {i.memo && <span className="block text-xs italic text-slate-500">{i.memo}</span>}
@@ -428,7 +429,7 @@ function DayCell({
   const day = Number(date.slice(8, 10));
   const more = items.length - 3;
   const label = `${dayLabel(date)}${today ? ', tänään' : ''}${items.length ? `, ${items.map((i) => `${nameOf(i) ? `${nameOf(i)}: ` : ''}${i.kind === 'note' ? 'merkintä ' : i.kind === 'open' ? 'suunniteltu ' : i.kind === 'skipped' ? 'ei tehty ' : ''}${i.title}${i.time ? ` ${hhmm(i.time)}` : ''}`).join(', ')}` : ''}`;
-  const glyph = (i: MonthItem) => (i.kind === 'note' ? '📅' : <TypeGlyph t={i.typeId ? types.get(i.typeId) : undefined} />);
+  const glyph = (i: MonthItem) => (i.kind === 'note' ? <Art name="calendar" /> : <TypeGlyph t={i.typeId ? types.get(i.typeId) : undefined} />);
   // Ruutu on oma kyselysäiliönsä (27.11.2026): vähintään 4rem (sisältö; 1.1.182 tabletille, ennen 5rem) leveänä nimi kahdella rivillä ja neljä riviä kolmen sijaan.
   return (
     <div role="gridcell" aria-selected={selected} className={`@container relative min-h-14 p-1 sm:min-h-24 sm:p-1.5 ${inMonth ? (flagged ? 'bg-[var(--surface-sunk)]' : 'bg-[var(--surface-raised)]') : 'bg-[var(--surface-sunk)]'} ${selected ? 'z-[1] outline-2 -outline-offset-2 outline-green-700' : ''}`}>
@@ -437,26 +438,26 @@ function DayCell({
         <span className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${today ? 'bg-green-700 text-white' : inMonth ? 'text-slate-800' : 'text-slate-500'}`}>{day}</span>
       </div>
       {/* Puhelin: lajikuvakkeet; valittu päivä näyttää tiedot ruudukon alla. */}
-      <div className="pointer-events-none relative mt-0.5 flex flex-wrap gap-0.5 text-[13px] leading-none sm:hidden" aria-hidden>
+      <div className="pointer-events-none relative mt-0.5 flex flex-wrap gap-0.5 text-sm leading-none sm:hidden" aria-hidden>
         {items.slice(0, 3).map((i) => (
           <span key={i.key} className={`relative flex h-[18px] min-w-[18px] items-center justify-center rounded-md px-px ${itemClass(i)} ${i.kind === 'note' || i.kind === 'skipped' ? 'opacity-70' : ''}`}>
             {glyph(i)}
             {colorOf(i) && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full ring-1 ring-[var(--surface-raised)]" style={{ background: colorOf(i) }} />}
           </span>
         ))}
-        {more > 0 && <span className="text-[10px] font-semibold text-slate-500">+{more}</span>}
+        {more > 0 && <span className="text-2xs font-semibold text-slate-500">+{more}</span>}
       </div>
       {/* PC: rivit tekstinä. */}
       <div className="pointer-events-none relative mt-1 hidden space-y-0.5 sm:block" aria-hidden>
         {items.slice(0, 4).map((i, idx) => (
-          <div key={i.key} className={`truncate @min-[4rem]:line-clamp-2 @min-[4rem]:whitespace-normal hyphens-auto [overflow-wrap:anywhere] rounded-md px-1 py-0.5 text-[11px] font-medium leading-tight ${itemClass(i)} ${idx === 3 ? 'hidden @min-[4rem]:[display:-webkit-box]' : ''}`} style={colorOf(i) ? { borderLeft: `3px solid ${colorOf(i)}` } : undefined}>
+          <div key={i.key} className={`truncate @min-[4rem]:line-clamp-2 @min-[4rem]:whitespace-normal hyphens-auto [overflow-wrap:anywhere] rounded-md px-1 py-0.5 text-2xs font-medium leading-tight ${itemClass(i)} ${idx === 3 ? 'hidden @min-[4rem]:[display:-webkit-box]' : ''}`} style={colorOf(i) ? { borderLeft: `3px solid ${colorOf(i)}` } : undefined}>
             {/* Kuvake ja nimi samalle riville (1.1.182): ennen kapeassa ruudussa kuvake jäi yksin ensimmäiselle riville. */}
             <span>{glyph(i)}</span>&nbsp;{i.title}
             {i.time && <span className="font-normal"> {hhmm(i.time)}</span>}
           </div>
         ))}
-        {more > 0 && <div className="px-1 text-[11px] font-semibold text-slate-500 @min-[4rem]:hidden">+{more} muuta</div>}
-        {more > 1 && <div className="hidden px-1 text-[11px] font-semibold text-slate-500 @min-[4rem]:block">+{more - 1} muuta</div>}
+        {more > 0 && <div className="px-1 text-2xs font-semibold text-slate-500 @min-[4rem]:hidden">+{more} muuta</div>}
+        {more > 1 && <div className="hidden px-1 text-2xs font-semibold text-slate-500 @min-[4rem]:block">+{more - 1} muuta</div>}
       </div>
     </div>
   );

@@ -71,13 +71,13 @@ export function ActivityTypesSection() {
             return (
               <li key={t.id} className="flex items-start gap-1">
                 <button type="button" onClick={() => setEditing(t)} className="flex min-w-0 flex-1 items-start gap-2 py-3 text-left hover:bg-slate-50">
-                  <span className="text-xl" aria-hidden>
+                  <span className="art-ink text-xl" aria-hidden>
                     <TypeGlyph t={t} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5 font-medium text-slate-900">
                       {t.name}
-                      {!t.builtIn && <span className="rounded-full bg-[var(--surface-sage)] px-1.5 text-[10px] font-bold text-green-800">oma</span>}
+                      {!t.builtIn && <span className="rounded-full bg-[var(--surface-sage)] px-1.5 text-2xs font-bold text-green-800">oma</span>}
                     </span>
                     <span className="block text-xs text-slate-600">
                       {CATEGORY_LABEL[t.category]} · {MOVEMENT_GROUP_LABEL[t.movementGroup]}
@@ -215,10 +215,10 @@ function TypeEditor({
     onClose();
   }
 
-  const title = isNew ? 'Uusi laji' : `${existing!.icon} ${existing!.name}`;
+  const title = isNew ? 'Uusi laji' : existing!.name;
 
   return (
-    <Sheet open onClose={onClose} title={title}>
+    <Sheet open onClose={onClose} title={title} icon={existing && <TypeGlyph t={existing} />}>
       <div className="space-y-4">
         {custom && (
           <>

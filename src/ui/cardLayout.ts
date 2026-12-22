@@ -40,6 +40,37 @@ export interface CardLayoutApi<Id extends string> {
   reset: () => void;
 }
 
+/**
+ * Kortti `from` on yhdistetty korttiin `into`: poistetaan tallennetusta asettelusta, ja jos poistettu kortti oli
+ * näkyvissä, kortti `into` tulee näkyviin (sisältö ei katoa päivityksessä). Palauttaa undefined, jos muutosta ei ole.
+ */
+export function mergedLayout(stored: string | null, from: string, into: string): string | undefined {
+  try {
+    const v = JSON.parse(stored ?? 'null') as Partial<CardLayout<string>> | null;
+    if (!v || !Array.isArray(v.order) || !v.order.includes(from)) return undefined;
+    const hidden = v.hidden ?? [];
+    const wasShown = !hidden.includes(from);
+    return JSON.stringify({
+      ...v,
+      order: v.order.filter((id) => id !== from),
+      hidden: hidden.filter((id) => id !== from && !(wasShown && id === into)),
+      ...(Array.isArray(v.side) ? { side: v.side.filter((id) => id !== from) } : {}),
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/** Yhdistämisen siirto laitteen tallennuksessa; tehdään kerran, koska poistettu kortti ei enää ole järjestyksessä. */
+export function mergeStoredCard(key: string, from: string, into: string): void {
+  try {
+    const next = mergedLayout(localStorage.getItem(key), from, into);
+    if (next) localStorage.setItem(key, next);
+  } catch {
+    /* ei tallennusta */
+  }
+}
+
 function defaults<Id extends string>(cards: CardDef<Id>[], hidden: Id[]): CardLayout<Id> {
   return { order: cards.map((c) => c.id), hidden, side: cards.filter((c) => c.side).map((c) => c.id) };
 }

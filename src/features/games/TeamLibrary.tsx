@@ -4,6 +4,7 @@
 // Vastustajan voi lisätä myös käsin ennen ensimmäistä peliä, ja seuralle voi tallentaa ryhmiä,
 // jotka ovat valittavissa nimeä kirjoitettaessa (17.11.2026).
 
+import { GoalMark } from '../../ui/Art';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { friendlyRows, gameRows, OUTCOME_LABEL, type GameOutcome, type GameRow, type GameSummary } from '../../domain/football';
@@ -426,7 +427,7 @@ function SavedSquads({ club, info }: { club: ClubEntry; info?: Club }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-[var(--surface-sunk)] px-2 py-2">
-      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">{label}</div>
       <div className="stat text-lg font-semibold tabular-nums text-slate-900">{value}</div>
     </div>
   );
@@ -525,7 +526,7 @@ function GameLine({ r, note, profile }: { r: GameRow; note?: string; profile: Pr
         </span>
         {r.playerGoals ? (
           <span className="shrink-0 text-xs font-semibold text-slate-700" title={`${profile.name}: maalit`}>
-            ⚽ {r.playerGoals}
+            <GoalMark n={r.playerGoals} />
           </span>
         ) : null}
         <span className={`shrink-0 text-sm tabular-nums ${r.outcome ? 'font-semibold text-slate-900' : 'text-slate-500'}`}>{r.outcome ? `${r.goalsFor}–${r.goalsAgainst}` : 'ei tulosta'}</span>

@@ -100,7 +100,7 @@ function ReviewRow({
       left={idle ? { label: 'Ei tehty', icon: <IconClose />, tone: 'red', run: () => setMode('skip') } : undefined}
     >
       <div className="flex items-center gap-3">
-        <span className="text-xl" aria-hidden>
+        <span className="art-ink text-xl" aria-hidden>
           <TypeGlyph t={type} />
         </span>
         <span className="min-w-0 flex-1">

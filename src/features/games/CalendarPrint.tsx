@@ -3,6 +3,7 @@
 // verkkoliikennettä; aina vaalea paperi kiintein värein. Otsikossa joukkueen nimi ja logo; lapsen nimi vain,
 // jos käyttäjä valitsee sen.
 
+import { Art, EmojiArt } from '../../ui/Art';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useBackClose } from '../../ui/backClose';
 import { createPortal } from 'react-dom';
@@ -321,7 +322,7 @@ function MonthTitle({ month, period }: { month: MonthKey; period?: string }) {
 function Footer({ pal, today }: { pal: ReportPalette; today: ISODate }) {
   return (
     <div className="mt-2 flex justify-between text-[9px]" style={{ color: pal.soft }}>
-      <span>⚽ ottelu · 🏆 turnaus · 🤝 harjoituspeli · 👟 treeni · ⚠ tietoja puuttuu</span>
+      <span><Art name="ball" /> ottelu · <Art name="cup" /> turnaus · <Art name="friendly" /> harjoituspeli · <Art name="shoe" /> treeni · ⚠ tietoja puuttuu</span>
       <span>Tulostettu {formatDate(today, 'd.M.yyyy')}</span>
     </div>
   );
@@ -346,7 +347,7 @@ function CellEvent({ e, opts, pal, teamPrefix, color }: { e: CalEvent; opts: Opt
       style={{ background: training ? 'transparent' : pal.tint, color: training || skipped ? pal.soft : pal.ink, ...(color ? { borderLeft: `3px solid ${color}` } : {}) }}
     >
       <div className="truncate font-semibold">
-        <span aria-hidden>{KIND_ICON[e.kind]}</span> {hhmm(e.time)} {prefix && `${prefix} – `}
+        <span aria-hidden><EmojiArt emoji={KIND_ICON[e.kind]} /></span> {hhmm(e.time)} {prefix && `${prefix} – `}
         {eventTitle(e, 'short')}
         {e.infoMissing && ' ⚠'}
       </div>
@@ -514,7 +515,7 @@ function ProgramTable({
                   )}
                   <td className={td} style={{ borderColor: pal.line }}>
                     <span className={skipped ? 'line-through' : ''}>
-                      <span aria-hidden>{KIND_ICON[e.kind]}</span> <b className={training ? 'font-medium' : ''}>{prefix && `${prefix} – `}{lines && e.kind === 'friendly' ? 'Harjoituspeli' : eventTitle(e, 'compact')}</b>
+                      <span aria-hidden><EmojiArt emoji={KIND_ICON[e.kind]} /></span> <b className={training ? 'font-medium' : ''}>{prefix && `${prefix} – `}{lines && e.kind === 'friendly' ? 'Harjoituspeli' : eventTitle(e, 'compact')}</b>
                     </span>
                     {tags.length > 0 && <span style={{ color: pal.soft }}> · {tags.join(' · ')}</span>}
                     {lines && (

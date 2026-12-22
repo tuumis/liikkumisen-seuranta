@@ -35,6 +35,8 @@ export interface CategoryItem {
   count: number;
   minutes: number;
   icon?: string;
+  /** Sisäänrakennettu laji: näytetään sovelluksen omana kuvana (ui/TypeGlyph). */
+  builtIn?: boolean;
 }
 
 export interface CategoryHours {
@@ -176,8 +178,8 @@ export function weeklyHours(input: {
         cat(c).confirmed += s.durationMin;
         const label = confirmedLabel(s);
         addItem(c, { key: `c:${label.toLocaleLowerCase('fi')}`, label, kind: 'confirmed' }, s.durationMin);
-      } else if (s.linkedTo) addItem(c, { key: `w:${s.activityTypeId}`, label: t?.name ?? 'Verryttely', kind: 'warmup', icon: t?.icon }, s.durationMin);
-      else addItem(c, { key: `s:${s.activityTypeId}`, label: t?.name ?? 'Muu', kind: 'session', icon: t?.icon }, s.durationMin);
+      } else if (s.linkedTo) addItem(c, { key: `w:${s.activityTypeId}`, label: t?.name ?? 'Verryttely', kind: 'warmup', icon: t?.icon, builtIn: t?.builtIn }, s.durationMin);
+      else addItem(c, { key: `s:${s.activityTypeId}`, label: t?.name ?? 'Muu', kind: 'session', icon: t?.icon, builtIn: t?.builtIn }, s.durationMin);
     }
     let actualMin = 0;
     let actualLoggedMin = 0;

@@ -181,7 +181,7 @@ function AssignTrainingsSheet({ profile, open, onClose }: { profile: Profile; op
         </div>
         {labelList.length > 1 && (
           <div>
-            <div className="mb-1.5 text-[13px] font-semibold text-slate-700">Tarkenne</div>
+            <div className="mb-1.5 text-sm font-semibold text-slate-700">Tarkenne</div>
             <div className="flex flex-wrap gap-1.5">
               <ToggleChip on={activeLabel === null} onChange={() => setLabel(null)}>
                 Kaikki ({inDates.length})

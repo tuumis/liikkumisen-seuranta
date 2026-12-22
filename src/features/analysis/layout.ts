@@ -4,10 +4,10 @@
 // Kausi: kausi kokonaisuutena. Vuosi: koko vuosi yhdellä silmäyksellä.
 // Asetus on laitekohtainen. Tallennusavaimet vaihtuivat, joten kaikki aloittavat uusista oletuksista.
 
-import { useCardLayout, type CardDef, type CardTopic } from '../../ui/cardLayout';
+import { mergeStoredCard, useCardLayout, type CardDef, type CardTopic } from '../../ui/cardLayout';
 import type { LongKind } from '../../domain/longTerm';
 
-export type AnalysisCardId = 'goals' | 'insights' | 'sleep' | 'days' | 'adherence' | 'football' | 'highlights' | 'hours' | 'hoursDetail' | 'gauge' | 'heatmap' | 'quality';
+export type AnalysisCardId = 'goals' | 'insights' | 'sleep' | 'days' | 'adherence' | 'football' | 'highlights' | 'hours' | 'hoursDetail' | 'heatmap' | 'quality';
 
 export const ANALYSIS_CARDS: CardDef<AnalysisCardId>[] = [
   { id: 'goals', title: 'Suositus', text: 'Täyttyikö ikäryhmän suositus: pääluku ja päivätavoitteet' },
@@ -17,9 +17,8 @@ export const ANALYSIS_CARDS: CardDef<AnalysisCardId>[] = [
   { id: 'adherence', title: 'Suunnitelma ja toteuma', text: 'Toteutuivatko suunnitellut kerrat (näkyy, kun viikolla on suunnitelmia)' },
   { id: 'football', title: 'Jalkapallo', text: 'Treenit, pelit, peliaika ja tulokset' },
   { id: 'highlights', title: 'Kohokohdat', text: 'Kommentit ja yleisarvio treeneistä ja peleistä' },
-  { id: 'hours', title: 'Viikon liikuntatunnit', text: 'Toteutunut ja arvio koko viikolle' },
+  { id: 'hours', title: 'Viikon liikuntatunnit', text: 'Toteutunut ja arvio koko viikolle, kouluikäisillä myös liikunnan määrän luokka' },
   { id: 'hoursDetail', title: 'Tunnit päivittäin ja lajeittain', text: 'Toteuma ja arvio päivittäin, lajit ja viikkorytmi' },
-  { id: 'gauge', title: 'Liikuntaa viikossa', text: 'Kokonaismäärä tunteina luokiteltuna (kouluikäiset)' },
   { id: 'heatmap', title: 'Aktiivisuuskartta', text: 'Vuoden päivät ruudukkona. Koko leveys' },
   { id: 'quality', title: 'Datan laatu', text: 'Vertailtavat päivät, kattavuus ja arvion osuus' },
 ];
@@ -32,10 +31,13 @@ export const ANALYSIS_TOPICS: CardTopic<AnalysisCardId>[] = [
   { id: 'plan', title: 'Suunnitelma', text: 'Toteutuivatko suunnitellut kerrat', cards: ['adherence'] },
   { id: 'football', title: 'Jalkapallo', text: 'Treenit, pelit, peliaika ja tulokset', cards: ['football'] },
   { id: 'highlights', title: 'Kohokohdat', text: 'Kommentit ja arviot treeneistä ja peleistä', cards: ['highlights'] },
-  { id: 'details', title: 'Tarkemmat luvut', text: 'Tunnit päivittäin ja lajeittain, aktiivisuuskartta ja datan laatu', cards: ['hours', 'hoursDetail', 'gauge', 'heatmap', 'quality'] },
+  { id: 'details', title: 'Tarkemmat luvut', text: 'Tunnit päivittäin ja lajeittain, aktiivisuuskartta ja datan laatu', cards: ['hours', 'hoursDetail', 'heatmap', 'quality'] },
 ];
 
-export const useAnalysisLayout = () => useCardLayout('analysisLayout2', ANALYSIS_CARDS, ['highlights', 'hours', 'hoursDetail', 'gauge', 'heatmap', 'quality']);
+// 1.1.219: Liikuntaa viikossa -mittari yhdistettiin Viikon liikuntatunteihin.
+mergeStoredCard('analysisLayout2', 'gauge', 'hours');
+
+export const useAnalysisLayout = () => useCardLayout('analysisLayout2', ANALYSIS_CARDS, ['highlights', 'hours', 'hoursDetail', 'heatmap', 'quality']);
 
 /** Kuukausi-, kausi- ja vuosinäkymän kortit; kullakin tasolla oma järjestys ja näkyvyys. */
 export type LongCardId = 'trend' | 'compare' | 'weeklyGoals' | 'variety' | 'context' | 'highlights' | 'heatmap' | 'quality';

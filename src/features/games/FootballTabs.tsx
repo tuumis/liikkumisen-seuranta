@@ -86,13 +86,13 @@ export function FootballTabs({
               tabIndex={on ? 0 : -1}
               onClick={() => onChange(t.value)}
               onKeyDown={(e) => onKey(e, i)}
-              className={`press group relative flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-t-xl px-2 text-[15px] font-semibold transition-colors ${on ? 'text-slate-900' : 'text-slate-500 hover:bg-[var(--surface-sunk)] hover:text-slate-900'}`}
+              className={`press group relative flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-t-xl px-2 text-base font-semibold transition-colors ${on ? 'text-slate-900' : 'text-slate-500 hover:bg-[var(--surface-sunk)] hover:text-slate-900'}`}
             >
               <span className={`shrink-0 ${on ? 'text-[var(--focus)]' : ''}`}>{t.icon}</span>
               <span className="truncate">{t.label}</span>
               {t.count && (
                 <span
-                  className={`hidden shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular-nums @min-[42rem]/tb:inline ${on ? 'bg-[var(--sage)] text-[var(--focus)]' : 'bg-[var(--surface-sunk)] text-slate-500'}`}
+                  className={`hidden shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold tabular-nums @min-[42rem]/tb:inline ${on ? 'bg-[var(--sage)] text-[var(--focus)]' : 'bg-[var(--surface-sunk)] text-slate-500'}`}
                   aria-label={t.countLabel}
                 >
                   {t.count}
@@ -131,7 +131,7 @@ export function FootballTabs({
 /** Pelaajat ilman pelipaikkaa: pieni määrä painikkeessa (1.1.174). */
 export function PositionsBadge({ n }: { n: number }) {
   return (
-    <span className="rounded-full bg-amber-100 px-1.5 py-px text-[11px] font-bold tabular-nums text-amber-900 dark:bg-[#3a2a10] dark:text-amber-200">
+    <span className="rounded-full bg-amber-100 px-1.5 py-px text-2xs font-bold tabular-nums text-amber-900 dark:bg-[#3a2a10] dark:text-amber-200">
       <span aria-hidden>{n}</span>
       <span className="sr-only">, {missingLabel(n)}</span>
     </span>

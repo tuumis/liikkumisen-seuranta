@@ -2,6 +2,7 @@
 // liikkumissuositukseen. Lapselle ikä, harrastukset ja arki; aikuiselle lajit tehoineen, arjen kävely ja lihaskunto.
 // Lopuksi kehotus pyytää kutsukoodi; vastaukset esitäyttävät sovelluksen aloituksen (vain muistissa).
 
+import { Art, EmojiArt } from '../../ui/Art';
 import { useState, type ReactNode } from 'react';
 import {
   ADULT_AGE,
@@ -315,7 +316,7 @@ function HobbiesStep({ a, group, onNext }: { a: QuickAnswers; group: QuickGroup;
               onClick={() => toggle(h.key)}
               className={`press min-h-11 rounded-full px-3.5 text-sm font-semibold ring-1 ${on ? 'bg-green-700 text-white ring-green-700' : 'bg-[var(--surface-sunk)] text-slate-800 ring-slate-200 hover:ring-green-700'}`}
             >
-              <span aria-hidden>{h.icon}</span> {h.label}
+              <span aria-hidden><EmojiArt emoji={h.icon} /></span> {h.label}
             </button>
           );
         })}
@@ -327,7 +328,7 @@ function HobbiesStep({ a, group, onNext }: { a: QuickAnswers; group: QuickGroup;
             return (
               <li key={h.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-[var(--surface-sunk)] p-3">
                 <span className="min-w-0 basis-full text-sm font-semibold text-slate-900 sm:flex-1 sm:basis-auto">
-                  {d.icon} {d.label}
+                  <EmojiArt emoji={d.icon} /> {d.label}
                 </span>
                 <span className="flex items-center gap-1">
                   <Step label={`${d.label}: vähemmän kertoja`} onClick={() => set(h.key, { perWeek: Math.max(1, h.perWeek - 1) })}>
@@ -569,8 +570,8 @@ function Result({ r, age, invite, onRestart }: { r: QuickResult; age: number; in
             <ul className="mt-2 space-y-2 text-sm leading-snug text-slate-700">
               {r.tips.map((t) => (
                 <li key={t.text} className="flex gap-2 rounded-xl bg-[var(--surface-sunk)] p-3">
-                  <span aria-hidden>💡</span>
-                  {t.text}
+                  <Art name="bulb" />
+                  <span className="min-w-0">{t.text}</span>
                 </li>
               ))}
             </ul>

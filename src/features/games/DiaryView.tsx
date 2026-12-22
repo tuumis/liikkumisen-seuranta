@@ -1,16 +1,16 @@
 // Jalkapallon päiväkirja: kaikki treenit, omatoimiset harjoitukset, pelit ja turnaukset yhdessä
-// listassa kommentteineen. Haku, suodatus ja nopea kommentin lisäys suoraan listasta.
+// listassa kommentteineen. Haku ja suodatus; kortin napautus avaa tiedot ja kommentin.
 
-import { useMemo, useState } from 'react';
+import { Art, GoalMark, JoinNodes, MoodIcon } from '../../ui/Art';
+import { useMemo, useState, type ReactNode } from 'react';
 import { footballKindOf, LEVEL_LABEL, OUTCOME_LABEL, outcomeOf, POSITION_LABEL, trainingSelfText } from '../../domain/football';
 import type { ActivityType, FootballDetails, PlayedState, Profile, Session } from '../../domain/types';
 import { displayTeamName } from '../../domain/opponent';
-import { repo } from '../../db/repositories';
 import { Button, Card, inputClass, EmptyState } from '../../ui/components';
 import { ToggleChip } from '../../ui/controls';
 import { dayLabel, formatDate, noBreak } from '../../ui/format';
 import { ENJOYMENT_LABEL, focusTagLabel } from '../../ui/labels';
-import { useToast } from '../../ui/Toast';
+import { IconChevronRight } from '../../ui/icons';
 import { TypeIcon } from '../week/Dashboard';
 import { FootballPanel } from '../football/FootballPanel';
 import { useFootball } from '../football/useFootball';
@@ -121,7 +121,7 @@ export function DiaryView({ profile }: { profile: Profile }) {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="min-w-0 flex-1 text-xs text-slate-500">
-              {data ? `${data.sessions.filter((s) => !s.deletedAt && !s.linkedTo).length} jalkapallokertaa, joista ${commented} kommentoitu. ` : ''}Uusi kerta kirjataan Viikko-näkymän +-painikkeella.
+              {data ? `${data.sessions.filter((s) => !s.deletedAt && !s.linkedTo).length} jalkapallokertaa, joista ${commented} kommentoitu. ` : ''}Napauta korttia, niin voit lisätä kommentin ja tiedot.
             </p>
             {entries.length > 0 && (
               <Button variant="ghost" className="shrink-0 !px-2 text-sm" onClick={exportCsv} title="CSV-tiedosto, avautuu Excelissä. Mukana hakuun ja valintoihin osuvat merkinnät.">
@@ -166,7 +166,7 @@ export function DiaryView({ profile }: { profile: Profile }) {
 
       {left > 0 && <ShowMore shown={visible.length} total={entries.length} step={PAGE} onMore={() => setShown((n) => n + PAGE)} onAll={() => setShown(entries.length)} />}
 
-      <FootballPanel session={panel} type={panel ? data?.types.get(panel.activityTypeId) : undefined} onClose={() => setPanel(null)} />
+      <FootballPanel session={panel} type={panel ? data?.types.get(panel.activityTypeId) : undefined} onClose={() => setPanel(null)} noteFirst />
     </div>
   );
 }
@@ -211,7 +211,7 @@ interface TableRow {
   outcome?: 'W' | 'D' | 'L';
   goals?: number;
   time?: string;
-  rating?: string;
+  rating?: ReactNode;
   comment?: string;
 }
 
@@ -221,7 +221,7 @@ function tableRows(entries: Entry[]): TableRow[] {
   const out: TableRow[] = [];
   for (const { s, t, d, self } of entries) {
     const name = `${s.label ? `${s.label} · ` : ''}${t?.name ?? 'Jalkapallo'}`;
-    const rating = [d?.parentRating ? '★'.repeat(d.parentRating) : '', d?.enjoyment ? ['', '🙁', '🙂', '😄'][d.enjoyment] : ''].filter(Boolean).join(' ') || undefined;
+    const rating = d?.parentRating || d?.enjoyment ? <JoinNodes sep=" " parts={[d.parentRating && '★'.repeat(d.parentRating), d.enjoyment && <MoodIcon level={d.enjoyment} label={ENJOYMENT_LABEL[d.enjoyment]} />]} /> : undefined;
     const comment = [d?.ratingNote, s.note].filter(Boolean).join(' · ') || undefined;
     const kind = t?.footballKind;
     // Harjoituspeli: rivi per vastustaja; tulos näkyy, mutta ilman V–T–H-merkkiä (17.11.2026).
@@ -281,7 +281,7 @@ function tableRows(entries: Entry[]): TableRow[] {
 /** Päiväkirja taulukkona: rivi per treeni, peli tai turnauksen peli; rivin napautus avaa lisätiedot. */
 function DiaryTable({ entries, onOpen, activeId }: { entries: Entry[]; onOpen: (s: Session) => void; activeId?: string }) {
   const rows = tableRows(entries);
-  const th = 'px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500';
+  const th = 'px-3 py-2 text-left text-2xs font-bold uppercase tracking-wide text-slate-500';
   return (
     <div className="card overflow-hidden p-0">
       <div className="scroll-thin overflow-x-auto">
@@ -326,7 +326,7 @@ function DiaryTable({ entries, onOpen, activeId }: { entries: Entry[]; onOpen: (
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-slate-800">{r.goals ? `⚽ ${r.goals}` : ''}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-800">{r.goals ? <GoalMark n={r.goals} /> : ''}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600">{r.time ?? ''}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-amber-800">{r.rating ?? ''}</td>
                   <td className="px-3 py-2 text-slate-700">
@@ -348,22 +348,20 @@ function DiaryTable({ entries, onOpen, activeId }: { entries: Entry[]; onOpen: (
 const hasComment = (s: Session, d?: FootballDetails) => !!(d?.ratingNote || s.note || d?.games?.some((g) => g.note));
 
 function DiaryEntry({ s, t, d, self, onDetails, active = false }: { s: Session; t?: ActivityType; d?: FootballDetails; self?: Session; onDetails: () => void; active?: boolean }) {
-  const toast = useToast();
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(d?.ratingNote ?? '');
   const result = d && t?.footballKind === 'game' ? outcomeOf(d.goalsFor, d.goalsAgainst) : undefined;
 
-  async function save() {
-    await repo.setFootballNote(s.id, text);
-    toast(text.trim() ? 'Kommentti tallennettu' : 'Kommentti poistettu');
-    setEditing(false);
-  }
-
   return (
-    <li className={`card p-4 sm:p-5 ${active ? 'outline-2 -outline-offset-2 outline-green-700' : ''}`} aria-current={active || undefined}>
+    <li className={`card card-interactive relative p-3.5 sm:p-4 ${active ? 'outline-2 -outline-offset-2 outline-green-700' : ''}`} aria-current={active || undefined}>
       <div className="flex items-start gap-3">
         <TypeIcon t={t} size="sm" />
         <div className="min-w-0 flex-1">
+          {/* Koko kortti avaa tiedot ja kommentin (1.1.219); erillisiä painikkeita ei ole. */}
+          <button
+            type="button"
+            onClick={onDetails}
+            className="absolute inset-0 rounded-[inherit]"
+            aria-label={`${dayLabel(s.date)} ${s.label || t?.name || 'Jalkapallo'}: avaa tiedot ja kommentti`}
+          />
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span className="font-semibold text-slate-900">{dayLabel(s.date)}</span>
             <span className="text-sm text-slate-700">
@@ -372,7 +370,12 @@ function DiaryEntry({ s, t, d, self, onDetails, active = false }: { s: Session; 
             </span>
             <span className="text-xs text-slate-500">
               {s.durationMin} min{s.playedMin !== undefined ? ` · pelattu ${s.playedMin}` : ''}
-              {self && ` · 🥾 ${trainingSelfText(self)}`}
+              {self && (
+                <>
+                  {' · '}
+                  <Art name="boot" /> {trainingSelfText(self)}
+                </>
+              )}
             </span>
           </div>
           <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-600">
@@ -382,13 +385,13 @@ function DiaryEntry({ s, t, d, self, onDetails, active = false }: { s: Session; 
                 {result && noBreak(` ${d.goalsFor}–${d.goalsAgainst} ${OUTCOME_LABEL[result]}`)}
               </span>
             )}
-            {d?.eventName && <span>🏆 {d.eventName}</span>}
+            {d?.eventName && <span><Art name="cup" /> {d.eventName}</span>}
             {d?.level && <span>{LEVEL_LABEL[d.level]}</span>}
             {d?.format && <span>{d.format}</span>}
             {d?.positions?.length ? <span>{d.positions.map((p) => POSITION_LABEL[p].toLowerCase()).join(', ')}</span> : null}
-            {d?.playerGoals ? <span className="font-medium text-slate-800">⚽ {d.playerGoals}</span> : null}
+            {d?.playerGoals ? <span className="font-medium text-slate-800"><GoalMark n={d.playerGoals} /></span> : null}
             {d?.attendance === 'partial' && <span>osittain</span>}
-            {d?.enjoyment && <span>{['', '🙁', '🙂', '😄'][d.enjoyment]} {ENJOYMENT_LABEL[d.enjoyment].toLowerCase()}</span>}
+            {d?.enjoyment && <span><MoodIcon level={d.enjoyment} /> {ENJOYMENT_LABEL[d.enjoyment].toLowerCase()}</span>}
             {d?.parentRating && <span className="text-amber-800">{'★'.repeat(d.parentRating)}</span>}
             {d?.focusTags.map((tag) => (
               <span key={tag} className="rounded-full bg-slate-100 px-1.5">
@@ -417,45 +420,10 @@ function DiaryEntry({ s, t, d, self, onDetails, active = false }: { s: Session; 
             </ol>
           )}
 
-          {editing ? (
-            <div className="mt-2 space-y-2">
-              <textarea
-                className={`${inputClass} min-h-24 py-2`}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                maxLength={1000}
-                autoFocus
-                placeholder="Mitä treenissä tehtiin, miten meni, mitä jäi mieleen…"
-                aria-label="Päiväkirjakommentti"
-              />
-              <div className="flex gap-2">
-                <Button onClick={save}>Tallenna</Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setText(d?.ratingNote ?? '');
-                    setEditing(false);
-                  }}
-                >
-                  Peruuta
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              {d?.ratingNote && <p className="mt-2 whitespace-pre-line text-sm text-slate-800">{d.ratingNote}</p>}
-              {s.note && <p className="mt-1 text-xs italic text-slate-500">Muistiinpano: {s.note}</p>}
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className="hit min-h-9 rounded-lg px-2 text-sm font-medium text-green-800 hover:bg-green-50" onClick={() => setEditing(true)}>
-                  {d?.ratingNote ? 'Muokkaa kommenttia' : 'Lisää kommentti'}
-                </button>
-                <button type="button" className="hit min-h-9 rounded-lg px-2 text-sm text-slate-600 hover:bg-slate-50" onClick={onDetails}>
-                  Lisätiedot
-                </button>
-              </div>
-            </>
-          )}
+          {d?.ratingNote && <p className="mt-2 whitespace-pre-line text-sm text-slate-800">{d.ratingNote}</p>}
+          {s.note && <p className="mt-1 text-xs italic text-slate-500">Muistiinpano: {s.note}</p>}
         </div>
+        <IconChevronRight size="1.1rem" className="mt-2 shrink-0 text-slate-400" />
       </div>
     </li>
   );

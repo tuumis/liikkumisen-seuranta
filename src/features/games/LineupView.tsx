@@ -1408,7 +1408,7 @@ function PanelSection({
       <button type="button" onClick={toggle} aria-expanded={open} className="press flex min-h-12 w-full items-center gap-3 rounded-xl px-1 text-left hover:bg-[var(--surface-sunk)]">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-green-50 text-green-800 dark:bg-[#12301f] dark:text-green-300">{icon}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-tight text-slate-900">{title}</span>
+          <span className="block text-base font-semibold leading-tight text-slate-900">{title}</span>
           <span className="block truncate text-xs text-slate-500">{summary}</span>
         </span>
         <IconChevronDown size="1.1rem" className={`shrink-0 text-slate-500 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />

@@ -38,7 +38,7 @@ export function unlockScroll() {
  * PC:llä (lg, 27.11.2026) sivupaneeli ruudun oikeassa reunassa koko korkeudelta: näkymä jää vasemmalle
  * näkyviin kevyemmän taustan alle.
  */
-export function Sheet({ open, onClose, title, children, layer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; /** z-luokka koko ruudun näkymän päälle (oletus z-50). */ layer?: string }) {
+export function Sheet({ open, onClose, title, icon, children, layer }: { open: boolean; onClose: () => void; title: string; /** Kuva otsikon edessä (lajin kuvake). */ icon?: ReactNode; children: ReactNode; /** z-luokka koko ruudun näkymän päälle (oletus z-50). */ layer?: string }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -159,7 +159,14 @@ export function Sheet({ open, onClose, title, children, layer }: { open: boolean
         <div className="shrink-0 touch-none px-5 pt-3 lg:touch-auto lg:px-7 lg:pt-6" onTouchStart={onDragStart} onTouchMove={onDragMove} onTouchEnd={onDragEnd} onTouchCancel={onDragEnd}>
           <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-slate-300 lg:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-2 pb-3">
-            <h2 className="font-display text-xl font-semibold leading-tight text-slate-900">{title}</h2>
+            <h2 className="font-display text-xl font-semibold leading-tight text-slate-900">
+              {icon && (
+                <span className="art-ink mr-2" aria-hidden>
+                  {icon}
+                </span>
+              )}
+              {title}
+            </h2>
             <button type="button" onClick={onClose} className="press flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-sunk)] text-slate-600 hover:text-slate-900" aria-label="Sulje">
               <IconClose size="1.1rem" />
             </button>

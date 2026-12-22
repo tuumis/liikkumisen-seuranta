@@ -4,6 +4,7 @@
 // arkiliikunnalle (vahvista arvio). Päivän alla suositusmerkit (rasittava, lihas, luusto).
 // PC:llä valittavat lisäsarakkeet (tehot, jalkapallo, kommentit); summat minuutteina tai tunteina.
 
+import { Art } from '../../ui/Art';
 import { clockText, departText } from '../../domain/clock';
 import { presetText } from '../../domain/intensity';
 import { TypeGlyph } from '../../ui/TypeGlyph';
@@ -250,7 +251,7 @@ export function DayTable({
             <col className="w-[4.5rem] sm:w-24" />
           </colgroup>
           <thead>
-            <tr className="text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <tr className="text-left text-2xs font-bold uppercase tracking-wider text-slate-500">
               <th scope="col" className="px-3 py-2.5 font-bold">
                 Päivä
               </th>
@@ -349,7 +350,7 @@ export function DayTable({
                             )}
                             <span className="truncate">{shortName(s, t)}</span>
                             <span className="tabular-nums text-slate-500">{s.durationMin}</span>
-                            {self && <span aria-hidden>🥾</span>}
+                            {self && <Art name="boot" />}
                           </button>
                         );
                       })}
@@ -364,7 +365,7 @@ export function DayTable({
                               className={`${chip} border border-dashed border-slate-300 text-slate-500 ${skipped ? 'line-through' : ''}`}
                               title={`Suunniteltu: ${t?.name ?? ''}${p.startTime ? ` klo ${clockText(p.startTime)}` : ''}${p.departTime ? `, ${departText(p.departTime)}` : ''} ${p.durationMin} min${skipped ? ' (ei tehty)' : ` · teho: ${presetText(p.intensityPreset)}`}`}
                             >
-                              <span aria-hidden className="grayscale-[0.6]">
+                              <span aria-hidden className="grayscale-[0.25]">
                                 <TypeGlyph t={t} />
                               </span>
                               <span className="truncate">{shortName(p, t)}</span>
@@ -468,7 +469,7 @@ export function DayTable({
                   )}
                   <td className="px-1 py-2.5 text-right">
                     {!r.isFuture && (r.hours?.actualMin ?? 0) > 0 ? (
-                      <span className="stat text-[15px] text-slate-900">{fmtUnit(r.hours!.actualMin, unit)}</span>
+                      <span className="stat text-base text-slate-900">{fmtUnit(r.hours!.actualMin, unit)}</span>
                     ) : r.isFuture && !r.flag && (r.hours?.forecastMin ?? 0) > 0 ? (
                       <span className="text-xs tabular-nums text-slate-500" title="Ennuste: suunnitellut kerrat ja arkiliikunnan arvio">
                         ~{fmtUnit(r.hours!.forecastMin, unit)}

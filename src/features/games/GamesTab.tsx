@@ -1,6 +1,7 @@
 // Pelit-välilehti: pelikalenteri (tulevat pelit ja turnaukset), tulosta odottavat, tulokset ja
 // analyysi sekä omat joukkueet. Tulokset ovat joukkueen tuloksia eivätkä vaikuta lapsen arvioihin.
 
+import { Art } from '../../ui/Art';
 import { clockText, departText, fromMinutes, toMinutes } from '../../domain/clock';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Sheet } from '../../ui/Sheet';
@@ -61,7 +62,7 @@ const LEVEL_CLASS: Record<GameLevel, string> = {
 
 export function LevelBadge({ level }: { level?: GameLevel }) {
   if (!level) return null;
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${LEVEL_CLASS[level]}`}>{LEVEL_LABEL[level]}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-2xs font-semibold ring-1 ${LEVEL_CLASS[level]}`}>{LEVEL_LABEL[level]}</span>;
 }
 
 export function GamesTab({ profile }: { profile?: Profile }) {
@@ -133,7 +134,7 @@ export function GamesTab({ profile }: { profile?: Profile }) {
             setDraft({ kind });
           }}
         />
-        <p className="mt-3 text-[13px] leading-relaxed text-slate-500">{ADD_HINT} Tulevat pelit näkyvät myös Viikko-näkymässä.</p>
+        <p className="mt-3 text-sm leading-relaxed text-slate-500">{ADD_HINT} Tulevat pelit näkyvät myös Viikko-näkymässä.</p>
       </Sheet>
 
       <div
@@ -210,9 +211,9 @@ function AddChoices({ className, onPick }: { className: string; onPick: (kind: F
     <div className={className}>
       {(
         [
-          ['game', '⚽', 'Tuleva peli', 'Yksi ottelu: päivä, kellonaika, vastustaja ja taso.'],
-          ['friendly', '🤝', 'Tuleva harjoituspeli', 'Pelitälli yhtä tai useampaa joukkuetta vastaan; tulos ei tilastoihin.'],
-          ['tournament', '🏆', 'Tuleva turnaus', 'Useita pelejä: otteluohjelma valmiiksi, tulokset pelien jälkeen.'],
+          ['game', 'ball', 'Tuleva peli', 'Yksi ottelu: päivä, kellonaika, vastustaja ja taso.'],
+          ['friendly', 'friendly', 'Tuleva harjoituspeli', 'Pelitälli yhtä tai useampaa joukkuetta vastaan; tulos ei tilastoihin.'],
+          ['tournament', 'cup', 'Tuleva turnaus', 'Useita pelejä: otteluohjelma valmiiksi, tulokset pelien jälkeen.'],
         ] as const
       ).map(([kind, icon, title, text]) => (
         <button
@@ -221,8 +222,8 @@ function AddChoices({ className, onPick }: { className: string; onPick: (kind: F
           onClick={() => onPick(kind)}
           className={`press card-interactive flex items-center gap-3 rounded-[1.25rem] p-3 text-left ${kind === 'game' ? 'bg-green-700 text-white shadow-md' : 'card-sunk'}`}
         >
-          <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl text-xl ${kind === 'game' ? 'bg-white/15' : 'bg-[var(--surface-raised)] shadow-xs'}`} aria-hidden>
-            {icon}
+          <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl text-xl ${kind === 'game' ? 'bg-white/15' : 'art-ink bg-[var(--surface-raised)] shadow-xs'}`} aria-hidden>
+            <Art name={icon} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1 font-semibold">
@@ -449,7 +450,7 @@ const endOf = (start: string, durationMin: number): string => fromMinutes(toMinu
 export function MissingBadge({ f }: { f?: { infoMissing?: boolean; missingNote?: string } }) {
   if (!f?.infoMissing) return null;
   return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200" title={f.missingNote}>
+    <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-2xs font-semibold text-amber-900 ring-1 ring-amber-200" title={f.missingNote}>
       <IconWarning size="0.8rem" className="shrink-0" />
       <span className="truncate">Tietoja puuttuu{f.missingNote ? `: ${f.missingNote}` : ''}</span>
     </span>
@@ -467,8 +468,8 @@ function FixtureSummary({ e, team, history }: { e: FixtureEntry; team?: Team; hi
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span aria-hidden>{tournament ? '🏆' : friendly ? '🤝' : '⚽'}</span>
-        {friendly && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-sky-950 ring-1 ring-sky-200">Harjoituspeli</span>}
+        <span aria-hidden><Art name={tournament ? 'cup' : friendly ? 'friendly' : 'ball'} /></span>
+        {friendly && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-2xs font-bold uppercase tracking-wide text-sky-950 ring-1 ring-sky-200">Harjoituspeli</span>}
         {/* Vastustaja ensin, oma joukkue perään himmeämpänä: puhelimella pitkä joukkueen nimi katkaisi vastustajan (1.1.181). */}
         <span className="min-w-0 truncate font-medium text-slate-900">
           {tournament ? (
@@ -545,7 +546,7 @@ function FixtureRow({
       <button type="button" onClick={onClick} className="press card-sunk flex w-full items-center gap-3 p-3 pb-12 text-left hover:bg-slate-100">
         <div className="w-12 shrink-0 text-center">
           <div className="text-lg font-semibold leading-none text-slate-900">{Number(e.plan.date.slice(8, 10))}</div>
-          <div className="text-[11px] uppercase text-slate-500">{formatDate(e.plan.date, 'EEEEEE')}</div>
+          <div className="text-2xs uppercase text-slate-500">{formatDate(e.plan.date, 'EEEEEE')}</div>
         </div>
         <div className="min-w-0 flex-1">
           <FixtureSummary e={e} team={team} history={history} />

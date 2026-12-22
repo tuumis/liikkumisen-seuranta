@@ -110,7 +110,7 @@ export default function App() {
   }, [sideMini]);
   // Puhelimen yläpalkki: nimirivi piiloutuu alaspäin vieritettäessä. Palkin alle jätetään yhtä suuri
   // marginaali, joten sisältö ei siirry (vain palkki pienenee) ja kiinnittyvät osat seuraavat palkkia.
-  const headerCompact = useCompactHeader();
+  const headerScrolled = useCompactHeader();
   const [brandH, setBrandH] = useState(40);
   const measureBrand = useCallback((el: HTMLDivElement | null) => {
     if (el) setBrandH(el.offsetHeight);
@@ -148,6 +148,8 @@ export default function App() {
 
   // null = ei vielä ladattu (erotetaan tyhjästä listasta, ettei ensikäynnistyksen ohjaus laukea turhaan).
   const profiles = useLiveQuery(() => (ready ? repo.listProfiles() : null), [ready]) ?? null;
+  // 1.1.219: yhden profiilin palkissa ei ole siruriviä, joten nimirivi (ja sen +-painike) pysyy näkyvissä.
+  const headerCompact = headerScrolled && !!profiles && profiles.length > 1;
   const selected = profiles?.find((p) => p.id === selectedId) ?? profiles?.[0];
   // Jalkapallo-välilehti vain, kun jalkapallo on profiilille käytössä (päättelyn aikana näkyy, ei välähdä pois).
   // Kaikkien profiilien tila lasketaan kerralla, joten profiilin vaihto ei välkytä valikkoa (17.11.2026).
@@ -319,7 +321,7 @@ export default function App() {
                 aria-label={`Kuittaa kerrat: ${pendingTotal} kuittaamatta. ${pendingLine}`}
               >
                 <IconCalendarClock size="1.3rem" />
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--side-from)] px-1 text-[11px] font-bold tabular-nums text-[var(--hero-accent)] ring-2 ring-[var(--side-from)]" aria-hidden>
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--side-from)] px-1 text-2xs font-bold tabular-nums text-[var(--hero-accent)] ring-2 ring-[var(--side-from)]" aria-hidden>
                   {pendingTotal}
                 </span>
                 <SideTip>Kuittaa kerrat · {pendingLine}</SideTip>
@@ -342,7 +344,7 @@ export default function App() {
                     >
                       <Avatar name={p.name} photo={p.photo} color={p.color} size="md" className={active ? '' : 'ring-2 ring-white/20'} />
                       {n > 0 && (
-                        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--hero-accent)] px-1 text-[11px] font-bold tabular-nums text-[var(--side-from)] ring-2 ring-[var(--side-from)]" aria-hidden>
+                        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--hero-accent)] px-1 text-2xs font-bold tabular-nums text-[var(--side-from)] ring-2 ring-[var(--side-from)]" aria-hidden>
                           {n}
                         </span>
                       )}
@@ -371,8 +373,8 @@ export default function App() {
         <div className="flex items-center gap-3 px-6 pb-8 pt-8">
           <BrandMark className="size-10" />
           <div className="leading-tight">
-            <div className="font-display text-[17px] font-semibold text-[var(--side-ink)]">Liikkumisen</div>
-            <div className="font-display text-[17px] font-semibold text-[var(--hero-accent)]">seuranta</div>
+            <div className="font-display text-lg font-semibold leading-tight text-[var(--side-ink)]">Liikkumisen</div>
+            <div className="font-display text-lg font-semibold leading-tight text-[var(--hero-accent)]">seuranta</div>
           </div>
           <button
             type="button"
@@ -394,7 +396,7 @@ export default function App() {
                 type="button"
                 onClick={() => setTab(t.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`press group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold ${
+                className={`press group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-base font-semibold leading-snug ${
                   active ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]' : 'text-[var(--side-ink-soft)] hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
@@ -419,7 +421,7 @@ export default function App() {
               <IconCalendarClock size="1.25rem" className="shrink-0" />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block text-sm font-semibold">Kuittaa kerrat</span>
-                <span className="block truncate text-[11px] font-medium opacity-80">{pendingLine}</span>
+                <span className="block truncate text-2xs font-medium opacity-80">{pendingLine}</span>
               </span>
               <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--side-from)] px-1.5 text-xs font-bold tabular-nums text-[var(--hero-accent)]" aria-hidden>
                 {pendingTotal}
@@ -429,7 +431,7 @@ export default function App() {
         )}
         {profiles && profiles.length > 0 && (
           <div className={`${pendingTotal > 0 ? 'mt-8' : 'mt-10'} px-4`}>
-            <div className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--side-muted)]">Profiilit</div>
+            <div className="px-4 pb-2 text-2xs font-semibold uppercase tracking-[0.14em] text-[var(--side-muted)]">Profiilit</div>
             <div className="space-y-1" role="tablist" aria-label="Profiilit" aria-orientation="vertical">
               {profiles.map((p) => {
                 const active = p.id === selected?.id;
@@ -461,14 +463,14 @@ export default function App() {
           >
             <IconSearch size="1.25rem" />
             <span className="flex-1 text-left">Haku ja komennot</span>
-            <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10.5px] font-bold tracking-wide text-[var(--side-muted)]">Ctrl K</span>
+            <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-2xs font-bold tracking-wide text-[var(--side-muted)]">Ctrl K</span>
           </button>
           <button type="button" onClick={() => setHelpOpen(true)} className="press flex w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold text-[var(--side-ink-soft)] hover:bg-white/[0.06] hover:text-white">
             <IconHelp size="1.25rem" />
             Ohje
           </button>
           <ThemeToggle />
-          <p className="flex items-start gap-2 px-4 text-[11px] leading-relaxed text-[var(--side-muted)]">
+          <p className="flex items-start gap-2 px-4 text-2xs leading-relaxed text-[var(--side-muted)]">
             <IconLeaf size="0.95rem" className="mt-px shrink-0" />
             Tiedot pysyvät tällä laitteella. Ei verkkoliikennettä.
           </p>
@@ -491,10 +493,10 @@ export default function App() {
           <div ref={measureBrand} className="mx-auto flex max-w-xl items-center justify-between md:max-w-2xl">
             <div className="flex items-center gap-2">
               <BrandMark className="size-7" />
-              <span className="font-display text-[15px] font-semibold text-slate-900">Liikkumisen seuranta</span>
+              <span className="font-display text-base font-semibold text-slate-900">Liikkumisen seuranta</span>
             </div>
             <div className="-mr-1 flex items-center gap-1">
-              {/* Lisää kerta aina ylhäällä (25.11.2026): kelluva +-painike väistyy avattaessa päivän kortin tieltä. */}
+              {/* Lisää kerta aina ylhäällä (25.11.2026); 1.1.219 alkaen puhelimen ainoa kiinteä +-painike. */}
               {selected && (
                 <button
                   type="button"
@@ -513,7 +515,8 @@ export default function App() {
           </div>
         </div>
         {profiles && profiles.length > 1 && (
-          <div className="mx-auto -mx-4 mt-1.5 flex max-w-xl gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:max-w-2xl" role="tablist" aria-label="Profiilit">
+          <div className="mx-auto mt-1.5 flex max-w-xl items-center gap-1 md:max-w-2xl">
+          <div className="-ml-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pb-0.5 pl-4 pr-1 [scrollbar-width:none]" role="tablist" aria-label="Profiilit">
             {profiles.map((p) => {
               const active = p.id === selected?.id;
               return (
@@ -534,6 +537,18 @@ export default function App() {
               );
             })}
           </div>
+          {/* Tiivistyneessä palkissa + siirtyy sirurivin päähän, joten lisääminen onnistuu aina (1.1.219). */}
+          {headerCompact && selected && (
+            <button
+              type="button"
+              onClick={() => runCommand({ kind: 'add' })}
+              className="press hit anim-fade flex size-10 shrink-0 items-center justify-center rounded-full bg-green-700 text-white shadow-[0_4px_10px_-4px_rgb(var(--accent-rgb)/0.6)] hover:bg-green-800"
+              aria-label="Lisää kerta"
+            >
+              <IconPlus size="1.25rem" strokeWidth={2.2} />
+            </button>
+          )}
+          </div>
         )}
         <StopwatchBar variant="header" profiles={profiles} />
       </header>
@@ -547,8 +562,8 @@ export default function App() {
         )}
         <div className="mb-5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2.5 lg:mb-8">
           <div className="min-w-0">
-            <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-500">{dateLine}</div>
-            <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight text-slate-900 lg:text-[40px]">
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{dateLine}</div>
+            <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-slate-900 lg:text-4xl">
               {tab === 'week' && selected ? `Viikko · ${selected.name}` : TAB_TITLE[tab]}
             </h1>
           </div>
@@ -620,12 +635,12 @@ export default function App() {
                 onClick={() => setTab(t.id)}
                 aria-current={active ? 'page' : undefined}
                 data-active={active || undefined}
-                className={`press relative z-10 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.35rem] text-[11px] short:min-h-10 short:rounded-[1rem] transition-colors ${active ? 'font-bold' : 'font-semibold text-slate-600'}`}
+                className={`press relative z-10 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.35rem] text-2xs short:min-h-10 short:rounded-[1rem] transition-colors ${active ? 'font-bold' : 'font-semibold text-slate-600'}`}
               >
                 <span className="relative">
                   <t.Icon size="1.4rem" />
                   {t.id === 'week' && pendingTotal > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold tabular-nums text-amber-950 ring-2 ring-[var(--surface)]" aria-hidden>
+                    <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-2xs font-bold tabular-nums text-amber-950 ring-2 ring-[var(--surface)]" aria-hidden>
                       {pendingTotal}
                     </span>
                   )}
@@ -663,7 +678,7 @@ export default function App() {
 function PendingCount({ n, className }: { n: number; className: string }) {
   if (!n) return null;
   return (
-    <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums ${className}`}>
+    <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-2xs font-bold tabular-nums ${className}`}>
       {n}
       <span className="sr-only"> kuittaamatta</span>
     </span>

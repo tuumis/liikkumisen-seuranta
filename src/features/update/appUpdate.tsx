@@ -76,7 +76,7 @@ export function SidebarUpdate({ mini = false }: { mini?: boolean }) {
       <IconSparkle size="1.25rem" />
       <span className="min-w-0 leading-tight">
         <span className="block text-sm font-semibold">Päivitä</span>
-        <span className="block truncate text-[11px] font-medium opacity-80">Uusi versio saatavilla</span>
+        <span className="block truncate text-2xs font-medium opacity-80">Uusi versio saatavilla</span>
       </span>
     </button>
   );

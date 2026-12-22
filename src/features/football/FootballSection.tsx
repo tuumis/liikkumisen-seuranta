@@ -1,6 +1,7 @@
 // Analyysin jalkapallo-osio (SPEC 8 "Mittarit"): valittu viikko (kuukauden ja kauden luvut Analyysin omilla tasoilla).
 // Osat näytetään erikseen eikä niitä yhdistetä pisteluvuksi. Viihtyminen ennen suoritusarviota.
 
+import { Art } from '../../ui/Art';
 import { maxDate, minDate, seasonPeriod } from '../../domain/dates';
 import {
   footballPeriodSummary,
@@ -52,7 +53,7 @@ export function FootballSection({ profileId, week, onOpenGames }: { profileId: s
   const many = (n: number, one: string, more: string) => (n ? `${n} ${n === 1 ? one : more}` : '');
 
   return (
-    <Card title="⚽ Jalkapallo">
+    <Card title="Jalkapallo" icon={<Art name="ball" />}>
       <div className="space-y-4">
         <section>
           <h3 className="mb-1 text-sm font-semibold text-slate-800">Osallistuminen ja peliaika</h3>

@@ -2,6 +2,7 @@
 // Harjoituspeli (17.11.2026): yksi tai useampi vastustaja, alku ja loppu, paikka, taso ja muistiinpano;
 // tulos kirjataan halutessa kuittauksen jälkeen eikä se tule V–T–H-tilastoon.
 
+import { Art } from '../../ui/Art';
 import { clockText, fromMinutes, toMinutes } from '../../domain/clock';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -285,9 +286,9 @@ export function FixtureSheet({
             if (k === 'game' && !opponent.trim() && opponents[0]?.trim()) setOpponent(opponents[0]);
           }}
           options={[
-            { value: 'game', label: '⚽ Peli' },
-            { value: 'friendly', label: '🤝 Harjoituspeli' },
-            { value: 'tournament', label: '🏆 Turnaus' },
+            { value: 'game', label: <><Art name="ball" /> Peli</> },
+            { value: 'friendly', label: <><Art name="friendly" /> Harjoituspeli</> },
+            { value: 'tournament', label: <><Art name="cup" /> Turnaus</> },
           ]}
         />
         <div className="grid grid-cols-2 gap-2">
@@ -359,7 +360,7 @@ export function FixtureSheet({
 
         {kind === 'friendly' ? (
           <div className="space-y-2">
-            <div className="text-[13px] font-semibold text-slate-700">Vastustajat</div>
+            <div className="text-sm font-semibold text-slate-700">Vastustajat</div>
             {opponents.map((o, i) => (
               <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                 <TeamNameFields
@@ -390,7 +391,7 @@ export function FixtureSheet({
           </div>
         ) : kind === 'game' ? (
           <div>
-            <div className="mb-1.5 text-[13px] font-semibold text-slate-700">Vastustaja</div>
+            <div className="mb-1.5 text-sm font-semibold text-slate-700">Vastustaja</div>
             <TeamNameFields value={opponent} onChange={setOpponent} suggestions={teamNames} label="Vastustaja" />
             <div className="mt-2">
               <HomeAwayChips value={homeAway} onChange={setHomeAway} label="Koti- vai vieraspeli" />

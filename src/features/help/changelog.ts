@@ -9,6 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.219',
+    date: '22.12.2026',
+    items: [
+      'Lajeilla, kalenterin tapahtumilla ja fiiliksillä on nyt sovelluksen omat kaksiväriset kuvat emojien tilalla. Itse lisättyjen lajien emojit ja omat kuvat säilyvät ennallaan.',
+      'Puhelimella on yksi plussa: se on aina yläpalkissa, myös vierittäessä, eikä enää peitä sivun sisältöä.',
+      'Alavalikon pohja on peittävämpi, joten sivun teksti ei sekoitu valikon nimiin.',
+      'Jalkapallon päiväkirjan kortit ovat matalampia. Napauta korttia, niin kommentti on heti ensimmäisenä ja Tallenna-painike aina näkyvissä.',
+      'Viikon liikuntatunnit ja Liikuntaa viikossa ovat nyt yksi kortti. Kouluikäisen liikunnan määrän luokat avautuvat kohdasta Näytä luokat.',
+      'Viimeistelyä: tekstikoot ovat yhtenäisemmät, eikä päiväkaavion tavoiteviiva enää kulje lukujen yli.',
+    ],
+  },
+  {
     version: '1.1.218',
     date: '22.12.2026',
     items: [

@@ -58,7 +58,7 @@ export function SleepCard({ profile, today: calendarDay, onEdit, side = false }:
     if (side)
       return (
         <section className="card px-4 py-3" aria-label={`Miten ${profile.name} nukkui?`}>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Yöuni</p>
+          <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">Yöuni</p>
           <p className="mt-0.5 text-sm font-semibold text-slate-900">Miten {profile.name} nukkui?</p>
           <p className="mt-0.5 text-xs text-slate-600">
             {clockFi(fill.bedtime)}–{clockFi(fill.wake)}
@@ -109,7 +109,7 @@ export function SleepCard({ profile, today: calendarDay, onEdit, side = false }:
   return (
     <section className={`card flex flex-wrap items-center gap-x-3 gap-y-2 ${side ? 'px-4 py-2.5' : 'px-4 py-3 sm:px-5'}`} aria-label="Yöuni ja jaksaminen">
       <button type="button" onClick={() => onEdit(today)} className="press hit min-w-0 flex-1 text-left" aria-label={`Muokkaa unta: ${durationText(min)}`}>
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Yöuni{naps && log?.napMin ? ' ja päiväunet' : ''}</span>
+        <span className="block text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">Yöuni{naps && log?.napMin ? ' ja päiväunet' : ''}</span>
         <span className="block text-sm text-slate-700">
           <strong className="font-semibold text-slate-900">{durationText(min)}</strong>
           {rec && status && <span className={status === 'below' ? 'text-amber-700' : 'text-slate-500'}> · {SLEEP_STATUS_TEXT[status]}</span>}

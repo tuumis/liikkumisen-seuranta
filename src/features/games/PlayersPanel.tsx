@@ -243,7 +243,7 @@ export function PlayersPanel({
       <div className="sticky top-0 z-10 shrink-0 bg-[#173c48] pt-[var(--titlebar-h,0px)] text-[#ffffff] shadow-lg">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] opacity-80">Pelaajat</div>
+            <div className="text-2xs font-bold uppercase tracking-[0.16em] opacity-80">Pelaajat</div>
             <div className="truncate text-sm font-semibold">
               {team ? `${shortTeamName(team, ownTeams)} · ${allPlayers?.length ?? 0} pelaajaa` : 'Ei joukkuetta'}
             </div>
@@ -395,7 +395,7 @@ function Chip({ on, onClick, label, children, tone = 'pos' }: { on: boolean; onC
         e.stopPropagation();
         onClick();
       }}
-      className={`press hit grid h-7 min-w-8 place-items-center rounded-full px-1.5 text-[11.5px] font-bold ${
+      className={`press hit grid h-7 min-w-8 place-items-center rounded-full px-1.5 text-xs font-bold ${
         on ? (tone === 'pos' ? 'bg-green-700 text-white' : 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900') : 'bg-[var(--surface-sunk)] text-slate-500 shadow-[inset_0_0_0_1px_var(--line)] hover:text-slate-900'
       }`}
     >
@@ -412,7 +412,7 @@ function SkillTags({ p, level }: { p: Player; level: SkillLevel }) {
       {list.map((s) => (
         <span
           key={s.id}
-          className={`max-w-full rounded-full px-2 py-0.5 text-[11.5px] font-semibold [overflow-wrap:anywhere] ${level === 'strength' ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 dark:bg-[#12352a] dark:text-emerald-200 dark:ring-[#1f5a45]' : 'bg-amber-50 text-amber-900 ring-1 ring-amber-200 dark:bg-[#3a2a10] dark:text-amber-200 dark:ring-[#6b4a14]'}`}
+          className={`max-w-full rounded-full px-2 py-0.5 text-xs font-semibold [overflow-wrap:anywhere] ${level === 'strength' ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 dark:bg-[#12352a] dark:text-emerald-200 dark:ring-[#1f5a45]' : 'bg-amber-50 text-amber-900 ring-1 ring-amber-200 dark:bg-[#3a2a10] dark:text-amber-200 dark:ring-[#6b4a14]'}`}
         >
           {s.label}
         </span>
@@ -504,7 +504,7 @@ function PlayersTable({
                     </Chip>
                   ))}
                 </span>
-                {p.inverted && <span className="mt-0.5 block text-[11px] text-slate-500">käänteinen laituri</span>}
+                {p.inverted && <span className="mt-0.5 block text-2xs text-slate-500">käänteinen laituri</span>}
               </td>
               <td className="px-2 py-2.5">
                 <SkillTags p={p} level="strength" />
@@ -585,7 +585,7 @@ function SkillsMatrix({
         <tr>
           <th className="sticky left-0 z-[1] w-32 bg-[var(--surface)] px-3 py-2 text-left font-medium">Pelaaja</th>
           {PLAYER_SKILLS.map((s) => (
-            <th key={s.id} className="px-0.5 py-2 text-center align-bottom text-[11px] font-medium leading-tight" title={s.label}>
+            <th key={s.id} className="px-0.5 py-2 text-center align-bottom text-2xs font-medium leading-tight" title={s.label}>
               {SKILL_HEAD[s.id] ?? s.label}
             </th>
           ))}
@@ -624,7 +624,7 @@ function SkillsMatrix({
           );
         })}
       </tbody>
-      <tfoot className="text-[11px] text-slate-500">
+      <tfoot className="text-2xs text-slate-500">
         <tr className="border-t border-[var(--line)]">
           <th scope="row" className="sticky left-0 bg-[var(--surface)] px-3 py-2 text-left font-medium">
             Joukkueessa
@@ -847,7 +847,7 @@ function PlayerDetail({
       {insights.length > 0 && (
         <div className="rounded-xl bg-[var(--sage)] p-3" aria-label="Huomiot">
           <div className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-[var(--focus)]">Huomiot</div>
-          <ul className="space-y-1 text-[13px] leading-snug text-slate-800">
+          <ul className="space-y-1 text-sm leading-snug text-slate-800">
             {insights.map((h) => (
               <li key={h.text} className="flex gap-2">
                 <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[var(--focus)]" aria-hidden />
@@ -855,7 +855,7 @@ function PlayerDetail({
               </li>
             ))}
           </ul>
-          <p className="mt-1.5 text-[11.5px] text-slate-500">Sovelluksen ehdotuksia merkityistä tiedoista. Ne päivittyvät, kun muutat tietoja.</p>
+          <p className="mt-1.5 text-xs text-slate-500">Sovelluksen ehdotuksia merkityistä tiedoista. Ne päivittyvät, kun muutat tietoja.</p>
         </div>
       )}
       <div className="grid grid-cols-[1fr_6rem] gap-3">
@@ -923,7 +923,7 @@ function PlayerDetail({
         <div className="space-y-2">
           {PLAYER_SKILLS.map((s) => (
             <div key={s.id}>
-              <div className="mb-0.5 text-[12.5px] text-slate-600">{s.label}</div>
+              <div className="mb-0.5 text-xs text-slate-600">{s.label}</div>
               <Segmented<SkillLevel | 'basic'>
                 label={s.label}
                 value={p.skills[s.id] ?? 'basic'}
@@ -943,7 +943,7 @@ function PlayerDetail({
       <BlurField label="Kommentti" value={p.note ?? ''} maxLength={PLAYER_NOTE_MAX} placeholder="esim. rauhallinen, ohjaa muita" onSave={(v) => update(p, { note: v }, 'kommentti tallennettu')} />
       <div>
         <div className="mb-1 text-sm font-medium text-slate-700">Kausi ({seasonName})</div>
-        <p className="text-[13px] text-slate-700">{seasonLine(season)}</p>
+        <p className="text-sm text-slate-700">{seasonLine(season)}</p>
       </div>
       <div>
         <div className="mb-1 text-sm font-medium text-slate-700">Muistiinpanot peleistä</div>

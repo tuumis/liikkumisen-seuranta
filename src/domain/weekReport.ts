@@ -95,7 +95,7 @@ export function footballBrief(s: Session, t: ActivityType | undefined, d: Footba
     );
   }
   if (s.playedMin !== undefined) parts.push(`pelasi ${s.playedMin} min`);
-  if (d?.playerGoals) parts.push(`⚽ ${d.playerGoals}`);
+  if (d?.playerGoals) parts.push(`${d.playerGoals} ${d.playerGoals === 1 ? 'maali' : 'maalia'}`);
   return parts.join(' · ');
 }
 

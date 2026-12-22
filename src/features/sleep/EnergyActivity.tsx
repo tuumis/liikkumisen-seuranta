@@ -111,7 +111,7 @@ export function EnergyActivityChart({ data }: { data: EnergyActivity }) {
                   </button>
                 ))}
               </div>
-              <div className="grid border-t border-[var(--line-strong)] pt-0.5 text-[11px] text-slate-500" style={{ gridTemplateColumns: `repeat(${Math.ceil(data.days.length / 7)}, minmax(0, 1fr))` }}>
+              <div className="grid border-t border-[var(--line-strong)] pt-0.5 text-2xs text-slate-500" style={{ gridTemplateColumns: `repeat(${Math.ceil(data.days.length / 7)}, minmax(0, 1fr))` }}>
                 {data.days
                   .filter((_, i) => weekStart(i))
                   .map((d) => (
@@ -119,7 +119,7 @@ export function EnergyActivityChart({ data }: { data: EnergyActivity }) {
                   ))}
               </div>
             </div>
-            <div className="flex h-20 flex-col justify-between whitespace-nowrap text-right text-[11px] leading-none tabular-nums text-slate-500">
+            <div className="flex h-20 flex-col justify-between whitespace-nowrap text-right text-2xs leading-none tabular-nums text-slate-500">
               <span>{max} min</span>
               <span>0</span>
             </div>

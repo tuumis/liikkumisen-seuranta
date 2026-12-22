@@ -9,8 +9,11 @@ export function Card({
   action,
   className = '',
   eyebrow,
+  icon,
 }: {
   title?: string;
+  /** Kuva otsikon edessä. */
+  icon?: ReactNode;
   children: ReactNode;
   action?: ReactNode;
   className?: string;
@@ -22,8 +25,15 @@ export function Card({
       {(title || action) && (
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            {eyebrow && <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{eyebrow}</div>}
-            {title && <h2 className="font-display text-lg font-semibold leading-tight text-slate-900">{title}</h2>}
+            {eyebrow && <div className="mb-0.5 text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">{eyebrow}</div>}
+            {title && <h2 className="font-display text-lg font-semibold leading-tight text-slate-900">
+              {icon && (
+                <span className="art-ink mr-2" aria-hidden>
+                  {icon}
+                </span>
+              )}
+              {title}
+            </h2>}
           </div>
           {action}
         </div>
@@ -60,7 +70,7 @@ export function Button({
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-semibold text-slate-700">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold text-slate-700">{label}</span>
       {children}
       {hint && <span className="mt-1.5 block text-xs leading-relaxed text-slate-500">{hint}</span>}
     </label>
@@ -74,7 +84,7 @@ export const inputClass =
 /** Merkintä tehomallin tuottamille luvuille (SPEC 5, D4). */
 export function EstimateBadge() {
   return (
-    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-amber-900" title="Sovelluksen oma arvio, ei virallinen luku">
+    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-2xs font-semibold tracking-wide text-amber-900" title="Sovelluksen oma arvio, ei virallinen luku">
       arvio
     </span>
   );
@@ -94,5 +104,5 @@ export function EmptyState({ icon, art, title, children, action, compact }: { ic
 
 /** Pieni otsikkorivi korttien sisällä ja osioiden välissä. */
 export function SectionLabel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <h3 className={`text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 ${className}`}>{children}</h3>;
+  return <h3 className={`text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500 ${className}`}>{children}</h3>;
 }

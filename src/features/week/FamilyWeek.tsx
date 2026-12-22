@@ -4,6 +4,7 @@
 // 1.1.180 (käyttäjän havainto): koko perheen merkinnät omana rivinään profiilien sarakkeiden levyisenä; kapeassa
 // Päivä-sarakkeessa nimi katkesi niin, että näkyi vain kuvake.
 
+import { Art } from '../../ui/Art';
 import { useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { noteTimeText } from '../../domain/calendarNotes';
@@ -98,7 +99,7 @@ export function FamilyWeek({
   return (
     <div className="card overflow-hidden p-0" role="table" aria-label="Koko perheen viikko">
       <div className="grid border-b border-[var(--line)] bg-[var(--surface-sunk)]" style={cols} role="row">
-        <div role="columnheader" className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+        <div role="columnheader" className="px-3 py-2.5 text-2xs font-bold uppercase tracking-wide text-slate-500">
           Päivä
         </div>
         {profiles.map((p) => {
@@ -110,7 +111,7 @@ export function FamilyWeek({
               <Avatar name={p.name} photo={p.photo} color={p.color} size="sm" />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold text-slate-900">{p.name}</span>
-                <span className="block truncate text-[11px] text-slate-500">{past ? `kirjattu ${days}/${past} pv` : 'viikko alkamatta'}</span>
+                <span className="block truncate text-2xs text-slate-500">{past ? `kirjattu ${days}/${past} pv` : 'viikko alkamatta'}</span>
               </span>
             </div>
           );
@@ -126,7 +127,7 @@ export function FamilyWeek({
             <div className="grid" style={cols}>
               <div role="rowheader" className="px-3 py-2.5" style={notes.length ? { gridRow: 'span 2' } : undefined}>
                 <span className={`block text-sm font-semibold ${isToday ? 'text-green-800' : 'text-slate-900'}`}>{formatDate(d, 'EEEEEE d.M.')}</span>
-                {isToday && <span className="block text-[11px] font-semibold text-green-800">tänään</span>}
+                {isToday && <span className="block text-2xs font-semibold text-green-800">tänään</span>}
               </div>
               {notes.length > 0 && (
                 // Koko perheen merkinnät kaikkien profiilien sarakkeiden levyisenä rivinä (1.1.180).
@@ -141,12 +142,12 @@ export function FamilyWeek({
                         title={monthItemDetail(n)}
                         className="press flex min-w-0 max-w-full items-baseline gap-1.5 rounded-lg bg-[var(--surface-sunk)] px-2 py-1 text-left shadow-[inset_0_0_0_1px_var(--line)] hover:brightness-[0.97]"
                       >
-                        <span className="shrink-0 text-[13px]" aria-hidden>
-                          📅
+                        <span className="shrink-0 text-sm" aria-hidden>
+                          <Art name="calendar" />
                         </span>
-                        <span className="min-w-0 truncate text-[13px] font-medium text-slate-900">{n.title}</span>
-                        {detail && <span className="shrink-0 text-[11px] text-slate-600">· {detail}</span>}
-                        <span className="shrink-0 text-[11px] text-slate-500">· Koko perhe</span>
+                        <span className="min-w-0 truncate text-sm font-medium text-slate-900">{n.title}</span>
+                        {detail && <span className="shrink-0 text-2xs text-slate-600">· {detail}</span>}
+                        <span className="shrink-0 text-2xs text-slate-500">· Koko perhe</span>
                       </button>
                     );
                   })}
@@ -171,13 +172,13 @@ export function FamilyWeek({
                           className={`press block w-full rounded-lg px-2 py-1.5 text-left hover:brightness-[0.97] ${itemClass(i)} ${inClash ? 'ring-1 ring-amber-400' : ''}`}
                           style={{ borderLeft: `3px solid ${p.color ?? 'var(--line)'}` }}
                         >
-                          <span className="flex min-w-0 items-center gap-1 text-[13px] font-medium leading-snug">
-                            <span className="shrink-0">{i.kind === 'note' ? '📅' : <TypeGlyph t={i.typeId ? types.get(i.typeId) : undefined} />}</span>
+                          <span className="flex min-w-0 items-center gap-1 text-sm font-medium leading-snug">
+                            <span className="shrink-0">{i.kind === 'note' ? <Art name="calendar" /> : <TypeGlyph t={i.typeId ? types.get(i.typeId) : undefined} />}</span>
                             <span className="min-w-0 line-clamp-2">{i.title}</span>
                           </span>
-                          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-600">
+                          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-2xs text-slate-600">
                             <span className="min-w-0">{monthItemDetail(i, itemTeamName(team, i, i.typeId ? types.get(i.typeId) : undefined))}</span>
-                            {badge && <span className={`rounded-full px-1.5 py-px text-[10px] font-semibold ring-1 ${badge.cls}`}>{badge.text}</span>}
+                            {badge && <span className={`rounded-full px-1.5 py-px text-2xs font-semibold ring-1 ${badge.cls}`}>{badge.text}</span>}
                           </span>
                         </button>
                       );

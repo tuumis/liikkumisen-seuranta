@@ -149,7 +149,7 @@ export function DateInput({
                 <IconChevronRight size="1rem" />
               </button>
             </div>
-            <div className="mt-1 grid grid-cols-7 text-center text-[11px] font-semibold uppercase text-slate-500">
+            <div className="mt-1 grid grid-cols-7 text-center text-2xs font-semibold uppercase text-slate-500">
               {WEEKDAYS.map((w) => (
                 <div key={w} className="py-1">
                   {w}

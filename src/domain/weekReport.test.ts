@@ -75,6 +75,6 @@ describe('viikkoraportti', () => {
   it('jalkapallon tulos lyhyesti', () => {
     const s = session({ date: MON, minutes: { light: 0, moderate: 0, vigorous: 0 }, playedMin: 30 });
     const t = { ...types.get(activityTypeId('football_game'))! };
-    expect(footballBrief(s, t, { sessionId: s.id, goalsFor: 3, goalsAgainst: 1, opponent: 'FC Testi', playerGoals: 2 } as never)).toBe('3–1 V · FC Testi · pelasi 30 min · ⚽ 2');
+    expect(footballBrief(s, t, { sessionId: s.id, goalsFor: 3, goalsAgainst: 1, opponent: 'FC Testi', playerGoals: 2 } as never)).toBe('3–1 V · FC Testi · pelasi 30 min · 2 maalia');
   });
 });

@@ -1,7 +1,8 @@
 // Seuran logo tai joukkuekuva pyöristetyssä neliössä (SPEC 16): logo näytetään kokonaisena
 // (object-contain) vaalealla pohjalla, joten tekstilliset logot eivät jää piiloon.
 
-import { useMemo, useRef, useState } from 'react';
+import { Art } from './Art';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { clubKey, parseTeamName } from '../domain/opponent';
 import { repo } from '../db/repositories';
@@ -48,7 +49,7 @@ export function logoFor(logos: Map<string, string>, teamName: string | undefined
   return club ? logos.get(clubKey(club)) : undefined;
 }
 
-export function TeamLogo({ logo, name, size = 'md', fallback = '👕', className = '' }: { logo?: string; name?: string; size?: Size; fallback?: string; className?: string }) {
+export function TeamLogo({ logo, name, size = 'md', fallback = <Art name="shirt" />, className = '' }: { logo?: string; name?: string; size?: Size; fallback?: ReactNode; className?: string }) {
   const base = `${SIZES[size]} shrink-0 overflow-hidden ring-1 ring-slate-200/80 ${className}`;
   if (isPhotoDataUrl(logo))
     return (
@@ -58,7 +59,7 @@ export function TeamLogo({ logo, name, size = 'md', fallback = '👕', className
     );
   return (
     <span className={`${base} inline-flex items-center justify-center bg-[var(--surface-sunk)] font-semibold text-slate-600`} aria-hidden>
-      {name?.trim() ? (parseTeamName(name).club[0] ?? fallback).toUpperCase() : fallback}
+      {(name?.trim() && parseTeamName(name).club[0]?.toUpperCase()) || fallback}
     </span>
   );
 }
