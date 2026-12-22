@@ -2,7 +2,7 @@
 // Harjoituspeli (17.11.2026): yksi tai useampi vastustaja, alku ja loppu, paikka, taso ja muistiinpano;
 // tulos kirjataan halutessa kuittauksen jälkeen eikä se tule V–T–H-tilastoon.
 
-import { clockText } from '../../domain/clock';
+import { clockText, fromMinutes, toMinutes } from '../../domain/clock';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { isISODate } from '../../domain/dates';
@@ -25,7 +25,7 @@ import { isOwnClub } from '../../domain/opponent';
 import { OpponentHistoryCard } from './OpponentHistory';
 import { DateInput } from '../../ui/DateInput';
 import { IconClose, IconPlus, IconUsers } from '../../ui/icons';
-import { LineupView } from './LineupView';
+import { LineupView } from './lazyPanels';
 
 export type FixtureKind = 'game' | 'tournament' | 'friendly';
 
@@ -41,8 +41,7 @@ export const fixtureKindOf = (activityTypeId: string): FixtureKind =>
   activityTypeId === 't:football_tournament' ? 'tournament' : activityTypeId === 't:football_friendly' ? 'friendly' : 'game';
 
 const DEFAULT_DURATION: Record<FixtureKind, number> = { game: 60, tournament: 300, friendly: 90 };
-const toMin = (t: string) => (/^\d{2}:\d{2}$/.test(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : undefined);
-const fromMin = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const toMin = (t: string) => (/^\d{2}:\d{2}$/.test(t) ? toMinutes(t) : undefined);
 
 const LEVELS: GameLevel[] = ['elite', 'kilpa', 'haaste'];
 const KIND_LABEL: Record<FixtureKind, string> = { game: 'Peli', tournament: 'Turnaus', friendly: 'Harjoituspeli' };
@@ -111,7 +110,7 @@ export function FixtureSheet({
     setDepart(plan?.departTime ?? '');
     setDuration(String(plan?.durationMin ?? DEFAULT_DURATION[k]));
     const start = plan?.startTime ? toMin(plan.startTime) : undefined;
-    setEndTime(start !== undefined && plan ? fromMin(start + plan.durationMin) : '');
+    setEndTime(start !== undefined && plan ? fromMinutes(start + plan.durationMin) : '');
     setOpponents(k === 'friendly' && f?.games?.length ? f.games.map((g) => g.opponent ?? '') : ['']);
     setTeamId(f?.teamId ?? '');
     setOpponent(f?.opponent ?? '');
@@ -160,6 +159,8 @@ export function FixtureSheet({
   if (!draft) return null;
   const team = teams?.find((t) => t.id === teamId);
   const editing = !!draft.entry;
+  // Lähtö kotoa (1.1.214), kun unen seuranta on päällä tai tapahtumalla on jo lähtöaika (1.1.218).
+  const departOn = !!profile.sleep || !!draft.entry?.plan.departTime;
   // Seuran sisäinen peli (25.11.2026): ehdotus, kun vastustajan seura on sama kuin oman joukkueen seura.
   const ownNames = team ? [team.name] : (teams ?? []).filter((t) => t.kind !== 'group').map((t) => t.name);
   const autoInternal = (g: ScheduleRow) => isOwnClub(g.opponent, ownNames);
@@ -179,10 +180,9 @@ export function FixtureSheet({
   const autoDuration = tournamentDuration(timing);
   const autoStart = autoOn ? tournamentStart(rowsNow, timing.warmupMin) : undefined;
   const autoEnd = autoOn ? tournamentEndMin(rowsNow, timing.gameLengthMin, timing.cooldownMin) : undefined;
-  const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   // Pelipäivän aikataulu: paikalla 30 min ja lämmittely 15 min ennen (ensimmäistä) peliä.
   const firstMin = autoStart ? firstGameMin(rowsNow) : undefined;
-  const kickoff = kind === 'game' ? (/^\d{2}:\d{2}$/.test(time) ? (time as HHmm) : undefined) : firstMin !== undefined ? (hhmm(firstMin) as HHmm) : undefined;
+  const kickoff = kind === 'game' ? (/^\d{2}:\d{2}$/.test(time) ? (time as HHmm) : undefined) : firstMin !== undefined ? (fromMinutes(firstMin) as HHmm) : undefined;
   const gameDay = kickoff ? gameDaySchedule(kickoff, timing.warmupMin) : undefined;
 
   // Harjoituspeli: kesto alusta ja lopusta (yli puolenyön ei sallita).
@@ -199,15 +199,14 @@ export function FixtureSheet({
     const gc = rows.length ? rows.length : gamesCount.trim() === '' ? undefined : Number(gamesCount);
     if (gc !== undefined && (!Number.isInteger(gc) || gc < 1 || gc > 20)) return setError('Tarkista pelien määrä');
     const startForDepart = autoStart ?? time;
-    if (profile.sleep && depart && startForDepart && depart > startForDepart) return setError('Lähtö kotoa on alkamisajan jälkeen');
+    if (departOn && depart && startForDepart && depart > startForDepart) return setError('Lähtö kotoa on alkamisajan jälkeen');
     const cleanLink = normalizeLink(link);
     if (cleanLink === null) return setError('Tarkista linkki, esim. https://tulospalvelu.fi/…');
     const input: FixtureInput = {
       kind,
       date,
       startTime: autoStart ?? (time || undefined),
-      // Lähtö kotoa (1.1.214); ilman unen seurantaa aiempi arvo säilyy.
-      departTime: ((profile.sleep ? depart : draft!.entry?.plan.departTime) || undefined) as HHmm | undefined,
+      departTime: ((departOn && depart) || undefined) as HHmm | undefined,
       durationMin: dur,
       gameLengthMin: gameLen.trim() === '' ? undefined : timing.gameLengthMin,
       warmupMin: timing.warmupMin,
@@ -345,7 +344,7 @@ export function FixtureSheet({
             Paikalla <strong className="text-slate-800">{clockText(gameDay.arrival)}</strong> · lämmittely alkaa {clockText(gameDay.warmup)} · {kind === 'game' ? 'peli' : '1. peli'} {kickoff}
           </p>
         )}
-        {profile.sleep && <DepartField value={depart} onChange={setDepart} start={autoStart ?? time} />}
+        {departOn && <DepartField value={depart} onChange={setDepart} start={autoStart ?? time} />}
 
         <Field label="Oma joukkue">
           <select className={inputClass} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
@@ -543,7 +542,7 @@ export function FixtureSheet({
                       <strong className="tabular-nums text-slate-800">
                         {gamesN} × ({timing.warmupMin} + {timing.gameLengthMin}){timing.cooldownMin ? ` + ${timing.cooldownMin}` : ''} = {autoDuration} min
                       </strong>{' '}
-                      aktiivista aikaa (lämmittely {timing.warmupMin} min ennen jokaista peliä, verryttely lopuksi){autoStart && autoEnd !== undefined ? ` · paikalla ${autoStart}–${hhmm(autoEnd)} (${ARRIVAL_LEAD_MIN} min ennen 1. peliä)` : ''}. Pelien väliset odotukset eivät kasvata kestoa (eivätkä tehoarviota).
+                      aktiivista aikaa (lämmittely {timing.warmupMin} min ennen jokaista peliä, verryttely lopuksi){autoStart && autoEnd !== undefined ? ` · paikalla ${autoStart}–${fromMinutes(autoEnd)} (${ARRIVAL_LEAD_MIN} min ennen 1. peliä)` : ''}. Pelien väliset odotukset eivät kasvata kestoa (eivätkä tehoarviota).
                       {gameLen.trim() === '' && (effFormat ? ` Pelin pituus on pelimuodon ${effFormat} oletus.` : ' Pelin pituus on oletus; valitse pelimuoto tai anna pituus.')}
                     </>
                   ) : (

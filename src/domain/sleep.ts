@@ -5,7 +5,8 @@
 // - aikuiset 18–64 v ja 65+: National Sleep Foundation 2015 (Hirshkowitz ym.).
 // Sovellus vertaa kirjattua unta suositusväliin; se ei arvioi unen laatua eikä päättele vireystilaa.
 
-import { addDays, isoWeekday, isWeekend, parseISODate } from './dates';
+import { fromMinutes, toMinutes } from './clock';
+import { addDays, datesBetween, isoWeekday, isWeekend, parseISODate } from './dates';
 import { ageInYears, recommendationGroup } from './groups';
 import type { Energy, HHmm, ISODate, Profile, SleepLog, SleepRhythm, SleepRhythmNight } from './types';
 
@@ -48,16 +49,28 @@ export function sleepRecommendation(p: AgeProfile, on: ISODate): SleepRec | null
 /** Päiväunet kirjataan alle kouluikäisille (suositus sisältää ne). */
 export const tracksNaps = (p: AgeProfile, on: ISODate) => recommendationGroup(p, on) === 'early_years';
 
-const toMin = (t: HHmm) => {
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
-
 /** Yöunen kesto minuutteina: nukkumaanmeno edellisenä iltana (tai yli puolenyön) → herätys. */
 export function nightMinutes(bedtime: HHmm, wake: HHmm): number {
-  const d = toMin(wake) - toMin(bedtime);
+  const d = toMinutes(wake) - toMinutes(bedtime);
   return d > 0 ? d : d + 24 * 60;
 }
+
+/** Epätavallisen lyhyt tai pitkä yö (min): ajat pyydetään tarkistamaan (1.1.218). */
+export const NIGHT_ODD_MIN = 3 * 60;
+export const NIGHT_ODD_MAX = 15 * 60;
+
+/** Näppäilyvirheen tunnistus: same = sama aika molemmissa (ei tallenneta), short / long = tarkistuspyyntö. */
+export function nightIssue(bedtime: HHmm, wake: HHmm): 'same' | 'short' | 'long' | null {
+  if (bedtime === wake) return 'same';
+  const min = nightMinutes(bedtime, wake);
+  return min < NIGHT_ODD_MIN ? 'short' : min > NIGHT_ODD_MAX ? 'long' : null;
+}
+
+export const NIGHT_ISSUE_TEXT = {
+  same: 'Nukkumaanmeno ja herätys ovat sama aika.',
+  short: 'Yö on hyvin lyhyt. Tarkista ajat.',
+  long: 'Yö on hyvin pitkä. Tarkista ajat.',
+} as const;
 
 export const hasNight = (l?: Pick<SleepLog, 'bedtime' | 'wake'>): l is Pick<SleepLog, 'bedtime' | 'wake'> & { bedtime: HHmm; wake: HHmm } =>
   !!l?.bedtime && !!l?.wake;
@@ -99,11 +112,8 @@ export const recText = (rec: SleepRec) => `${rec.minH}–${rec.maxH} h`;
 
 export const ENERGY_LABEL: Record<Energy, string> = { 1: 'Väsynyt', 2: 'Ok', 3: 'Pirteä' };
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const fromMin = (m: number) => {
-  const x = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
-};
+/** Kellonaika viiden minuutin tarkkuudella. */
+const fromMin = (m: number): HHmm => fromMinutes(Math.round(m / 5) * 5);
 
 /** Oletusyö ilman aiempia kirjauksia: herätys 7.00 ja nukkumaanmeno suositusvälin keskikohdan mukaan (15 min tarkkuus). */
 export function defaultNight(rec: SleepRec | null): { bedtime: HHmm; wake: HHmm } {
@@ -126,6 +136,19 @@ export function rhythmNight(rhythm: SleepRhythm | undefined, date: ISODate): Sle
 export function rhythmFromTwo(weekday: SleepRhythmNight, weekend: SleepRhythmNight): SleepRhythm {
   return { days: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ ...(i < 5 ? weekday : weekend) })) };
 }
+
+/**
+ * Unirytmin oletusajat iän mukaan (1.1.218: 13–17-vuotiaille omat ajat; aiemmin sama 10,5 tunnin yö kuin alakoululaisella
+ * oli yli suosituksen). Yön pituus osuu suositusväliin.
+ */
+export function defaultRhythm(rec: SleepRec | null, adult = false): SleepRhythm {
+  if (rec ? rec.minH <= 7 : adult) return rhythmFromTwo({ bedtime: '22:30', wake: '06:30' }, { bedtime: '23:00', wake: rec?.maxH === 8 ? '07:00' : '08:00' });
+  if (rec?.minH === 8) return rhythmFromTwo({ bedtime: '22:00', wake: '07:00' }, { bedtime: '23:00', wake: '08:30' });
+  return rhythmFromTwo({ bedtime: '20:30', wake: '07:00' }, { bedtime: '21:30', wake: '08:00' });
+}
+
+/** Aamuyöllä (ennen klo 4) meneillään oleva yö ei ole vielä ohi: kuittaus kysytään vasta sen jälkeen (1.1.218). */
+export const NIGHT_ENDS_MIN = 4 * 60;
 
 export type PrefillSource = 'rhythm' | 'same' | 'last' | 'default';
 
@@ -288,14 +311,14 @@ export function bedtimeAdvice(
       const start = e.start && CLOCK_RE.test(e.start) ? e.start : undefined;
       if (!depart && !start) return null;
       const lead = depart ? morningMin : prepMin;
-      return { e: { ...e, start, depart }, lead, byDepart: !!depart, wake: Math.floor((toMin((depart ?? start)!) - lead) / 5) * 5 };
+      return { e: { ...e, start, depart }, lead, byDepart: !!depart, wake: Math.floor((toMinutes((depart ?? start)!) - lead) / 5) * 5 };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
     .sort((a, b) => a.wake - b.wake)[0];
   if (!need) return null;
   const wakeBy = need.wake;
   // Vähintään vartin aikaistus; muutaman minuutin ero ei ole suosituksen arvoinen.
-  if (wakeBy < 0 || wakeBy > toMin(usual.wake) - MIN_EARLIER) return null;
+  if (wakeBy < 0 || wakeBy > toMinutes(usual.wake) - MIN_EARLIER) return null;
   const usualNight = nightMinutes(usual.bedtime, usual.wake);
   const recNight = rec.minH * 60 - (rec.withNaps ? usual.napMin ?? 90 : 0);
   const nightMin = Math.max(usualNight, recNight);
@@ -310,4 +333,42 @@ export function bedtimeAdvice(
     byDepart: need.byDepart,
     fromRec: recNight > usualNight,
   };
+}
+
+/** Suositeltu nukkumaanmeno on jo ohi (1.1.218): kuluvan illan minuutit suosituksesta; muuten 0. Aamuyön aika on seuraavaa vuorokautta. */
+export function bedtimeLateMin(bedtime: HHmm, nowMin: number): number {
+  const bed = toMinutes(bedtime);
+  return Math.max(0, nowMin - (bed < 12 * 60 ? bed + 1440 : bed));
+}
+
+// ---------- jaksaminen ja liikunta (1.1.218) ----------
+
+export interface EnergyDay {
+  date: ISODate;
+  energy?: Energy;
+  /** Kirjattu oma liikunta (min). */
+  minutes: number;
+}
+
+export interface EnergyActivity {
+  days: EnergyDay[];
+  /** Merkityt päivät jaksamisen mukaan: määrä ja tavallinen liikunta (mediaani, min: yksi turnauspäivä ei vääristä). */
+  by: Record<Energy, { days: number; typicalMin: number }>;
+  rated: number;
+}
+
+/**
+ * Jaksaminen ja saman päivän kirjattu liikunta rinnakkain. Pelkkä havainto: ei tulkintaa eikä syy-yhteyttä.
+ * `unfinished` (kuluva päivä) näkyy päivissä, mutta ei ole mukana tasojen tavallisessa liikunnassa.
+ */
+export function energyActivity(logs: SleepLog[], minutesOn: (d: ISODate) => number, from: ISODate, to: ISODate, unfinished?: ISODate): EnergyActivity {
+  const energyOn = new Map(logs.filter((l) => !l.deletedAt && l.energy).map((l) => [l.date, l.energy!]));
+  const days = datesBetween(from, to).map((date) => ({ date, minutes: minutesOn(date), ...(energyOn.has(date) ? { energy: energyOn.get(date)! } : {}) }));
+  const of = (e: Energy) => {
+    const mins = days.filter((d) => d.energy === e && d.date !== unfinished).map((d) => d.minutes).sort((a, b) => a - b);
+    const mid = Math.floor(mins.length / 2);
+    return { days: mins.length, typicalMin: !mins.length ? 0 : mins.length % 2 ? mins[mid] : (mins[mid - 1] + mins[mid]) / 2 };
+  };
+  const by = { 1: of(1), 2: of(2), 3: of(3) };
+  return { days, by, rated: by[1].days + by[2].days + by[3].days };
 }

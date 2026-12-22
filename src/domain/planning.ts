@@ -53,7 +53,7 @@ export function templateItemDates(
 
 /** Uusi avoin suunnitelma pohjariviltä; tunniste p:<templateItemId>:<date>. */
 export function newPlanned(
-  item: Pick<TemplateItem, 'id' | 'profileId' | 'activityTypeId' | 'durationMin' | 'startTime' | 'label' | 'intensityPreset'>,
+  item: Pick<TemplateItem, 'id' | 'profileId' | 'activityTypeId' | 'durationMin' | 'startTime' | 'departTime' | 'label' | 'intensityPreset'>,
   date: ISODate,
   ts: Timestamp,
   by: DeviceId,
@@ -71,6 +71,7 @@ export function newPlanned(
     updatedBy: by,
   };
   if (item.startTime) p.startTime = item.startTime;
+  if (item.departTime) p.departTime = item.departTime;
   if (item.label) p.label = item.label;
   if (item.intensityPreset) p.intensityPreset = item.intensityPreset;
   return p;

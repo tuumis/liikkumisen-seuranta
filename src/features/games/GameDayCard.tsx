@@ -8,7 +8,7 @@
 // Paikalla? (1.1.159): ennen päivän ensimmäistä peliä pelaajasirun napautus merkitsee poissa olevaksi (tai takaisin),
 // ja suunnitelma lasketaan uudelleen kuten peluutuksessa; Kumoa palauttaa edellisen.
 
-import { clockText } from '../../domain/clock';
+import { clockText, toMinutes } from '../../domain/clock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
@@ -29,11 +29,10 @@ import { today as todayFn } from '../../ui/today';
 import { useToast } from '../../ui/Toast';
 import { subscribeGameEntry } from '../desktop/settings';
 import { FriendlyEntry, useTodayFriendlies, type FriendlyEntryData } from './FriendlyDay';
-import { GameClock } from './GameClock';
+import { GameClock, LineupView, TacticsBoard } from './lazyPanels';
 import { historyLine, useGameRows } from './OpponentHistory';
-import { TacticsBoard } from './TacticsBoard';
 import { dayPointNow, pruneLineupStorage, savePresent } from './lineupEdit';
-import { LineupView, useLineupIds } from './LineupView';
+import { useLineupIds } from './lineupShared';
 import { PitchBoard, positionsFor, type SimPlayer } from './LineupSimulation';
 import { GameForm, hasResult, PLAYED_TEXT, useTodayGames, type DayGameEntry } from './TournamentDay';
 
@@ -53,10 +52,6 @@ export function LineupHost({ profile, open, onChange }: { profile: Profile; open
 const nowMin = () => {
   const d = new Date();
   return d.getHours() * 60 + d.getMinutes();
-};
-const toMin = (t: string) => {
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + (m || 0);
 };
 
 interface DayItem {
@@ -220,7 +215,7 @@ function DayCard({
   const timed = !!clock || times.some(Boolean);
   const gi = Math.min(state.current, n - 1);
   // Ilman pelikelloa: alkamisaika on ohi, mutta peli ei ole vielä päättynyt.
-  const startedNoClock = state.phase === 'before' && !!times[gi] && toMin(times[gi]!) <= nowMin();
+  const startedNoClock = state.phase === 'before' && !!times[gi] && toMinutes(times[gi]!) <= nowMin();
   const running = state.phase === 'live' || state.phase === 'paused' || startedNoClock;
   const oppOf = (i: number) => results[i]?.opponent ?? (single ? fx?.opponent : fx?.games?.[i]?.opponent);
   const label = (i: number) => {

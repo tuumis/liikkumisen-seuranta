@@ -3,6 +3,8 @@
 // Kuukautta vaihdetaan nuolilla, "Tämä kuukausi" -painikkeella tai puhelimella pyyhkäisemällä.
 
 import { useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useDayRollover } from '../../ui/today';
+import { departText, fromMinutes, toMinutes } from '../../domain/clock';
 import { addDays } from '../../domain/dates';
 import { HOME_AWAY_LABEL, OUTCOME_LABEL } from '../../domain/football';
 import { addMonths, clashes, clockText, eventTitle, gridRange, isSubdued, teamNameFor, windowText, KIND_ICON, KIND_LABEL, monthGrid, monthKeyOf, type CalEvent, type MonthKey } from '../../domain/monthCalendar';
@@ -31,7 +33,7 @@ export const monthTitle = (m: MonthKey) => {
 /** Tapahtuman väri tilan mukaan (tuleva, tulos puuttuu, tulos, ei pelattu, treeni). */
 export function chipClass(e: CalEvent): string {
   if (isSubdued(e)) return 'text-slate-500 ring-slate-200';
-  if (e.state === 'skipped') return 'text-slate-400 line-through ring-slate-200';
+  if (e.state === 'skipped') return 'text-slate-500 line-through ring-slate-200';
   if (e.state === 'pending') return 'bg-amber-50 text-amber-900 ring-amber-200';
   if (e.state === 'played') {
     if (e.outcome === 'W') return 'bg-green-100 text-green-900 ring-green-200';
@@ -53,12 +55,13 @@ function chipText(e: CalEvent): string {
 function detailLine(e: CalEvent, team?: string): string {
   if (e.kind === 'note') {
     const end = e.time && e.durationMin !== undefined ? endClock(e.time, e.durationMin) : undefined;
-    return [KIND_LABEL.note, noteTimeText({ startTime: e.time, endTime: end }), e.location, e.family && 'Koko perhe'].filter(Boolean).join(' · ');
+    return [KIND_LABEL.note, noteTimeText({ startTime: e.time, endTime: end }), departText(e.departTime), e.location, e.family && 'Koko perhe'].filter(Boolean).join(' · ');
   }
   const parts: (string | undefined | false)[] = [
     e.kind !== 'training' && KIND_LABEL[e.kind],
     team,
     e.time && `klo ${hhmm(e.time)}`,
+    departText(e.departTime),
     e.arrival && e.state !== 'played' && `paikalla ${hhmm(e.arrival)}`,
     e.durationMin !== undefined && e.kind === 'training' && `${e.durationMin} min`,
     e.series,
@@ -69,10 +72,7 @@ function detailLine(e: CalEvent, team?: string): string {
 }
 
 /** Päättymisaika alusta ja kestosta ("14:30" + 45 → "15:15"). */
-function endClock(start: string, min: number): string {
-  const m = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5)) + min;
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-}
+const endClock = (start: string, min: number): string => fromMinutes(toMinutes(start) + min);
 
 const STATE_NOTE: Partial<Record<CalEvent['state'], string>> = { pending: 'Tulos puuttuu', skipped: 'Ei pelattu' };
 
@@ -97,6 +97,7 @@ export function MonthCalendar({
   side?: ReactNode;
 }) {
   const [selected, setSelected] = useState<ISODate | undefined>(() => (month === monthKeyOf(today) ? today : undefined));
+  useDayRollover(today, (prev) => setSelected(selected === prev ? today : selected));
   const [trainings, setTrainings] = useStoredFlag('calendarTrainings', false);
   // Kalenterimerkinnät (27.11.2026): oletuksena mukana; muokkaus samasta paneelista kuin Viikko-näkymässä.
   const [notesOn, setNotesOn] = useStoredFlag('calendarNotes', true);
@@ -425,7 +426,7 @@ function DayCell({
       <button type="button" onClick={onSelect} className="absolute inset-0 rounded-none hover:bg-green-50/40" aria-label={label} aria-pressed={selected} />
       <div className="pointer-events-none relative flex items-center justify-between">
         <span
-          className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${today ? 'bg-green-700 text-white' : inMonth ? 'text-slate-800' : 'text-slate-400'}`}
+          className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${today ? 'bg-green-700 text-white' : inMonth ? 'text-slate-800' : 'text-slate-500'}`}
         >
           {day}
         </span>

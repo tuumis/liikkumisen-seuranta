@@ -10,7 +10,8 @@ import { Button, Card, EmptyState } from '../../ui/components';
 import { formatDate } from '../../ui/format';
 import { categoryLabel, SKIP_REASON_LABEL } from '../../ui/labels';
 import { percent } from '../../ui/statusText';
-import { today as todayFn } from '../../ui/today';
+import { today as todayFn, useDayRollover } from '../../ui/today';
+import { weekAfterRollover } from '../../domain/dayRollover';
 import { DAY_BAR_TARGET } from '../week/WeekView';
 import { DailyMvpaChart, SERIES } from './DailyMvpaChart';
 import { GoalCard } from './GoalCard';
@@ -53,6 +54,7 @@ function readMode(): Mode {
 export function AnalysisView({ profile }: { profile?: Profile }) {
   const today = todayFn();
   const [weekStart, setWeekStart] = useState<ISODate>(() => startOfIsoWeek(today));
+  useDayRollover(today, (prev) => setWeekStart(weekAfterRollover(weekStart, prev, today)));
   const period = weekPeriod(weekStart);
   const report = useReport(profile, period);
   const wk = isoWeek(weekStart);

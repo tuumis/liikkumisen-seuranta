@@ -117,7 +117,7 @@ export function FootballSection({ profileId, week, onOpenGames }: { profileId: s
                 <div key={r.team.id} className="contents">
                   <dt className="truncate text-slate-600">
                     {shortTeamName(r.team, teams)}
-                    {r.group && <span className="text-slate-400"> · ryhmä</span>}
+                    {r.group && <span className="text-slate-500"> · ryhmä</span>}
                   </dt>
                   <dd className="text-right tabular-nums">
                     {[r.training.count ? `${many(r.training.count, 'treeni', 'treeniä')} · ${r.training.minutes} min` : '', many(r.games.games, 'peli', 'peliä')].filter(Boolean).join(' · ')}

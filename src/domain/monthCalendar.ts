@@ -2,7 +2,7 @@
 // ja päivän tapahtumat pelikalenterista, kirjatuista peleistä ja (valinnaisesti) treeneistä.
 // Puhdas laskenta: näkymä ja tuloste käyttävät samaa.
 
-import { clockText } from './clock';
+import { clockText, fromMinutes, toMinutes } from './clock';
 import { addDays, datesBetween, endOfIsoWeek, isoWeek, lastDayOfMonth, startOfIsoWeek, toISODate } from './dates';
 import { OUTCOME_LABEL } from './football';
 import { displayTeamName, parseTeamName } from './opponent';
@@ -82,6 +82,8 @@ export interface CalEvent {
   state: CalState;
   /** Aloitus (turnauksessa ensimmäinen peli, jos otteluohjelmassa on ajat). */
   time?: HHmm;
+  /** Lähtö kotoa (1.1.218: näkyy riveillä ja kalenteriviennissä). */
+  departTime?: HHmm;
   /** Paikalla-aika (peli: lämmittelyn mukaan; turnaus: suunnitelman alku, kun otteluohjelmassa on ajat). */
   arrival?: HHmm;
   /** Vastustaja, harjoituspelin vastustajat tai turnauksen nimi; treenissä treenin nimi. */
@@ -117,6 +119,7 @@ export interface CalTraining {
   id: string;
   date: ISODate;
   startTime?: HHmm;
+  departTime?: HHmm;
   durationMin: number;
   /** Tarkenne tai lajin nimi. */
   name: string;
@@ -219,6 +222,7 @@ export function monthEvents(input: MonthEventsInput): Map<ISODate, CalEvent[]> {
       kind,
       state,
       ...timesOf(kind, plan, f),
+      ...(plan.departTime ? { departTime: plan.departTime } : {}),
       title: titleOf(kind, f),
       opponents: opponentsOf(kind, f),
       location: f?.location,
@@ -272,10 +276,10 @@ export function monthEvents(input: MonthEventsInput): Map<ISODate, CalEvent[]> {
   }
 
   for (const t of input.trainings ?? []) {
-    add({ key: t.id, date: t.date, kind: 'training', state: 'planned', time: t.startTime, title: t.name, durationMin: t.durationMin, ...(t.teamId ? { teamId: t.teamId } : {}) });
+    add({ key: t.id, date: t.date, kind: 'training', state: 'planned', time: t.startTime, title: t.name, durationMin: t.durationMin, ...(t.departTime ? { departTime: t.departTime } : {}), ...(t.teamId ? { teamId: t.teamId } : {}) });
   }
   for (const n of input.notes ?? []) {
-    const dur = n.startTime && n.endTime ? toMin(n.endTime) - toMin(n.startTime) : undefined;
+    const dur = n.startTime && n.endTime ? toMinutes(n.endTime) - toMinutes(n.startTime) : undefined;
     add({
       key: n.id,
       date: n.date,
@@ -283,6 +287,7 @@ export function monthEvents(input: MonthEventsInput): Map<ISODate, CalEvent[]> {
       state: 'planned',
       title: n.title,
       ...(n.startTime ? { time: n.startTime } : {}),
+      ...(n.departTime ? { departTime: n.departTime } : {}),
       ...(dur !== undefined ? { durationMin: dur } : {}),
       ...(n.location ? { location: n.location } : {}),
       ...(n.memo ? { memo: n.memo } : {}),
@@ -345,9 +350,6 @@ export function mergeProfileEvents(byProfile: { profileId: UUID; events: Readonl
   return out;
 }
 
-const toMin = (t: HHmm) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const fromMin = (m: number): HHmm => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-
 /**
  * Tapahtuman aikaikkuna minuutteina: alku = paikalla-aika tai aloitus, loppu = suunnitelman alku + kesto
  * (pelissä aloitus, turnauksessa paikalla-aika, kun otteluohjelmassa on ajat). Ilman aikaa undefined (koko päivä).
@@ -356,9 +358,9 @@ export function eventWindow(e: Pick<CalEvent, 'kind' | 'time' | 'arrival' | 'dur
   const first = e.arrival ?? e.time;
   if (!first) return undefined;
   const planStart = e.kind === 'tournament' && e.arrival ? e.arrival : (e.time ?? e.arrival)!;
-  const start = toMin(first);
+  const start = toMinutes(first);
   // Kalenterimerkintä ilman päättymisaikaa: tunti.
-  const end = Math.max(start + 15, toMin(planStart) + (e.durationMin ?? (e.kind === 'note' ? 60 : 90)));
+  const end = Math.max(start + 15, toMinutes(planStart) + (e.durationMin ?? (e.kind === 'note' ? 60 : 90)));
   return { start, end };
 }
 
@@ -366,7 +368,7 @@ export function eventWindow(e: Pick<CalEvent, 'kind' | 'time' | 'arrival' | 'dur
 export function windowText(e: Pick<CalEvent, 'kind' | 'time' | 'arrival' | 'durationMin'>): string {
   const w = eventWindow(e);
   if (!w) return 'aika auki';
-  return `${clockText(fromMin(w.start))}–${clockText(fromMin(Math.min(w.end, 24 * 60 - 1)))}`;
+  return `${clockText(fromMinutes(w.start))}–${clockText(fromMinutes(Math.min(w.end, 24 * 60 - 1)))}`;
 }
 
 /**

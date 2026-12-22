@@ -3,10 +3,11 @@
 // Sisaruksen samana päivänä ollut peli siirtyy mukana, jotta perheen kalenterin päällekkäisyysesimerkki säilyy
 // (1.1.166, auditoinnin B7).
 
+import { fromMinutes } from '../domain/clock';
 import { db as appDb, type AppDB } from '../db/schema';
 import type { ISODate, UUID } from '../domain/types';
 
-const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const hhmm = fromMinutes;
 
 /** Pelien alkuajat: ensimmäinen puolen tunnin päästä (5 min tarkkuudella), väli 1 h 40 min, viimeinen viimeistään 23.30. */
 export function demoGameTimes(nowMin: number, games: number): string[] {

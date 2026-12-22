@@ -8,7 +8,9 @@ import {
   clockFi,
   durationText,
   ENERGY_LABEL,
+  hasNight,
   missedNights,
+  NIGHT_ENDS_MIN,
   PREFILL_TEXT,
   prefillNight,
   recText,
@@ -25,15 +27,19 @@ import { EnergyIcon } from './EnergyIcon';
 import { Button, Card } from '../../ui/components';
 import { formatDate } from '../../ui/format';
 import { useToast } from '../../ui/Toast';
+import { useMinuteTick } from '../review/unconfirmed';
 
 /**
  * `side` (1.1.214, kuittaamaton 1.1.215): leveällä näytöllä kortti on sivupalstan yläosassa tiiviinä: kuittaamaton
  * yö kahdella rivillä ja pienillä painikkeilla, kuitattu yö palkkina.
  */
-export function SleepCard({ profile, today, onEdit, side = false }: { profile: Profile; today: ISODate; onEdit: (date: ISODate) => void; side?: boolean }) {
+export function SleepCard({ profile, today: calendarDay, onEdit, side = false }: { profile: Profile; today: ISODate; onEdit: (date: ISODate) => void; side?: boolean }) {
   const toast = useToast();
-  const logs = useLiveQuery(() => repo.sleepInRange(profile.id, addDays(today, -35), today), [profile.id, today]);
+  const now = useMinuteTick();
+  const logs = useLiveQuery(() => repo.sleepInRange(profile.id, addDays(calendarDay, -36), calendarDay), [profile.id, calendarDay]);
   if (!profile.sleep || !logs) return null;
+  // Aamuyöllä uutta yötä ei vielä kysytä (1.1.218): kortti näyttää edellisen päivän, kunnes kello on neljä tai yö on kirjattu.
+  const today = now < NIGHT_ENDS_MIN && !hasNight(logs.find((l) => l.date === calendarDay)) ? addDays(calendarDay, -1) : calendarDay;
   const rec = sleepRecommendation(profile, today);
   const naps = tracksNaps(profile, today);
   const log = logs.find((l) => l.date === today);

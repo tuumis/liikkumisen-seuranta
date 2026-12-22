@@ -176,6 +176,8 @@ export interface TemplateItem extends SyncFields {
   activityTypeId: UUID;
   weekdays: Weekday[];
   startTime?: HHmm;
+  /** Lähtö kotoa (1.1.218): siirtyy suunniteltuihin kertoihin ja nukkumaanmenosuositukseen. */
+  departTime?: HHmm;
   durationMin: number;
   validFrom: ISODate;
   validTo?: ISODate; // esim. syyskausi; mukaan luettu päivä

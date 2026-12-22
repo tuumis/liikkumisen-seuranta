@@ -4,7 +4,7 @@
 // arkiliikunnalle (vahvista arvio). Päivän alla suositusmerkit (rasittava, lihas, luusto).
 // PC:llä valittavat lisäsarakkeet (tehot, jalkapallo, kommentit); summat minuutteina tai tunteina.
 
-import { clockText } from '../../domain/clock';
+import { clockText, departText } from '../../domain/clock';
 import { presetText } from '../../domain/intensity';
 import { TypeGlyph } from '../../ui/TypeGlyph';
 import { useEffect, useRef, useState } from 'react';
@@ -310,7 +310,7 @@ export function DayTable({
                 <tr
                   key={r.date}
                   data-today-row={r.isToday || undefined}
-                  className={`border-t border-slate-200/70 align-top ${r.isToday ? 'bg-[var(--surface-sage)]' : ''} ${r.flag ? 'bg-[var(--surface-sunk)] text-slate-500 [&_td]:opacity-60' : ''}`}
+                  className={`border-t border-slate-200/70 align-top ${r.isToday ? 'bg-[var(--surface-sage)]' : ''} ${r.flag ? 'bg-[var(--surface-sunk)] text-slate-500 [&_td]:opacity-85' : ''}`}
                 >
                   <th scope="row" className="p-0 text-left font-normal">
                     <button type="button" onClick={() => onOpenMenu(r.date)} className="press flex w-full flex-col items-start px-3 py-2.5 text-left" aria-label={`Päivän ${dayLabel(r.date)} toiminnot`}>
@@ -361,14 +361,15 @@ export function DayTable({
                             <button
                               type="button"
                               onClick={(e) => morphOpen(e.currentTarget, () => onPlanOpen(p))}
-                              className={`${chip} border border-dashed border-slate-300 text-slate-500 ${skipped ? 'line-through opacity-70' : ''}`}
-                              title={`Suunniteltu: ${t?.name ?? ''} ${p.durationMin} min${skipped ? ' (ei tehty)' : ` · teho: ${presetText(p.intensityPreset)}`}`}
+                              className={`${chip} border border-dashed border-slate-300 text-slate-500 ${skipped ? 'line-through' : ''}`}
+                              title={`Suunniteltu: ${t?.name ?? ''}${p.startTime ? ` klo ${clockText(p.startTime)}` : ''}${p.departTime ? `, ${departText(p.departTime)}` : ''} ${p.durationMin} min${skipped ? ' (ei tehty)' : ` · teho: ${presetText(p.intensityPreset)}`}`}
                             >
                               <span aria-hidden className="grayscale-[0.6]">
                                 <TypeGlyph t={t} />
                               </span>
                               <span className="truncate">{shortName(p, t)}</span>
                               <span className="tabular-nums">{p.durationMin}</span>
+                              {p.departTime && !skipped && <span className="tabular-nums">· {departText(p.departTime)}</span>}
                             </button>
                             {!skipped && !r.isFuture && (
                               <button type="button" onClick={() => confirmWithFeedback(p)} className={tick} aria-label={`Tehty kuten suunniteltu: ${t?.name ?? ''}`} title="Tehty kuten suunniteltu">
@@ -414,6 +415,7 @@ export function DayTable({
                           <IconCalendarClock size="0.9rem" />
                           <span className="truncate font-medium">{n.title}</span>
                           {n.startTime && <span className="tabular-nums font-medium">{clockText(n.startTime)}</span>}
+                          {n.departTime && <span className="tabular-nums">· {departText(n.departTime)}</span>}
                         </button>
                       ))}
                       <button
@@ -468,7 +470,7 @@ export function DayTable({
                     {!r.isFuture && (r.hours?.actualMin ?? 0) > 0 ? (
                       <span className="stat text-[15px] text-slate-900">{fmtUnit(r.hours!.actualMin, unit)}</span>
                     ) : r.isFuture && !r.flag && (r.hours?.forecastMin ?? 0) > 0 ? (
-                      <span className="text-xs tabular-nums text-slate-400" title="Ennuste: suunnitellut kerrat ja arkiliikunnan arvio">
+                      <span className="text-xs tabular-nums text-slate-500" title="Ennuste: suunnitellut kerrat ja arkiliikunnan arvio">
                         ~{fmtUnit(r.hours!.forecastMin, unit)}
                       </span>
                     ) : (
@@ -528,7 +530,7 @@ export function DayTable({
               <td className="px-1 py-2.5 text-right tabular-nums text-slate-900">
                 {fmtUnit(sum.total, unit)}
                 {hasFuture && sum.forecast > sum.total && (
-                  <span className="block font-medium text-slate-400" title="Ennuste koko viikolle">
+                  <span className="block font-medium text-slate-500" title="Ennuste koko viikolle">
                     ~{fmtUnit(sum.forecast, unit)}
                   </span>
                 )}

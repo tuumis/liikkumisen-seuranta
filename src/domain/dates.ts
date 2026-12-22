@@ -47,6 +47,12 @@ export function diffDays(a: ISODate, b: ISODate): number {
   return epochDay(b) - epochDay(a);
 }
 
+/** Päivä vientitiedostoihin: "2026-09-05" → "5.9.2026". */
+export function dateText(d: ISODate): string {
+  const [y, m, day] = d.split('-');
+  return `${Number(day)}.${Number(m)}.${y}`;
+}
+
 export function maxDate(a: ISODate, b?: ISODate): ISODate {
   return b !== undefined && b > a ? b : a;
 }

@@ -1,6 +1,7 @@
 // Pelipäivän tila (1.1.153): missä mennään päivän peleissä. Ensisijaisesti pelikellon tallennetusta tilasta
 // (kello tietää käynnissä olevan pelin), muuten otteluohjelman kellonajoista.
 
+import { toMinutes } from './clock';
 import { clockTime, type ClockState } from './gameClock';
 
 export interface DayGame {
@@ -19,11 +20,6 @@ export interface DayState {
   /** Pelikellon aika (s), kun peli on käynnissä tai tauolla. */
   t?: number;
 }
-
-const toMin = (hhmm: string): number => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + (m || 0);
-};
 
 export function gameDayState(games: DayGame[], clock: ClockState | undefined, nowMs: number, nowMin: number): DayState {
   const n = games.length;
@@ -48,7 +44,7 @@ function timeState(games: DayGame[], nowMin: number): DayState | undefined {
   const n = games.length;
   const timed = games.some((g) => g.time);
   if (!timed) return undefined;
-  const idx = games.findIndex((g) => g.time && toMin(g.time) + g.seconds / 60 > nowMin);
+  const idx = games.findIndex((g) => g.time && toMinutes(g.time) + g.seconds / 60 > nowMin);
   return idx >= 0 ? { current: idx, phase: 'before' } : { current: n - 1, phase: 'done' };
 }
 
@@ -61,7 +57,7 @@ export function dayGameStatus(i: number, s: DayState): 'played' | 'now' | 'later
 /** Minuutit alkuun ("45 min", "1 h 5 min"); undefined, jos aika on ohi tai puuttuu. */
 export function untilLabel(time: string | undefined, nowMin: number): string | undefined {
   if (!time) return undefined;
-  const d = toMin(time) - nowMin;
+  const d = toMinutes(time) - nowMin;
   if (d <= 0) return undefined;
   return d >= 60 ? `${Math.floor(d / 60)} h${d % 60 ? ` ${d % 60} min` : ''}` : `${d} min`;
 }

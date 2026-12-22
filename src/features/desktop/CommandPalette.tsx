@@ -11,7 +11,7 @@ import { formatDate } from '../../ui/format';
 import { IconSearch } from '../../ui/icons';
 import { setThemeChoice, useIsDark } from '../../ui/theme';
 import { today as todayFn } from '../../ui/today';
-import { SETTINGS_SECTIONS, type SettingsSectionId } from '../settings/SettingsView';
+import { SETTINGS_SECTIONS, type SettingsSectionId } from '../settings/sections';
 import type { AppCommand } from './commands';
 import { openFeedback } from '../help/feedback';
 

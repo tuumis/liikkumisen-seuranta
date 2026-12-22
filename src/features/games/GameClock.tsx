@@ -22,7 +22,7 @@ import { useDialogFocus } from '../../ui/dialogFocus';
 import { IconBoard, IconCheck, IconChevronDown, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconUsers, IconVolume, IconVolumeOff } from '../../ui/icons';
 import { lockScroll, unlockScroll } from '../../ui/Sheet';
 import { playSound } from '../../ui/sound';
-import { gamesOf } from './LineupView';
+import { gamesOf } from './lineupShared';
 import { TOKEN_COLOR } from './LineupSimulation';
 import { TacticsBoard } from './TacticsBoard';
 

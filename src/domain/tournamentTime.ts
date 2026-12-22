@@ -3,6 +3,7 @@
 // Pelien väliset odotukset eivät ole mukana, koska tehoarvio lasketaan kestosta.
 
 import type { Fixture, GameFormat, HHmm, PlannedSession, ScheduledGame } from './types';
+import { fromMinutes } from './clock';
 import { hhmmToMin, planEndMin, type EndOf } from './reminders';
 
 /**
@@ -60,10 +61,7 @@ export function tournamentDuration(t: TournamentTiming): number {
   return Math.max(0, t.games) * (Math.max(0, t.warmupMin) + Math.max(0, t.gameLengthMin)) + Math.max(0, t.cooldownMin);
 }
 
-const fmt = (m: number): HHmm => {
-  const x = ((m % 1440) + 1440) % 1440;
-  return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` as HHmm;
-};
+const fmt = (m: number): HHmm => fromMinutes(m);
 
 const gameStarts = (games: ScheduledGame[]) =>
   games

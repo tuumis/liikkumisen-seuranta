@@ -144,3 +144,45 @@ describe('lähtöaika nukkumaanmenosuosituksessa (1.1.214)', () => {
     expect(bedtimeAdvice([{ title: 'X', depart: '07:00' }], { bedtime: '21:00', wake: '08:00' }, rec, 90, 30)?.wakeBy).toBe('06:30');
   });
 });
+
+describe('tarkennukset (1.1.218)', () => {
+  it('näppäilyvirheet: sama aika, hyvin lyhyt ja hyvin pitkä yö', async () => {
+    const { nightIssue } = await import('./sleep');
+    expect(nightIssue('21:00', '21:00')).toBe('same');
+    expect(nightIssue('07:00', '20:30')).toBeNull(); // 13 h 30 min: vielä mahdollinen pienelle lapselle
+    expect(nightIssue('07:00', '22:30')).toBe('long');
+    expect(nightIssue('05:00', '07:00')).toBe('short');
+    expect(nightIssue('20:30', '07:00')).toBeNull();
+  });
+  it('unirytmin oletus osuu ikäsuositukseen', async () => {
+    const { defaultRhythm } = await import('./sleep');
+    for (const year of [2022, 2017, 2011, 1985, 1950]) {
+      const rec = sleepRecommendation(p(year), '2026-12-15')!;
+      for (const d of defaultRhythm(rec).days) expect(sleepStatus(nightMinutes(d.bedtime, d.wake), rec), `${year} ${d.bedtime}`).toBe('within');
+    }
+    expect(nightMinutes(defaultRhythm(sleepRecommendation(p(2011), '2026-12-15')).days[0].bedtime, '07:00')).toBe(540);
+    expect(defaultRhythm(null, true).days[0]).toEqual({ bedtime: '22:30', wake: '06:30' });
+  });
+  it('suositeltu nukkumaanmeno ohi: illalla ja puolenyön jälkeinen suositus', async () => {
+    const { bedtimeLateMin } = await import('./sleep');
+    expect(bedtimeLateMin('20:30', 20 * 60)).toBe(0);
+    expect(bedtimeLateMin('20:30', 21 * 60 + 15)).toBe(45);
+    expect(bedtimeLateMin('00:30', 23 * 60)).toBe(0);
+  });
+  it('jaksaminen ja saman päivän liikunta: tavallinen määrä (mediaani) tasoittain', async () => {
+    const { energyActivity } = await import('./sleep');
+    const logs = [log('2026-12-01', undefined, undefined, { energy: 3 }), log('2026-12-02', undefined, undefined, { energy: 3 }), log('2026-12-03', undefined, undefined, { energy: 1 }), log('2026-12-04', undefined, undefined, { energy: 1, deletedAt: 'x' })];
+    const min: Record<string, number> = { '2026-12-01': 90, '2026-12-02': 30, '2026-12-04': 60 };
+    const a = energyActivity(logs, (d) => min[d] ?? 0, '2026-12-01', '2026-12-05');
+    expect(a.days).toHaveLength(5);
+    expect(a.rated).toBe(3);
+    expect(a.by[3]).toEqual({ days: 2, typicalMin: 60 });
+    expect(a.by[1]).toEqual({ days: 1, typicalMin: 0 });
+    // Kuluva päivä on vielä kesken: ei mukana tavallisessa määrässä.
+    expect(energyActivity(logs, (d) => min[d] ?? 0, '2026-12-01', '2026-12-03', '2026-12-03').by[1].days).toBe(0);
+    const three = ['2026-12-01', '2026-12-02', '2026-12-03'].map((d) => log(d, undefined, undefined, { energy: 2 }));
+    const m: Record<string, number> = { '2026-12-01': 60, '2026-12-02': 420, '2026-12-03': 75 };
+    expect(energyActivity(three, (d) => m[d], '2026-12-01', '2026-12-03').by[2].typicalMin).toBe(75);
+    expect(a.days[3]).toEqual({ date: '2026-12-04', minutes: 60 });
+  });
+});

@@ -81,7 +81,7 @@ export function DayStrip({
                     : `${future ? 'text-slate-600' : 'text-slate-800'} hover:bg-[var(--surface-sunk)]`
               }`}
             >
-              <span className="text-[11px] font-bold tracking-wider opacity-75">{wd}</span>
+              <span className="text-[11px] font-bold tracking-wider opacity-90">{wd}</span>
               <span className="stat text-[19px] font-semibold">{Number(d.date.slice(8, 10))}</span>
               <span className="flex h-4 items-center" aria-hidden>
                 {d.state === 'met' ? (

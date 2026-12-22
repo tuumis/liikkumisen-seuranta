@@ -79,8 +79,9 @@
   --color-slate-200: #e5e2d8;
   --color-slate-300: #d2cec1;
   --color-slate-400: #a5a89e;
-  --color-slate-500: #7a827b;
-  --color-slate-600: #5a645d;
+  /* 500: himmeä teksti; vähintään 4,5:1 myös upotetulla ja salviapinnalla (1.1.218). */
+  --color-slate-500: #636c65;
+  --color-slate-600: #535d56;
   --color-slate-700: #434f48;
   --color-slate-800: #33403a;
   --color-slate-900: #26342e;
@@ -140,7 +141,7 @@
   --line-strong: #d2cec1;
   --ink: #26342e;
   --ink-soft: #4a5750;
-  --ink-muted: #7a827b;
+  --ink-muted: #636c65;
   --forest: #244c3b;
   --forest-deep: #1a3a2d;
   --sage: #dce8dc;
@@ -980,6 +981,7 @@ html[data-bg] body::before {
 .dark .text-green-900 {
   color: var(--on-dark-accent);
 }
+.dark .text-amber-700,
 .dark .text-amber-800,
 .dark .text-amber-900,
 .dark .text-amber-950 {

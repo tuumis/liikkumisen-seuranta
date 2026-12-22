@@ -3,7 +3,9 @@
 // Tulokset ovat joukkueen tuloksia eivätkä vaikuta muihin mittareihin. Puhtaita funktioita.
 
 import { planAdherence } from './adherence';
-import { seasonPeriod, minDate } from './dates';
+import { fromMinutes, toMinutes } from './clock';
+import { csvCell } from './csv';
+import { dateText, seasonPeriod, minDate } from './dates';
 import type {
   ActivityType,
   HomeAway,
@@ -80,10 +82,9 @@ export const isTrainingSelf = (s: Pick<Session, 'linkedTo'>): boolean => !!s.lin
 /** Verryttelyn alkuaika: treenin alku − ennen-minuutit, tai treenin loppu, jos alkuverryttelyä ei ole. */
 export function trainingSelfStart(start: HHmm | undefined, durationMin: number, beforeMin: number): HHmm | undefined {
   if (!start) return undefined;
-  const [h, m] = start.split(':').map(Number);
-  const t = h * 60 + m + (beforeMin > 0 ? -beforeMin : durationMin);
+  const t = toMinutes(start) + (beforeMin > 0 ? -beforeMin : durationMin);
   if (t < 0 || t >= 24 * 60) return undefined;
-  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` as HHmm;
+  return fromMinutes(t);
 }
 
 /** Verryttelyn minuutit siistittyinä (0–180). */
@@ -303,7 +304,8 @@ export function gameRows(sessions: Session[], details: Map<UUID, FootballDetails
           playedMin: g.playedMin ?? playedMinOf(g.played, len, s.playShare),
           ...(g.playedMin === undefined && g.played === 'part' ? { playedEstimate: true as const } : {}),
           games: 1,
-          ...(fd.gameLengthMin ? { gameMin: fd.gameLengthMin } : {}),
+          // Pituus pelimuodon oletuksesta, kun peliaika tunnetaan (1.1.218); muuten peliaikaosuus jäi puuttumaan.
+          ...(fd.gameLengthMin || g.played || g.playedMin !== undefined ? { gameMin: len } : {}),
           ...(g.played ? { played: g.played } : {}),
           ...(g.time ? { time: g.time } : {}),
           ...(g.note ? { note: g.note } : {}),
@@ -719,15 +721,10 @@ export const trendRefDate = (period: Period, today: ISODate) => minDate(period.e
 
 /** Pelilista CSV:nä: UTF-8 BOM ja puolipiste-erotin, jotta suomenkielinen Excel avaa sen oikein (SPEC 8, 10). */
 export function gamesCsv(rows: GameRow[]): string {
-  const esc = (v: string | number | undefined) => {
-    const s = v === undefined || v === null ? '' : String(v);
-    return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   const header = ['Päivä', 'Tapahtuma', 'Peli nro', 'Oma joukkue', 'Vastustaja', 'Tehdyt', 'Päästetyt', 'Tulos', 'Pelatut min', 'Pelejä', 'Pelaajan maalit', 'Pelimuoto', 'Pelipaikka'];
   const lines = rows.map((r) => {
-    const [y, m, d] = r.date.split('-');
     return [
-      `${Number(d)}.${Number(m)}.${y}`,
+      dateText(r.date),
       r.kind === 'tournament' ? r.eventName ?? 'Turnaus' : r.kind === 'friendly' ? 'Harjoituspeli' : 'Peli',
       r.index,
       r.team,
@@ -741,7 +738,7 @@ export function gamesCsv(rows: GameRow[]): string {
       r.format,
       r.positions?.map((p) => POSITION_LABEL[p]).join(', '),
     ]
-      .map(esc)
+      .map(csvCell)
       .join(';');
   });
   return '﻿' + [header.join(';'), ...lines].join('\r\n') + '\r\n';

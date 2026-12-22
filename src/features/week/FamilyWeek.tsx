@@ -7,6 +7,7 @@
 import { useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { noteTimeText } from '../../domain/calendarNotes';
+import { departText } from '../../domain/clock';
 import { maxDate } from '../../domain/dates';
 import { farWeekPlanning, planningThroughForWeek } from '../../domain/planning';
 import { familyClashes, itemWindowText, monthItemDetail, monthItems, type MonthItem } from '../../domain/monthView';
@@ -131,7 +132,7 @@ export function FamilyWeek({
                 // Koko perheen merkinnät kaikkien profiilien sarakkeiden levyisenä rivinä (1.1.180).
                 <div role="cell" className="flex flex-wrap gap-1.5 border-l border-[var(--line)] px-1.5 pt-1.5" style={{ gridColumn: '2 / -1' }}>
                   {notes.map((n) => {
-                    const detail = [noteTimeText({ startTime: n.time, endTime: n.endTime }), n.location].filter(Boolean).join(' · ');
+                    const detail = [noteTimeText({ startTime: n.time, endTime: n.endTime }), departText(n.departTime), n.location].filter(Boolean).join(' · ');
                     return (
                       <button
                         key={n.key}

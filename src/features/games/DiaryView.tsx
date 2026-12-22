@@ -328,7 +328,7 @@ function DiaryTable({ entries, onOpen, activeId }: { entries: Entry[]; onOpen: (
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums text-slate-800">{r.goals ? `⚽ ${r.goals}` : ''}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600">{r.time ?? ''}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-amber-600">{r.rating ?? ''}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-amber-800">{r.rating ?? ''}</td>
                   <td className="px-3 py-2 text-slate-700">
                     <div className="line-clamp-2 min-w-[12rem]" title={r.comment}>
                       {r.comment ?? ''}
@@ -389,7 +389,7 @@ function DiaryEntry({ s, t, d, self, onDetails, active = false }: { s: Session; 
             {d?.playerGoals ? <span className="font-medium text-slate-800">⚽ {d.playerGoals}</span> : null}
             {d?.attendance === 'partial' && <span>osittain</span>}
             {d?.enjoyment && <span>{['', '🙁', '🙂', '😄'][d.enjoyment]} {ENJOYMENT_LABEL[d.enjoyment].toLowerCase()}</span>}
-            {d?.parentRating && <span className="text-amber-600">{'★'.repeat(d.parentRating)}</span>}
+            {d?.parentRating && <span className="text-amber-800">{'★'.repeat(d.parentRating)}</span>}
             {d?.focusTags.map((tag) => (
               <span key={tag} className="rounded-full bg-slate-100 px-1.5">
                 {focusTagLabel(tag)}

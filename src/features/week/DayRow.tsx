@@ -1,4 +1,4 @@
-import { clockText } from '../../domain/clock';
+import { clockText, departText } from '../../domain/clock';
 import type { ActivityType, CalendarNote, DayFlag, DayTotals, Fixture, FootballDetails, ISODate, PlannedSession, Session, UUID } from '../../domain/types';
 import { noteTimeText, repeatText } from '../../domain/calendarNotes';
 import { formatClock } from '../../domain/stopwatch';
@@ -165,7 +165,7 @@ export function DayRow({
       {/* Otsikkorivi on joka kortissa samanlainen (19.11.2026): päivä, nimi ja merkit, oikealla + ja ⋯.
           Päivän luvut ovat kortin alalaidan tietorivillä. */}
       <div {...press.handlers} className="no-callout grid select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 pb-1.5 pt-3">
-        <div className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-2xl leading-none ${isToday ? 'bg-green-700 text-white shadow-[0_6px_14px_-6px_rgb(var(--accent-rgb)/0.7)]' : isFuture ? 'bg-[var(--surface-sunk)] text-slate-400' : 'bg-[var(--surface-sunk)] text-slate-800'}`}>
+        <div className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-2xl leading-none ${isToday ? 'bg-green-700 text-white shadow-[0_6px_14px_-6px_rgb(var(--accent-rgb)/0.7)]' : isFuture ? 'bg-[var(--surface-sunk)] text-slate-500' : 'bg-[var(--surface-sunk)] text-slate-800'}`}>
           <span className="text-[10.5px] font-bold uppercase tracking-wider opacity-80">{weekday}</span>
           <span className="stat text-[17px] font-semibold">{dayNo}</span>
         </div>
@@ -311,10 +311,11 @@ export function DayRow({
             <li className="flex items-center gap-2 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 pr-1 dark:border-amber-800 dark:bg-amber-950/45">
               {(() => {
                 const pending = estimateRow.pendingMin > 0;
+                // Minuutit ensin (1.1.218): pitkä luettelo katkaisi ne pois näkyvistä puhelimella.
                 const parts = [
-                  ...estimateRow.confirmed.map((c) => `${c.name.toLowerCase()} ${c.min > 0 ? `${c.min} min` : 'ei tänä päivänä'} (vahvistettu)`),
+                  ...estimateRow.confirmed.map((c) => `${c.min > 0 ? `${c.min} min` : 'ei tänä päivänä'} ${c.name.toLowerCase()} (vahvistettu)`),
                   ...(pending
-                    ? [`${estimateRow.pendingCats.map((c) => categoryLabel(c, catGroup).toLowerCase()).join(', ')} ${estimateRow.pendingMin} min${estimateRow.confirmed.length ? ' (arvio)' : ''}`]
+                    ? [`${estimateRow.pendingMin} min${estimateRow.confirmed.length ? ' (arvio)' : ''}: ${estimateRow.pendingCats.map((c) => categoryLabel(c, catGroup).toLowerCase()).join(', ')}`]
                     : []),
                 ];
                 const body = (
@@ -330,7 +331,7 @@ export function DayRow({
                         Arkiliikunta{' '}
                         {pending ? <span className="font-medium text-amber-800">(arvio)</span> : <span className="font-medium text-green-800">· vahvistettu</span>}
                       </span>
-                      <span className="block truncate text-xs text-slate-500">
+                      <span className="line-clamp-2 text-xs text-slate-500">
                         {parts.join(' · ')}
                         {isFuture && ' · tarkistetaan päivänä'}
                       </span>
@@ -382,7 +383,7 @@ export function DayRow({
                       {skipped
                         ? `Ei tehty${p.skipReason ? ` · ${SKIP_REASON_LABEL[p.skipReason].toLowerCase()}` : ''}${p.skipNote ? ` · “${p.skipNote}”` : ''}`
                         : // Aika ja kesto ensin: pitkä vastustaja tai paikka katkaisi ne aiemmin pois näkyvistä (1.1.181).
-                          [`Suunniteltu${p.startTime ? ` klo ${clockText(p.startTime)}` : ''}`, `${p.durationMin} min`, ...fixtureParts(fixtures?.get(p.id), p.activityTypeId), ...(p.coaching ? ['valmennus'] : [])].join(' · ')}
+                          [`Suunniteltu${p.startTime ? ` klo ${clockText(p.startTime)}` : ''}`, ...(p.departTime ? [departText(p.departTime)] : []), `${p.durationMin} min`, ...fixtureParts(fixtures?.get(p.id), p.activityTypeId), ...(p.coaching ? ['valmennus'] : [])].join(' · ')}
                     </span>
                   </span>
                 </button>
@@ -405,14 +406,14 @@ export function DayRow({
                 type="button"
                 onClick={() => onNoteOpen?.(n)}
                 className="press flex w-full min-w-0 items-center gap-3 rounded-2xl px-2 py-1.5 text-left hover:bg-[color-mix(in_oklab,var(--surface-sunk)_70%,transparent)]"
-                aria-label={`Kalenterimerkintä: ${n.title}${n.startTime ? `, ${noteTimeText(n)}` : ''}`}
+                aria-label={`Kalenterimerkintä: ${n.title}${n.startTime ? `, ${noteTimeText(n)}` : ''}${n.departTime ? `, ${departText(n.departTime)}` : ''}`}
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl text-slate-500" aria-hidden>
                   <IconCalendarClock size="1.1rem" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-slate-700">{n.title}</span>
-                  <span className="block truncate text-xs text-slate-500">{[noteTimeText(n), n.location, repeatText(n), n.profileId ? undefined : 'Koko perhe'].filter(Boolean).join(' · ') || 'Muu merkintä'}</span>
+                  <span className="block truncate text-xs text-slate-500">{[noteTimeText(n), departText(n.departTime), n.location, repeatText(n), n.profileId ? undefined : 'Koko perhe'].filter(Boolean).join(' · ') || 'Muu merkintä'}</span>
                   {n.memo && <span className="block truncate text-xs italic text-slate-500">{n.memo}</span>}
                 </span>
               </button>
@@ -420,7 +421,7 @@ export function DayRow({
           ))}
         </ul>
       ) : (
-        <div className="px-4 pb-3 pl-[4.5rem] text-xs text-slate-400">{isFuture ? 'Ei suunnitelmia' : 'Ei kirjauksia'}</div>
+        <div className="px-4 pb-3 pl-[4.5rem] text-xs text-slate-500">{isFuture ? 'Ei suunnitelmia' : 'Ei kirjauksia'}</div>
       )}
         {totals && !isFuture && (logged > 0 || est > 0 || (hours?.actualMin ?? 0) > 0) && (
           <div className="mx-4 mb-3 mt-auto flex items-center gap-3 rounded-xl bg-[var(--surface-sunk)] px-3 py-1.5 ring-1 ring-inset ring-[var(--line)]">

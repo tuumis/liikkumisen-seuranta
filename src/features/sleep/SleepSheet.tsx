@@ -8,6 +8,8 @@ import { addDays } from '../../domain/dates';
 import {
   durationText,
   ENERGY_LABEL,
+  NIGHT_ISSUE_TEXT,
+  nightIssue,
   prefillNight,
   recText,
   sleepMinutes,
@@ -62,8 +64,11 @@ export function SleepSheet({ profile, date, onClose }: { profile: Profile; date:
   const min = bedtime && wake ? sleepMinutes({ bedtime, wake, napMin: nap }, naps) : null;
   const status = min !== null && rec ? sleepStatus(min, rec) : null;
 
+  // Näppäilyvirheet (1.1.218): samaa aikaa ei tallenneta, hyvin lyhyestä tai pitkästä yöstä huomautetaan.
+  const issue = bedtime && wake ? nightIssue(bedtime, wake) : null;
+
   async function save() {
-    if (!date || !bedtime || !wake) return;
+    if (!date || !bedtime || !wake || issue === 'same') return;
     const prev = await repo.saveSleep(profile.id, date, { bedtime, wake, napMin: naps ? nap || undefined : current?.napMin, energy });
     close();
     toast(`${profile.name}: uni tallennettu`, { label: 'Kumoa', run: () => repo.restoreSleep(profile.id, date, prev) });
@@ -122,7 +127,7 @@ export function SleepSheet({ profile, date, onClose }: { profile: Profile; date:
           )}
 
           <p className="text-sm text-slate-700" aria-live="polite">
-            {min !== null ? (
+            {min !== null && issue !== 'same' ? (
               <>
                 <strong className="font-semibold text-slate-900">{durationText(min)}</strong>
                 {naps && nap ? ' päiväunet mukaan lukien' : ''}
@@ -134,8 +139,9 @@ export function SleepSheet({ profile, date, onClose }: { profile: Profile; date:
                 )}
               </>
             ) : (
-              'Valitse nukkumaanmeno ja herätys.'
+              issue !== 'same' && 'Valitse nukkumaanmeno ja herätys.'
             )}
+            {issue && <span className={`block text-sm font-semibold ${issue === 'same' ? 'text-red-700' : 'text-amber-700'}`}>{NIGHT_ISSUE_TEXT[issue]}</span>}
           </p>
 
           <fieldset>
@@ -156,7 +162,7 @@ export function SleepSheet({ profile, date, onClose }: { profile: Profile; date:
           </fieldset>
 
           <div className="space-y-2">
-            <Button className="w-full" disabled={!bedtime || !wake} onClick={save}>
+            <Button className="w-full" disabled={!bedtime || !wake || issue === 'same'} onClick={save}>
               Tallenna
             </Button>
             {current && (

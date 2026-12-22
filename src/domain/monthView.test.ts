@@ -82,3 +82,15 @@ describe('pelin joukkue (1.1.181)', () => {
     expect(items.map((i) => `${i.key}:${i.teamId}`)).toEqual(['played:T2', 'g:T1']);
   });
 });
+
+describe('lähtö kotoa (1.1.218)', () => {
+  it('näkyy suunnitelman ja merkinnän tiedoissa', () => {
+    const list = monthItems({
+      sessions: [],
+      plans: [plan({ id: 'a', startTime: '09:00', departTime: '07:45' })],
+      notes: [{ id: 'n', date: '2026-11-21', title: 'Lääkäri', startTime: '14:00', departTime: '13:20', createdAt: 't', ...sync }],
+      types,
+    }).get('2026-11-21')!;
+    expect(list.map((i) => monthItemDetail(i))).toEqual(['klo 9.00 · lähtö 7.45 · 60 min', 'Muu merkintä · klo 14.00 · lähtö 13.20 · Koko perhe']);
+  });
+});

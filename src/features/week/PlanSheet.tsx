@@ -1,7 +1,7 @@
 // Yksittäisen suunnitelman toiminnot Viikko-näkymästä: kuittaus (kuten suunniteltu tai muulla
 // kestolla), tämän kerran muutos (kesto, kellonaika) myös etukäteen, ohitus syineen.
 
-import { clockText } from '../../domain/clock';
+import { clockText, departText } from '../../domain/clock';
 import { presetText } from '../../domain/intensity';
 import { useEffect, useState } from 'react';
 import type { HHmm, ActivityType, Fixture, PlannedSession, Session } from '../../domain/types';
@@ -81,7 +81,7 @@ export function PlanSheet({
   const [error, setError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [skipOnly, setSkipOnly] = useState(skipMode);
-  // Lähtö kotoa (1.1.214) vain, kun profiilissa unen seuranta.
+  // Lähtö kotoa (1.1.214), kun profiilissa on unen seuranta tai kerralla on jo lähtöaika (1.1.218).
   const sleepOn = useLiveQuery(async () => (plan ? !!(await repo.listProfiles({ includeArchived: true })).find((p) => p.id === plan.profileId)?.sleep : false), [plan?.profileId]);
   const stopwatch = useLiveQuery(async () => (plan ? ((await repo.listStopwatches()).find((x) => x.profileId === plan.profileId) ?? null) : null), [plan?.profileId]);
 
@@ -98,6 +98,7 @@ export function PlanSheet({
     setSkipOnly(skipMode);
   }, [plan, skipMode]);
   if (!plan) return null;
+  const departOn = !!sleepOn || !!plan.departTime;
   const future = plan.date > todayFn();
   const run = (f: () => Promise<void>) => async () => {
     await f();
@@ -123,7 +124,7 @@ export function PlanSheet({
     if (!d.success) return setError(d.error.issues[0].message);
     try {
       if (editDepart && editTime && editDepart > editTime) return setError('Lähtö kotoa on alkamisajan jälkeen');
-      await repo.updatePlannedOccurrence(plan!.id, { durationMin: d.data, startTime: editTime || undefined, label: editLabel, ...(sleepOn ? { departTime: (editDepart || '') as HHmm | '' } : {}) });
+      await repo.updatePlannedOccurrence(plan!.id, { durationMin: d.data, startTime: editTime || undefined, label: editLabel, ...(departOn ? { departTime: (editDepart || '') as HHmm | '' } : {}) });
       toast(`Suunnitelma muutettu: ${dayLabel(plan!.date)} ${d.data} min`, undefined, 'success');
       onClose();
     } catch (e) {
@@ -138,7 +139,8 @@ export function PlanSheet({
         <div className="space-y-4">
           <p className="text-sm text-slate-700">
             Suunniteltu {dayLabel(plan.date)}
-            {plan.startTime && ` klo ${clockText(plan.startTime)}`} · <strong>{plan.durationMin} min</strong>
+            {plan.startTime && ` klo ${clockText(plan.startTime)}`}
+            {plan.departTime && `, ${departText(plan.departTime)}`} · <strong>{plan.durationMin} min</strong>
           </p>
           {error && <p className="text-sm text-red-700">{error}</p>}
           <div>
@@ -160,7 +162,8 @@ export function PlanSheet({
       <div className="space-y-4">
         <p className="text-sm text-slate-700">
           Suunniteltu {dayLabel(plan.date)}
-          {plan.startTime && ` klo ${clockText(plan.startTime)}`} · <strong>{plan.durationMin} min</strong>
+          {plan.startTime && ` klo ${clockText(plan.startTime)}`}
+            {plan.departTime && `, ${departText(plan.departTime)}`} · <strong>{plan.durationMin} min</strong>
           {plan.overridden && <span className="text-slate-500"> (muutettu tälle kerralle)</span>}
           {plan.status === 'skipped' && (
             <>
@@ -284,7 +287,7 @@ export function PlanSheet({
                   </Field>
                 </div>
                 <LabelField profileId={plan.profileId} activityTypeId={plan.activityTypeId} value={editLabel} onChange={setEditLabel} />
-                {sleepOn && <DepartField value={editDepart} onChange={setEditDepart} start={editTime} />}
+                {departOn && <DepartField value={editDepart} onChange={setEditDepart} start={editTime} />}
                 <p className="text-xs text-slate-500">
                   Muutos koskee vain tätä kertaa{plan.templateItemId ? '; viikkorytmi ja muut viikot pysyvät ennallaan' : ''}.
                 </p>

@@ -49,7 +49,7 @@ import { drawBoardImage, type BoardImageToken } from '../share/drawBoard';
 import { ShareImageSheet } from '../share/ShareSheet';
 import { Switch } from '../settings/DesktopSection';
 import { dayPointNow } from './lineupEdit';
-import { gamesOf } from './LineupView';
+import { gamesOf } from './lineupShared';
 import { PitchMarkings, positionsFor, TOKEN_COLOR, type SimPlayer } from './LineupSimulation';
 
 type Tool = StrokeKind | 'erase';

@@ -3,11 +3,10 @@
 
 import type { ISODate, PlannedSession } from './types';
 
-/** "HH:mm" → minuutit vuorokauden alusta. */
-export function hhmmToMin(t: string): number {
-  const [h, m] = t.split(':').map(Number);
-  return (h || 0) * 60 + (m || 0);
-}
+import { toMinutes } from './clock';
+
+/** "HH:mm" → minuutit vuorokauden alusta (yhteinen apufunktio, domain/clock). */
+export const hhmmToMin = toMinutes;
 
 /** Kerran päättymishetki minuutteina vuorokauden alusta (alku + kesto); ilman kellonaikaa undefined. */
 export function planEndMin(p: Pick<PlannedSession, 'startTime' | 'durationMin'>): number | undefined {

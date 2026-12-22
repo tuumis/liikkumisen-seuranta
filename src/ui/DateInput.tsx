@@ -123,7 +123,7 @@ export function DateInput({
         aria-label={ariaLabel ? `${ariaLabel}: ${valid ? formatDate(value, 'EEEEEE d.M.yyyy') : 'ei valittu'}` : undefined}
         className={`${className} flex items-center justify-between gap-2 text-left tabular-nums`}
       >
-        <span className={valid ? '' : 'text-slate-400'}>{valid ? formatDate(value, 'EEEEEE d.M.yyyy') : placeholder}</span>
+        <span className={valid ? '' : 'text-slate-500'}>{valid ? formatDate(value, 'EEEEEE d.M.yyyy') : placeholder}</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-slate-500" aria-hidden>
           <rect x="3" y="5" width="18" height="16" rx="3" />
           <path d="M16 3v4M8 3v4M3 10h18" />

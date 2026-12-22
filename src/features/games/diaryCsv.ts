@@ -2,6 +2,7 @@
 // Rivi per treeni tai peli; turnauksen ja harjoituspelin jokainen peli omana rivinään (kuten Taulukko-näkymässä).
 // Kerran yhteiset tiedot (kesto, arvio, kommentti) vain ensimmäisellä rivillä, jotta summat eivät tuplaannu.
 
+import { dateText } from '../../domain/dates';
 import { LEVEL_LABEL, OUTCOME_LABEL, outcomeOf, POSITION_LABEL } from '../../domain/football';
 import { toCsv } from '../../domain/csv';
 import type { ActivityType, FootballDetails, FootballKind, PlayedState, Session } from '../../domain/types';
@@ -11,11 +12,6 @@ export type DiaryCsvEntry = { s: Session; t?: ActivityType; d?: FootballDetails;
 
 const KIND_FI: Record<FootballKind, string> = { training: 'Treeni', game: 'Peli', tournament: 'Turnaus', friendly: 'Harjoituspeli' };
 const PLAYED_FI: Record<PlayedState, string> = { full: 'koko peli', part: 'osan', none: 'ei pelannut' };
-
-const fiDate = (iso: string) => {
-  const [y, m, d] = iso.split('-');
-  return `${Number(d)}.${Number(m)}.${y}`;
-};
 
 export const DIARY_CSV_HEADER = [
   'Päivä',
@@ -60,7 +56,7 @@ export function diaryCsv(entries: DiaryCsvEntry[]): string {
       comment: first ? fd?.ratingNote : undefined,
       note: first ? s.note : undefined,
     });
-    const base = [fiDate(s.date), kind ? KIND_FI[kind] : 'Jalkapallo', `${s.label ? `${s.label} · ` : ''}${t?.name ?? 'Jalkapallo'}`, fd?.eventName];
+    const base = [dateText(s.date), kind ? KIND_FI[kind] : 'Jalkapallo', `${s.label ? `${s.label} · ` : ''}${t?.name ?? 'Jalkapallo'}`, fd?.eventName];
     const games = (kind === 'tournament' || kind === 'friendly') && fd?.games?.length ? fd.games : undefined;
     if (games) {
       games.forEach((g, i) => {

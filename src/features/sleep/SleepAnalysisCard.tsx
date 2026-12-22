@@ -1,12 +1,14 @@
 // Analyysin unikortti (15.12.2026, unen seurannan vaihe 2): valitun viikon yöt suositusta vasten, jaksaminen ja
-// neljän edellisen viikon keskiarvot. Ei kaaviota: luvut ja yöt listana. Näkyy vain, kun profiilissa unen seuranta.
+// neljän edellisen viikon keskiarvot; lisäksi jaksaminen ja liikunta samalla aika-akselilla (1.1.218). Näkyy vain, kun profiilissa unen seuranta.
 
+import { EnergyActivityChart } from './EnergyActivity';
 import { EnergyIcon } from './EnergyIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, datesBetween, isoWeek } from '../../domain/dates';
 import {
   clockFi,
   durationText,
+  energyActivity,
   ENERGY_LABEL,
   recText,
   sleepMinutes,
@@ -15,6 +17,7 @@ import {
   sleepSummary,
   tracksNaps,
 } from '../../domain/sleep';
+import { isEstimateConfirmation } from '../../domain/hours';
 import type { ISODate, Profile } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Card } from '../../ui/components';
@@ -28,6 +31,7 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
   const end = addDays(weekStart, 6);
   const from = addDays(weekStart, -28);
   const logs = useLiveQuery(() => repo.sleepInRange(profile.id, from, end), [profile.id, from, end]);
+  const sessions = useLiveQuery(() => repo.sessionsInRange(profile.id, addDays(end, -27), end), [profile.id, end]);
   if (!profile.sleep) return null;
   const rec = sleepRecommendation(profile, end);
   const naps = tracksNaps(profile, end);
@@ -38,6 +42,10 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
     const start = addDays(weekStart, -7 * k);
     return { start, s: sleepSummary(logs, start, addDays(start, 6), rec, naps) };
   });
+  // Jaksaminen ja liikunta (1.1.218): omat kirjatut kerrat, ei arkiliikunnan vahvistuksia eikä valmennusta.
+  const minutesOn = new Map<ISODate, number>();
+  for (const x of sessions ?? []) if (!x.coaching && !isEstimateConfirmation(x)) minutesOn.set(x.date, (minutesOn.get(x.date) ?? 0) + x.durationMin);
+  const energy = energyActivity(logs, (d) => minutesOn.get(d) ?? 0, addDays(end, -27), end, today);
   const rated = s.energy[1] + s.energy[2] + s.energy[3];
 
   return (
@@ -82,7 +90,7 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
                         </span>
                       </>
                     ) : (
-                      <span className="min-w-0 flex-1 text-slate-400">ei kirjattu</span>
+                      <span className="min-w-0 flex-1 text-slate-500">ei kirjattu</span>
                     )}
                     {l?.energy && (
                       <span className="shrink-0" title={ENERGY_LABEL[l.energy]}>
@@ -127,6 +135,7 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
           </ul>
         </div>
       )}
+      {sessions && <EnergyActivityChart data={energy} />}
       <p className="mt-3 text-xs leading-relaxed text-slate-500">Uni näkyy vain tässä sovelluksessa; se ei ole mukana jaettavissa koosteissa eikä raportissa.</p>
     </Card>
   );

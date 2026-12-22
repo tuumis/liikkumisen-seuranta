@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildIcs, icsEscape, icsFold, icsSummary } from './ics';
+import { buildIcs, icsEscape, icsFold, icsDescription, icsSummary } from './ics';
 import { clashes, eventWindow, mergeProfileEvents, monthEvents, windowText, type CalEvent } from './monthCalendar';
 
 const ev = (o: Partial<CalEvent>): CalEvent => ({ key: 'k', date: '2026-11-21', kind: 'game', state: 'upcoming', title: 'x', ...o });
@@ -111,5 +111,11 @@ describe('kalenterimerkinnät kalenterissa (27.11.2026)', () => {
     expect(ics).toContain('LOCATION:Mummola');
     expect(ics).toContain('Kakku mukaan');
     expect(ics).toContain('DESCRIPTION:Muu merkintä\\nKoko perhe');
+  });
+
+  it('.ics: lähtö kotoa kuvauksessa (1.1.218), ei pelatuissa', () => {
+    const e = ev({ key: 'g1', time: '09:00', departTime: '07:45' });
+    expect(icsDescription(e, { results: true })).toContain('Lähtö kotoa klo 7.45');
+    expect(icsDescription({ ...e, state: 'played' }, { results: true })).not.toContain('Lähtö');
   });
 });

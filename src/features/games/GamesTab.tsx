@@ -1,7 +1,7 @@
 // Pelit-välilehti: pelikalenteri (tulevat pelit ja turnaukset), tulosta odottavat, tulokset ja
 // analyysi sekä omat joukkueet. Tulokset ovat joukkueen tuloksia eivätkä vaikuta lapsen arvioihin.
 
-import { clockText } from '../../domain/clock';
+import { clockText, departText, fromMinutes, toMinutes } from '../../domain/clock';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Sheet } from '../../ui/Sheet';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -19,12 +19,13 @@ import { Segmented, ToggleChip } from '../../ui/controls';
 import { dayLabel, formatDate } from '../../ui/format';
 import { SKIP_REASON_LABEL } from '../../ui/labels';
 import { useToast } from '../../ui/Toast';
-import { today as todayFn } from '../../ui/today';
+import { today as todayFn, useDayRollover } from '../../ui/today';
+import { monthAfterRollover } from '../../domain/dayRollover';
 import { FootballPanel } from '../football/FootballPanel';
 import { GamesView } from '../football/GamesView';
 import { SkipReasons } from '../review/SkipReasons';
-import { LineupView, useLineupIds } from './LineupView';
-import { GameClock } from './GameClock';
+import { GameClock, LineupView, PlayersPanel, TacticsBoard } from './lazyPanels';
+import { useLineupIds } from './lineupShared';
 import { FixtureSheet, fixtureKindOf, type FixtureDraft, type FixtureKind } from './FixtureSheet';
 import { MonthCalendar } from './MonthCalendar';
 import { CalendarPrint } from './CalendarPrint';
@@ -36,13 +37,11 @@ import { OpponentLibrary } from './TeamLibrary';
 import { TeamNameFields, useTeamNameSuggestions } from './TeamNameFields';
 import { FootballHero } from './FootballHero';
 import { GameDayCard } from './GameDayCard';
-import { TacticsBoard } from './TacticsBoard';
 import { FootballTabs, PositionsBadge } from './FootballTabs';
 import { missingLabel, useMissingPositions } from './useMissingPositions';
 import { TeamBreakdownCard } from '../football/TeamBreakdownCard';
 import { UnassignedTrainings } from '../football/TrainingTeam';
 import { PlayersSheet } from './PlayersSheet';
-import { PlayersPanel } from './PlayersPanel';
 import { subscribeCommands } from '../desktop/commands';
 import { DEMO } from '../../demo/demoMode';
 import { DemoCoachCard } from '../../demo/DemoCoachCard';
@@ -243,6 +242,7 @@ function CalendarView({ profile, onEdit, onAdd }: { profile: Profile; onEdit: (e
   const [mode, setMode] = useStoredChoice<'list' | 'month'>('calendarMode', ['list', 'month'], 'list');
   // Kuukausinäkymän kuukausi; myös tulosteen ja kalenteriviennin alkukuukausi (19.11.2026).
   const [month, setMonth] = useState<MonthKey>(() => monthKeyOf(today));
+  useDayRollover(today, (prev) => setMonth(monthAfterRollover(month, prev, today)));
   const [printing, setPrinting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const toast = useToast();
@@ -443,10 +443,7 @@ function ResultBox({ side, title, children }: { side: boolean; title: string; ch
 }
 
 /** Loppuaika alusta ja kestosta (harjoituspeli). */
-function endOf(start: string, durationMin: number): string {
-  const m = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5)) + durationMin;
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-}
+const endOf = (start: string, durationMin: number): string => fromMinutes(toMinutes(start) + durationMin);
 
 /** "Tietoja puuttuu" -merkki (17.11.2026); kuvaus näkyy merkissä ja vihjeenä. */
 export function MissingBadge({ f }: { f?: { infoMissing?: boolean; missingNote?: string } }) {
@@ -495,7 +492,8 @@ function FixtureSummary({ e, team, history }: { e: FixtureEntry; team?: Team; hi
               : ` klo ${clockText(e.plan.startTime)}`
             : friendly
               ? ` klo ${clockText(e.plan.startTime)}–${clockText(endText)}`
-              : ` klo ${clockText(e.plan.startTime)} (paikalla ${clockText(gameDaySchedule(e.plan.startTime, f?.warmupMin).arrival)})`)}{' '}
+              : ` klo ${clockText(e.plan.startTime)} (paikalla ${clockText(gameDaySchedule(e.plan.startTime, f?.warmupMin).arrival)})`)}
+        {e.plan.departTime && ` · ${departText(e.plan.departTime)}`}{' '}
         · {e.plan.durationMin} min
         {tournament && team && ` · ${team.name}`}
         {tournament && f?.gamesCount && ` · ${f.gamesCount} peliä`}

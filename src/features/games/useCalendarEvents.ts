@@ -60,7 +60,7 @@ export function useCalendarEvents(profileIds: UUID[], from: ISODate, to: ISODate
         rows: [...gameRows(p.sessions, p.details, types), ...friendlyRows(p.sessions, p.details, types)],
         sessionStart: new Map(p.sessions.map((s) => [s.id, s.startTime])),
         sessionDuration: new Map(p.sessions.map((s) => [s.id, s.durationMin])),
-        trainings: p.plans.map((t) => ({ id: t.id, date: t.date, startTime: t.startTime, durationMin: t.durationMin, name: t.label ?? 'Treeni', ...(t.teamId ? { teamId: t.teamId } : {}) })),
+        trainings: p.plans.map((t) => ({ id: t.id, date: t.date, startTime: t.startTime, departTime: t.departTime, durationMin: t.durationMin, name: t.label ?? 'Treeni', ...(t.teamId ? { teamId: t.teamId } : {}) })),
         notes: p.calNotes,
       }),
     }));

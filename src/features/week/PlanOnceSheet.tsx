@@ -93,10 +93,13 @@ export function PlanOnceSheet({
       const err = repeatError(weekdays, day, until);
       if (err) return setError(err);
     }
+    if (depart && time && depart > time) return setError('Lähtö kotoa on alkamisajan jälkeen');
+    // Lähtö kotoa on yhteinen kaikille mukana oleville (1.1.218).
+    const departTime = (profile.sleep && depart ? depart : undefined) as HHmm | undefined;
     setSaving(true);
     try {
       if (repeat) {
-        const input = { activityTypeId: typeId, weekdays, startTime: (time || undefined) as HHmm | undefined, validFrom: day, validTo: until || undefined, label };
+        const input = { activityTypeId: typeId, weekdays, startTime: (time || undefined) as HHmm | undefined, departTime, validFrom: day, validTo: until || undefined, label };
         const items = [await repo.createTemplateItem(profile.id, { ...input, durationMin: d, teamId: clubTraining ? teamId || undefined : undefined }, today)];
         for (const [i, c] of companions.entries()) items.push(await repo.createTemplateItem(c.profileId, { ...input, durationMin: mins[i]! }, today));
         toast(`Lisätty viikkorytmiin: ${repeatSummary(weekdays, day, time)}${items.length > 1 ? ` (${items.length} profiilille)` : ''}`, {
@@ -106,9 +109,8 @@ export function PlanOnceSheet({
         onClose();
         return;
       }
-      const base = { activityTypeId: typeId, date: day, startTime: (time || undefined) as HHmm | undefined, label };
-      if (depart && time && depart > time) return setError('Lähtö kotoa on alkamisajan jälkeen');
-      const p = await repo.createPlannedOnce(profile.id, { ...base, durationMin: d, teamId: clubTraining ? teamId || undefined : undefined, departTime: (profile.sleep && depart ? depart : undefined) as HHmm | undefined });
+      const base = { activityTypeId: typeId, date: day, startTime: (time || undefined) as HHmm | undefined, departTime, label };
+      const p = await repo.createPlannedOnce(profile.id, { ...base, durationMin: d, teamId: clubTraining ? teamId || undefined : undefined });
       // Mukana myös: jokaiselle oma suunnitelma (kesto profiileittain), kuitataan kukin erikseen.
       const extra = [];
       for (const [i, c] of companions.entries()) extra.push(await repo.createPlannedOnce(c.profileId, { ...base, durationMin: mins[i]! }));
@@ -160,7 +162,7 @@ export function PlanOnceSheet({
               </Field>
             </div>
           </div>
-          {profile.sleep && !repeat && <DepartField value={depart} onChange={setDepart} start={time} />}
+          {profile.sleep && <DepartField value={depart} onChange={setDepart} start={time} />}
           {clubTraining && <TrainingTeamField profileId={profile.id} value={teamId} onChange={setTeamId} />}
           {typeId && <LabelField profileId={profile.id} activityTypeId={typeId} value={label} onChange={setLabel} placeholder="esim. Uintikoulu, Leiri" />}
           <CompanionsPicker mainProfileId={profile.id} value={companions} onChange={setCompanions} defaults={{ effort: 0, muscle: false, bone: false }} mainDuration={duration} />

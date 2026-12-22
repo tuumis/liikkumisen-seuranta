@@ -4,7 +4,7 @@
 // kellonaika ja kesto muokattavina (esim. kirjatulla kerralla ei ollut aikaa, tai todellinen kesto poikkesi). Viikonpäivät ja valinnainen päättymispäivä; muut viikkorytmin asetukset (teho valmiiksi,
 // jalkapallotreenin verryttely) säädetään edelleen kohdassa Asetukset → Viikkorytmi.
 
-import { clockText } from '../../domain/clock';
+import { clockText, fromMinutes, toMinutes } from '../../domain/clock';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
@@ -53,6 +53,7 @@ export interface RepeatSource {
   activityTypeId: UUID;
   date: ISODate;
   startTime?: HHmm;
+  departTime?: HHmm;
   durationMin: number;
   label?: string;
   teamId?: UUID;
@@ -90,10 +91,13 @@ export function RepeatCard({ source, onDone }: { source: RepeatSource; onDone: (
     const d = durationSchema.safeParse(duration);
     if (!d.success) return setError(d.error.issues[0].message);
     const startTime = (time || undefined) as HHmm | undefined;
+    // Lähtö kotoa (1.1.218) mukaan; jos kellonaikaa muutettiin, lähtö siirtyy saman verran.
+    const departTime =
+      source.departTime && source.startTime && startTime ? fromMinutes(toMinutes(startTime) - (toMinutes(source.startTime) - toMinutes(source.departTime))) : source.departTime;
     try {
       const item = await repo.createTemplateItem(
         source.profileId,
-        { activityTypeId: source.activityTypeId, weekdays, startTime, durationMin: d.data, validFrom: from, validTo: until || undefined, label: source.label, teamId: source.teamId },
+        { activityTypeId: source.activityTypeId, weekdays, startTime, departTime, durationMin: d.data, validFrom: from, validTo: until || undefined, label: source.label, teamId: source.teamId },
         todayFn(),
       );
       toast(`Lisätty viikkorytmiin: ${repeatSummary(weekdays, from, startTime)}`, { label: 'Kumoa', run: () => repo.deleteTemplateItem(item.id, todayFn()).then(() => {}) });

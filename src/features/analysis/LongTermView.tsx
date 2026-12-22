@@ -13,7 +13,7 @@ import { formatDate } from '../../ui/format';
 import { CONTEXT_LABEL, contextContents, MOVEMENT_GROUP_LABEL } from '../../ui/labels';
 import { IconChevronLeft, IconChevronRight } from '../../ui/icons';
 import { cssVar, useIsDark, useThemeVersion } from '../../ui/theme';
-import { today as todayFn } from '../../ui/today';
+import { today as todayFn, useDayRollover } from '../../ui/today';
 import { DAY_BAR_TARGET } from '../week/WeekView';
 import { SERIES } from './DailyMvpaChart';
 import { useReport } from './useReport';
@@ -56,6 +56,7 @@ export function useLongSummary(profile: Profile, period: Period): LongTermSummar
 export function LongTermView({ profile, kind }: { profile: Profile; kind: LongKind }) {
   const today = todayFn();
   const [anchor, setAnchor] = useState(today);
+  useDayRollover(today, (prev) => setAnchor(anchor === prev ? today : anchor));
   const period = periodOf(kind, anchor);
   const prev = previousPeriod(period);
   const isCurrent = period.start <= today && today <= period.end;
@@ -319,7 +320,7 @@ function TrendChart({ buckets, target, group }: { buckets: TrendBucket[]; target
           </thead>
           <tbody className="tabular-nums">
             {rows.map((r) => (
-              <tr key={r.key} className={`border-t border-slate-100 ${r.validDays ? '' : 'text-slate-400'}`}>
+              <tr key={r.key} className={`border-t border-slate-100 ${r.validDays ? '' : 'text-slate-500'}`}>
                 <td className="py-1">{r.label}</td>
                 <td className="py-1 text-right">{r.validDays ? r.logged : '–'}</td>
                 <td className="py-1 text-right">{r.validDays ? r.logged + r.estimate : '–'}</td>

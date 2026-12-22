@@ -236,6 +236,7 @@ export interface CalendarTraining {
   id: string;
   date: ISODate;
   startTime?: HHmm;
+  departTime?: HHmm;
   durationMin: number;
   label?: string;
   done: boolean;
@@ -262,6 +263,8 @@ export interface TemplateItemInput {
   activityTypeId: UUID;
   weekdays: Weekday[];
   startTime?: HHmm;
+  /** Lähtö kotoa (1.1.218). */
+  departTime?: HHmm;
   durationMin: number;
   validFrom: ISODate;
   validTo?: ISODate;
@@ -1086,12 +1089,13 @@ export function createRepositories(db: AppDB = defaultDb) {
       durationMin: input.durationMin,
       validFrom: input.validFrom,
     };
-    for (const k of ['startTime', 'validTo', 'note', 'label', 'selfBeforeMin', 'selfAfterMin', 'teamId', 'intensityPreset'] as const) delete next[k];
+    for (const k of ['startTime', 'departTime', 'validTo', 'note', 'label', 'selfBeforeMin', 'selfAfterMin', 'teamId', 'intensityPreset'] as const) delete next[k];
     if (input.teamId) next.teamId = input.teamId;
     if (isIntensityPreset(input.intensityPreset)) next.intensityPreset = input.intensityPreset;
     if (selfMin(input.selfBeforeMin)) next.selfBeforeMin = selfMin(input.selfBeforeMin);
     if (selfMin(input.selfAfterMin)) next.selfAfterMin = selfMin(input.selfAfterMin);
     if (input.startTime) next.startTime = input.startTime;
+    if (input.departTime) next.departTime = input.departTime;
     if (input.validTo) next.validTo = input.validTo;
     if (input.note?.trim()) next.note = input.note.trim();
     const label = cleanLabel(input.label);
@@ -2492,7 +2496,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     // Kuittaamaton suunnitelma päivälle, jolle sama treeni on jo kirjattu suoraan: näytetään vain kirjaus.
     const recorded = new Set(sessions.map((s) => `${s.activityTypeId}|${s.date}`));
     for (const p of live(rows)) {
-      if (isTraining(p.activityTypeId) && p.status === 'open' && !recorded.has(`${p.activityTypeId}|${p.date}`)) out.push({ id: p.id, date: p.date, startTime: p.startTime, durationMin: p.durationMin, label: p.label, done: false, ...team(p) });
+      if (isTraining(p.activityTypeId) && p.status === 'open' && !recorded.has(`${p.activityTypeId}|${p.date}`)) out.push({ id: p.id, date: p.date, startTime: p.startTime, ...(p.departTime ? { departTime: p.departTime } : {}), durationMin: p.durationMin, label: p.label, done: false, ...team(p) });
     }
     const done = await planner.getPlannedThrough(profileId);
     const start = maxDate(maxDate(from, today), done ? addDays(done, 1) : undefined);
@@ -2504,7 +2508,7 @@ export function createRepositories(db: AppDB = defaultDb) {
         for (const date of templateItemDates(item, start, to)) {
           if (taken.has(plannedSessionId(item.id, date))) continue;
           const p = newPlanned(item, date, item.updatedAt, item.updatedBy);
-          out.push({ id: p.id, date, startTime: p.startTime, durationMin: p.durationMin, label: p.label, done: false, ...team({ teamId: item.teamId }) });
+          out.push({ id: p.id, date, startTime: p.startTime, ...(p.departTime ? { departTime: p.departTime } : {}), durationMin: p.durationMin, label: p.label, done: false, ...team({ teamId: item.teamId }) });
         }
       }
     }

@@ -1,7 +1,7 @@
 // Unirytmi profiilin asetuksissa (15.12.2026, 1.1.213): tavalliset nukkumaanmeno- ja heräämisajat aamun mukaan.
 // Rytmi täyttää aamukuittauksen ajat valmiiksi; yö lasketaan vasta, kun se kuitataan.
 
-import { durationText, nightMinutes, rhythmFromTwo } from '../../domain/sleep';
+import { defaultRhythm, durationText, NIGHT_ISSUE_TEXT, nightIssue, nightMinutes, rhythmFromTwo, type SleepRec } from '../../domain/sleep';
 import type { SleepRhythm, SleepRhythmNight } from '../../domain/types';
 import { Field, inputClass } from '../../ui/components';
 import { TimeField } from '../../ui/TimeField';
@@ -9,13 +9,7 @@ import { Switch } from '../settings/DesktopSection';
 
 const DAY_LABEL = ['Maanantaiaamu', 'Tiistaiaamu', 'Keskiviikkoaamu', 'Torstaiaamu', 'Perjantaiaamu', 'Lauantaiaamu', 'Sunnuntaiaamu'];
 
-export function defaultRhythm(adult: boolean): SleepRhythm {
-  return adult
-    ? rhythmFromTwo({ bedtime: '22:30', wake: '06:30' }, { bedtime: '23:00', wake: '08:00' })
-    : rhythmFromTwo({ bedtime: '20:30', wake: '07:00' }, { bedtime: '21:30', wake: '08:00' });
-}
-
-export function SleepRhythmEditor({ value, onChange, naps, adult }: { value: SleepRhythm | undefined; onChange: (v: SleepRhythm | undefined) => void; naps: boolean; adult: boolean }) {
+export function SleepRhythmEditor({ value, onChange, naps, adult, rec }: { value: SleepRhythm | undefined; onChange: (v: SleepRhythm | undefined) => void; naps: boolean; adult: boolean; /** Ikäsuositus oletusaikoihin (1.1.218). */ rec: SleepRec | null }) {
   const on = !!value;
   const perDay = !!value?.perDay;
   const setDay = (idx: number[], patch: Partial<SleepRhythmNight>) => {
@@ -38,7 +32,7 @@ export function SleepRhythmEditor({ value, onChange, naps, adult }: { value: Sle
     <div className="space-y-3">
       <Switch
         on={on}
-        onChange={(v) => onChange(v ? defaultRhythm(adult) : undefined)}
+        onChange={(v) => onChange(v ? defaultRhythm(rec, adult) : undefined)}
         label="Unirytmi"
         text="Tavalliset ajat täyttävät aamun kortin valmiiksi, joten yleensä riittää Kuittaa. Ilman rytmiä ajat otetaan edellisestä samanlaisesta aamusta. Yö lasketaan vasta, kun se kuitataan."
       />
@@ -64,10 +58,11 @@ export function SleepRhythmEditor({ value, onChange, naps, adult }: { value: Sle
           {groups.map((g) => {
             const d = value.days[g.idx[0]];
             const total = nightMinutes(d.bedtime, d.wake) + (naps ? d.napMin ?? 0 : 0);
+            const issue = nightIssue(d.bedtime, d.wake);
             return (
               <fieldset key={g.label} className="min-w-0">
                 <legend className="text-sm font-semibold text-slate-800">
-                  {g.label} <span className="font-normal text-slate-500">· {durationText(total)}</span>
+                  {g.label} {issue !== 'same' && <span className="font-normal text-slate-500">· {durationText(total)}</span>}
                 </legend>
                 <div className={`mt-1 grid gap-2 ${naps ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
                   <Field label="Nukkumaan (ed. ilta)">
@@ -95,6 +90,7 @@ export function SleepRhythmEditor({ value, onChange, naps, adult }: { value: Sle
                     </Field>
                   )}
                 </div>
+                {issue && <p className={`mt-1 text-xs font-semibold ${issue === 'same' ? 'text-red-700' : 'text-amber-700'}`}>{NIGHT_ISSUE_TEXT[issue]}</p>}
               </fieldset>
             );
           })}

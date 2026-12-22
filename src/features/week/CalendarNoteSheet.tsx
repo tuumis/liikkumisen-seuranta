@@ -133,7 +133,7 @@ function NoteForm({ profile, draft, onClose }: { profile: Profile; draft: NoteDr
           <TimeField label="Päättyy" value={end} onChange={setEnd} />
         </Field>
       </div>
-      {profile.sleep && <DepartField value={depart} onChange={setDepart} start={start} />}
+      {(profile.sleep || note?.departTime || depart) && <DepartField value={depart} onChange={setDepart} start={start} />}
       {showRepeat && (
         <div>
           <div className="mb-1.5 text-[13px] font-semibold text-slate-700">Toistuu</div>

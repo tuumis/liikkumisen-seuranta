@@ -145,7 +145,7 @@ export function DailyMvpaChart({
           </thead>
           <tbody className="tabular-nums">
             {rows.map((r) => (
-              <tr key={r.date} className={`border-t border-slate-100 ${r.valid ? '' : 'text-slate-400'}`}>
+              <tr key={r.date} className={`border-t border-slate-100 ${r.valid ? '' : 'text-slate-500'}`}>
                 <td className="py-1">{r.label}</td>
                 <td className="py-1 text-right">{r.logged}</td>
                 <td className="py-1 text-right">{r.arki}</td>

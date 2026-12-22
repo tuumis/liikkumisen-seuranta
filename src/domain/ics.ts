@@ -97,8 +97,11 @@ export function icsSummary(e: CalEvent, opts: Pick<IcsOptions, 'prefix' | 'resul
 /** Kuvaus: aikataulu, sarja ja taso, otteluohjelma, tulos, puuttuvat tiedot ja linkki. */
 export function icsDescription(e: CalEvent, opts: Pick<IcsOptions, 'results'>): string {
   const lines: string[] = [];
-  if (e.kind === 'note') return [KIND_LABEL.note, e.family && 'Koko perhe', e.memo].filter(Boolean).join('\n');
+  // Lähtö kotoa (1.1.218) heti alussa; ei enää menneille.
+  const depart = e.departTime && e.state !== 'played' && `Lähtö kotoa klo ${clockText(e.departTime)}`;
+  if (e.kind === 'note') return [KIND_LABEL.note, depart, e.family && 'Koko perhe', e.memo].filter(Boolean).join('\n');
   if (e.kind !== 'training') lines.push(KIND_LABEL[e.kind]);
+  if (depart) lines.push(depart);
   if (e.arrival && e.state !== 'played') lines.push(`Paikalla klo ${clockText(e.arrival)}`);
   if (e.time && e.kind !== 'training') lines.push(`${e.kind === 'tournament' ? 'Ensimmäinen peli' : 'Alkaa'} klo ${clockText(e.time)}`);
   const meta = [e.series, e.level && LEVEL_LABEL[e.level], e.homeAway && HOME_AWAY_LABEL[e.homeAway]].filter(Boolean);

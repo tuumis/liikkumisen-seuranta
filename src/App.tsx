@@ -1,16 +1,14 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useCompactHeader } from './ui/useCompactHeader';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from './db/repositories';
 import { defaultPlanningThrough } from './domain/planning';
-import { today } from './ui/today';
+import { today as todayFn, useToday } from './ui/today';
 import { WeekView } from './features/week/WeekView';
-import { SettingsView } from './features/settings/SettingsView';
-import { Onboarding } from './features/onboarding/Onboarding';
 import { useCoachingSync } from './features/coach/useCoachingSync';
-import { HelpSheet } from './features/help/HelpSheet';
-import type { SettingsSectionId } from './features/settings/SettingsView';
-import { GamesTab } from './features/games/GamesTab';
+import type { SettingsSectionId } from './features/settings/sections';
+import { preloadCoachPanels } from './features/games/lazyPanels';
+import { lazyPanel } from './ui/lazyPanel';
 import { DesktopAgent } from './features/desktop/DesktopAgent';
 import { GoalSound } from './features/week/GoalSound';
 import { PreviewShareHost } from './features/share/PreviewShare';
@@ -36,9 +34,19 @@ import { DemoBanner, DemoSidebar } from './demo/DemoBanner';
 import { StopwatchBar, StopwatchHost, StopwatchMini } from './features/stopwatch/StopwatchBar';
 import { CoachShareHost } from './features/coach/CoachShare';
 
-// Analyysi (Recharts) ladataan omana osanaan; service worker esivälimuistittaa senkin.
-const loadAnalysis = () => import('./features/analysis/AnalysisView');
-const AnalysisView = lazy(() => loadAnalysis().then((m) => ({ default: m.AnalysisView })));
+// Muut välilehdet, aloitus ja ohje ladataan omina osinaan (1.1.218; Analyysi jo aiemmin); service worker
+// esivälimuistittaa ne. Viikko-näkymä on pääpaketissa.
+const AnalysisView = lazyPanel(() => import('./features/analysis/AnalysisView').then((m) => m.AnalysisView), <LoadingSkeleton />);
+const GamesTab = lazyPanel(() => import('./features/games/GamesTab').then((m) => m.GamesTab), <LoadingSkeleton />);
+const SettingsView = lazyPanel(() => import('./features/settings/SettingsView').then((m) => m.SettingsView), <LoadingSkeleton />);
+const Onboarding = lazyPanel(() => import('./features/onboarding/Onboarding').then((m) => m.Onboarding), <LoadingSkeleton />);
+const HelpSheet = lazyPanel(() => import('./features/help/HelpSheet').then((m) => m.HelpSheet));
+
+/** Taustalataus käynnistyksen jälkeen: ensin välilehdet, sitten valmentajan näkymät ja ohje. */
+async function preloadPanels() {
+  await Promise.allSettled([GamesTab.preload(), SettingsView.preload(), AnalysisView.preload()]);
+  await Promise.allSettled([preloadCoachPanels(), HelpSheet.preload()]);
+}
 
 type Tab = 'week' | 'games' | 'analysis' | 'settings';
 
@@ -91,6 +99,9 @@ export default function App() {
   const [visited, setVisited] = useState<Set<Tab>>(() => new Set());
   useEffect(() => setVisited((v) => (v.has(rawTab) ? v : new Set(v).add(rawTab))), [rawTab]);
   const [helpOpen, setHelpOpen] = useState(false);
+  // Ohje piirretään vasta ensimmäisestä avauksesta alkaen, jotta se ei lataudu käynnistyksessä (1.1.218).
+  const helpSeen = useRef(false);
+  if (helpOpen) helpSeen.current = true;
   // PC:n sivupalkki pelkkinä kuvakkeina (27.11.2026): laitekohtainen valinta, ei automaattista pienennystä.
   // Leveys CSS-muuttujana (--side-w), jota sisällön reunus, ilmoitukset ja ikkunan vetoalue käyttävät.
   const [sideMini, setSideMini] = useStoredFlag('sidebarMini', false);
@@ -109,10 +120,12 @@ export default function App() {
     setTab('settings');
   };
   const [selectedId, setSelectedIdState] = useState<string | undefined>(() => store.get('selectedProfileId'));
+  // Päivän vaihtuessa sovelluksen ollessa auki kaikki näkymät piirtyvät uudelleen (1.1.218).
+  const today = useToday();
 
-  // Analyysi esiladataan taustalla, jotta välilehti avautuu heti (ei tyhjää hetkeä).
+  // Muut näkymät esiladataan taustalla, jotta ne avautuvat heti (ei tyhjää hetkeä).
   useEffect(() => {
-    const id = window.setTimeout(() => void loadAnalysis(), 1200);
+    const id = window.setTimeout(() => void preloadPanels(), 1200);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -123,10 +136,10 @@ export default function App() {
       .then(async () => {
         if (!DEMO) return;
         const { seedDemoOnce } = await import('./demo/seedDemo');
-        await seedDemoOnce(repo, today());
+        await seedDemoOnce(repo, todayFn());
       })
       // Välitunnit vain arkiliikunnassa: aiemmat erilliset välituntikerrat arvion vahvistuksiksi.
-      .then(() => repo.foldEstimateOnlySessions(today()).catch(() => 0))
+      .then(() => repo.foldEstimateOnlySessions(todayFn()).catch(() => 0))
       .then(() => repo.applyAutoSkips().catch(() => 0))
       .then(() => repo.alignTournamentArrivals().catch(() => 0))
       .then(() => setReady(true))
@@ -206,15 +219,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [launchHandled, ready, profiles]);
 
-  // Käynnistyksessä suunnitelmat kaikille profiileille ensi viikon loppuun (SPEC 10).
+  // Käynnistyksessä ja päivän vaihtuessa suunnitelmat kaikille profiileille ensi viikon loppuun (SPEC 10).
   const profileIds = profiles?.map((p) => p.id).join(',') ?? '';
   useEffect(() => {
     if (!ready || !profileIds) return;
-    const t = today();
-    for (const id of profileIds.split(',')) void repo.ensurePlanned(id, defaultPlanningThrough(t), t);
+    for (const id of profileIds.split(',')) void repo.ensurePlanned(id, defaultPlanningThrough(today), today);
     // Turnausten otteluohjelmat aikajärjestykseen (8.12.2026; vanhat ja synkronoidut tallennukset).
-    void repo.normalizeFixtureOrder(t).catch(() => undefined);
-  }, [ready, profileIds]);
+    void repo.normalizeFixtureOrder(today).catch(() => undefined);
+  }, [ready, profileIds, today]);
 
   // Valmennusmerkinnät (8.12.2026): valmennettavan joukkueen kerrat eivät ole valmentajan omaa liikuntaa.
   useCoachingSync(ready);
@@ -257,7 +269,7 @@ export default function App() {
   const TAB_TITLE: Record<Tab, string> = { week: 'Viikko', games: 'Jalkapallo', analysis: 'Analyysi', settings: 'Asetukset' };
   const tabIndex = tabs.findIndex((t) => t.id === tab);
   const mounted = new Set<Tab>([...visited, tab]);
-  const dateLine = formatDate(today(), 'EEEE d. MMMM');
+  const dateLine = formatDate(today, 'EEEE d. MMMM');
 
   return (
     <FootballStatusContext.Provider value={footballMap}>
@@ -565,9 +577,7 @@ export default function App() {
                 ) : t.id === 'games' ? (
                   <GamesTab profile={selected} />
                 ) : t.id === 'analysis' ? (
-                  <Suspense fallback={<LoadingSkeleton />}>
-                    <AnalysisView profile={selected} />
-                  </Suspense>
+                  <AnalysisView profile={selected} />
                 ) : (
                   <SettingsView profile={selected} onProfileCreated={select} section={settingsSection} onSection={setSettingsSection} />
                 )}
@@ -627,7 +637,7 @@ export default function App() {
           })}
         </div>
       </nav>
-      <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+      {helpSeen.current && <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />}
       {ready && <StoryHost profile={selected} />}
       {ready && profiles && (
         <CommandPalette

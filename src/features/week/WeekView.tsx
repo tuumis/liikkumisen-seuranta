@@ -15,7 +15,8 @@ import { formatDate } from '../../ui/format';
 import { hideUntilSettled } from '../../ui/settle';
 import { useReport } from '../analysis/useReport';
 import { WeekReportButton } from '../analysis/WeekReport';
-import { today as todayFn } from '../../ui/today';
+import { today as todayFn, useDayRollover } from '../../ui/today';
+import { dayAfterRollover, monthAfterRollover, weekAfterRollover } from '../../domain/dayRollover';
 import { QuickAdd } from '../quick-add/QuickAdd';
 import { ReviewSheet } from '../review/ReviewSheet';
 import { usePlanActions } from '../review/usePlanActions';
@@ -60,7 +61,7 @@ import { FAMILY_WEEK_MAX } from '../../domain/familyLimit';
 import { useFamilyShown } from '../../ui/FamilyPicker';
 import { useFootballEnabled, useTypesFor } from '../football/useFootballEnabled';
 import { FixtureSheet, fixtureKindOf, type FixtureDraft } from '../games/FixtureSheet';
-import type { SettingsSectionId } from '../settings/SettingsView';
+import type { SettingsSectionId } from '../settings/sections';
 import { DaySheet } from './DaySheet';
 import { EstimateDaySheet } from './EstimateDaySheet';
 import { SessionEditor } from './SessionEditor';
@@ -106,6 +107,12 @@ export function WeekView({
   const [calMode, setCalMode] = useStoredChoice<'week' | 'month'>('weekMode', ['week', 'month'], 'week');
   const [month, setMonth] = useState<MonthKey>(() => monthKeyOf(today));
   const monthMode = calMode === 'month';
+  // Sovellus auki yön yli (1.1.218): kuluva viikko, päivä ja kuukausi seuraavat uutta päivää, selattu muu viikko pysyy.
+  useDayRollover(today, (prev) => {
+    setSelDay(dayAfterRollover(selDay, weekStart, prev, today));
+    setWeekStart(weekAfterRollover(weekStart, prev, today));
+    setMonth(monthAfterRollover(month, prev, today));
+  });
   // Koko perheen viikko (27.11.2026): PC:n Päivät-kortissa profiilit sarakkeina (laitekohtainen valinta, oletus pois).
   const allProfiles = useLiveQuery(() => repo.listProfiles(), []);
   const [weekFamilyPref, setWeekFamilyPref] = useStoredFlag('weekFamily', false);
@@ -803,7 +810,7 @@ export function WeekView({
       {profile && isCurrent && <InjuryNotice profile={profile} today={today} onEdit={() => setInjuryDay(today)} />}
       {/* PC:llä unikortti tiiviinä sivupalstan yläosassa (1.1.214–1.1.215). */}
       {profile && sleepHere && !sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
-      {profile && sleepHere && <BedtimeCard profile={profile} today={today} types={typeMap} />}
+      {profile && sleepHere && !sleepSide && <BedtimeCard profile={profile} today={today} types={typeMap} />}
       {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} />}
 
       <div ref={weekBody} className="settle empty:hidden">
@@ -872,6 +879,7 @@ export function WeekView({
             {sideIds.length > 0 && (
               <aside className="min-w-0 space-y-5 lg:col-span-5 @4xl:col-span-4" aria-label="Viikon yhteenveto">
                 {sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} side />}
+                {sleepSide && <BedtimeCard profile={profile} today={today} types={typeMap} side />}
                 {render(sideIds, false)}
               </aside>
             )}

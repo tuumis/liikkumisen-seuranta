@@ -14,7 +14,7 @@ import { useFootballStatus } from '../football/useFootballEnabled';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
 import { SleepRhythmEditor } from '../sleep/SleepRhythmEditor';
-import { DEFAULT_MORNING_MIN, DEFAULT_PREP_MIN, durationText } from '../../domain/sleep';
+import { DEFAULT_MORNING_MIN, DEFAULT_PREP_MIN, durationText, nightIssue, sleepRecommendation } from '../../domain/sleep';
 
 const currentYear = Number(today().slice(0, 4));
 
@@ -157,6 +157,8 @@ export function ProfileForm({
         today(),
       )
     : undefined;
+  // Unirytmin oletusajat iän mukaan (1.1.218).
+  const sleepRec = parsed.success ? sleepRecommendation({ birthYear: parsed.data.birthYear, birthMonth: parsed.data.birthMonth }, today()) : null;
   const previewLabel = preview
     ? groupLabel(preview, parsed.success && ageInYears(parsed.data.birthYear, parsed.data.birthMonth, today()) > APP_INTERPRETATIONS.ADULT_MAX_AGE)
     : '';
@@ -170,6 +172,7 @@ export function ProfileForm({
       setErrors(errs);
       return;
     }
+    if (sleepOn && rhythm?.days.some((d) => nightIssue(d.bedtime, d.wake) === 'same')) return setErrors({ rhythm: 'Tarkista unirytmin ajat: nukkumaanmeno ja herätys ovat sama aika.' });
     const v = r.data;
     setSaving(true);
     try {
@@ -354,7 +357,7 @@ export function ProfileForm({
           label="Unen seuranta"
           text="Aamulla Viikko-näkymässä yöuni kuitataan yhdellä napautuksella; vertailu ikäsuositukseen ja halutessa päivän jaksaminen. Näkyy vain tässä sovelluksessa, ei jaettavissa koosteissa."
         />
-        {sleepOn && <div className="mt-3"><SleepRhythmEditor value={rhythm} onChange={setRhythm} naps={preview === 'early_years'} adult={raw.kind === 'adult'} /></div>}
+        {sleepOn && <div className="mt-3"><SleepRhythmEditor value={rhythm} onChange={setRhythm} naps={preview === 'early_years'} adult={raw.kind === 'adult'} rec={sleepRec} />{errors.rhythm && <p className="mt-1 text-sm text-red-700" role="alert">{errors.rhythm}</p>}</div>}
         {sleepOn && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field label="Aamutoimet ennen lähtöä" hint="Kun menolle on annettu lähtöaika (Lähtö kotoa).">

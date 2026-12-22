@@ -1,6 +1,7 @@
 // CSV-vienti (SPEC 10): yksi rivi per kerta. UTF-8 BOM ja puolipiste-erotin, jotta
 // suomenkielinen Excel avaa tiedoston oikein sarakkeisiin.
 
+import { dateText } from './dates';
 import type { ActivityType, Category, FootballDetails, Profile, Session, UUID } from './types';
 
 const CATEGORY_FI: Record<Category, string> = {
@@ -14,19 +15,22 @@ const CATEGORY_FI: Record<Category, string> = {
   other: 'Muu',
 };
 
+/** Luku tekstinä ("-3", "+2,5") ei ole kaava. */
+const NUMERIC = /^[+-]?\d+([.,]\d+)?$/;
+
+/**
+ * Yksi solu. Kaavaksi tulkittava teksti (alkaa merkillä = + - @ tai sarkaimella) saa eteensä heittomerkin, jotta
+ * taulukkolaskenta näyttää sen tekstinä (1.1.218): esim. ranskalaisella viivalla alkava kommentti aiheutti virheen.
+ */
 export function csvCell(v: string | number | boolean | undefined | null): string {
-  const s = v === undefined || v === null ? '' : typeof v === 'boolean' ? (v ? 'kyllä' : 'ei') : String(v);
+  const raw = v === undefined || v === null ? '' : typeof v === 'boolean' ? (v ? 'kyllä' : 'ei') : String(v);
+  const s = typeof v === 'string' && /^[=+\-@\t]/.test(raw) && !NUMERIC.test(raw) ? `'${raw}` : raw;
   return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 export const toCsv = (rows: (string | number | boolean | undefined | null)[][]) => '﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
 
 const PRESET_FI = { light: 'enimmäkseen kevyttä', moderate: 'enimmäkseen reipasta', vigorous: 'enimmäkseen rasittavaa' } as const;
-
-const fiDate = (d: string) => {
-  const [y, m, day] = d.split('-');
-  return `${Number(day)}.${Number(m)}.${y}`;
-};
 
 export function sessionsCsv(input: {
   profiles: Profile[];
@@ -69,7 +73,7 @@ export function sessionsCsv(input: {
       const fd = d && !d.deletedAt ? d : undefined;
       return [
         names.get(s.profileId),
-        fiDate(s.date),
+        dateText(s.date),
         t?.name,
         t ? CATEGORY_FI[t.category] : '',
         s.durationMin,

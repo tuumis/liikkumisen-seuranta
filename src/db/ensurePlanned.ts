@@ -37,6 +37,7 @@ const sameContent = (a: PlannedSession, b: PlannedSession) =>
   a.activityTypeId === b.activityTypeId &&
   a.durationMin === b.durationMin &&
   a.startTime === b.startTime &&
+  a.departTime === b.departTime &&
   a.label === b.label &&
   a.intensityPreset === b.intensityPreset;
 

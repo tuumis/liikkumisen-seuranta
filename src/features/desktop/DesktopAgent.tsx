@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { fromMinutes } from '../../domain/clock';
 import { addDays } from '../../domain/dates';
 import { weeklyHours } from '../../domain/hours';
 import { endedBetween, hhmmToMin, reminderText, unconfirmedNow } from '../../domain/reminders';
@@ -24,7 +25,7 @@ const SYNC_THROTTLE_MS = 60_000;
 const EVENING_KEY = 'desktopEveningShown';
 
 const minOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
-const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const hhmm = fromMinutes;
 
 export function DesktopAgent({ onOpen }: { onOpen: (profileId: string, tab?: 'games') => void }) {
   const [settings] = useDesktopSettings();

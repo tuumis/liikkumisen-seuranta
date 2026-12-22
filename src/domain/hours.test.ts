@@ -137,6 +137,20 @@ describe('arvio koko viikolle (ennuste)', () => {
     expect(h3.forecastMin).toBe(80);
   });
 
+  it('kaksi saman kategorian kertaa: toisen kuittaus ei pudota toista ennusteesta (1.1.218)', () => {
+    const today = '2026-11-10';
+    const a = planned({ id: 'a', date: today, activityTypeId: TRAINING, durationMin: 60 });
+    const b = planned({ id: 'b', date: today, activityTypeId: TRAINING, durationMin: 60 });
+    expect(weeklyHours({ ...base, today, planned: [a, b] }).forecastMin).toBe(120);
+    const done = session({ date: today, activityTypeId: TRAINING, durationMin: 60, minutes: M, plannedSessionId: 'a' });
+    const h = weeklyHours({ ...base, today, planned: [{ ...a, status: 'done' }, b], sessions: [done] });
+    expect(h.forecastMin).toBe(120);
+    expect(h.forecast).toMatchObject({ actual: 60, openPlans: 60 });
+    // Verryttely ja arjen vahvistus eivät myöskään pudota avointa kertaa.
+    const warm = session({ id: 'w:x', date: today, activityTypeId: TRAINING, durationMin: 15, minutes: M, linkedTo: 'x' });
+    expect(weeklyHours({ ...base, today, planned: [b], sessions: [warm] }).forecast.openPlans).toBe(60);
+  });
+
   it('avoimen suunnitelman reipas ja rasittava osuus lajin tehoprofiilista (tuleville päiville kaavioon)', () => {
     const today = '2026-11-12';
     const types = typesMap();

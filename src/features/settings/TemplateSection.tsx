@@ -1,6 +1,6 @@
 // Viikkopohjan hallinta (SPEC 12 Asetukset; SPEC 10 pohjan muokkaus koskee vain tulevia avoimia suunnitelmia).
 
-import { clockText } from '../../domain/clock';
+import { clockText, departText } from '../../domain/clock';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
@@ -24,6 +24,7 @@ import { TrainingTeamField } from '../football/TrainingTeam';
 import { displayTeamName } from '../../domain/opponent';
 import { CONFIRM_INTENSITY } from '../review/ConfirmForm';
 import { ToggleChip } from '../../ui/controls';
+import { DepartField } from '../sleep/DepartField';
 import { TermInfo } from '../../ui/glossary';
 
 /** Viikkorytmin teho listassa (26.11.2026): "enimmäkseen rasittavaa". */
@@ -123,7 +124,8 @@ export function TemplateSection({ profile }: { profile: Profile }) {
                 )}
                 <span className="block text-xs text-slate-600">
                   {i.weekdays.map((d) => WEEKDAYS[d - 1].label).join(', ')}
-                  {i.startTime && ` klo ${clockText(i.startTime)}`} · {i.durationMin} min
+                  {i.startTime && ` klo ${clockText(i.startTime)}`}
+                  {i.departTime && ` · ${departText(i.departTime)}`} · {i.durationMin} min
                   {i.intensityPreset && ` · ${presetText(i.intensityPreset)}`}
                   {(i.selfBeforeMin || i.selfAfterMin) && isClubTraining(types?.find((t) => t.id === i.activityTypeId)) ? ` · 🥾 ${trainingSelfText(i)}` : ''}
                 </span>
@@ -172,6 +174,7 @@ function TemplateForm({ profile, item, onDone }: { profile: Profile; item?: Temp
     activityTypeId: item?.activityTypeId ?? (profile.football ? 't:football_training' : ''),
     weekdays: (item?.weekdays ?? []) as Weekday[],
     startTime: item?.startTime ?? '',
+    departTime: item?.departTime ?? '',
     durationMin: String(item?.durationMin ?? 60),
     validFrom: item?.validFrom ?? today,
     validTo: item?.validTo ?? '',
@@ -183,6 +186,8 @@ function TemplateForm({ profile, item, onDone }: { profile: Profile; item?: Temp
     teho: (item?.intensityPreset ?? 'profile') as IntensityPreset | 'profile',
   });
   const clubTraining = isClubTraining(types?.find((t) => t.id === v.activityTypeId));
+  // Lähtö kotoa (1.1.218), kun profiilissa on unen seuranta tai rivillä on jo lähtöaika.
+  const departOn = !!profile.sleep || !!item?.departTime;
   const selfOn = withTrainingSelf(types?.find((t) => t.id === v.activityTypeId));
   // Uuden rivin oletuslaji, kun jalkapallon päättely ja lajit ovat valmiina.
   const firstId = types?.[0]?.id;
@@ -209,12 +214,14 @@ function TemplateForm({ profile, item, onDone }: { profile: Profile; item?: Temp
     const sb = selfOn ? parseSelfMin(v.selfBefore) : 0;
     const sa = selfOn ? parseSelfMin(v.selfAfter) : 0;
     if (sb === null || sa === null) return setErrors({ self: 'Anna minuutit kokonaislukuina (0–180)' });
+    if (departOn && v.departTime && v.startTime && v.departTime > v.startTime) return setErrors({ _: 'Lähtö kotoa on alkamisajan jälkeen' });
     setErrors({});
     setSaving(true);
     const input = {
       activityTypeId: r.data.activityTypeId,
       weekdays: r.data.weekdays as Weekday[],
       startTime: r.data.startTime || undefined,
+      departTime: (departOn && v.departTime) || undefined,
       durationMin: r.data.durationMin,
       validFrom: r.data.validFrom,
       validTo: r.data.validTo || undefined,
@@ -303,6 +310,7 @@ function TemplateForm({ profile, item, onDone }: { profile: Profile; item?: Temp
           {err('durationMin')}
         </Field>
       </div>
+      {departOn && <DepartField value={v.departTime} onChange={(t) => setV((c) => ({ ...c, departTime: t }))} start={v.startTime} />}
 
       {/* Teho valmiiksi (26.11.2026): kuittaus ja ennusteet käyttävät tätä; kuitatessa voi vaihtaa. */}
       <div className="space-y-1.5">

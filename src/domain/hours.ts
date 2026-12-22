@@ -162,11 +162,14 @@ export function weeklyHours(input: {
     // Toteuma: kirjatut kerrat + perusarvio muille kategorioille (vain menneet/tämä päivä, ei sairas-/matkapäivinä).
     const logByCat = new Map<Category, number>();
     const logReplaces = new Set<Category>();
+    // Kategoriat, joissa on suoraan kirjattu kerta (ei kuitattu suunnitelma, verryttely eikä arjen vahvistus).
+    const loggedDirectly = new Set<Category>();
     for (const s of input.sessions) {
       if (s.deletedAt || s.date !== d) continue;
       const c = sessionCategory(s, input.types);
       logByCat.set(c, (logByCat.get(c) ?? 0) + s.durationMin);
       if (isEstimateConfirmation(s)) logReplaces.add(c);
+      else if (!s.plannedSessionId && !s.linkedTo && s.durationMin > 0) loggedDirectly.add(c);
       if (s.durationMin <= 0) continue;
       const t = input.types.get(s.activityTypeId);
       if (isEstimateConfirmation(s)) {
@@ -201,14 +204,15 @@ export function weeklyHours(input: {
       }
     }
 
-    // Ennuste: avoimet suunnitelmat (ei kuitatut, ei ohitetut) kategorioittain; jos kategorialle on jo
-    // kirjaus, kuittaamatonta suunnitelmaa ei lasketa toiseen kertaan.
+    // Ennuste: avoimet suunnitelmat (ei kuitatut, ei ohitetut) kategorioittain; jos kategoriassa on jo
+    // suoraan kirjattu kerta, kuittaamatonta suunnitelmaa ei lasketa toiseen kertaan. Toisen suunnitelman kuittaus ei
+    // pudota saman kategorian muita avoimia kertoja (1.1.218: kaksi treeniä samana päivänä).
     const openByCat = new Map<Category, number>();
     let openPlanMvpa = 0;
     for (const p of input.planned) {
       if (p.deletedAt || p.date !== d || p.status !== 'open') continue;
       const c = catOf(p.activityTypeId);
-      if (logByCat.has(c)) continue;
+      if (loggedDirectly.has(c)) continue;
       openByCat.set(c, (openByCat.get(c) ?? 0) + p.durationMin);
       const type = input.types.get(p.activityTypeId);
       if (type) openPlanMvpa += mvpaOf(plannedMinutes(type, p));

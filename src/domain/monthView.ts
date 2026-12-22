@@ -2,7 +2,7 @@
 // kerroista, avoimista ja väliin jääneistä suunnitelmista (viikkorytmi, yksittäiset, pelit) ja kalenterimerkinnöistä.
 // Puhdas laskenta; näkymä (features/week/MonthView) piirtää ruudut ja valitun päivän kortin.
 
-import { clockText } from './clock';
+import { clockText, departText, toMinutes } from './clock';
 import { noteTimeText } from './calendarNotes';
 import { foldTrainingSelves } from './football';
 import { isEstimateConfirmation } from './hours';
@@ -30,6 +30,8 @@ export interface MonthItem {
   templateItemId?: UUID;
   location?: string;
   endTime?: string;
+  /** Lähtö kotoa (1.1.218). */
+  departTime?: string;
   memo?: string;
 }
 
@@ -84,6 +86,7 @@ export function monthItems(input: MonthItemsInput): Map<ISODate, MonthItem[]> {
       typeId: p.activityTypeId,
       durationMin: p.durationMin,
       ...(p.startTime ? { time: p.startTime } : {}),
+      ...(p.departTime ? { departTime: p.departTime } : {}),
       // Tulevan pelin joukkue on pelin tiedoissa (1.1.181; sama kuin Viikko-näkymässä).
       ...((p.teamId ?? input.fixtures?.get(p.id)?.teamId) ? { teamId: p.teamId ?? input.fixtures?.get(p.id)?.teamId } : {}),
       ...(p.templateItemId ? { templateItemId: p.templateItemId } : {}),
@@ -97,6 +100,7 @@ export function monthItems(input: MonthItemsInput): Map<ISODate, MonthItem[]> {
       title: n.title,
       ...(n.startTime ? { time: n.startTime } : {}),
       ...(n.endTime ? { endTime: n.endTime } : {}),
+      ...(n.departTime ? { departTime: n.departTime } : {}),
       ...(n.location ? { location: n.location } : {}),
       ...(n.memo ? { memo: n.memo } : {}),
       ...(n.profileId ? {} : { family: true }),
@@ -132,18 +136,17 @@ const clock = (t: string) => clockText(t);
  * "Ottelu · klo 10.00 · Kisapuisto", "FC 2018 · klo 17.30 · 60 min", "Muu merkintä · klo 13.00–14.00 · Terveyskeskus".
  */
 export function monthItemDetail(i: MonthItem, team?: string): string {
-  if (i.kind === 'note') return ['Muu merkintä', noteTimeText({ startTime: i.time, endTime: i.endTime }), i.location, i.family && 'Koko perhe'].filter(Boolean).join(' · ');
+  if (i.kind === 'note') return ['Muu merkintä', noteTimeText({ startTime: i.time, endTime: i.endTime }), departText(i.departTime), i.location, i.family && 'Koko perhe'].filter(Boolean).join(' · ');
   const game = i.typeId ? GAME_LABEL[i.typeId] : undefined;
-  const parts: (string | undefined | false)[] = [game, team, i.time && `klo ${clock(i.time)}`, !game && i.durationMin !== undefined && `${i.durationMin} min`, i.location];
+  const parts: (string | undefined | false)[] = [game, team, i.time && `klo ${clock(i.time)}`, departText(i.departTime), !game && i.durationMin !== undefined && `${i.durationMin} min`, i.location];
   return parts.filter(Boolean).join(' · ');
 }
 
 /** Rivin aikaikkuna minuutteina (alku = kellonaika, loppu = alku + kesto tai merkinnän päättyminen; oletus 60 min). */
 function itemWindow(i: MonthItem): { start: number; end: number } | undefined {
   if (!i.time) return undefined;
-  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  const start = toMin(i.time);
-  const end = i.endTime ? toMin(i.endTime) : start + (i.durationMin ?? 60);
+  const start = toMinutes(i.time);
+  const end = i.endTime ? toMinutes(i.endTime) : start + (i.durationMin ?? 60);
   return { start, end: Math.max(end, start + 15) };
 }
 

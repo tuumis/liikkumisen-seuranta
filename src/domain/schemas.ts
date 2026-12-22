@@ -110,6 +110,7 @@ export const templateItemSchema = either(
     durationMin: z.number().min(0),
     validFrom: iso,
     validTo: iso.optional(),
+    departTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().catch(undefined),
     active: z.boolean(),
     selfBeforeMin: z.number().min(0).optional(),
     selfAfterMin: z.number().min(0).optional(),

@@ -7,6 +7,7 @@ import { hhmmToMin } from '../../domain/reminders';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, maxDate } from '../../domain/dates';
+import { useDayRollover } from '../../ui/today';
 import { addMonths, gridRange, monthGrid, monthKeyOf, type MonthKey } from '../../domain/monthCalendar';
 import { mergeMonthItems, monthItemDetail, monthItems, type MonthItem } from '../../domain/monthView';
 import { itemTeamName, teamNameResolver } from '../../domain/teamName';
@@ -40,7 +41,7 @@ export const hhmm = (t?: string) => clockText(t);
 export function itemClass(i: MonthItem): string {
   if (i.kind === 'done') return 'bg-[var(--surface-sage)] text-slate-800';
   if (i.kind === 'open') return 'border border-dashed border-slate-300 text-slate-700';
-  if (i.kind === 'skipped') return 'text-slate-400 line-through';
+  if (i.kind === 'skipped') return 'text-slate-500 line-through';
   return 'text-slate-500';
 }
 
@@ -82,6 +83,7 @@ export function MonthView({
   header?: ReactNode;
 }) {
   const [selected, setSelected] = useState<ISODate | undefined>(() => (month === monthKeyOf(today) ? today : undefined));
+  useDayRollover(today, (prev) => setSelected(selected === prev ? today : selected));
   const range = gridRange(month);
   // Koko perhe (27.11.2026, vaihe 2): kaikkien profiilien rivit samaan kalenteriin profiilin värillä.
   const allProfiles = useLiveQuery(() => repo.listProfiles(), []);
@@ -432,7 +434,7 @@ function DayCell({
     <div role="gridcell" aria-selected={selected} className={`@container relative min-h-14 p-1 sm:min-h-24 sm:p-1.5 ${inMonth ? (flagged ? 'bg-[var(--surface-sunk)]' : 'bg-[var(--surface-raised)]') : 'bg-[var(--surface-sunk)]'} ${selected ? 'z-[1] outline-2 -outline-offset-2 outline-green-700' : ''}`}>
       <button type="button" onClick={onSelect} className="absolute inset-0 rounded-none hover:bg-green-50/40" aria-label={label} aria-pressed={selected} />
       <div className="pointer-events-none relative">
-        <span className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${today ? 'bg-green-700 text-white' : inMonth ? 'text-slate-800' : 'text-slate-400'}`}>{day}</span>
+        <span className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${today ? 'bg-green-700 text-white' : inMonth ? 'text-slate-800' : 'text-slate-500'}`}>{day}</span>
       </div>
       {/* Puhelin: lajikuvakkeet; valittu päivä näyttää tiedot ruudukon alla. */}
       <div className="pointer-events-none relative mt-0.5 flex flex-wrap gap-0.5 text-[13px] leading-none sm:hidden" aria-hidden>
@@ -450,7 +452,7 @@ function DayCell({
           <div key={i.key} className={`truncate @min-[4rem]:line-clamp-2 @min-[4rem]:whitespace-normal hyphens-auto [overflow-wrap:anywhere] rounded-md px-1 py-0.5 text-[11px] font-medium leading-tight ${itemClass(i)} ${idx === 3 ? 'hidden @min-[4rem]:[display:-webkit-box]' : ''}`} style={colorOf(i) ? { borderLeft: `3px solid ${colorOf(i)}` } : undefined}>
             {/* Kuvake ja nimi samalle riville (1.1.182): ennen kapeassa ruudussa kuvake jäi yksin ensimmäiselle riville. */}
             <span>{glyph(i)}</span>&nbsp;{i.title}
-            {i.time && <span className="font-normal opacity-75"> {hhmm(i.time)}</span>}
+            {i.time && <span className="font-normal"> {hhmm(i.time)}</span>}
           </div>
         ))}
         {more > 0 && <div className="px-1 text-[11px] font-semibold text-slate-500 @min-[4rem]:hidden">+{more} muuta</div>}

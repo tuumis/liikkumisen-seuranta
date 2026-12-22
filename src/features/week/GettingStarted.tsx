@@ -1,6 +1,6 @@
 // Aloitusopas uudelle käyttäjälle: kolme askelta, jotka vievät suoraan oikeaan paikkaan.
 
-import type { SettingsSectionId } from '../settings/SettingsView';
+import type { SettingsSectionId } from '../settings/sections';
 import { IconChevronRight, IconPlus, IconRepeat, IconSparkle, IconSun } from '../../ui/icons';
 
 const stepsFor = (adult: boolean): { Icon: typeof IconPlus; title: string; text: string; action: 'add' | SettingsSectionId }[] => [
@@ -30,7 +30,7 @@ export function GettingStarted({ adult = false, onAdd, onOpenSettings }: { adult
                 <s.Icon size="1.3rem" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Askel {i + 1}</span>
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Askel {i + 1}</span>
                 <span className="block text-sm font-semibold text-slate-900">{s.title}</span>
                 <span className="block text-xs leading-snug text-slate-500">{s.text}</span>
               </span>

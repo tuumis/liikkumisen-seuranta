@@ -1,7 +1,7 @@
 // Otteluennakko (SPEC 16, 14.11.2026): tulevan pelin tai turnauksen tiedot jaettavaksi kuvaksi
 // samalla tyylillä kuin tuloskuva. Puhdas funktio kalenterin tapahtumasta; piirto features/share/drawPreview.
 
-import { clockText } from './clock';
+import { clockText, fromMinutes, toMinutes } from './clock';
 import { LEVEL_LABEL } from './football';
 import { gameDaySchedule, tournamentStart } from './tournamentTime';
 import type { Fixture, GameFormat, HHmm, HomeAway, ISODate, PlannedSession } from './types';
@@ -70,10 +70,9 @@ const clean = (s: string | undefined) => s?.replace(/\s+/g, ' ').trim() || undef
 
 /** Kellonaika + minuutit (saman päivän sisällä; muuten ei loppuaikaa). */
 function addMin(t: HHmm, min: number): HHmm | undefined {
-  const [h, m] = t.split(':').map(Number);
-  const x = h * 60 + m + Math.round(min);
+  const x = toMinutes(t) + Math.round(min);
   if (!(min > 0) || x >= 24 * 60) return undefined;
-  return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` as HHmm;
+  return fromMinutes(x);
 }
 
 export function previewCard(

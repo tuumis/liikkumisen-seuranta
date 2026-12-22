@@ -270,6 +270,16 @@ describe('pelipaikat ja peliaika (playSummary)', () => {
     const { playSummary } = await import('./football');
     expect(playSummary([{ ...base, playedMin: 20 }]).share).toBeNull();
   });
+  it('turnauksen peliaikaosuus ilman annettua pelin pituutta: pelimuodon oletus (1.1.218)', async () => {
+    const { playSummary } = await import('./football');
+    const { defaultGameLength } = await import('./tournamentTime');
+    const len = defaultGameLength('5v5');
+    const t = session({ id: 't', activityTypeId: activityTypeId('football_tournament'), minutes: { light: 1, moderate: 1, vigorous: 1 }, date: '2026-10-02' });
+    const details = new Map<string, FootballDetails>([['t', { sessionId: 't', attendance: 'full', focusTags: [], format: '5v5', games: [{ played: 'full' }, { playedMin: len / 2 }, {}] } as unknown as FootballDetails]]);
+    const rows = gameRows([t], details, typesMap());
+    expect(rows.map((r) => r.gameMin)).toEqual([len, len, undefined]);
+    expect(playSummary(rows).share).toBeCloseTo(0.75);
+  });
   it('gameRows: pelin pituus = kesto − lämmittely, turnauksessa otteluohjelman pelin pituus', () => {
     const M0 = { light: 10, moderate: 20, vigorous: 30 };
     const g = session({ id: 'g', activityTypeId: activityTypeId('football_game'), minutes: M0, warmupMin: 15, date: '2026-10-01' });

@@ -23,7 +23,7 @@ import { repo, type FixtureEntry } from '../../db/repositories';
 import { dayLabel } from '../../ui/format';
 import { IconCheck, IconExternal, IconEye, IconEyeOff, IconPlus, IconShare, IconSparkle, IconTrophy, IconUsers } from '../../ui/icons';
 import { ownTeams } from '../../domain/coachSetup';
-import { useLineupIds } from './LineupView';
+import { useLineupIds } from './lineupShared';
 import { LineupHost, type LineupOpen } from './GameDayCard';
 import { CoachRow } from './CoachRow';
 import { linkHost } from '../../domain/link';

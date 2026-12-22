@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import { sessionIdFromPlanned } from '../../domain/ids';
-import { LineupView, useLineupIds } from '../games/LineupView';
+import { LineupView } from '../games/lazyPanels';
+import { useLineupIds } from '../games/lineupShared';
 import {
   friendlyRows, gameRows,
   gamesCsv,

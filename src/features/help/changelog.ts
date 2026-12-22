@@ -9,6 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.218',
+    date: '22.12.2026',
+    items: [
+      'Päivä vaihtuu nyt myös, kun sovellus on jäänyt auki: Viikko-näkymä, kalenteri ja Analyysi siirtyvät itse uuteen päivään, viikkoon ja kuukauteen.',
+      'Lähtö kotoa näkyy menon rivillä (esim. lähtö 7.45), kuukausinäkymässä, perheen viikossa ja kalenteriin viedyissä tiedoissa. Sen voi antaa myös viikkorytmin riville, ja muutettu aika siirtyy tuleviin kertoihin.',
+      'Analyysin Uni-kortissa on uusi kaavio Jaksaminen ja liikunta: neljän viikon jaksaminen ja saman päivän kirjattu liikunta allekkain. Se näkyy, kun jaksaminen on merkitty vähintään viitenä päivänä.',
+      'Uni: sovellus huomauttaa, jos ajoissa on luultavasti näppäilyvirhe. Nukkumaanmenosuositus kertoo, jos suositeltu aika meni jo, ja jättää sairaana suunnitellut kerrat pois. PC:llä se on oikeassa palstassa.',
+      'Korjauksia: kahdesta saman lajin kerrasta toinen ei enää putoa viikon arviosta, kun ensimmäinen kuitataan, ja turnauksen peliaikaosuus lasketaan myös ilman annettua pelin pituutta.',
+      'Harmaat tekstit erottuvat paremmin, ja sovellus käynnistyy kevyemmin.',
+    ],
+  },
+  {
     version: '1.1.217',
     date: '16.12.2026',
     items: ['Jaksaminen merkitään nyt patterikuvilla hymiöiden sijaan: väsynyt on lähes tyhjä punainen patteri, ok puoliksi ladattu keltainen ja pirteä täysi vihreä. Kuvat näyttävät samalta kaikilla laitteilla.'],
