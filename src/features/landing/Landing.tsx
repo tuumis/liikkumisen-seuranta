@@ -294,6 +294,7 @@ export function Landing({ onUnlock, linkFailed, returning = false }: { onUnlock:
             'Kerran voi lisätä viikkorytmiin suoraan viikolta: Toista joka viikko',
             'Poissaolot ja peruutukset merkitään syineen',
             'Halutessa unen seuranta: yöuni kuitataan aamulla, vertailu ikäsuositukseen ja päivän jaksaminen',
+            'Unen seurannassa myös nukkumaanmenosuositus, kun aamulla on aikainen peli tai treeni: ajomatkan huomioi lähtöaika kotoa',
             'Muut menot, kuten hammaslääkäri tai mummolan kyläily, kalenterimerkintöinä viikolle ja pelikalenteriin',
           ]}
         >
@@ -326,6 +327,7 @@ export function Landing({ onUnlock, linkFailed, returning = false }: { onUnlock:
             'Joukkueet ja treeniryhmät sarjoineen, tilastot joukkueittain',
             'Kausikortti: seuraava peli laskurilla, tulevat pelit, voitot, tasapelit ja häviöt sekä maalit',
             'Pelipäivän pikakirjaus: tulos, omat maalit ja peliaika suoraan kortista, myös turnauksessa peli kerrallaan',
+            'Pelien tulokset ja päiväkirjan kommentit saa vietyä Exceliin',
             'Loukkaantumisjakso: paluupäivä, ja jakson treenit merkitään poissaoloiksi',
             'Muut lajit, kuten jääkiekko, salibandy, uinti ja tanssi, kirjataan samalla tavalla ja lasketaan mukaan suosituksiin',
           ]}

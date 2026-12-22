@@ -2307,3 +2307,5 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Kauden kooste:** sama ratkaisu näytöllä (`fitStats`) ja tallennettavassa kuvassa (`fitColumns`). **Pelaajakortti** ja **vastustajan tiedot:** luku pienenee laatikon mukaan eikä katkea kahdelle riville (`fitNumber`, `src/ui/fitNumber.ts`).
   - **Välilehdet** (`Segmented`): sarake levenee pisimmän sanan mukaan, ja alle 375 px:n näytöllä reunat ovat kapeammat.
   - Tarkistuksissa käytetään jatkossa myös pitkiä tuloksia (16–5–10, 45–12–38, 217–159, 412–398).
+- **22.12.2026 (1.1.222): Alkusivu ja Ohje ajan tasalle.** Alkusivun Kirjaaminen-osioon nukkumaanmenosuositus ja lähtöaika kotoa, Jalkapallo-osioon vienti Exceliin. Ohjeeseen kohta "Miten ulkoasua muutetaan?" (lajien kuvien tyylit, laitekohtaisuus) ja Jalkapallo-kohtaan Vie Exceliin.
+  - **Instagram:** 14 tulevan postauksen kuvat (06–31) koottu uudelleen uusilla lajikuvilla; perhekalenterin kuva rajattu niin, että päällekkäinen päivä näkyy.

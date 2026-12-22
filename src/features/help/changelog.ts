@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.222',
+    date: '22.12.2026',
+    items: [
+      'Ohjeessa on nyt kohta "Miten ulkoasua muutetaan?" (väriteema, lajien kuvat ja fontti) sekä ohje päiväkirjan ja pelien viennistä Exceliin.',
+      'Alkusivulla kerrotaan nukkumaanmenosuosituksesta, lähtöajasta kotoa ja viennistä Exceliin.',
+    ],
+  },
+  {
     version: '1.1.221',
     date: '22.12.2026',
     items: [

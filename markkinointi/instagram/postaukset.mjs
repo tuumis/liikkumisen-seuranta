@@ -148,8 +148,9 @@ Nauttikaa lomasta ja toisistanne. Palataan välipäivinä!
     title: 'Kahden lapsen pelit samassa kalenterissa',
     sub: 'Päällekkäiset menot näkyvät heti, ennen kuin kahta kyytiä pitäisi hoitaa yhtä aikaa.',
     img: L('phone-family'),
-    width: 700,
-    cropTop: 0,
+    // Rajaus kalenteriin ja selitteeseen: päällekkäinen päivä voi olla kuukauden lopussa (22.12.2026).
+    width: 680,
+    cropTop: 432,
     cropSide: 48,
     caption: `Kaksi lasta, kaksi joukkuetta ja yksi viikonloppu? 🗓️
 
@@ -727,7 +728,7 @@ Kuinka monta saitte? 👇
     theme: 'dark',
     kicker: 'Oman näköinen',
     title: 'Väriteemat ja tumma tila',
-    sub: 'Valitse väriteema, fontti ja tausta. Tumma tila on silmille armollinen iltaisin.',
+    sub: 'Valitse väriteema, lajien kuvat, fontti ja tausta. Tumma tila on silmille armollinen iltaisin.',
     img: L('phone-theme'),
     width: 700,
     cropTop: 345,
@@ -736,6 +737,7 @@ Kuinka monta saitte? 👇
 Asetusten Ulkoasu-kohdasta valitaan
 🌗 vaalea, tumma tai laitteen mukainen tila
 🎨 väriteema, kuten Vuono, Metsä tai Kanerva
+⚽ lajien kuvien tyyli
 🔤 fontti ja tausta
 
 Jokaisella profiililla on lisäksi oma värinsä, joka toistuu kalenterissa ja perhenäkymissä. Valinnat koskevat vain kyseistä laitetta.
