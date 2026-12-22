@@ -1,6 +1,7 @@
 // Pelaajakortti (1.12.2026): Tulokset-näkymän alussa kuva, nimi, pelinumero, seura ja joukkue, pelipaikat sekä
 // kauden luvut. Kausi seuraa Tulokset-näkymän Kausi-valintaa; ilman valintaa kuluva tai viimeisin pelattu kausi.
 
+import { fitNumber } from '../../ui/fitNumber';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { GameNotesList, useGameNotes } from '../games/GameNotes';
@@ -67,7 +68,11 @@ export function PlayerCard({ profile, data, season }: { profile: Profile; data: 
           {tiles.map(([label, value]) => (
             <div key={label} className="min-w-0 rounded-2xl bg-[var(--surface-sunk)] px-2.5 py-2">
               <dt className="truncate text-xs font-medium text-slate-600">{label}</dt>
-              <dd className="font-display text-xl font-semibold tabular-nums text-slate-900">{value}</dd>
+              <dd className="@container">
+                <span className="block whitespace-nowrap font-display font-semibold leading-7 tabular-nums text-slate-900" style={{ fontSize: fitNumber(value, '1.25rem') }}>
+                  {value}
+                </span>
+              </dd>
             </div>
           ))}
         </dl>

@@ -1,6 +1,7 @@
 // Kauden kooste kokoruudun tarinakortteina (SPEC 16): pyyhkäisy / napautus / nuolinäppäimet,
 // automaattinen eteneminen, kortin tallennus kuvaksi ja jakaminen (laitteella, ei verkkoa).
 
+import { fitStats } from '../../ui/fitNumber';
 import { TypeGlyph } from '../../ui/TypeGlyph';
 import { useEffect, useRef, useState } from 'react';
 import { useBackClose } from '../../ui/backClose';
@@ -193,14 +194,16 @@ function StoryViewer({ profile, onClose }: { profile: Profile; onClose: () => vo
               </div>
             )}
             {slide.stats && (
-              <dl className="story-in mt-6 grid grid-cols-3 gap-2" style={{ ['--d' as string]: '180ms' }}>
-                {slide.stats.map((s) => (
-                  <div key={s.label} className="rounded-2xl bg-white/[0.09] px-3 py-3 ring-1 ring-white/10">
-                    <dt className="text-[10px] font-bold uppercase tracking-wide text-[var(--hero-ink-soft)]">{s.label}</dt>
-                    <dd className="stat mt-1 text-[28px] font-semibold">{s.value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <div className="@container">
+                <dl className="story-in mt-6 grid grid-cols-[repeat(3,minmax(min-content,1fr))] gap-2" style={{ ['--d' as string]: '180ms', fontSize: fitStats(slide.stats.map((s) => s.value)) }}>
+                  {slide.stats.map((s) => (
+                    <div key={s.label} className="min-w-0 rounded-2xl bg-white/[0.09] px-3 py-3 ring-1 ring-white/10">
+                      <dt className="text-[10px] font-bold uppercase tracking-wide text-[var(--hero-ink-soft)]">{s.label}</dt>
+                      <dd className="stat mt-1 whitespace-nowrap font-semibold leading-[1.75rem]">{s.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             )}
             {slide.bars && slide.bars.length > 0 && (
               <ul className="mt-6 space-y-3">

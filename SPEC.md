@@ -2302,3 +2302,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Kaikki kuvat samoista piirroksista: `Art` lukee tyylin (`useArtStyle`), joten vaihto näkyy heti kaikkialla; myös kalenterin tuloste ja kauden tarinan kuva (`drawArt`).
   - **Väriruudut:** kuvakkeen kehys (`.art-tile`) täyttyy ruudulla, fiiliskasvot ovat värillisiä ympyröitä, ja suunniteltu kerta on himmeämpi (`.art-muted`) myös kuukausinäkymässä ja taulukossa. Itse lisättyjen lajien emojit ja kuvat ennallaan.
   - **Testit:** valkoinen viiva erottuu jokaisesta ruudun väristä vähintään 3:1, ja oletustyyli on Kaksivärinen.
+- **22.12.2026 (1.1.221): Pitkät tulokset mahtuvat ruutuihinsa.** Käyttäjän havainto puhelimella: kauden kortin V–T–H ja Maalit menivät ruutujen yli, kun luvut ovat kaksi- tai kolminumeroisia. Esimerkkitilan luvut ovat lyhyitä, joten vika ei näkynyt aiemmissa tarkistuksissa.
+  - **Kauden kortti** (`FootballHero`): sarakkeet `minmax(min-content, 1fr)` eli tasaleveät, kunnes pitkä tulos tarvitsee enemmän. Koko `.hero-stat` (`index.css`) lasketaan kortin leveydestä ja merkkien määrästä (`--n`); enimmäiskoot ennallaan.
+  - **Kauden kooste:** sama ratkaisu näytöllä (`fitStats`) ja tallennettavassa kuvassa (`fitColumns`). **Pelaajakortti** ja **vastustajan tiedot:** luku pienenee laatikon mukaan eikä katkea kahdelle riville (`fitNumber`, `src/ui/fitNumber.ts`).
+  - **Välilehdet** (`Segmented`): sarake levenee pisimmän sanan mukaan, ja alle 375 px:n näytöllä reunat ovat kapeammat.
+  - Tarkistuksissa käytetään jatkossa myös pitkiä tuloksia (16–5–10, 45–12–38, 217–159, 412–398).

@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.221',
+    date: '22.12.2026',
+    items: [
+      'Korjattu: Jalkapallo-sivun kauden kortissa pitkä V–T–H (esim. 16–5–10) ja maalit (esim. 217–159) menivät ruutujensa yli. Ruutu levenee nyt luvun mukaan, ja teksti pienenee tarvittaessa.',
+      'Sama korjaus kauden koosteessa ja sen tallennettavassa kuvassa, pelaajakortissa ja vastustajan tiedoissa.',
+      'Jalkapallon välilehdet (Päiväkirja, Kalenteri, Tulokset, Joukkueet) mahtuvat kapeankin puhelimen näytölle.',
+    ],
+  },
+  {
     version: '1.1.220',
     date: '22.12.2026',
     items: [

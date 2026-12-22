@@ -14,7 +14,7 @@ export function Segmented<T extends string | number>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-[var(--surface-sunk)] p-1 shadow-[inset_0_0_0_1px_var(--line)]">
+    <div role="radiogroup" aria-label={label} className="grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-1 rounded-2xl bg-[var(--surface-sunk)] p-1 shadow-[inset_0_0_0_1px_var(--line)]">
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -22,7 +22,7 @@ export function Segmented<T extends string | number>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`press hit min-h-10 rounded-xl px-2 text-sm font-semibold ${value === o.value ? 'bg-[var(--surface-raised)] text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+          className={`press hit min-h-10 rounded-xl px-2 text-sm font-semibold max-[374px]:px-1 max-[340px]:text-xs ${value === o.value ? 'bg-[var(--surface-raised)] text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
         >
           {o.label}
         </button>

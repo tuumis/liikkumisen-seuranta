@@ -2031,3 +2031,40 @@ html[data-bg] .lp-page {
   --hero-pill-bg: color-mix(in oklab, var(--hero-profile) 16%, #ffffff);
   --hero-pill-ink: color-mix(in oklab, var(--hero-profile) 50%, #000000);
 }
+
+/* Jalkapallon kauden luvut (22.12.2026): puhelimella viisi ruutua rivissä, PC:llä kolme. Koko on enintään --stat-max,
+   ja pitkät tulokset (--n merkkiä yhteensä) pienentävät sitä niin, että V–T–H ja maalit mahtuvat ruutuihinsa. */
+.hero-stat {
+  font-size: clamp(11px, calc((100cqi - 10.6rem) / (var(--n) * 0.6)), 17px);
+}
+@container fh (max-width: 17.5rem) {
+  .hero-stat {
+    font-size: clamp(11px, calc((100cqi - 8.8rem) / (var(--n) * 0.6)), 17px);
+  }
+}
+@container fh (min-width: 40rem) {
+  .hero-stat {
+    --stat-max: 17px;
+    font-size: clamp(13px, calc((100cqi - 7.5rem) / (var(--n) * 0.6)), var(--stat-max));
+  }
+}
+@container st (min-width: 15rem) {
+  .hero-stat {
+    --stat-max: 22px;
+  }
+}
+@container st (min-width: 22rem) {
+  .hero-stat {
+    --stat-max: 28px;
+  }
+}
+@container st (min-width: 30rem) {
+  .hero-stat {
+    --stat-max: 34px;
+  }
+}
+@container st (min-width: 38rem) {
+  .hero-stat {
+    --stat-max: 40px;
+  }
+}

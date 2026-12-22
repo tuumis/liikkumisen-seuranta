@@ -4,6 +4,7 @@
 // Vastustajan voi lisätä myös käsin ennen ensimmäistä peliä, ja seuralle voi tallentaa ryhmiä,
 // jotka ovat valittavissa nimeä kirjoitettaessa (17.11.2026).
 
+import { fitNumber } from '../../ui/fitNumber';
 import { GoalMark } from '../../ui/Art';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -426,9 +427,13 @@ function SavedSquads({ club, info }: { club: ClubEntry; info?: Club }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-[var(--surface-sunk)] px-2 py-2">
+    <div className="min-w-0 rounded-2xl bg-[var(--surface-sunk)] px-1.5 py-2">
       <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="stat text-lg font-semibold tabular-nums text-slate-900">{value}</div>
+      <div className="@container">
+        <span className="stat block whitespace-nowrap font-semibold leading-7 tabular-nums text-slate-900" style={{ fontSize: fitNumber(value.replaceAll('\u2060', ''), '1.125rem') }}>
+          {value}
+        </span>
+      </div>
     </div>
   );
 }

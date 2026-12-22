@@ -59,9 +59,9 @@ function useNow(ms: number): Date {
 // PC:llä (27.11.2026) sisältö on ruudun keskellä, ja koko kasvaa lukujen alueen leveyden mukaan (container st).
 function Stat({ label, value, i, className = '' }: { label: ReactNode; value: ReactNode; i: number; className?: string }) {
   return (
-    <div className={`hero-glass anim-rise min-w-0 rounded-2xl px-1 py-1.5 text-center @min-[40rem]/fh:flex @min-[40rem]/fh:flex-col @min-[40rem]/fh:items-center @min-[40rem]/fh:justify-center @min-[40rem]/fh:px-2 @min-[40rem]/fh:py-2 ${className}`} style={{ ['--i' as string]: i }}>
+    <div className={`hero-glass anim-rise min-w-0 rounded-2xl px-1 py-1.5 text-center @max-[17.5rem]/fh:px-0.5 @min-[40rem]/fh:flex @min-[40rem]/fh:flex-col @min-[40rem]/fh:items-center @min-[40rem]/fh:justify-center @min-[40rem]/fh:px-2 @min-[40rem]/fh:py-2 ${className}`} style={{ ['--i' as string]: i }}>
       <dt className="max-w-full truncate text-[9.5px] font-bold uppercase tracking-wide text-[var(--hero-ink-soft)] @min-[15rem]/st:text-[10.5px] @min-[22rem]/st:text-[11.5px] @min-[30rem]/st:text-[12.5px]">{label}</dt>
-      <dd className="stat mt-0.5 whitespace-nowrap text-[17px] font-semibold @min-[15rem]/st:mt-1 @min-[15rem]/st:text-[22px] @min-[22rem]/st:text-[28px] @min-[30rem]/st:text-[34px] @min-[38rem]/st:text-[40px]">{value}</dd>
+      <dd className="stat mt-0.5 whitespace-nowrap hero-stat font-semibold @min-[15rem]/st:mt-1">{value}</dd>
     </div>
   );
 }
@@ -360,7 +360,12 @@ export function FootballHero({
 
         {/* Kauden luvut */}
         {stats ? (
-          <dl className="grid grid-cols-5 gap-1.5 @min-[40rem]/fh:@container/st @min-[40rem]/fh:grid-cols-3 @min-[40rem]/fh:gap-2">
+          <dl
+            // V–T–H ja maalit voivat olla pitkiä (16–5–10, 217–159): niiden sarake levenee ja luvut pienenevät tarvittaessa
+            // (22.12.2026), ettei tulos mene ruudun yli. --n = merkkien määrä yhteensä (.hero-stat, index.css).
+            style={{ ['--n' as string]: `${stats.g.wins}–${stats.g.draws}–${stats.g.losses}${stats.g.goalsFor}–${stats.g.goalsAgainst}`.length }}
+            className="grid grid-cols-[repeat(5,minmax(min-content,1fr))] gap-1.5 @max-[17.5rem]/fh:gap-1 @min-[40rem]/fh:@container/st @min-[40rem]/fh:grid-cols-[repeat(3,minmax(min-content,1fr))] @min-[40rem]/fh:gap-2"
+          >
             <Stat label="Pelit" value={num(stats.g.games)} i={1} />
             <Stat label="V–T–H" value={`${stats.g.wins}–${stats.g.draws}–${stats.g.losses}`} i={2} />
             <Stat label="Maalit" value={`${stats.g.goalsFor}–${stats.g.goalsAgainst}`} i={3} />
@@ -411,7 +416,7 @@ export function FootballHero({
                   </span>
                   <span className="absolute right-2 top-2 hidden text-[var(--hero-ink-soft)] @min-[40rem]/fh:inline">{showGoals ? <IconEye size="0.95rem" /> : <IconEyeOff size="0.95rem" />}</span>
                 </span>
-                <span className="flex items-center justify-center gap-1 stat mt-0.5 whitespace-nowrap text-[17px] font-semibold @min-[15rem]/st:mt-1 @min-[15rem]/st:text-[22px] @min-[22rem]/st:text-[28px] @min-[30rem]/st:text-[34px] @min-[38rem]/st:text-[40px]">
+                <span className="flex items-center justify-center gap-1 stat mt-0.5 whitespace-nowrap hero-stat font-semibold @min-[15rem]/st:mt-1">
                   {showGoals ? num(stats.g.playerGoals) : <IconEyeOff size="1.1rem" className="text-[var(--hero-ink-soft)]" />}
                 </span>
               </button>

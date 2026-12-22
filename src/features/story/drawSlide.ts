@@ -1,6 +1,7 @@
 // Tarinakortti kuvaksi (1080 × 1920, 9:16): piirretään canvasille samoista tiedoista kuin näkymä,
 // teeman väreillä ja sovelluksen fonteilla. Ei verkkoa; kuva jää laitteelle tai jaetaan käyttäjän valitsemaan paikkaan.
 
+import { fitColumns } from '../../ui/fitNumber';
 import { artOfType, drawArt } from '../../ui/artwork';
 import { getArtStyle } from '../../ui/theme';
 import type { StorySlide } from './story';
@@ -116,16 +117,32 @@ export function drawSlide(slide: StorySlide, opts: { index: number; count: numbe
       h: 250,
       draw: (y) => {
         const n = slide.stats!.length;
-        const cw = (maxW - 24 * (n - 1)) / n;
+        // Pitkä arvo (V–T–H 16–5–10) leventää laatikkoaan, ja koko pienenee tarvittaessa kaikilla (22.12.2026).
+        const room = maxW - 24 * (n - 1);
+        ctx.font = `700 28px ${sans}`;
+        const labels = slide.stats!.map((s) => ctx.measureText(s.label.toUpperCase()).width);
+        let px = 84;
+        const columns = () => {
+          ctx.font = `600 ${px}px ${display}`;
+          return fitColumns(slide.stats!.map((s, k) => Math.max(ctx.measureText(s.value).width, labels[k]) + 64), room);
+        };
+        let widths = columns();
+        while (!widths && px > 36) {
+          px -= 2;
+          widths = columns();
+        }
+        let left = PAD;
         slide.stats!.forEach((s, k) => {
-          const x = PAD + k * (cw + 24);
+          const cw = widths?.[k] ?? room / n;
+          const x = left;
+          left += cw + 24;
           ctx.fillStyle = 'rgba(255,255,255,0.09)';
           roundRect(ctx, x, y + 40, cw, 190, 36);
           ctx.fill();
           ctx.font = `700 28px ${sans}`;
           ctx.fillStyle = soft;
           ctx.fillText(s.label.toUpperCase(), x + 32, y + 100);
-          ctx.font = `600 84px ${display}`;
+          ctx.font = `600 ${px}px ${display}`;
           ctx.fillStyle = ink;
           ctx.fillText(s.value, x + 32, y + 196);
         });
