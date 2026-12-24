@@ -428,6 +428,7 @@ function DayCell({
   const games = events.filter((e) => !isSubdued(e)).length;
   const label = `${dayLabel(date)}${today ? ', tänään' : ''}${name ? `, ${name.label}` : ''}${clash ? ', päällekkäisiä tapahtumia' : ''}${events.length ? `, ${events.map((e) => `${eventTitle(e, 'full') === KIND_LABEL[e.kind] ? '' : `${KIND_LABEL[e.kind]} `}${eventTitle(e, 'full')}${e.result ? ` ${e.result}` : ''}`).join(', ')}` : ''}`;
   const more = events.length - 3;
+  const missingShown = events.slice(0, 3).some((e) => e.infoMissing);
   // Ruutu on oma kyselysäiliönsä (27.11.2026): kun ruutu on vähintään 5rem (sisältö) leveä, tapahtuman nimi näkyy kahdella
   // rivillä katkaisun sijaan ja ruudussa on neljä tapahtumaa kolmen sijaan.
   const hide4 = (i: number) => (i === 3 ? `hidden @min-[5rem]:[display:-webkit-box]` : '');
@@ -440,10 +441,11 @@ function DayCell({
         >
           {day}
         </span>
-        <CellDayName name={name} dim={!inMonth} />
-        <span className="flex min-h-6 shrink-0 items-center gap-0.5">
+        {/* Merkit päivän numeron vieressä, kun ruudussa on loman nimi (25.12.2026): nimen perässä ne näyttivät kuuluvan
+            lomaan. PC:llä puuttuvien tietojen merkki on tapahtuman omalla rivillä; kulmassa vain, jos rivi jää piiloon. */}
+        <span className={`flex min-h-6 shrink-0 items-center gap-0.5 ${name?.lead ? 'max-sm:ml-auto' : 'ml-auto'}`}>
           {games > 0 && events.some((e) => e.infoMissing) && (
-            <span className={`text-2xs text-amber-700 ${clash ? 'hidden sm:inline' : ''}`} aria-hidden title="Tietoja puuttuu">
+            <span className={`text-2xs text-amber-700 ${missingShown ? (clash ? 'hidden' : 'sm:hidden') : clash ? 'hidden sm:inline' : ''}`} aria-hidden title="Tietoja puuttuu">
               <IconWarning size="0.75rem" />
             </span>
           )}
@@ -453,6 +455,7 @@ function DayCell({
             </span>
           )}
         </span>
+        <CellDayName name={name} dim={!inMonth} />
       </div>
 
       {/* Puhelin: merkit (tulos kirjaimena); valittu päivä näyttää tiedot ruudukon alla. */}
@@ -484,7 +487,9 @@ function DayCell({
             </button>
           ) : (
             <div key={e.key} className={`pointer-events-none truncate @min-[5rem]:line-clamp-2 @min-[5rem]:whitespace-normal rounded-md px-1 py-0.5 text-2xs leading-tight ring-1 ${chipClass(e)} ${hide4(idx)}`} style={colorOf(e) ? { borderLeft: `3px solid ${colorOf(e)}` } : undefined}>
-              <span aria-hidden><EmojiArt emoji={KIND_ICON[e.kind]} /></span> {chipText(e)}
+              <span aria-hidden><EmojiArt emoji={KIND_ICON[e.kind]} /></span>{' '}
+              {e.infoMissing && <IconWarning size="0.7rem" className="mr-0.5 inline-block align-[-1px] text-amber-700" />}
+              {chipText(e)}
             </div>
           ),
         )}

@@ -2335,3 +2335,6 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Viime viikon kooste:** alle 1024 px leveällä näytöllä keskiviikosta alkaen yhtenä rivinä (`LastWeekCard compact`), josta sen saa auki ja takaisin. Maanantaina ja tiistaina sekä PC:llä ennallaan.
   - **Pyyhkäisyohje:** näkyy, kunnes päivää on vaihdettu pyyhkäisemällä kolme kertaa tai on painettu Selvä (`week/gestureHint`, laitekohtainen). Eleet ovat myös Ohjeessa.
   - **Muokkaa** on puhelimella ja tabletilla Viikko / Kuukausi -valinnan rivillä. **Päiväkirjan suodattimet** ovat puhelimella yhdellä vieritettävällä rivillä.
+- **25.12.2026 (1.1.228): Pelikalenterin merkit irti loman nimestä.** Käyttäjän havainto: ruudun kulman Tietoja puuttuu -merkki näytti kuuluvan joululomaan.
+  - PC:llä ja tabletilla merkki on vain tapahtuman omalla rivillä (myös muun perheenjäsenen tapahtumalla); kulmassa se näkyy vain, jos tapahtuman rivi jää piiloon. Puhelimella merkki on ennallaan ruudun kulmassa.
+  - Kun ruudussa on loman tai pyhäpäivän nimi, ruudun merkit (myös päällekkäin) ovat päivän numeron vieressä.

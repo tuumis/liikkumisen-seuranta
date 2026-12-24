@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.228',
+    date: '25.12.2026',
+    items: ['Pelikalenterissa Tietoja puuttuu -merkki näkyy vain pelin tai turnauksen omalla rivillä, ei enää loman nimen vieressä.'],
+  },
+  {
     version: '1.1.227',
     date: '24.12.2026',
     items: [
