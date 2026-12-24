@@ -2338,3 +2338,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
 - **25.12.2026 (1.1.228): Pelikalenterin merkit irti loman nimestä.** Käyttäjän havainto: ruudun kulman Tietoja puuttuu -merkki näytti kuuluvan joululomaan.
   - PC:llä ja tabletilla merkki on vain tapahtuman omalla rivillä (myös muun perheenjäsenen tapahtumalla); kulmassa se näkyy vain, jos tapahtuman rivi jää piiloon. Puhelimella merkki on ennallaan ruudun kulmassa.
   - Kun ruudussa on loman tai pyhäpäivän nimi, ruudun merkit (myös päällekkäin) ovat päivän numeron vieressä.
+- **25.12.2026 (1.1.229): Muistutus suositusryhmän vaihtumisesta.** Ryhmä vaihtuu iän mukana itsestään, mutta arkiliikunnan arvio, viikkorytmi ja unirytmi eivät.
+  - Viikko-näkymän kortti (`week/GroupChangeCard`, `domain/groupChange`), kun ryhmä on vaihtunut enintään 60 päivää sitten: koulun alku tai 18 vuotta. 65 vuotta ei muuta ryhmää eikä tuo korttia.
+  - Kohdat Arkiliikunta, Viikkorytmi ja (unen seurannassa) Unirytmi vievät asetuksiin. Kaksi ensimmäistä näyttävät, ovatko ne kunnossa: päiväkoti ja välitunnit arviossa, koululiikunta viikkorytmissä.
+  - Ei korttia, jos ryhmä on valittu käsin tai profiili on luotu vasta vaihtumisen jälkeen.
+  - Valmis tallentaa vaihtumispäivän profiiliin (`Profile.groupChangeSeen`), synkronoituu ilman ristiriitaa (pehmeä kenttä) ja on kumottavissa.

@@ -77,6 +77,7 @@ const TOPICS: { q: string; a: string[] }[] = [
   {
     q: 'Mitkä ovat tavoitteet?',
     a: [
+      'Suositusryhmä vaihtuu iän mukana itsestään: kouluikäiseksi koulun aloituskuukauden alussa ja aikuiseksi 18 vuotta täyttäessä (jos kohdassa Asetukset → Perustiedot on valittu Automaattinen). Arkiliikunnan arvio, viikkorytmi ja unirytmi eivät muutu itsestään: Viikko-näkymä muistuttaa niistä kortilla 60 päivän ajan tai kunnes painat Valmis.',
       '7–17-vuotiaat: reipasta ja rasittavaa vähintään 60 min päivässä keskimäärin, rasittavaa sekä lihaksia ja luustoa vahvistavaa vähintään 3 päivänä viikossa (OKM 2021).',
       'Alle kouluikäiset: 3 tuntia liikkumista päivässä, josta 1 tunti vauhdikasta.',
       'Aikuiset: reipasta 150 min viikossa (rasittava minuutti lasketaan kahdesti) ja lihaskuntoa 2 kertaa viikossa.',

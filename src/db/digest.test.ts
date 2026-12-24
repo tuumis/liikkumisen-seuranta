@@ -49,6 +49,22 @@ describe('viime viikon koosteen sulkeminen synkronoituu', () => {
     expect((await phone.db.profiles.get(p.id))!.digestSeenWeek).toBe('2026-11-09');
   });
 
+  it('suositusryhmän muistutuksen kuittaus synkronoituu ilman ristiriitaa ja sen voi kumota', async () => {
+    const pc = await device('pc4');
+    const phone = await device('phone4');
+    const p = await pc.repo.createProfile({ name: 'Aino', kind: 'child', birthYear: 2019, birthMonth: 5, color: '#0891b2' });
+    await send(pc, phone, 'pc');
+    await send(phone, pc, 'phone');
+    await new Promise((r) => setTimeout(r, 5));
+    await phone.repo.setGroupChangeSeen(p.id, '2026-08-01');
+    await pc.repo.markDigestSeen(p.id, '2026-11-02');
+    const r = await send(phone, pc, 'phone');
+    expect(r.conflicts).toEqual([]);
+    expect(await pc.db.profiles.get(p.id)).toMatchObject({ groupChangeSeen: '2026-08-01', digestSeenWeek: '2026-11-02' });
+    await phone.repo.setGroupChangeSeen(p.id, undefined);
+    expect('groupChangeSeen' in (await phone.db.profiles.get(p.id))!).toBe(false);
+  });
+
   it('todellinen profiilin muutos molemmilla on edelleen ristiriita', async () => {
     const pc = await device('pc3');
     const phone = await device('phone3');

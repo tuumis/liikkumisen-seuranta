@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.229',
+    date: '25.12.2026',
+    items: [
+      'Kun lapsi aloittaa koulun tai täyttää 18 vuotta, Viikko-näkymä muistuttaa tarkistamaan arkiliikunnan arvion, viikkorytmin ja unirytmin. Suositus vaihtuu edelleen itsestään.',
+    ],
+  },
+  {
     version: '1.1.228',
     date: '25.12.2026',
     items: ['Pelikalenterissa Tietoja puuttuu -merkki näkyy vain pelin tai turnauksen omalla rivillä, ei enää loman nimen vieressä.'],

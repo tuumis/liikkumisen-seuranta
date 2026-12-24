@@ -476,6 +476,15 @@ export function createRepositories(db: AppDB = defaultDb) {
     return (await db.plannedSessions.where('profileId').equals(profileId).filter((p) => !p.deletedAt && ids.includes(p.activityTypeId)).count()) > 0;
   }
 
+  /** Suositusryhmän vaihtumisen muistutus kuitatuksi (vaihtumispäivä) tai takaisin näkyviin (undefined). */
+  async function setGroupChangeSeen(profileId: UUID, date: ISODate | undefined): Promise<void> {
+    const current = await db.profiles.get(profileId);
+    if (!current || current.deletedAt) return;
+    const next = await stamp({ ...current, groupChangeSeen: date });
+    if (!date) delete next.groupChangeSeen;
+    await db.profiles.put(next);
+  }
+
   /** "Viime viikko lyhyesti" suljettu viikolta `week` (maanantai); vain uudempi viikko tallennetaan. */
   async function markDigestSeen(profileId: UUID, week: ISODate): Promise<void> {
     const current = await db.profiles.get(profileId);
@@ -3451,6 +3460,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     listActivityTypes,
     hasFootballData,
     markDigestSeen,
+    setGroupChangeSeen,
     getActivityType,
     updateActivityType,
     createActivityType,

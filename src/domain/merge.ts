@@ -34,7 +34,7 @@ export function confirmedBeatsDeletion(table: SyncedTable, local: Row | undefine
  * kummallakin laitteella): jos versiot eroavat vain näissä, voittaja valitaan tavalliseen tapaan
  * ja suurempi arvo säilyy.
  */
-const SOFT_FIELDS: Partial<Record<SyncedTable, string[]>> = { profiles: ['digestSeenWeek'] };
+const SOFT_FIELDS: Partial<Record<SyncedTable, string[]>> = { profiles: ['digestSeenWeek', 'groupChangeSeen'] };
 const SYNC_META = new Set(['updatedAt', 'updatedBy']);
 
 function onlySoftDiff(table: SyncedTable, a: Row, b: Row): boolean {

@@ -30,6 +30,7 @@ import { UpdateBanner } from '../update/appUpdate';
 import { FootballPanel } from '../football/FootballPanel';
 import { DayRow } from './DayRow';
 import { AbsenceNotice } from './AbsenceNotice';
+import { GroupChangeCard } from './GroupChangeCard';
 import { AbsenceSheet } from './AbsenceSheet';
 import { SleepCard } from '../sleep/SleepCard';
 import { BedtimeCard } from '../sleep/BedtimeCard';
@@ -790,6 +791,7 @@ export function WeekView({
 
       {profile && hasAnySessions === false && <GettingStarted adult={info?.group === 'adult'} onAdd={() => setQuickAdd({})} onOpenSettings={onOpenSettings} />}
       {profile && isCurrent && <AbsenceNotice profile={profile} today={today} onEdit={() => setAbsenceDay(today)} />}
+      {profile && isCurrent && !monthMode && !familyWeek && <GroupChangeCard profile={profile} today={today} types={typeMap} onOpenSettings={onOpenSettings} />}
       {/* PC:llä unikortti tiiviinä sivupalstan yläosassa (1.1.214–1.1.215). */}
       {profile && sleepHere && !sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
       {profile && sleepHere && !sleepSide && <BedtimeCard profile={profile} today={today} types={typeMap} />}

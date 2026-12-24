@@ -86,6 +86,8 @@ export interface Profile extends SyncFields {
   football?: boolean;
   /** "Viime viikko lyhyesti" suljettu tämän viikon (maanantai) osalta; synkronoituu laitteiden välillä. */
   digestSeenWeek?: ISODate;
+  /** Suositusryhmän vaihtumisen muistutus kuitattu (vaihtumispäivä, 25.12.2026); synkronoituu laitteiden välillä. */
+  groupChangeSeen?: ISODate;
   /** Lajit, jotka on piilotettu tämän profiilin lajivalikoista (14.11.2026). Vanhat kerrat säilyvät. */
   hiddenTypeIds?: UUID[];
   /** Viikon huomiot (24.11.2026): false = liikkumissuosituksen huomiot pois; puuttuessa päällä. */

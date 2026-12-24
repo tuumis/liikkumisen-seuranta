@@ -47,6 +47,7 @@ export const profileSchema = either(
     sleepPrepMin: z.number().int().min(15).max(240).optional().catch(undefined),
     sleepMorningMin: z.number().int().min(15).max(240).optional().catch(undefined),
     digestSeenWeek: iso.optional(),
+    groupChangeSeen: iso.optional().catch(undefined),
     hiddenTypeIds: z.array(z.string()).optional(),
     insightsRec: z.boolean().optional(),
     insightsLoad: z.boolean().optional(),
