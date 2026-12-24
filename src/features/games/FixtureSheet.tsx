@@ -37,6 +37,9 @@ export type FixtureDraft = {
   date?: ISODate;
 };
 
+/** Pelit, turnaukset ja harjoituspelit suunnitellaan pelikalenterin lomakkeella (vastustaja, otteluohjelma). */
+export const isFixtureType = (activityTypeId: string) => ['t:football_game', 't:football_tournament', 't:football_friendly'].includes(activityTypeId);
+
 /** Suunnitelman laji → kalenterin tyyppi. */
 export const fixtureKindOf = (activityTypeId: string): FixtureKind =>
   activityTypeId === 't:football_tournament' ? 'tournament' : activityTypeId === 't:football_friendly' ? 'friendly' : 'game';

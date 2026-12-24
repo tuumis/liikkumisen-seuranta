@@ -12,7 +12,8 @@ import { defaultGameLength, DEFAULT_WARMUP_MIN, isIdentityOrder, legacyTournamen
 import { permuteLineupGames } from '../domain/lineupOrder';
 import { DEFAULT_SETTINGS } from '../domain/recommendations';
 import { addDays, datesBetween, isISODate, maxDate, seasonPeriod } from '../domain/dates';
-import { injuryRunAt, MAX_INJURY_DAYS, type InjuryRun } from '../domain/injury';
+import { ABSENCE_SKIP_REASON, absenceRunAt, flagSkipsPlans, MAX_ABSENCE_DAYS, type AbsenceRun } from '../domain/absence';
+import type { InjuryRun } from '../domain/injury';
 import { newPlanned, templateItemDates } from '../domain/planning';
 import { holidayOn } from '../domain/holidays';
 import { activeEstimate, ESTIMATE_ONLY_CATEGORIES, isDaycareLabel, isEstimateConfirmation, isEstimateValidOn } from '../domain/aggregate';
@@ -299,6 +300,9 @@ const cleanLabel = (s?: string) => s?.trim().replace(/\s+/g, ' ').slice(0, 40) |
 
 /** Väliin jääneen kerran kommentti: välilyönnit siistitään, enintään 200 merkkiä. */
 const cleanSkipNote = (s: string | undefined) => s?.replace(/\s+/g, ' ').trim().slice(0, 200) || undefined;
+
+/** Päivien merkinnät ennen muutosta (kumoamista varten); reason puuttuu = ei merkintää. */
+export type DayFlagSnapshot = { date: ISODate; reason?: DayFlagReason; skipPlans?: boolean }[];
 
 export function createRepositories(db: AppDB = defaultDb) {
   // ---------- meta (laitekohtainen) ----------
@@ -1596,6 +1600,8 @@ export function createRepositories(db: AppDB = defaultDb) {
     const plan = await db.plannedSessions.get(planId);
     if (!plan || plan.deletedAt || plan.status !== 'skipped') return;
     const next = await stamp({ ...plan, status: 'open' as const });
+    // Poissaolojakson ohittama kerta palautettiin käsin (24.12.2026): sama jakso ei ohita sitä uudelleen.
+    if (plan.autoSkipped) next.reopenedAt = next.updatedAt;
     delete next.skipReason;
     delete next.skipNote;
     delete next.autoSkipped;
@@ -3224,9 +3230,9 @@ export function createRepositories(db: AppDB = defaultDb) {
     return live(rows);
   }
 
-  /** Sairaus- tai matkapäivä; tunniste f:<profileId>:<date>, poistettu herätetään henkiin. */
-  async function setDayFlag(profileId: UUID, date: ISODate, reason: DayFlagReason): Promise<void> {
-    const flag: DayFlag = await stamp({ id: dayFlagId(profileId, date), profileId, date, reason });
+  /** Yhden päivän merkintä; tunniste f:<profileId>:<date>, poistettu herätetään henkiin. */
+  async function setDayFlag(profileId: UUID, date: ISODate, reason: DayFlagReason, skipPlans?: boolean): Promise<void> {
+    const flag: DayFlag = await stamp({ id: dayFlagId(profileId, date), profileId, date, reason, ...(skipPlans && reason !== 'injured' ? { skipPlans: true } : {}) });
     await db.dayFlags.put(flag); // put tyhjentää mahdollisen deletedAt-arvon
   }
 
@@ -3272,56 +3278,89 @@ export function createRepositories(db: AppDB = defaultDb) {
     await saveSleep(profileId, date, prev ?? { bedtime: undefined, wake: undefined, napMin: undefined, energy: undefined });
   }
 
-  // ---------- loukkaantumisjakso (24.11.2026) ----------
+  // ---------- poissaolojakso (24.12.2026; loukkaantuminen 24.11.2026) ----------
 
-  /** Päivän sisältävä loukkaantumisjakso (domain/injury), tai null. */
+  /** Päivän sisältävä yhtenäinen poissaolojakso (domain/absence), tai null. */
+  async function absenceAt(profileId: UUID, date: ISODate): Promise<AbsenceRun | null> {
+    return absenceRunAt(await dayFlagsInRange(profileId, addDays(date, -MAX_ABSENCE_DAYS), addDays(date, MAX_ABSENCE_DAYS)), date);
+  }
+
+  /** Päivän sisältävä loukkaantumisjakso, tai null. */
   async function injuryAt(profileId: UUID, date: ISODate): Promise<InjuryRun | null> {
-    return injuryRunAt(await dayFlagsInRange(profileId, addDays(date, -MAX_INJURY_DAYS), addDays(date, MAX_INJURY_DAYS)), date);
+    const r = await absenceAt(profileId, date);
+    return r?.reason === 'injured' ? { start: r.start, returnDate: r.returnDate } : null;
   }
 
   /**
-   * Tallentaa jakson: päivät alusta paluuta edeltävään päivään merkitään loukkaantuneiksi (aiempi merkintä,
-   * esim. sairas, korvautuu). `prev` = muokattava aiempi jakso: sen päivät, jotka eivät ole uudessa jaksossa,
-   * vapautetaan. Lopuksi suunnitellut kerrat ohitetaan tai avataan uudelleen (applyInjurySkips).
+   * Tallentaa jakson: päivät alusta paluuta edeltävään päivään merkitään samalla syyllä (aiempi merkintä korvautuu).
+   * `prev` = muokattava aiempi jakso: sen päivät, jotka eivät ole uudessa jaksossa, vapautetaan. Lopuksi suunnitellut
+   * kerrat ohitetaan tai avataan uudelleen (applyAbsenceSkips). Palauttaa muuttuneiden päivien aiemmat merkinnät
+   * (restoreDayFlags).
    */
-  async function setInjury(profileId: UUID, run: InjuryRun | null, prev?: InjuryRun | null): Promise<void> {
+  async function setAbsence(profileId: UUID, run: AbsenceRun | null, prev?: AbsenceRun | null): Promise<DayFlagSnapshot> {
     noteLocalChange();
-    const days = run && run.returnDate > run.start ? datesBetween(run.start, addDays(run.returnDate, -1)).slice(0, MAX_INJURY_DAYS) : [];
+    const daysOf = (r: AbsenceRun | null | undefined) => (r && r.returnDate > r.start ? datesBetween(r.start, addDays(r.returnDate, -1)).slice(0, MAX_ABSENCE_DAYS) : []);
+    const days = daysOf(run);
     const keep = new Set(days);
-    if (prev && prev.returnDate > prev.start) {
-      for (const d of datesBetween(prev.start, addDays(prev.returnDate, -1))) {
-        if (keep.has(d)) continue;
-        const f = await db.dayFlags.get(dayFlagId(profileId, d));
-        if (f && !f.deletedAt && f.reason === 'injured') await softDelete(db.dayFlags, f.id);
-      }
+    const before: DayFlagSnapshot = [];
+    const current = async (d: ISODate) => {
+      const f = await db.dayFlags.get(dayFlagId(profileId, d));
+      return f && !f.deletedAt ? f : undefined;
+    };
+    for (const d of daysOf(prev)) {
+      if (keep.has(d)) continue;
+      const f = await current(d);
+      if (f?.reason !== prev!.reason) continue;
+      before.push({ date: d, reason: f.reason, skipPlans: f.skipPlans });
+      await softDelete(db.dayFlags, f.id);
     }
     for (const d of days) {
-      const f = await db.dayFlags.get(dayFlagId(profileId, d));
-      if (!f || f.deletedAt || f.reason !== 'injured') await setDayFlag(profileId, d, 'injured');
+      const f = await current(d);
+      if (f && f.reason === run!.reason && flagSkipsPlans(f) === (run!.skipPlans || run!.reason === 'injured')) continue;
+      before.push({ date: d, reason: f?.reason, skipPlans: f?.skipPlans });
+      await setDayFlag(profileId, d, run!.reason, run!.skipPlans);
     }
-    await applyInjurySkips();
+    await applyAbsenceSkips();
+    return before;
+  }
+
+  /** Kumoaa setAbsencen: päivien aiemmat merkinnät takaisin (reason puuttuu = päivällä ei ollut merkintää). */
+  async function restoreDayFlags(profileId: UUID, before: DayFlagSnapshot): Promise<void> {
+    noteLocalChange();
+    for (const b of before) {
+      if (b.reason) await setDayFlag(profileId, b.date, b.reason, b.skipPlans);
+      else await clearDayFlag(profileId, b.date);
+    }
+    await applyAbsenceSkips();
+  }
+
+  /** Loukkaantumisjakso alku- ja paluupäivällä (setAbsence). */
+  async function setInjury(profileId: UUID, run: InjuryRun | null, prev?: InjuryRun | null): Promise<void> {
+    const injured = (r?: InjuryRun | null): AbsenceRun | null => (r ? { ...r, reason: 'injured', skipPlans: true } : null);
+    await setAbsence(profileId, injured(run), injured(prev));
   }
 
   /**
-   * Loukkaantumisjakson suunnitellut kerrat (24.11.2026): avoimet kerrat loukkaantumispäiviltä ohitetaan syyllä
-   * "Loukkaantunut", ja sovelluksen näin ohittamat avataan uudelleen, kun päivä ei enää kuulu jaksoon (paluu
-   * aiemmin, jakso poistettu). Käsin ohitettuihin ei kosketa. Aikaleima johdetaan päivämerkinnästä (uudempi
-   * versioista + 1 ms), joten molemmat laitteet tuottavat saman tietueen. Idempotentti.
+   * Poissaolojakson suunnitellut kerrat: avoimet kerrat ohitetaan jakson syyllä (loukkaantuneena aina, muuten jakson
+   * valinnan mukaan), ja sovelluksen näin ohittamat avataan uudelleen, kun päivä ei enää kuulu jaksoon. Käsin
+   * ohitettuihin ja käsin palautettuihin (reopenedAt merkinnän jälkeen) ei kosketa. Aikaleima johdetaan
+   * päivämerkinnästä (uudempi versioista + 1 ms), joten molemmat laitteet tuottavat saman tietueen. Idempotentti.
    */
-  async function applyInjurySkips(): Promise<number> {
+  async function applyAbsenceSkips(): Promise<number> {
     const flags = new Map((await db.dayFlags.toArray()).map((f) => [`${f.profileId}|${f.date}`, f]));
     let n = 0;
     for (const p of live(await db.plannedSessions.toArray())) {
       const f = flags.get(`${p.profileId}|${p.date}`);
-      const injured = !!f && !f.deletedAt && f.reason === 'injured';
+      const reason = f && flagSkipsPlans(f) ? ABSENCE_SKIP_REASON[f.reason] : undefined;
       const stampOf = (): Pick<PlannedSession, 'updatedAt' | 'updatedBy'> => ({
         updatedAt: new Date(Math.max(Date.parse(p.updatedAt), f ? Date.parse(f.updatedAt) : 0) + 1).toISOString(),
         updatedBy: f?.updatedBy ?? p.updatedBy,
       });
-      if (p.status === 'open' && injured) {
-        await db.plannedSessions.put({ ...p, status: 'skipped', skipReason: 'injured', autoSkipped: true, ...stampOf() });
+      const auto = p.status === 'skipped' && p.autoSkipped;
+      if (reason && ((p.status === 'open' && !(p.reopenedAt && p.reopenedAt > f!.updatedAt)) || (auto && p.skipReason !== reason))) {
+        await db.plannedSessions.put({ ...p, status: 'skipped', skipReason: reason, autoSkipped: true, ...stampOf() });
         n++;
-      } else if (p.status === 'skipped' && p.autoSkipped && !injured) {
+      } else if (auto && !reason) {
         const { skipReason: _r, autoSkipped: _a, ...rest } = p;
         await db.plannedSessions.put({ ...rest, status: 'open', ...stampOf() });
         n++;
@@ -3330,9 +3369,9 @@ export function createRepositories(db: AppDB = defaultDb) {
     return n;
   }
 
-  /** Sovelluksen omat ohitukset: ensin loukkaantumisjaksot, sitten lomat (lomapäivän koululiikunta jää lomaksi). */
+  /** Sovelluksen omat ohitukset: ensin poissaolojaksot, sitten lomat (lomapäivän koululiikunta jää lomaksi). */
   async function applyAutoSkips(): Promise<number> {
-    return (await applyInjurySkips()) + (await applyHolidaySkips());
+    return (await applyAbsenceSkips()) + (await applyHolidaySkips());
   }
 
   // ---------- asetukset (synkronoituva rivi) ----------
@@ -3443,7 +3482,10 @@ export function createRepositories(db: AppDB = defaultDb) {
       return n;
     },
     applyHolidaySkips,
-    applyInjurySkips,
+    applyAbsenceSkips,
+    absenceAt,
+    setAbsence,
+    restoreDayFlags,
     applyAutoSkips,
     injuryAt,
     setInjury,

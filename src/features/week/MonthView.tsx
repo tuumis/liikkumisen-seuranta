@@ -73,6 +73,7 @@ export function MonthView({
   footballOn,
   actions,
   header,
+  onSelected,
 }: {
   profile: Profile;
   today: ISODate;
@@ -84,8 +85,14 @@ export function MonthView({
   actions: MonthViewActions;
   /** Viikko / Kuukausi -valinta ja muut painikkeet otsikkorivin oikeaan reunaan. */
   header?: ReactNode;
+  /** Valittu päivä yläpalkin + -painikkeelle (24.12.2026). */
+  onSelected?: (date: ISODate | undefined) => void;
 }) {
   const [selected, setSelected] = useState<ISODate | undefined>(() => (month === monthKeyOf(today) ? today : undefined));
+  useEffect(() => {
+    onSelected?.(selected);
+    return () => onSelected?.(undefined);
+  }, [selected, onSelected]);
   useDayRollover(today, (prev) => setSelected(selected === prev ? today : selected));
   const range = gridRange(month);
   // Koko perhe (27.11.2026, vaihe 2): kaikkien profiilien rivit samaan kalenteriin profiilin värillä.

@@ -219,7 +219,7 @@ export default function App() {
     const to = cmd.kind === 'add' || cmd.kind === 'review' || cmd.kind === 'week' ? 'week' : cmd.kind === 'players' ? 'games' : null;
     const run = () => {
       if (to) setTab(to);
-      dispatchCommand(cmd);
+      dispatchCommand(cmd.kind === 'add' ? { ...cmd, here: tab === 'week' } : cmd);
     };
     if (to) guardLeave(run);
     else run();

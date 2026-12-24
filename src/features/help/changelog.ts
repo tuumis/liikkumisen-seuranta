@@ -9,6 +9,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.225',
+    date: '24.12.2026',
+    items: [
+      'Yläreunan + lisää kerran viikolta tai kuukaudesta valitulle päivälle, ja päivän voi vaihtaa heti ikkunan alusta. Tulevalle päivälle kerta tallentuu suunnitelmaksi.',
+      'Myös tulevat pelit, harjoituspelit ja turnaukset voi lisätä plussasta. Jos kerta on vasta tulossa tänään, valitse Lisää suunnitelmaan.',
+      'Poissaolon voi merkitä kerralla usealle päivälle: sairaus, loukkaantuminen, matka tai muu syy (päivän ⋯ → Merkitse poissaolo). Jakson suunnitellut treenit ja pelit saa samalla poissaoloiksi, eikä niitä tarvitse kuitata yksitellen.',
+      'Kun olet palannut aiemmin, paina Viikko-näkymässä Palasi jo: loput kerrat palaavat suunnitelmaan.',
+    ],
+  },
+  {
     version: '1.1.224',
     date: '24.12.2026',
     items: [

@@ -328,7 +328,7 @@ export function Landing({ onUnlock, linkFailed, returning = false }: { onUnlock:
             'Kausikortti: seuraava peli laskurilla, tulevat pelit, voitot, tasapelit ja häviöt sekä maalit',
             'Pelipäivän pikakirjaus: tulos, omat maalit ja peliaika suoraan kortista, myös turnauksessa peli kerrallaan',
             'Pelien tulokset ja päiväkirjan kommentit saa vietyä Exceliin',
-            'Loukkaantumisjakso: paluupäivä, ja jakson treenit merkitään poissaoloiksi',
+            'Sairaus, loukkaantuminen tai matka merkitään kerralla koko jaksolle, ja jakson treenit poissaoloiksi',
             'Muut lajit, kuten jääkiekko, salibandy, uinti ja tanssi, kirjataan samalla tavalla ja lasketaan mukaan suosituksiin',
           ]}
           after={

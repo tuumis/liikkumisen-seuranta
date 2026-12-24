@@ -1,6 +1,7 @@
 // Pikalisäys (SPEC 12): + → laji → kesto. Keston valinta tallentaa heti.
 // Päivä, ponnistelu, lihas/luusto ja muistiinpano ovat valinnaisia ja
-// valitaan samassa paneelissa ennen kestoa.
+// valitaan samassa paneelissa ennen kestoa. Päivän voi valita jo ennen lajia (24.12.2026): tulevalle päivälle
+// laji avaa suunnitelman lomakkeen tai pelin, turnauksen ja harjoituspelin lomakkeen.
 
 import { clockText } from '../../domain/clock';
 import { OtherNoteLink } from '../week/PlanOnceSheet';
@@ -11,7 +12,7 @@ import { addDays } from '../../domain/dates';
 import type { ActivityType, Category, Effort, IntensityMinutes, ISODate, Profile, Session } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { requestPersistentStorage } from '../../db/storage';
-import { IconBall, IconChevronLeft, IconClock } from '../../ui/icons';
+import { IconBall, IconCalendarClock, IconChevronLeft, IconClock } from '../../ui/icons';
 import { formatClock, formatTimed, newStopwatch, timedMinutes, type Stopwatch } from '../../domain/stopwatch';
 import { LabelField } from '../week/LabelField';
 import { useHiddenTypes, visibleTypes } from '../week/useLoggableTypes';
@@ -75,6 +76,7 @@ export function QuickAdd({
   onSaved,
   timer,
   onOtherNote,
+  onPlan,
 }: {
   open: boolean;
   onClose: () => void;
@@ -86,6 +88,8 @@ export function QuickAdd({
   timer?: { stopwatch: Stopwatch; seconds: number };
   /** Muu kuin liikunta: avaa kalenterimerkinnän päivälle (27.11.2026). */
   onOtherNote?: (date: ISODate) => void;
+  /** Kerta suunnitelmaan (24.12.2026): laji valittu ja päivä tulossa tai käyttäjä valitsi Lisää suunnitelmaan. */
+  onPlan?: (date: ISODate, type: ActivityType) => void;
 }) {
   const today = todayFn();
   const toast = useToast();
@@ -137,7 +141,7 @@ export function QuickAdd({
     setType(null);
     setShowAll(false);
     setAutoPicked(false);
-    setDate(timer ? timer.stopwatch.date : initialDate && initialDate <= today ? initialDate : today);
+    setDate(timer ? timer.stopwatch.date : initialDate && (onPlan || initialDate <= today) ? initialDate : today);
     setEffort(0);
     setNote('');
     setLabel('');
@@ -227,6 +231,7 @@ export function QuickAdd({
   }
 
   function pick(t: ActivityType) {
+    if (onPlan && !timer && date > today) return onPlan(date, t);
     setType(t);
     const d = strengthDefaults(t);
     setMuscle(d.muscle);
@@ -332,15 +337,45 @@ export function QuickAdd({
     }
   }
 
-  const yesterday = addDays(today, -1);
+  const planning = !!onPlan && !timer && date > today;
+  /** Tuleva päivä lajin ollessa valittuna siirtyy suoraan suunnitelman lomakkeeseen. */
+  const changeDate = (d: ISODate) => {
+    if (type && onPlan && !timer && d > today) return onPlan(d, type);
+    setDate(d);
+  };
+  const dayPicker = (
+    <div>
+      <div className="mb-1 text-sm font-medium text-slate-700">Päivä</div>
+      <div className="flex flex-wrap items-center gap-2">
+        {([[-1, 'Eilen'], [0, 'Tänään'], ...(onPlan && !timer ? [[1, 'Huomenna']] : [])] as [number, string][]).map(([n, label]) => (
+          <ToggleChip key={n} on={date === addDays(today, n)} onChange={() => changeDate(addDays(today, n))}>
+            {label}
+          </ToggleChip>
+        ))}
+        <DateInput
+          className={`field-shell min-h-10 rounded-full border-0 px-3 text-sm font-semibold text-slate-800 ${date < addDays(today, -1) || date > addDays(today, onPlan && !timer ? 1 : 0) ? 'outline-2 outline-green-700' : ''}`}
+          value={date}
+          max={onPlan && !timer ? undefined : today}
+          onChange={(d) => d && changeDate(d)}
+          aria-label="Päivä"
+        />
+      </div>
+    </div>
+  );
   return (
-    <Sheet open={open} onClose={onClose} title={type ? type.name : 'Uusi kerta'}>
+    <Sheet open={open} onClose={onClose} title={type ? type.name : planning ? 'Suunnittele kerta' : 'Uusi kerta'}>
       {!type ? (
         <div className="space-y-3">
           {timer && (
             <p className="flex items-center gap-2 rounded-2xl bg-[var(--surface-sage)] p-3.5 text-sm text-slate-800">
               <IconClock size="1.1rem" className="shrink-0 text-green-800" />
               Kellotettu {formatClock(timer.seconds)}. Valitse laji, niin kerta tallennetaan.
+            </p>
+          )}
+          {!timer && dayPicker}
+          {planning && (
+            <p className="text-sm text-slate-600" role="status">
+              Tuleva päivä: kerta lisätään suunnitelmaan ja kuitataan silloin.
             </p>
           )}
           {/* Käynnistä kello ja Muu merkintä alussa vierekkäin (27.11.2026; merkintä aiemmin pienenä linkkinä lopussa). */}
@@ -362,7 +397,7 @@ export function QuickAdd({
               </span>
             </button>
           )}
-          {onOtherNote && !timer && <OtherNoteLink onClick={() => onOtherNote(initialDate ?? today)} className={canStartTimer ? '' : 'sm:col-span-2'} />}
+          {onOtherNote && !timer && <OtherNoteLink onClick={() => onOtherNote(date)} className={canStartTimer ? '' : 'sm:col-span-2'} />}
           </div>
           )}
           {football.length > 0 && (
@@ -431,24 +466,7 @@ export function QuickAdd({
             </p>
           ) : null}
 
-          <div>
-            <div className="mb-1 text-sm font-medium text-slate-700">Päivä</div>
-            <div className="flex flex-wrap items-center gap-2">
-              <ToggleChip on={date === today} onChange={() => setDate(today)}>
-                Tänään
-              </ToggleChip>
-              <ToggleChip on={date === yesterday} onChange={() => setDate(yesterday)}>
-                Eilen
-              </ToggleChip>
-              <DateInput
-                className="field-shell min-h-10 rounded-full border-0 px-3 text-sm font-semibold text-slate-800"
-                value={date}
-                max={today}
-                onChange={setDate}
-                aria-label="Päivä"
-              />
-            </div>
-          </div>
+          {dayPicker}
 
           <div>
             <div className="mb-1 text-sm font-medium text-slate-700">{type.usesPlayedMinutes ? 'Kesto (koko tapahtuma)' : 'Kesto'}</div>
@@ -508,6 +526,11 @@ export function QuickAdd({
             >
               <IconClock size="1.1rem" className="text-green-800" />
               {openPlan ? 'Tai käynnistä kello suunnitellulle kerralle' : 'Tai käynnistä kello ja kirjaa todellinen aika'}
+            </button>
+          )}
+          {onPlan && !timer && date === today && !openPlan && (
+            <button type="button" onClick={() => onPlan(date, type)} className="press -mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-2xl px-3 text-sm font-semibold text-green-800 hover:bg-slate-100">
+              <IconCalendarClock size="1.05rem" /> Vasta tulossa tänään? Lisää suunnitelmaan
             </button>
           )}
 

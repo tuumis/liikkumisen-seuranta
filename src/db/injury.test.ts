@@ -56,7 +56,7 @@ describe('loukkaantumisjakso ja suunnitelmat', () => {
     expect((await plan('2026-11-30')).status).toBe('open');
     expect((await plan('2026-11-11')).status).toBe('open');
     // Idempotentti: toinen ajo ei muuta mitään.
-    expect(await repo.applyInjurySkips()).toBe(0);
+    expect(await repo.applyAbsenceSkips()).toBe(0);
 
     // Palasi jo 23.11.: jakso päättyy 22.11., myöhemmät kerrat avataan.
     await repo.setInjury('p1', { start: run.start, returnDate: '2026-11-23' }, run);

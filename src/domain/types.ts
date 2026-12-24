@@ -215,8 +215,10 @@ export interface PlannedSession extends SyncFields {
   templateItemId?: UUID; // puuttuu, jos lisätty käsin
   status: PlannedStatus;
   skipReason?: SkipReason;
-  /** Sovellus ohitti kerran loukkaantumisjakson vuoksi (24.11.2026); avataan uudelleen, jos jakso lyhenee. */
+  /** Sovellus ohitti kerran poissaolojakson vuoksi (24.11.2026); avataan uudelleen, jos jakso lyhenee. */
   autoSkipped?: boolean;
+  /** Käyttäjä palautti sovelluksen ohittaman kerran (24.12.2026): sama jakso ei ohita sitä uudelleen. */
+  reopenedAt?: Timestamp;
   /** Vapaa kommentti väliin jääneelle kerralle (24.11.2026), esim. "kipeä kurkku". */
   skipNote?: string;
   sessionId?: UUID; // kun status = 'done'
@@ -709,6 +711,8 @@ export interface DayFlag extends SyncFields {
   profileId: UUID;
   date: ISODate;
   reason: DayFlagReason;
+  /** Päivän suunnitellut kerrat merkitään poissaoloksi (24.12.2026); loukkaantuneena aina, vaikka kenttä puuttuu. */
+  skipPlans?: boolean;
 }
 
 export interface MetaRow {

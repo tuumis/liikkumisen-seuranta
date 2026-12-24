@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, datesBetween, isoWeek, isoWeekday, startOfIsoWeek, weekPeriod } from '../../domain/dates';
@@ -29,8 +29,8 @@ import { BackupReminder, SyncBar } from '../sync/SyncBar';
 import { UpdateBanner } from '../update/appUpdate';
 import { FootballPanel } from '../football/FootballPanel';
 import { DayRow } from './DayRow';
-import { InjuryNotice } from './InjuryNotice';
-import { InjurySheet } from './InjurySheet';
+import { AbsenceNotice } from './AbsenceNotice';
+import { AbsenceSheet } from './AbsenceSheet';
 import { SleepCard } from '../sleep/SleepCard';
 import { BedtimeCard } from '../sleep/BedtimeCard';
 import { SleepSheet } from '../sleep/SleepSheet';
@@ -59,7 +59,7 @@ import type { MonthItem } from '../../domain/monthView';
 import { FAMILY_WEEK_MAX } from '../../domain/familyLimit';
 import { useFamilyShown } from '../../ui/FamilyPicker';
 import { useFootballEnabled, useTypesFor } from '../football/useFootballEnabled';
-import { FixtureSheet, fixtureKindOf, type FixtureDraft } from '../games/FixtureSheet';
+import { FixtureSheet, fixtureKindOf, isFixtureType, type FixtureDraft } from '../games/FixtureSheet';
 import type { SettingsSectionId } from '../settings/sections';
 import { DaySheet } from './DaySheet';
 import { EstimateDaySheet } from './EstimateDaySheet';
@@ -124,11 +124,11 @@ export function WeekView({
   };
   const [quickAdd, setQuickAdd] = useState<{ date?: ISODate } | null>(null);
   const [editing, setEditing] = useState<Session | null>(null);
-  // Loukkaantumisjakson paneeli: päivä, jolta se avattiin (24.11.2026).
-  const [injuryDay, setInjuryDay] = useState<ISODate | null>(null);
+  // Poissaolon paneeli: päivä, jolta se avattiin (24.11.2026, kaikki syyt 24.12.2026).
+  const [absenceDay, setAbsenceDay] = useState<ISODate | null>(null);
   const [sleepDay, setSleepDay] = useState<ISODate | null>(null);
   const [dayMenu, setDayMenu] = useState<ISODate | null>(null);
-  const [planOnce, setPlanOnce] = useState<ISODate | null>(null);
+  const [planOnce, setPlanOnce] = useState<{ date: ISODate; typeId: string } | null>(null);
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
   const [estimateDay, setEstimateDay] = useState<ISODate | null>(null);
   const [planOpen, setPlanOpen] = useState<PlannedSession | null>(null);
@@ -340,12 +340,18 @@ export function WeekView({
   };
   const info = report?.group;
   const go = (weeks: number) => setWeekStart((w) => addDays(w, weeks * 7));
+  // + lisää kerran näkyvissä valitulle päivälle (24.12.2026): puhelimella päivänauhasta, kuukaudessa kalenterista.
+  // PC:n viikossa ei ole valittua päivää, joten tänään.
+  const monthDay = useRef<ISODate | undefined>(undefined);
+  const onMonthDay = useCallback((d: ISODate | undefined) => void (monthDay.current = d), []);
+  const plusDay = useRef<() => ISODate | undefined>(() => undefined);
+  plusDay.current = () => (monthMode ? monthDay.current : isLg ? undefined : day);
   // Pikanäppäimet, komentovalikko ja tehtäväpalkin pikakuvakkeet (SPEC 16).
   useEffect(
     () =>
       subscribeCommands(['add', 'review', 'week'], (c) => {
         if (!profile) return false;
-        if (c.kind === 'add') setQuickAdd({});
+        if (c.kind === 'add') setQuickAdd({ date: c.here ? plusDay.current() : undefined });
         else if (c.kind === 'review') setReviewOpen(true);
         else if (c.kind === 'week') {
           setCalMode('week');
@@ -481,7 +487,7 @@ export function WeekView({
       )}
       {profile && (
         <span className="hidden lg:block">
-          <Button onClick={() => setQuickAdd({})}>
+          <Button onClick={() => setQuickAdd({ date: plusDay.current() })}>
             <IconPlus size="1.1rem" /> Lisää kerta
           </Button>
         </span>
@@ -581,7 +587,7 @@ export function WeekView({
             unit={unit}
             onUnit={setUnit}
             onAdd={(date) => setQuickAdd({ date })}
-            onPlan={setPlanOnce}
+            onPlan={(date) => setQuickAdd({ date })}
             onEdit={setEditing}
             onPlanOpen={openPlan}
             onPlanConfirm={(p) => void planActions.confirm(p)}
@@ -620,7 +626,7 @@ export function WeekView({
             schoolAge={info?.group === 'school_age'}
             onOpenMenu={() => setDayMenu(d)}
             onAdd={() => setQuickAdd({ date: d })}
-            onPlan={() => setPlanOnce(d)}
+            onPlan={() => setQuickAdd({ date: d })}
             onEdit={setEditing}
             onEstimate={() => setEstimateDay(d)}
             notes={notesOn(d)}
@@ -632,11 +638,11 @@ export function WeekView({
       {familyWeek ? (
         <p className="text-center text-xs text-slate-500">Valitun profiilin rivistä avautuu kerta; toisen profiilin rivi vaihtaa profiilin. Keltainen rivi: menot ovat päällekkäin.</p>
       ) : daysView === 'table' ? (
-        <p className="text-center text-xs text-slate-500">Päivän nimestä: lisää kerta, sairas-, matka- tai loukkaantumispäivä{profile?.sleep ? ' sekä uni' : ''}. Kerrasta muokkaus, Arki-napista arkiliikunnan tarkistus.</p>
+        <p className="text-center text-xs text-slate-500">Päivän nimestä: lisää kerta tai poissaolo{profile?.sleep ? ' sekä uni' : ''}. Kerrasta muokkaus, Arki-napista arkiliikunnan tarkistus.</p>
       ) : (
         <>
-          <p className="text-center text-xs text-slate-500 lg:hidden">Pitkä painallus päivään: sairas-, matka- tai loukkaantumispäivä{profile?.sleep ? ' sekä uni' : ''}. Pyyhkäise vaihtaaksesi viikkoa.</p>
-          <p className="hidden text-center text-xs text-slate-500 lg:block">Päivän ⋯ tai hiiren oikea painike: lisää kerta, sairas-, matka- tai loukkaantumispäivä{profile?.sleep ? ' sekä uni' : ''}.</p>
+          <p className="text-center text-xs text-slate-500 lg:hidden">Pitkä painallus päivään: poissaolo, esim. sairaus tai matka{profile?.sleep ? ', sekä uni' : ''}. Pyyhkäise vaihtaaksesi viikkoa.</p>
+          <p className="hidden text-center text-xs text-slate-500 lg:block">Päivän ⋯ tai hiiren oikea painike: lisää kerta tai poissaolo{profile?.sleep ? ' sekä uni' : ''}.</p>
         </>
       )}
     </section>
@@ -704,14 +710,14 @@ export function WeekView({
           schoolAge={info?.group === 'school_age'}
           onOpenMenu={() => setDayMenu(day)}
           onAdd={() => setQuickAdd({ date: day })}
-          onPlan={() => setPlanOnce(day)}
+          onPlan={() => setQuickAdd({ date: day })}
           onEdit={setEditing}
           onEstimate={() => setEstimateDay(day)}
           notes={notesOn(day)}
           onNoteOpen={openNote}
         />
       </ol>
-      <p className="text-center text-xs text-slate-500">Pyyhkäise vaihtaaksesi päivää. Suunnitelman kuittaat tehdyksi pyyhkäisemällä sitä oikealle. Pitkä painallus päivään: sairas-, matka- tai loukkaantumispäivä{profile?.sleep ? ' sekä uni' : ''}.</p>
+      <p className="text-center text-xs text-slate-500">Pyyhkäise vaihtaaksesi päivää. Suunnitelman kuittaat tehdyksi pyyhkäisemällä sitä oikealle. Pitkä painallus päivään: poissaolo, esim. sairaus tai matka{profile?.sleep ? ', sekä uni' : ''}.</p>
     </div>
   );
 
@@ -736,16 +742,17 @@ export function WeekView({
           types={typeMap}
           teamName={teamName}
           footballOn={footballOn}
+          onSelected={onMonthDay}
           header={
             isLg ? (
-              <Button onClick={() => setQuickAdd({})}>
+              <Button onClick={() => setQuickAdd({ date: plusDay.current() })}>
                 <IconPlus size="1.1rem" /> Lisää kerta
               </Button>
             ) : undefined
           }
           actions={{
             onAdd: (date) => setQuickAdd({ date }),
-            onPlan: setPlanOnce,
+            onPlan: (date) => setQuickAdd({ date }),
             onEdit: setEditing,
             onPlanOpen: openPlan,
             onPlanSkip: skipPlan,
@@ -763,7 +770,7 @@ export function WeekView({
       {!profile && <Card>Lisää profiili Asetukset-välilehdellä.</Card>}
 
       {profile && hasAnySessions === false && <GettingStarted adult={info?.group === 'adult'} onAdd={() => setQuickAdd({})} onOpenSettings={onOpenSettings} />}
-      {profile && isCurrent && <InjuryNotice profile={profile} today={today} onEdit={() => setInjuryDay(today)} />}
+      {profile && isCurrent && <AbsenceNotice profile={profile} today={today} onEdit={() => setAbsenceDay(today)} />}
       {/* PC:llä unikortti tiiviinä sivupalstan yläosassa (1.1.214–1.1.215). */}
       {profile && sleepHere && !sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
       {profile && sleepHere && !sleepSide && <BedtimeCard profile={profile} today={today} types={typeMap} />}
@@ -864,6 +871,11 @@ export function WeekView({
               setQuickAdd(null);
               setNoteDraft({ date });
             }}
+            onPlan={(date, t) => {
+              setQuickAdd(null);
+              if (footballOn && isFixtureType(t.id)) setFixtureDraft({ kind: fixtureKindOf(t.id), date });
+              else setPlanOnce({ date, typeId: t.id });
+            }}
           />
           <PlanSheet
             plan={planOpen}
@@ -927,13 +939,9 @@ export function WeekView({
               setDayMenu(null);
               setQuickAdd({ date });
             }}
-            onPlan={(date) => {
+            onAbsence={(date) => {
               setDayMenu(null);
-              setPlanOnce(date);
-            }}
-            onInjury={(date) => {
-              setDayMenu(null);
-              setInjuryDay(date);
+              setAbsenceDay(date);
             }}
             onSleep={
               profile.sleep
@@ -946,15 +954,12 @@ export function WeekView({
           />
           <PlanOnceSheet
             profile={profile}
-            date={planOnce}
+            date={planOnce?.date ?? null}
+            typeId={planOnce?.typeId}
             onClose={() => setPlanOnce(null)}
-            onOtherNote={(date) => {
-              setPlanOnce(null);
-              setNoteDraft({ date });
-            }}
           />
           <CalendarNoteSheet profile={profile} draft={noteDraft} onClose={() => setNoteDraft(null)} />
-          <InjurySheet profile={profile} date={injuryDay} onClose={() => setInjuryDay(null)} />
+          <AbsenceSheet profile={profile} date={absenceDay} onClose={() => setAbsenceDay(null)} />
           {profile.sleep && <SleepSheet profile={profile} date={sleepDay} onClose={() => setSleepDay(null)} />}
         </>
       )}

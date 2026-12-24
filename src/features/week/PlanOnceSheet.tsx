@@ -11,6 +11,7 @@ import { DateInput } from '../../ui/DateInput';
 import { dayLabel } from '../../ui/format';
 import { Sheet } from '../../ui/Sheet';
 import { TimeField } from '../../ui/TimeField';
+import { isFixtureType } from '../games/FixtureSheet';
 import { DepartField } from '../sleep/DepartField';
 import { useToast } from '../../ui/Toast';
 import { today as todayFn } from '../../ui/today';
@@ -27,14 +28,14 @@ import { RepeatFields, repeatError, repeatSummary } from './RepeatFields';
 export function PlanOnceSheet({
   profile,
   date,
+  typeId: initialType,
   onClose,
-  onOtherNote,
 }: {
   profile: Profile;
   date: ISODate | null;
+  /** Lisäysikkunassa valittu laji (24.12.2026). */
+  typeId?: string;
   onClose: () => void;
-  /** Muu kuin liikunta: avaa kalenterimerkinnän valitulle päivälle (27.11.2026). */
-  onOtherNote?: (date: ISODate) => void;
 }) {
   const toast = useToast();
   const today = todayFn();
@@ -42,7 +43,7 @@ export function PlanOnceSheet({
   const footballOn = useFootballEnabled(profile);
   const all = useLiveQuery(() => repo.listActivityTypes(), []);
   // Pelit ja turnaukset lisätään pelikalenteriin (vastustaja, otteluohjelma), joten ne eivät ole tässä.
-  const types = withoutClubFootball(visibleTypes(all, hidden), footballOn)?.filter((t) => !t.usesPlayedMinutes);
+  const types = withoutClubFootball(visibleTypes(all, hidden), footballOn)?.filter((t) => !isFixtureType(t.id));
   const [typeId, setTypeId] = useState('');
   const [day, setDay] = useState<ISODate>(addDays(today, 1));
   const [time, setTime] = useState('');
@@ -61,6 +62,7 @@ export function PlanOnceSheet({
 
   useEffect(() => {
     if (!date) return;
+    if (initialType) setTypeId(initialType);
     setDay(date);
     setTime('');
     setDepart('');
@@ -72,7 +74,7 @@ export function PlanOnceSheet({
     setWeekdays([]);
     setUntil('');
     setError(undefined);
-  }, [date]);
+  }, [date, initialType]);
   /** Päivän vaihto: yhden päivän toisto seuraa valittua päivää. */
   const pickDay = (d: ISODate) => {
     setDay(d);
@@ -80,8 +82,8 @@ export function PlanOnceSheet({
   };
   const firstId = types?.[0]?.id;
   useEffect(() => {
-    if (date && !typeId && firstId) setTypeId(firstId);
-  }, [date, typeId, firstId]);
+    if (date && !typeId && !initialType && firstId) setTypeId(firstId);
+  }, [date, typeId, initialType, firstId]);
 
   async function save() {
     const d = Number(duration);
@@ -136,10 +138,8 @@ export function PlanOnceSheet({
           }}
         >
           <p className="text-sm text-slate-600">
-            Tiedossa oleva tapahtuma tulevalle päivälle. Se näkyy viikolla suunnitelmana, ja kuittaat sen tehdyksi tai muutat kestoa vasta kyseisenä päivänä.
-            {footballOn && ' Pelit ja turnaukset lisätään Jalkapallo → Kalenteri.'}
+            Kerta näkyy viikolla suunnitelmana. Kuittaat sen tehdyksi tai muutat kestoa vasta kyseisenä päivänä.
           </p>
-          {onOtherNote && <OtherNoteLink onClick={() => onOtherNote(day)} />}
           <Field label="Laji">
             <select className={inputClass} value={typeId} onChange={(e) => setTypeId(e.target.value)}>
               {types?.map((t) => (

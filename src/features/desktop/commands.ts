@@ -3,7 +3,8 @@
 // (esim. Viikko-näkymä avautuu vasta käynnistyksen jälkeen).
 
 export type AppCommand =
-  | { kind: 'add' }
+  /** `here`: Viikko-näkymä oli auki, joten kerta lisätään siinä valitulle päivälle (24.12.2026). */
+  | { kind: 'add'; here?: boolean }
   | { kind: 'sync' }
   | { kind: 'review' }
   | { kind: 'week'; delta: -1 | 0 | 1 }
