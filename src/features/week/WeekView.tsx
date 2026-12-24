@@ -48,6 +48,7 @@ import { useWeekLayout, type WeekCardId } from './layout';
 import { HoursCard, HoursDetailCard } from './HoursCard';
 import { GettingStarted } from './GettingStarted';
 import { LastWeekCard } from './LastWeekCard';
+import { useGestureHint } from './gestureHint';
 import { PlanOnceSheet } from './PlanOnceSheet';
 import { CalendarNoteSheet, type NoteDraft } from './CalendarNoteSheet';
 import { MonthView } from './MonthView';
@@ -383,6 +384,7 @@ export function WeekView({
     const ws = startOfIsoWeek(d);
     if (ws !== weekStart) setWeekStart(ws);
   };
+  const gestureHint = useGestureHint();
   const dayTouch = useRef<{ x: number; y: number } | null>(null);
   const onDayTouchStart = (e: TouchEvent) => (dayTouch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY });
   const onDayTouchEnd = (e: TouchEvent) => {
@@ -391,7 +393,10 @@ export function WeekView({
     if (!s) return;
     const dx = e.changedTouches[0].clientX - s.x;
     const dy = e.changedTouches[0].clientY - s.y;
-    if (Math.abs(dx) > 60 && Math.abs(dy) < 40) pickDay(addDays(day, dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 40) {
+      pickDay(addDays(day, dx < 0 ? 1 : -1));
+      gestureHint.used();
+    }
   };
 
   const reviewButton = profile && (unconfirmed?.length ?? 0) > 0 && (
@@ -447,10 +452,19 @@ export function WeekView({
     </div>
   );
 
+  // Puhelimella Viikko / Kuukausi -valinnan rivillä (24.12.2026): aiemmin yksin omalla rivillään päivän alla.
+  const editButton = profile && (
+    <Button variant="secondary" onClick={() => setEditingLayout(true)} aria-label="Muokkaa näkymää" className="shrink-0 max-lg:min-h-10! max-lg:px-3">
+      <IconSettings size="1.1rem" />
+      <span className="lg:hidden">Muokkaa</span>
+      <span className="hidden lg:inline">Muokkaa näkymää</span>
+    </Button>
+  );
+
   const weekSwitcher = (
     // Puhelimella (18.11.2026) viikon valitsin on omalla rivillään ja painikkeet sen alla: muuten "Tämä viikko"
     // työnsi Muokkaa näkymää -painikkeen ruudun ulkopuolelle, ja nuolet siirtyivät viikkoa vaihdettaessa.
-    <div className="anim-fade flex flex-wrap items-center gap-2 sm:flex-nowrap">
+    <div className="anim-fade flex flex-wrap items-center gap-2 not-has-[button]:hidden sm:flex-nowrap">
       {isLg && (
       <div className="flex flex-1 basis-full items-center gap-1 rounded-2xl bg-[var(--surface)] p-1 shadow-sm sm:basis-auto lg:flex-none">
         <button type="button" onClick={() => go(-1)} className="press hit flex size-10 items-center justify-center rounded-xl text-slate-600 hover:bg-[var(--surface-sunk)] hover:text-slate-900" aria-label="Edellinen viikko">
@@ -477,14 +491,7 @@ export function WeekView({
           <WeekReportButton profile={profile} weekStart={weekStart} fullOnly compact />
         </span>
       )}
-      {profile && (
-        <Button variant="secondary" onClick={() => setEditingLayout(true)} aria-label="Muokkaa näkymää" className="shrink-0">
-          <IconSettings size="1.1rem" />
-          {/* Puhelimella lyhyt teksti: pelkkä kuvake omalla rivillään oli epäselvä (18.11.2026). */}
-          <span className="sm:hidden">Muokkaa</span>
-          <span className="hidden sm:inline">Muokkaa näkymää</span>
-        </Button>
-      )}
+      {isLg && editButton}
       {profile && (
         <span className="hidden lg:block">
           <Button onClick={() => setQuickAdd({ date: plusDay.current() })}>
@@ -717,13 +724,25 @@ export function WeekView({
           onNoteOpen={openNote}
         />
       </ol>
-      <p className="text-center text-xs text-slate-500">Pyyhkäise vaihtaaksesi päivää. Suunnitelman kuittaat tehdyksi pyyhkäisemällä sitä oikealle. Pitkä painallus päivään: poissaolo, esim. sairaus tai matka{profile?.sleep ? ', sekä uni' : ''}.</p>
+      {gestureHint.show && (
+      <p className="text-center text-xs text-slate-500">Pyyhkäise vaihtaaksesi päivää. Suunnitelman kuittaat tehdyksi pyyhkäisemällä sitä oikealle. Pitkä painallus päivään: poissaolo, esim. sairaus tai matka{profile?.sleep ? ', sekä uni' : ''}.{' '}
+        <button type="button" onClick={gestureHint.hide} className="hit font-semibold text-green-800 underline">
+          Selvä
+        </button>
+      </p>
+      )}
     </div>
   );
 
   return (
     <div className="space-y-5">
-      {profile && titleSlot && createPortal(modeToggle, titleSlot)}
+      {profile && titleSlot && createPortal(
+        <>
+          {modeToggle}
+          {!isLg && !monthMode && editButton}
+        </>,
+        titleSlot,
+      )}
       <div className="space-y-3 empty:hidden">
         <UpdateBanner />
         {/* Puhelimella synkronointi on yläpalkin kuvakkeessa (19.11.2026). */}
@@ -774,7 +793,7 @@ export function WeekView({
       {/* PC:llä unikortti tiiviinä sivupalstan yläosassa (1.1.214–1.1.215). */}
       {profile && sleepHere && !sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
       {profile && sleepHere && !sleepSide && <BedtimeCard profile={profile} today={today} types={typeMap} />}
-      {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} />}
+      {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} compact={!isLg && isoWeekday(today) > 2} />}
 
       <div ref={weekBody} className="settle empty:hidden">
       {profile && report && !monthMode && (() => {

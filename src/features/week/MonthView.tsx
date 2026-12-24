@@ -22,6 +22,7 @@ import type { DayName } from '../../domain/holidays';
 import { dayLabel } from '../../ui/format';
 import { CellDayName, HolidayLegend, useDayNames } from '../../ui/holidays';
 import { IconChevronLeft, IconChevronRight } from '../../ui/icons';
+import { hyphenate } from '../../ui/hyphenate';
 import { TypeGlyph } from '../../ui/TypeGlyph';
 import { monthTitle } from '../games/MonthCalendar';
 import { DayRow } from './DayRow';
@@ -466,12 +467,14 @@ function DayCell({
         {more > 0 && <span className="text-2xs font-semibold text-slate-500">+{more}</span>}
       </div>
       {/* PC: rivit tekstinä. */}
-      <div className="pointer-events-none relative mt-1 hidden space-y-0.5 sm:block" aria-hidden>
+      <div className="pointer-events-none relative -mx-0.5 mt-1 hidden space-y-0.5 sm:block" aria-hidden>
         {items.slice(0, 4).map((i, idx) => (
-          <div key={i.key} className={`truncate @min-[4rem]:line-clamp-2 @min-[4rem]:whitespace-normal hyphens-auto [overflow-wrap:anywhere] rounded-md px-1 py-0.5 text-2xs font-medium leading-tight ${itemClass(i)} ${idx === 3 ? 'hidden @min-[4rem]:[display:-webkit-box]' : ''}`} style={colorOf(i) ? { borderLeft: `3px solid ${colorOf(i)}` } : undefined}>
-            {/* Kuvake ja nimi samalle riville (1.1.182): ennen kapeassa ruudussa kuvake jäi yksin ensimmäiselle riville. */}
-            <span>{glyph(i)}</span>&nbsp;{i.title}
-            {i.time && <span className="font-normal"> {hhmm(i.time)}</span>}
+          // Kuvake, kellonaika ja nimi (24.12.2026): pitkä nimi siirtyy kokonaan omalle rivilleen kellonajan alle, joten
+          // kuvake ei jää yksin eikä aika katkea pois. Kapeassa ruudussa (alle 4rem) vain kuvake ja nimi yhdellä rivillä.
+          <div key={i.key} className={`${idx === 3 ? 'hidden @min-[4rem]:flex' : 'flex'} items-center gap-x-1 overflow-hidden rounded-md py-0.5 pl-1 pr-0.5 text-2xs font-medium leading-tight ${i.time ? '@min-[4rem]:flex-wrap' : ''} ${itemClass(i)}`} style={colorOf(i) ? { borderLeft: `3px solid ${colorOf(i)}` } : undefined}>
+            <span className="shrink-0">{glyph(i)}</span>
+            {i.time && <span className="hidden shrink-0 font-normal tabular-nums @min-[4rem]:inline">{hhmm(i.time)}</span>}
+            <span className="min-w-0 truncate [overflow-wrap:anywhere] @min-[4rem]:line-clamp-2 @min-[4rem]:whitespace-normal">{hyphenate(i.title)}</span>
           </div>
         ))}
         {more > 0 && <div className="px-1 text-2xs font-semibold text-slate-500 @min-[4rem]:hidden">+{more} muuta</div>}

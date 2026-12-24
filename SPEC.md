@@ -2330,3 +2330,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Perustiedoissa on Tallenna-painike ja kysely tallentamattomista muutoksista, myös henkilöä vaihdettaessa. Sivu jää auki tallennuksen jälkeen.
   - Uuden profiilin lomakkeella ja aloituksessa kysytään edelleen jalkapallo, valmentaminen ja unen seuranta; tarkemmat ajat ja huomiot säädetään omilla sivuillaan.
   - Laitteen rooli (PC / puhelin) ja automaattinen synkronointi ovat synkronoinnin sivulla. Tietomalli ei muuttunut.
+- **24.12.2026 (1.1.227): Asettelun viimeistely puhelimella ja kuukaudessa.** Käyttäjän valitsemat kohdat 1–4.
+  - **Kuukausi (sm+):** ruudun rivi on kuvake, kellonaika ja nimi; pitkä nimi siirtyy omalle rivilleen ja tavutetaan (`ui/hyphenate`: tavuraja ennen konsonanttia, jota seuraa vokaali).
+  - **Viime viikon kooste:** alle 1024 px leveällä näytöllä keskiviikosta alkaen yhtenä rivinä (`LastWeekCard compact`), josta sen saa auki ja takaisin. Maanantaina ja tiistaina sekä PC:llä ennallaan.
+  - **Pyyhkäisyohje:** näkyy, kunnes päivää on vaihdettu pyyhkäisemällä kolme kertaa tai on painettu Selvä (`week/gestureHint`, laitekohtainen). Eleet ovat myös Ohjeessa.
+  - **Muokkaa** on puhelimella ja tabletilla Viikko / Kuukausi -valinnan rivillä. **Päiväkirjan suodattimet** ovat puhelimella yhdellä vieritettävällä rivillä.

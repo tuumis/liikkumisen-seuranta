@@ -582,9 +582,9 @@ export default function App() {
               {tab === 'week' && selected ? `Viikko · ${selected.name}` : TAB_TITLE[tab]}
             </h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className={`flex items-center gap-3 ${tab === 'week' ? 'max-sm:w-full' : ''}`}>
             {/* Viikko-näkymän Viikko / Kuukausi -valinta otsikkorivillä (27.11.2026): WeekView piirtää sen tähän. */}
-            {tab === 'week' && <div ref={setWeekTitleSlot} className="empty:hidden" />}
+            {tab === 'week' && <div ref={setWeekTitleSlot} className="flex items-center justify-between gap-2 empty:hidden max-sm:w-full" />}
             {selected && (
               <span className="hidden items-center gap-2 rounded-full bg-[var(--surface)] py-1 pl-1 pr-3.5 text-sm font-semibold text-slate-700 shadow-sm lg:flex">
                 <Avatar name={selected.name} photo={selected.photo} color={selected.color} size="sm" />

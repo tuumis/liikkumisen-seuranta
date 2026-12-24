@@ -105,7 +105,8 @@ export function DiaryView({ profile }: { profile: Profile }) {
             <input className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Hae kommenteista, vastustajista, tageista…" aria-label="Hae päiväkirjasta" />
             <LayoutSwitch value={layout} onChange={setLayout} />
           </div>
-          <div className="flex flex-wrap gap-2">
+          {/* Puhelimella yksi vieritettävä rivi (24.12.2026): ennen kolme riviä, ja ensimmäiset merkinnät jäivät alas. */}
+          <div className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] *:shrink-0 *:whitespace-nowrap sm:mx-0 sm:flex-wrap sm:px-0">
             <ToggleChip on={filter === 'all'} onChange={() => setFilter('all')}>
               Kaikki
             </ToggleChip>
@@ -121,7 +122,8 @@ export function DiaryView({ profile }: { profile: Profile }) {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="min-w-0 flex-1 text-xs text-slate-500">
-              {data ? `${data.sessions.filter((s) => !s.deletedAt && !s.linkedTo).length} jalkapallokertaa, joista ${commented} kommentoitu. ` : ''}Napauta korttia, niin voit lisätä kommentin ja tiedot.
+              {data ? `${data.sessions.filter((s) => !s.deletedAt && !s.linkedTo).length} jalkapallokertaa, joista ${commented} kommentoitu.` : ''}
+              <span className="max-sm:hidden"> Napauta korttia, niin voit lisätä kommentin ja tiedot.</span>
             </p>
             {entries.length > 0 && (
               <Button variant="ghost" className="shrink-0 !px-2 text-sm" onClick={exportCsv} title="CSV-tiedosto, avautuu Excelissä. Mukana hakuun ja valintoihin osuvat merkinnät.">

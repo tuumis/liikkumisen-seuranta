@@ -17,7 +17,7 @@ import { useReport } from '../analysis/useReport';
 import { useFootball } from '../football/useFootball';
 import { useFootballEnabled } from '../football/useFootballEnabled';
 import { weekModel } from './WeekSummary';
-import { IconBall, IconBolt, IconCheck, IconClock, IconClose } from '../../ui/icons';
+import { IconBall, IconBolt, IconCheck, IconChevronDown, IconClock, IconClose } from '../../ui/icons';
 import { DigestInsights } from '../analysis/InsightsCard';
 
 // Vanha laitekohtainen muisti (ennen profiiliin tallennusta); luetaan edelleen, ettei suljettu palaa.
@@ -62,7 +62,19 @@ function Delta({ text, up }: { text?: string; up?: boolean }) {
   return <div className={`mt-0.5 text-xs ${up ? 'font-semibold text-green-800' : 'text-slate-600'}`}>{text}</div>;
 }
 
-export function LastWeekCard({ profile, today, onOpenWeek }: { profile: Profile; today: ISODate; onOpenWeek: (weekStart: ISODate) => void }) {
+export function LastWeekCard({
+  profile,
+  today,
+  onOpenWeek,
+  compact = false,
+}: {
+  profile: Profile;
+  today: ISODate;
+  onOpenWeek: (weekStart: ISODate) => void;
+  /** Yhtenä rivinä, josta kooste avautuu (puhelin keskiviikosta alkaen, 24.12.2026): kuluva viikko näkyy ylempänä. */
+  compact?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
   const start = previousWeekStart(today);
   const period = weekPeriod(start);
   const prevPeriod = weekPeriod(addDays(start, -7));
@@ -147,6 +159,36 @@ export function LastWeekCard({ profile, today, onOpenWeek }: { profile: Profile;
     close();
     onOpenWeek(start);
   };
+  const closeButton = (
+    <button
+      type="button"
+      onClick={close}
+      className="press hit flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-[var(--surface-sunk)] hover:text-slate-900"
+      aria-label="Sulje viime viikon kooste"
+      title="Sulje (ei näytetä uudelleen tältä viikolta)"
+    >
+      <IconClose size="1.1rem" />
+    </button>
+  );
+
+  if (compact && !expanded) {
+    const line = showMain ? `${Math.round(main.value)} ${main.unit} · ${STATUS_TEXT[main.m.status].toLowerCase()}` : `${tiles[0].value} h liikuntaa`;
+    return (
+      <section className="card anim-rise flex items-center gap-1 py-1.5 pl-1.5 pr-1.5" aria-label="Viime viikko lyhyesti">
+        <button type="button" onClick={() => setExpanded(true)} aria-expanded={false} className="press flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-[1.1rem] px-2.5 text-left">
+          <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${tone ? `${tone.track} ${tone.text}` : 'bg-[var(--surface-sage)] text-green-800'}`} aria-hidden>
+            {showMain && main.m.status === 'met' ? <IconCheck size="1.1rem" /> : <IconClock size="1.1rem" />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-slate-900">Viime viikon kooste</span>
+            <span className="block text-xs leading-snug text-slate-600">{line}</span>
+          </span>
+          <IconChevronDown size="1.1rem" className="shrink-0 text-slate-500" />
+        </button>
+        {closeButton}
+      </section>
+    );
+  }
 
   return (
     <section className="card anim-rise p-4 sm:px-5" aria-label="Viime viikko lyhyesti">
@@ -161,15 +203,7 @@ export function LastWeekCard({ profile, today, onOpenWeek }: { profile: Profile;
         <button type="button" onClick={open} className="press hit min-h-10 shrink-0 rounded-xl px-2.5 text-sm font-semibold text-green-800 hover:bg-green-50">
           Avaa viikko
         </button>
-        <button
-          type="button"
-          onClick={close}
-          className="press hit flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-[var(--surface-sunk)] hover:text-slate-900"
-          aria-label="Sulje viime viikon kooste"
-          title="Sulje (ei näytetä uudelleen tältä viikolta)"
-        >
-          <IconClose size="1.1rem" />
-        </button>
+        {closeButton}
       </div>
 
       <div className={`mt-2 grid gap-2.5 ${tiles.length + (showMain ? 1 : 0) >= 3 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
@@ -212,6 +246,11 @@ export function LastWeekCard({ profile, today, onOpenWeek }: { profile: Profile;
         ))}
       </div>
       <DigestInsights profile={profile} weekStart={start} />
+      {compact && (
+        <button type="button" onClick={() => setExpanded(false)} aria-expanded className="hit mt-2 min-h-10 w-full rounded-xl text-sm font-semibold text-green-800 hover:bg-green-50">
+          Näytä yhtenä rivinä
+        </button>
+      )}
     </section>
   );
 }

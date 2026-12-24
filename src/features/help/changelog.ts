@@ -9,8 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.227',
+    date: '24.12.2026',
+    items: [
+      'Kuukausinäkymässä (PC ja tabletti) kuvake ja kellonaika ovat aina näkyvissä, ja pitkät lajien nimet tavutetaan.',
+      'Puhelimella viime viikon kooste on keskiviikosta alkaen yhtenä rivinä, jotta kuluva viikko näkyy ylempänä. Rivistä kooste aukeaa kokonaan.',
+      'Puhelimella Muokkaa-painike on Viikko / Kuukausi -valinnan vieressä. Päivän pyyhkäisyohje poistuu, kun olet vaihtanut päivää pyyhkäisemällä kolme kertaa tai painanut Selvä.',
+      'Jalkapallon päiväkirjan suodattimet ovat puhelimella yhdellä sivusuunnassa vieritettävällä rivillä.',
+    ],
+  },
+  {
     version: '1.1.226',
-    date: '2026-12-24',
+    date: '24.12.2026',
     items: [
       'Asetukset on ryhmitelty uudelleen: henkilön, koko perheen ja tämän laitteen asetukset ovat omina ryhminään.',
       'Uni, jalkapallo ja Viikko-näkymä (viikon huomiot ja pääkortin teema) ovat omilla sivuillaan, ja muutokset niissä tallentuvat heti. Valikosta näkee, ovatko uni ja jalkapallo käytössä.',
