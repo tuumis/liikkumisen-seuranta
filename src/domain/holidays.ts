@@ -2,7 +2,8 @@
 // perusarviossa viikonlopun arvoilla, ja avoimet koululiikuntasuunnitelmat ohitetaan syyllä "Loma".
 // Jaksot tallentuvat synkronoituvaan asetusriviin (yhteiset kaikille profiileille tai rajattu).
 
-import { datesBetween, isWeekend } from './dates';
+import { datesBetween, isoWeekday, isWeekend } from './dates';
+import { publicHolidayOn, publicHolidaysBetween } from './publicHolidays';
 import type { Estimate, ISODate, UUID } from './types';
 
 export interface Holiday {
@@ -20,19 +21,62 @@ export const HOLIDAY_SUGGESTIONS = ['Syysloma', 'Joululoma', 'Talviloma', 'Pää
 
 export const appliesTo = (h: Holiday, profileId: UUID) => !h.profileIds || h.profileIds.length === 0 || h.profileIds.includes(profileId);
 
+/**
+ * Asetusten lomat (24.12.2026): omat lomajaksot ja valinnaiset Suomen pyhäpäivät. Kaikki näkymät ja laskenta käyttävät
+ * tätä samaa muotoa, joten arkipyhä on lomapäivä kaikkialla tai ei missään.
+ */
+export interface HolidaySettings {
+  holidays?: readonly Holiday[];
+  publicHolidays?: boolean;
+}
+
 /** Profiilin lomapäivät jaksolta `from`–`to` (mukaan luettuina). */
-export function holidayDates(holidays: readonly Holiday[] | undefined, profileId: UUID, from: ISODate, to: ISODate): Set<ISODate> {
+export function holidayDates(s: HolidaySettings, profileId: UUID, from: ISODate, to: ISODate): Set<ISODate> {
   const out = new Set<ISODate>();
-  for (const h of holidays ?? []) {
+  if (s.publicHolidays) for (const h of publicHolidaysBetween(from, to)) out.add(h.date);
+  for (const h of s.holidays ?? []) {
     if (!appliesTo(h, profileId) || h.end < from || h.start > to) continue;
     for (const d of datesBetween(h.start < from ? from : h.start, h.end > to ? to : h.end)) out.add(d);
   }
   return out;
 }
 
-/** Päivän lomajakso (ensimmäinen osuva), jos sellainen on. */
-export function holidayOn(holidays: readonly Holiday[] | undefined, profileId: UUID, d: ISODate): Holiday | undefined {
-  return holidays?.find((h) => appliesTo(h, profileId) && h.start <= d && d <= h.end);
+/** Päivän loma, jos sellainen on: pyhäpäivä ennen omaa lomajaksoa (nimi on tarkempi). */
+export function holidayOn(s: HolidaySettings, profileId: UUID, d: ISODate): Pick<Holiday, 'label'> | undefined {
+  return (s.publicHolidays ? publicHolidayOn(d) : undefined) ?? s.holidays?.find((h) => appliesTo(h, profileId) && h.start <= d && d <= h.end);
+}
+
+/** Pyhäpäivä tai la–su: unen esitäytössä vapaa-aamu. Omat lomajaksot eivät muuta unirytmiä. */
+export const freeMorning = (s: HolidaySettings | undefined) => (d: ISODate): boolean => isWeekend(d) || (!!s?.publicHolidays && !!publicHolidayOn(d));
+
+/** Päivän nimi kalentereissa. */
+export interface DayName {
+  label: string;
+  /** Suomen pyhäpäivä (muuten oma lomajakso). */
+  pub: boolean;
+  /** Näytetäänkö nimi ruudussa: pyhäpäivä aina, lomajakso ensimmäisenä päivänä ja viikon alussa. */
+  lead: boolean;
+}
+
+/** Jakson päivien nimet: pyhäpäivät ja profiilin omat lomajaksot. */
+export function dayNames(s: HolidaySettings, profileId: UUID, from: ISODate, to: ISODate): Map<ISODate, DayName> {
+  const out = new Map<ISODate, DayName>();
+  if (s.publicHolidays) for (const h of publicHolidaysBetween(from, to)) out.set(h.date, { label: h.label, pub: true, lead: true });
+  for (const h of s.holidays ?? []) {
+    if (!appliesTo(h, profileId) || h.end < from || h.start > to) continue;
+    for (const d of datesBetween(h.start < from ? from : h.start, h.end > to ? to : h.end))
+      if (!out.has(d)) out.set(d, { label: h.label, pub: false, lead: d === h.start || isoWeekday(d) === 1 });
+  }
+  return out;
+}
+
+/** Jaksoon osuvat pyhäpäivät ja lomajaksot aikajärjestyksessä (luettelo kalenterin alle). */
+export function holidayList(s: HolidaySettings, profileId: UUID, from: ISODate, to: ISODate): { label: string; start: ISODate; end: ISODate; pub: boolean }[] {
+  const list = [
+    ...(s.publicHolidays ? publicHolidaysBetween(from, to).map((h) => ({ label: h.label, start: h.date, end: h.date, pub: true })) : []),
+    ...(s.holidays ?? []).filter((h) => appliesTo(h, profileId) && h.end >= from && h.start <= to).map((h) => ({ label: h.label, start: h.start, end: h.end, pub: false })),
+  ];
+  return list.sort((a, b) => a.start.localeCompare(b.start));
 }
 
 /** Lasketaanko päivä perusarviossa viikonlopuksi: la–su tai lomapäivä. */

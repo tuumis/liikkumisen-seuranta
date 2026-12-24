@@ -13,7 +13,7 @@ import { DAY_TARGET, dayGoalValue } from '../../domain/dayTarget';
 import { RECOMMENDATIONS } from '../../domain/recommendations';
 import { recommendationGroup } from '../../domain/groups';
 import { futureRange, heatColumns, heatLevel, heatRange, heatStats, last12Months, LEVEL_LABELS, monthLabels, type HeatDay, type HeatLevel, type HeatMeasure } from '../../domain/heatmap';
-import { holidayDates } from '../../domain/holidays';
+import { dayNames, type DayName } from '../../domain/holidays';
 import type { ActivityType, DayFlagReason, IntensityMinutes, ISODate, Profile, Session } from '../../domain/types';
 import { Card } from '../../ui/components';
 import { Segmented } from '../../ui/controls';
@@ -68,7 +68,7 @@ interface HeatData {
   /** Tulevat päivät suunnitelmana (avoimet suunnitellut kerrat, valinnalla myös arvio). */
   future: HeatDay[];
   flags: Map<ISODate, DayFlagReason>;
-  holidays: Set<ISODate>;
+  holidays: Map<ISODate, DayName>;
 }
 
 function useHeatData(profile: Profile, start: ISODate, end: ISODate, withEstimates: boolean): HeatData | undefined {
@@ -83,13 +83,13 @@ function useHeatData(profile: Profile, start: ISODate, end: ISODate, withEstimat
       repo.listActivityTypes({ includeArchived: true }),
       repo.getSettings(),
     ]);
-    return { sessions, plans, estimates, flags, types, holidays: settings.holidays };
+    return { sessions, plans, estimates, flags, types, settings };
   }, [pid, start, end, today]);
 
   return useMemo(() => {
     if (!raw) return undefined;
     const types = new Map<string, ActivityType>(raw.types.map((t) => [t.id, t]));
-    const holidays = holidayDates(raw.holidays, pid, start, end);
+    const holidays = dayNames(raw.settings, pid, start, end);
     const byDate = new Map<ISODate, Session[]>();
     for (const s of raw.sessions) {
       if (s.deletedAt) continue;
@@ -386,7 +386,7 @@ function HeatBody({
   const pct = (d: HeatDay) => (d.target > 0 ? Math.round((Math.round(d.goal ?? d.mvpa) / d.target) * 100) : 0);
   const detail = (date: ISODate) => {
     const d = byDate.get(date);
-    const extras = [data.flags.has(date) ? FLAG_LABEL[data.flags.get(date)!] : '', data.holidays.has(date) ? 'loma' : ''].filter(Boolean);
+    const extras = [data.flags.has(date) ? FLAG_LABEL[data.flags.get(date)!] : '', data.holidays.get(date)?.label.toLowerCase() ?? ''].filter(Boolean);
     const when = formatDate(date, 'EEEEEE d.M.yyyy');
     if (!d) return `${when} · ${date > todayFn() ? 'tulossa' : 'ennen seurannan alkua'}`;
     if (d.planned && d.total <= 0) return `${when} · ei suunniteltuja kertoja`;

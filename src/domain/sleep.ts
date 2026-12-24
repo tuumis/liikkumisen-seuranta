@@ -127,9 +127,12 @@ export function defaultNight(rec: SleepRec | null): { bedtime: HHmm; wake: HHmm 
 /** Aamun viikonpäivä unirytmissä: 0 = maanantai … 6 = sunnuntai. */
 export const rhythmIndex = (date: ISODate) => isoWeekday(date) - 1;
 
-/** Unirytmin yö heräämispäivälle (null, jos rytmiä ei ole asetettu). */
-export function rhythmNight(rhythm: SleepRhythm | undefined, date: ISODate): SleepRhythmNight | null {
-  return rhythm?.days?.length === 7 ? rhythm.days[rhythmIndex(date)] : null;
+/**
+ * Unirytmin yö heräämispäivälle (null, jos rytmiä ei ole asetettu). `free` kertoo vapaa-aamut (24.12.2026): arkipyhän
+ * aamuna käytetään lauantaiaamun aikoja.
+ */
+export function rhythmNight(rhythm: SleepRhythm | undefined, date: ISODate, free: (d: ISODate) => boolean = isWeekend): SleepRhythmNight | null {
+  return rhythm?.days?.length === 7 ? rhythm.days[free(date) && !isWeekend(date) ? 5 : rhythmIndex(date)] : null;
 }
 
 /** Unirytmi arki- ja viikonloppuaamuista (ma–pe ja la–su samat). */
@@ -162,12 +165,13 @@ export function prefillNight(
   date: ISODate,
   rec: SleepRec | null,
   rhythm?: SleepRhythm,
+  free: (d: ISODate) => boolean = isWeekend,
 ): { bedtime: HHmm; wake: HHmm; napMin?: number; from: PrefillSource } {
-  const r = rhythmNight(rhythm, date);
+  const r = rhythmNight(rhythm, date, free);
   if (r) return { bedtime: r.bedtime, wake: r.wake, napMin: r.napMin || undefined, from: 'rhythm' };
   const from = addDays(date, -28);
   const nights = logs.filter((l) => !l.deletedAt && l.date < date && l.date >= from && hasNight(l)).sort((a, b) => b.date.localeCompare(a.date));
-  const same = nights.find((l) => isWeekend(l.date) === isWeekend(date));
+  const same = nights.find((l) => free(l.date) === free(date));
   if (same) return { bedtime: same.bedtime!, wake: same.wake!, from: 'same' };
   if (nights[0]) return { bedtime: nights[0].bedtime!, wake: nights[0].wake!, from: 'last' };
   return { ...defaultNight(rec), from: 'default' };

@@ -28,6 +28,7 @@ import {
 import type { ISODate, Profile, Team, UUID } from '../../domain/types';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { dayLabel, formatDate } from '../../ui/format';
+import { useDayNames } from '../../ui/holidays';
 import { readStoredJson, writeStoredJson } from '../../ui/storedPref';
 import { logoFor, useClubLogos } from '../../ui/TeamLogo';
 import { currentReportPalette, type ReportPalette } from '../analysis/reportPalette';
@@ -118,6 +119,9 @@ export function CalendarPrint({ profile, today, startMonth, onClose }: { profile
     const by = e.kind === 'training' ? picked : team;
     return !by || e.teamId === by.id;
   };
+  // Pyhäpäivät tulosteeseen (24.12.2026); omat lomajaksot jäävät pois, koska tuloste annetaan usein muillekin.
+  const names = useDayNames(profile.id, from, to);
+  const holidayOf = (d: ISODate) => (names.get(d)?.pub ? names.get(d)!.label : undefined);
   const eventsOn = (d: ISODate) => (ready ? (data.events.get(d) ?? []).filter(visible) : []);
   // Perheessä jokaisella rivillä lapsi tai joukkue; muuten joukkue, jos tulosteessa on useampi joukkue.
   const shortOf = (id: UUID) => {
@@ -285,6 +289,7 @@ export function CalendarPrint({ profile, today, startMonth, onClose }: { profile
                 </>
               }
               eventsOn={eventsOn}
+              holidayOf={holidayOf}
               opts={opts}
               teamPrefix={teamPrefix}
               colorOf={colorOf}
@@ -364,6 +369,7 @@ function MonthPage({
   pal,
   header,
   eventsOn,
+  holidayOf,
   opts,
   teamPrefix,
   colorOf,
@@ -375,6 +381,7 @@ function MonthPage({
   pal: ReportPalette;
   header: ReactNode;
   eventsOn: (d: ISODate) => CalEvent[];
+  holidayOf: (d: ISODate) => string | undefined;
   opts: Opts;
   teamPrefix: (e: CalEvent) => string | undefined;
 }) {
@@ -415,8 +422,9 @@ function MonthPage({
                 return (
                   <td key={d} className="border p-[1mm] align-top" style={{ borderColor: pal.line, background: inMonth ? '#ffffff' : '#f6f5f1' }}>
                     <div className="flex h-full max-h-full flex-col gap-[0.6mm] overflow-hidden" style={{ maxHeight: `${Number(rowH) - 2}mm` }}>
-                      <div className="text-[10px] font-bold" style={{ color: inMonth ? pal.ink : '#b4b8b2' }}>
+                      <div className="flex justify-between gap-1 text-[10px] font-bold" style={{ color: inMonth ? (holidayOf(d) ? '#a3271f' : pal.ink) : '#b4b8b2' }}>
                         {Number(d.slice(8, 10))}
+                        {inMonth && holidayOf(d) && <span className="min-w-0 truncate text-[8.5px] font-semibold">{holidayOf(d)}</span>}
                       </div>
                       {events.map((e) => (
                         <CellEvent key={e.key} e={e} opts={opts} pal={pal} teamPrefix={teamPrefix} color={colorOf(e)} />

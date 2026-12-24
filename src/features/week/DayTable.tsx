@@ -17,6 +17,8 @@ import { earlyYearsDay, isVigorousDay } from '../../domain/aggregate';
 import { DAY_TARGET, dayGoalMet } from '../../domain/dayTarget';
 import type { ActivityType, CalendarNote, Category, DayFlag, DayTotals, FootballDetails, ISODate, PlannedSession, RecommendationGroup, Session, UUID } from '../../domain/types';
 import { noteTimeText, repeatText } from '../../domain/calendarNotes';
+import type { DayName } from '../../domain/holidays';
+import { softLabel } from '../../domain/publicHolidays';
 import { dayLabel } from '../../ui/format';
 import { IconBolt, IconBone, IconCalendarClock, IconCheck, IconComment, IconLeaf, IconPlus, IconSun } from '../../ui/icons';
 import { useToast } from '../../ui/Toast';
@@ -37,6 +39,8 @@ export interface DayTableRow {
   flag?: DayFlag;
   /** Kalenterimerkinnät (27.11.2026): pieninä nappeina, eivät vaikuta summiin. */
   notes?: CalendarNote[];
+  /** Pyhäpäivä tai lomajakso (24.12.2026). */
+  name?: DayName;
 }
 
 type ExtraCol = 'split' | 'football' | 'note';
@@ -317,6 +321,7 @@ export function DayTable({
                     <button type="button" onClick={() => onOpenMenu(r.date)} className="press flex w-full flex-col items-start px-3 py-2.5 text-left" aria-label={`Päivän ${dayLabel(r.date)} toiminnot`}>
                       <span className={`text-sm font-bold leading-tight ${r.isToday ? 'text-green-800' : r.isFuture || r.flag ? 'text-slate-500' : 'text-slate-900'}`}>{wd}</span>
                       <span className="text-xs leading-tight text-slate-500">{r.isToday ? 'tänään' : dm}</span>
+                      {r.name?.lead && <span className={`mt-0.5 line-clamp-2 text-2xs font-medium leading-tight [overflow-wrap:anywhere] ${r.name.pub ? 'text-red-700' : 'text-slate-600'}`}>{softLabel(r.name.label)}</span>}
                       {!r.isFuture && marks.some((m) => m.on(r.totals)) && (
                         <span className="mt-1 flex gap-0.5">
                           {marks

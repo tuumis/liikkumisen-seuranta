@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent }
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, maxDate } from '../../domain/dates';
 import { useDayRollover } from '../../ui/today';
-import { addMonths, gridRange, monthGrid, monthKeyOf, type MonthKey } from '../../domain/monthCalendar';
+import { addMonths, firstOfMonth, gridRange, lastOfMonth, monthGrid, monthKeyOf, type MonthKey } from '../../domain/monthCalendar';
 import { mergeMonthItems, monthItemDetail, monthItems, type MonthItem } from '../../domain/monthView';
 import { itemTeamName, teamNameResolver } from '../../domain/teamName';
 import { farWeekPlanning, planningThroughForWeek } from '../../domain/planning';
@@ -18,7 +18,9 @@ import { repo } from '../../db/repositories';
 import { Button, Card } from '../../ui/components';
 import { ToggleChip } from '../../ui/controls';
 import { useStoredFlag } from '../../ui/storedPref';
+import type { DayName } from '../../domain/holidays';
 import { dayLabel } from '../../ui/format';
+import { CellDayName, HolidayLegend, useDayNames } from '../../ui/holidays';
 import { IconChevronLeft, IconChevronRight } from '../../ui/icons';
 import { TypeGlyph } from '../../ui/TypeGlyph';
 import { monthTitle } from '../games/MonthCalendar';
@@ -183,6 +185,9 @@ export function MonthView({
   const flagByDate = useMemo(() => new Map((shownData?.flags ?? []).map((f) => [f.date, f] as [ISODate, DayFlag])), [shownData]);
   const plannedById = useMemo(() => new Map((shownData?.plans ?? []).map((p) => [p.id, p])), [shownData]);
   const fbDetails = shownData?.details;
+  // Pyhäpäivien ja lomajaksojen nimet (24.12.2026).
+  const grid = gridRange(shown);
+  const names = useDayNames(profile.id, grid.from, grid.to);
 
   const current = month === monthKeyOf(today);
   const go = (n: number) => {
@@ -273,6 +278,7 @@ export function MonthView({
                     today={d === today}
                     selected={d === selected}
                     flagged={flagByDate.has(d)}
+                    name={names.get(d)}
                     items={items.get(d) ?? []}
                     types={types}
                     colorOf={colorOf}
@@ -283,6 +289,7 @@ export function MonthView({
               </div>
             ))}
           </div>
+          <HolidayLegend profileId={profile.id} from={firstOfMonth(shown)} to={lastOfMonth(shown)} />
           {family && (
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-slate-700" aria-label="Perheen värit">
               {members.map((p) => (
@@ -337,6 +344,7 @@ export function MonthView({
               onFootball={actions.onFootball}
               types={types}
               flag={flagByDate.get(sel)}
+              dayName={names.get(sel)}
               barTarget={60}
               onOpenMenu={() => actions.onOpenMenu(sel)}
               onAdd={() => actions.onAdd(sel)}
@@ -409,6 +417,7 @@ function DayCell({
   today,
   selected,
   flagged,
+  name,
   items,
   types,
   colorOf,
@@ -420,6 +429,7 @@ function DayCell({
   today: boolean;
   selected: boolean;
   flagged: boolean;
+  name?: DayName;
   items: MonthItem[];
   types: Map<UUID, ActivityType>;
   colorOf: (i: MonthItem) => string | undefined;
@@ -428,14 +438,15 @@ function DayCell({
 }) {
   const day = Number(date.slice(8, 10));
   const more = items.length - 3;
-  const label = `${dayLabel(date)}${today ? ', tänään' : ''}${items.length ? `, ${items.map((i) => `${nameOf(i) ? `${nameOf(i)}: ` : ''}${i.kind === 'note' ? 'merkintä ' : i.kind === 'open' ? 'suunniteltu ' : i.kind === 'skipped' ? 'ei tehty ' : ''}${i.title}${i.time ? ` ${hhmm(i.time)}` : ''}`).join(', ')}` : ''}`;
+  const label = `${dayLabel(date)}${today ? ', tänään' : ''}${name ? `, ${name.label}` : ''}${items.length ? `, ${items.map((i) => `${nameOf(i) ? `${nameOf(i)}: ` : ''}${i.kind === 'note' ? 'merkintä ' : i.kind === 'open' ? 'suunniteltu ' : i.kind === 'skipped' ? 'ei tehty ' : ''}${i.title}${i.time ? ` ${hhmm(i.time)}` : ''}`).join(', ')}` : ''}`;
   const glyph = (i: MonthItem) => (i.kind === 'note' ? <Art name="calendar" /> : <TypeGlyph t={i.typeId ? types.get(i.typeId) : undefined} />);
   // Ruutu on oma kyselysäiliönsä (27.11.2026): vähintään 4rem (sisältö; 1.1.182 tabletille, ennen 5rem) leveänä nimi kahdella rivillä ja neljä riviä kolmen sijaan.
   return (
     <div role="gridcell" aria-selected={selected} className={`@container relative min-h-14 p-1 sm:min-h-24 sm:p-1.5 ${inMonth ? (flagged ? 'bg-[var(--surface-sunk)]' : 'bg-[var(--surface-raised)]') : 'bg-[var(--surface-sunk)]'} ${selected ? 'z-[1] outline-2 -outline-offset-2 outline-green-700' : ''}`}>
       <button type="button" onClick={onSelect} className="absolute inset-0 rounded-none hover:bg-green-50/40" aria-label={label} aria-pressed={selected} />
-      <div className="pointer-events-none relative">
-        <span className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${today ? 'bg-green-700 text-white' : inMonth ? 'text-slate-800' : 'text-slate-500'}`}>{day}</span>
+      <div className="pointer-events-none relative flex items-start">
+        <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${today ? 'bg-green-700 text-white' : name?.pub ? `text-red-700 ${inMonth ? '' : 'opacity-60'}` : inMonth ? 'text-slate-800' : 'text-slate-500'}`}>{day}</span>
+        <CellDayName name={name} dim={!inMonth} />
       </div>
       {/* Puhelin: lajikuvakkeet; valittu päivä näyttää tiedot ruudukon alla. */}
       <div className="pointer-events-none relative mt-0.5 flex flex-wrap gap-0.5 text-sm leading-none sm:hidden" aria-hidden>

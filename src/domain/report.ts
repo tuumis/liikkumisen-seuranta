@@ -85,7 +85,7 @@ export function periodReport(input: ReportInput): PeriodReport {
   const flags = own(input.flags);
 
   const dates = datesBetween(period.start, period.end);
-  const holidays = holidayDates(input.settings.holidays, profile.id, period.start, period.end);
+  const holidays = holidayDates(input.settings, profile.id, period.start, period.end);
   const allDays = dates.map((d) => dayTotals(d, sessions, estimates, input.types, holidays.has(d)));
   // Kesken oleva päivä (17.11.2026): tänään tulee suositusarvioon vasta, kun sille on kirjattu jotain
   // (kerta tai arkiliikunnan vahvistus), ettei aamun tyhjä päivä laske viikon keskiarvoa.

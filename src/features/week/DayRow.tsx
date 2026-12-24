@@ -36,6 +36,7 @@ import { categoryLabel, ENJOYMENT_LABEL } from '../../ui/labels';
 import { isEstimateConfirmation } from '../../domain/hours';
 import { earlyYearsDay } from '../../domain/aggregate';
 import { DAY_TARGET, dayGoalMet } from '../../domain/dayTarget';
+import type { DayName } from '../../domain/holidays';
 
 /** Päivän uni riville (15.12.2026). */
 export interface DaySleep {
@@ -63,6 +64,7 @@ export function DayRow({
   onFootball,
   types,
   flag,
+  dayName,
   sleep,
   barTarget,
   earlyYears,
@@ -87,6 +89,8 @@ export function DayRow({
   totals?: DayTotals;
   /** Päivän kokonaisliikunta kestona (kirjatut kerrat + perusarvio). */
   hours?: DayHours;
+  /** Pyhäpäivä tai lomajakso (24.12.2026): nimi merkkinä. */
+  dayName?: DayName;
   sessions: Session[];
   /** Päivän avoimet ja ohitetut suunnitelmat (kuitatut näkyvät kertoina). */
   plans: PlannedSession[];
@@ -191,9 +195,9 @@ export function DayRow({
               <IconCheck size="0.75rem" strokeWidth={3} /> Suositus
             </span>
           )}
-          {hours?.holiday && !flag && (
-            <span className="whitespace-nowrap inline-block rounded-full bg-[var(--surface-sunk)] px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200" title="Lomapäivä: arkiliikunta viikonlopun arvoilla">
-              Loma
+          {dayName && (!flag || dayName.pub) && (
+            <span className="inline-block max-w-full truncate rounded-full bg-[var(--surface-sunk)] px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200" title={`${dayName.label}: arkiliikunta viikonlopun arvoilla`}>
+              {dayName.label}
             </span>
           )}
           {/* Uni viimeisenä: kapealla näytöllä se rivittyy alle, ja Suositus-merkki pysyy päivän nimen vieressä. */}

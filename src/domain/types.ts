@@ -729,6 +729,8 @@ export interface Settings {
   backupReminderDays: number; // oletus 30
   /** Lomajaksot (SPEC 16): arkipäivä = viikonloppu perusarviossa, koululiikunta ohitetaan. */
   holidays: Holiday[];
+  /** Suomen pyhäpäivät näkyviin ja lomapäiviksi (24.12.2026); oletuksena pois. */
+  publicHolidays: boolean;
 }
 
 /** Synkronoituva asetusrivi taulussa `settings` (id = 'settings'). */

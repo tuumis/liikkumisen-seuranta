@@ -94,7 +94,7 @@ function useCoachData(profile: Profile | undefined, start: ISODate, end: ISODate
             flags,
             types: typeMap,
             today,
-            holidays: holidayDates(settings.holidays, profile.id, start, last),
+            holidays: holidayDates(settings, profile.id, start, last),
             trackingStart: trackingStart(profile),
           })
         : undefined;

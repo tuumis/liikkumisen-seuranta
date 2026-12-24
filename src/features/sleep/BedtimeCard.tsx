@@ -5,6 +5,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { toMinutes } from '../../domain/clock';
 import { addDays } from '../../domain/dates';
+import { freeMorning } from '../../domain/holidays';
 import {
   bedtimeAdvice,
   bedtimeLateMin,
@@ -32,15 +33,16 @@ export function BedtimeCard({ profile, today, types, side = false }: { profile: 
   const tomorrow = addDays(today, 1);
   const data = useLiveQuery(async () => {
     if (!profile.sleep) return null;
-    const [plans, fixtures, notes, logs, flags] = await Promise.all([
+    const [plans, fixtures, notes, logs, flags, settings] = await Promise.all([
       repo.plansInRange(profile.id, tomorrow, tomorrow),
       repo.listFixtures(profile.id, tomorrow, tomorrow),
       repo.listCalendarNotes(profile.id, tomorrow, tomorrow),
       repo.sleepInRange(profile.id, addDays(tomorrow, -35), today),
       repo.dayFlagsInRange(profile.id, tomorrow, tomorrow),
+      repo.getSettings(),
     ]);
     // Sairaana, loukkaantuneena tai matkalla suunnitellut kerrat jäävät väliin (1.1.218); merkinnät, esim. lääkäri, pysyvät.
-    return { plans: flags.length ? [] : plans, fixtures, notes, logs };
+    return { plans: flags.length ? [] : plans, fixtures, notes, logs, settings };
   }, [profile.id, profile.sleep, today, tomorrow]);
   if (!profile.sleep || !data || now < SHOW_FROM_MIN) return null;
 
@@ -57,8 +59,9 @@ export function BedtimeCard({ profile, today, types, side = false }: { profile: 
   ];
   const rec = sleepRecommendation(profile, tomorrow);
   const naps = tracksNaps(profile, tomorrow);
-  const r = rhythmNight(profile.sleepRhythm, tomorrow);
-  const usual = r ?? prefillNight(data.logs, tomorrow, rec);
+  const free = freeMorning(data.settings);
+  const r = rhythmNight(profile.sleepRhythm, tomorrow, free);
+  const usual = r ?? prefillNight(data.logs, tomorrow, rec, undefined, free);
   const advice = bedtimeAdvice(events, { bedtime: usual.bedtime, wake: usual.wake, napMin: naps ? usual.napMin : undefined }, rec, profile.sleepPrepMin ?? DEFAULT_PREP_MIN, profile.sleepMorningMin ?? DEFAULT_MORNING_MIN);
   if (!advice) return null;
   // Suositeltu aika on jo mennyt (1.1.218): kerrotaan, paljonko yöunta ehtii vielä saada.

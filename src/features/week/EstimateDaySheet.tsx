@@ -35,7 +35,7 @@ function typeFor(category: Category, types: ActivityType[]): ActivityType | unde
 export async function confirmDayEstimates(profileId: string, date: ISODate, categories: Category[]): Promise<string[]> {
   const estimates = await repo.activeEstimates(profileId, date);
   const types = await repo.listActivityTypes({ includeArchived: true });
-  const holiday = !!holidayOn((await repo.getSettings()).holidays, profileId, date);
+  const holiday = !!holidayOn(await repo.getSettings(), profileId, date);
   const ids: string[] = [];
   for (const e of estimates) {
     if (!categories.includes(e.category)) continue;
@@ -59,7 +59,7 @@ export function EstimateDaySheet({ date, profile, onClose }: { date: ISODate | n
             estimates: await repo.activeEstimates(profile.id, date),
             types: await repo.listActivityTypes({ includeArchived: true }),
             sessions: await repo.sessionsInRange(profile.id, date, date),
-            holiday: holidayOn((await repo.getSettings()).holidays, profile.id, date),
+            holiday: holidayOn(await repo.getSettings(), profile.id, date),
           }
         : undefined,
     [profile.id, date],

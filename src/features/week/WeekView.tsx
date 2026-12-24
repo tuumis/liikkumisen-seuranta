@@ -12,6 +12,7 @@ import { repo } from '../../db/repositories';
 import { Button, Card } from '../../ui/components';
 import { DEMO } from '../../demo/demoMode';
 import { formatDate } from '../../ui/format';
+import { useDayNames } from '../../ui/holidays';
 import { hideUntilSettled } from '../../ui/settle';
 import { useReport } from '../analysis/useReport';
 import { WeekReportButton } from '../analysis/WeekReport';
@@ -188,6 +189,8 @@ export function WeekView({
     () => (profile ? repo.listCalendarNotes(profile.id, period.start, period.end) : Promise.resolve([] as CalendarNote[])),
     [profile?.id, period.start, period.end],
   );
+  // Pyhäpäivien ja lomajaksojen nimet (24.12.2026).
+  const names = useDayNames(profile?.id, period.start, period.end);
   const notesOn = (d: ISODate) => (calendarNotes ?? []).filter((n) => n.date === d);
   const openNote = (n: CalendarNote) => setNoteDraft({ note: n });
   const fixtureEntries = useLiveQuery(
@@ -552,7 +555,7 @@ export function WeekView({
       {familyWeek ? (
         <div className="space-y-2.5" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {weekPicker && <div className="px-1">{weekPicker}</div>}
-          <FamilyWeek profiles={weekMembers} selectedId={profile.id} dates={dates} today={today} types={typeMap} onItem={openFamilyItem} />
+          <FamilyWeek profiles={weekMembers} selectedId={profile.id} dates={dates} today={today} types={typeMap} names={names} onItem={openFamilyItem} />
         </div>
       ) : daysView === 'table' ? (
         <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -567,6 +570,7 @@ export function WeekView({
               plans: (plans ?? []).filter((p) => p.date === d && p.status !== 'done'),
               flag: flagByDate.get(d),
               notes: notesOn(d),
+              name: names.get(d),
             }))}
             profileId={profile.id}
             group={info?.group ?? 'school_age'}
@@ -609,6 +613,7 @@ export function WeekView({
             onPlanConfirm={(p) => void planActions.confirm(p)}
             types={typeMap}
             flag={flagByDate.get(d)}
+            dayName={names.get(d)}
             sleep={sleepFor(d)}
             barTarget={DAY_BAR_TARGET[info?.group ?? 'school_age']}
             earlyYears={info?.group === 'early_years'}
@@ -648,7 +653,7 @@ export function WeekView({
     // Tulevalle päivälle ei merkkiä suosituksesta: arkiliikunnan arvio ei ole vielä toteutunut (19.11.2026).
     const past = d <= today;
     const state = past && t && info && dayGoalMet(info.group, t) ? 'met' : past && t && t.mvpaCombined > 0 && (sessions ?? []).some((s) => s.date === d) ? 'some' : open && d >= today ? 'plan' : 'none';
-    return { date: d, state, pending: pendingByDate.get(d) ?? 0 };
+    return { date: d, state, pending: pendingByDate.get(d) ?? 0, name: names.get(d) };
   });
   const dayStrip = (
     <DayStrip
@@ -692,6 +697,7 @@ export function WeekView({
           onPlanConfirm={(p) => void planActions.confirm(p)}
           types={typeMap}
           flag={flagByDate.get(day)}
+          dayName={names.get(day)}
           sleep={sleepFor(day)}
           barTarget={DAY_BAR_TARGET[info?.group ?? 'school_age']}
           earlyYears={info?.group === 'early_years'}

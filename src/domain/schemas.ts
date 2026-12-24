@@ -195,6 +195,7 @@ export const settingsSchema = z.looseObject({
   holidays: z
     .array(z.looseObject({ id: z.string().min(1), label: z.string(), start: iso, end: iso, profileIds: z.array(z.string()).optional() }))
     .optional(),
+  publicHolidays: z.boolean().optional(),
   ...sync,
 });
 

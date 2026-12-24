@@ -56,6 +56,24 @@ describe('lomajaksot ja suunnitelmat', () => {
     expect((await db.plannedSessions.get(xmas.id))!.status).toBe('open');
   });
 
+  it('pyhäpäivät: oletuksena pois; päälle ohittaa koululiikunnan arkipyhänä, pois palauttaa, treeni säilyy', async () => {
+    expect((await repo.getSettings()).publicHolidays).toBe(false);
+    const pe = await repo.createTemplateItem('p1', { activityTypeId: PE, weekdays: [4], durationMin: 45, validFrom: '2026-08-01' }, WED);
+    const tr = await repo.createTemplateItem('p1', { activityTypeId: TRAINING, weekdays: [4], durationMin: 90, validFrom: '2026-08-01' }, WED);
+    await repo.ensurePlanned('p1', '2026-12-31', WED);
+    const xmas = plannedSessionId(pe.id, '2026-12-24');
+    expect((await db.plannedSessions.get(xmas))!.status).toBe('open');
+    await repo.updateSettings({ publicHolidays: true });
+    expect(await db.plannedSessions.get(xmas)).toMatchObject({ status: 'skipped', skipReason: 'holiday' });
+    expect((await db.plannedSessions.get(plannedSessionId(pe.id, '2026-12-17')))!.status).toBe('open');
+    expect((await db.plannedSessions.get(plannedSessionId(tr.id, '2026-12-24')))!.status).toBe('open');
+    // Muun asetuksen tallennus ei hukkaa valintaa.
+    await repo.updateSettings({ backupReminderDays: 14 });
+    expect((await repo.getSettings()).publicHolidays).toBe(true);
+    await repo.updateSettings({ publicHolidays: false });
+    expect((await db.plannedSessions.get(xmas))!.status).toBe('open');
+  });
+
   it('rajattu jakso koskee vain valittua profiilia', async () => {
     const pe = await repo.createTemplateItem('p1', { activityTypeId: PE, weekdays: [1], durationMin: 45, validFrom: '2026-08-01' }, WED);
     await repo.updateSettings({ holidays: [{ ...loma, profileIds: ['p2'] }] });

@@ -2957,7 +2957,7 @@ export function createRepositories(db: AppDB = defaultDb) {
   async function applyHolidaySkips(): Promise<number> {
     const row = await db.settings.get(SETTINGS_ID);
     if (!row) return 0;
-    const holidays = row.deletedAt ? [] : (row.holidays ?? []);
+    const holidays = row.deletedAt ? {} : row;
     const peIds = new Set((await db.activityTypes.toArray()).filter((t) => t.category === 'school_pe').map((t) => t.id));
     if (!peIds.size) return 0;
     const plans = live(await db.plannedSessions.toArray()).filter((p) => peIds.has(p.activityTypeId));
@@ -3349,6 +3349,7 @@ export function createRepositories(db: AppDB = defaultDb) {
       primaryView: row.primaryView ?? d.primaryView,
       backupReminderDays: row.backupReminderDays ?? d.backupReminderDays,
       holidays: (row.holidays ?? []).map((h) => ({ ...h })),
+      publicHolidays: row.publicHolidays ?? d.publicHolidays,
     };
   }
 
@@ -3356,7 +3357,7 @@ export function createRepositories(db: AppDB = defaultDb) {
     const current = await getSettings();
     const row: SettingsRow = await stamp({ id: SETTINGS_ID, ...current, ...changes });
     await db.settings.put(row);
-    if (changes.holidays) await applyHolidaySkips();
+    if (changes.holidays || changes.publicHolidays !== undefined) await applyHolidaySkips();
   }
 
   // ---------- laite ----------

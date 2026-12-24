@@ -8,14 +8,16 @@ import { useDayRollover } from '../../ui/today';
 import { departText, fromMinutes, toMinutes } from '../../domain/clock';
 import { addDays } from '../../domain/dates';
 import { HOME_AWAY_LABEL, OUTCOME_LABEL } from '../../domain/football';
-import { addMonths, clashes, clockText, eventTitle, gridRange, isSubdued, teamNameFor, windowText, KIND_ICON, KIND_LABEL, monthGrid, monthKeyOf, type CalEvent, type MonthKey } from '../../domain/monthCalendar';
+import { addMonths, clashes, clockText, eventTitle, firstOfMonth, gridRange, isSubdued, lastOfMonth, teamNameFor, windowText, KIND_ICON, KIND_LABEL, monthGrid, monthKeyOf, type CalEvent, type MonthKey } from '../../domain/monthCalendar';
 import { noteTimeText } from '../../domain/calendarNotes';
 import { CalendarNoteSheet, type NoteDraft } from '../week/CalendarNoteSheet';
 import type { ISODate, Profile, Session } from '../../domain/types';
 import type { FixtureEntry } from '../../db/repositories';
 import { Button, Card } from '../../ui/components';
 import { ToggleChip } from '../../ui/controls';
+import type { DayName } from '../../domain/holidays';
 import { dayLabel, formatDate } from '../../ui/format';
+import { CellDayName, HolidayLegend, useDayNames } from '../../ui/holidays';
 import { IconCalendarClock, IconChevronLeft, IconChevronRight, IconOverlap, IconPlus, IconWarning } from '../../ui/icons';
 import { useStoredFlag } from '../../ui/storedPref';
 import type { FixtureKind } from './FixtureSheet';
@@ -134,6 +136,9 @@ export function MonthCalendar({
   const shown = data && data.from !== range.from ? monthKeyOf(addDays(data.from, 14)) : month;
   const weeks = monthGrid(shown);
   const current = month === monthKeyOf(today);
+  // Pyhäpäivien ja lomajaksojen nimet (24.12.2026).
+  const grid = gridRange(shown);
+  const names = useDayNames(profile.id, grid.from, grid.to);
 
   const go = (n: number) => {
     const next = addMonths(month, n);
@@ -237,6 +242,7 @@ export function MonthCalendar({
                   inMonth={monthKeyOf(d) === shown}
                   today={d === today}
                   selected={d === selected}
+                  name={names.get(d)}
                   events={data?.events.get(d) ?? []}
                   onSelect={() => setSelected(d)}
                   onOpen={open}
@@ -248,6 +254,7 @@ export function MonthCalendar({
             </div>
           ))}
         </div>
+        <HolidayLegend profileId={profile.id} from={firstOfMonth(shown)} to={lastOfMonth(shown)} />
         {family && (
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-slate-700" aria-label="Perheen värit">
             {members.map((p) => (
@@ -283,7 +290,7 @@ export function MonthCalendar({
       {!selected && <p className="hidden pt-1 text-sm text-slate-500 @min-[67rem]/fcal:block">Valitse päivä kalenterista.</p>}
       {selected && (
         <section className="mt-4 border-t border-slate-100 pt-3 @min-[67rem]/fcal:mt-0 @min-[67rem]/fcal:border-t-0 @min-[67rem]/fcal:pt-1" aria-label={`Valittu päivä ${dayLabel(selected)}`}>
-          <h3 className="text-sm font-semibold text-slate-900">{formatDate(selected, 'cccc d.M.yyyy').replace(/^./, (c) => c.toUpperCase())}</h3>
+          <h3 className="text-sm font-semibold text-slate-900">{formatDate(selected, 'cccc d.M.yyyy').replace(/^./, (c) => c.toUpperCase())}{names.get(selected) && <span className="font-medium text-slate-600"> · {names.get(selected)!.label}</span>}</h3>
           {dayClashes.length > 0 && (
             <div className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200" role="status">
               <div className="flex items-center gap-1.5 font-semibold">
@@ -397,6 +404,7 @@ function DayCell({
   inMonth,
   today,
   selected,
+  name,
   events,
   onSelect,
   onOpen,
@@ -408,6 +416,7 @@ function DayCell({
   inMonth: boolean;
   today: boolean;
   selected: boolean;
+  name?: DayName;
   events: CalEvent[];
   onSelect: () => void;
   onOpen: (e: CalEvent) => void;
@@ -417,7 +426,7 @@ function DayCell({
 }) {
   const day = Number(date.slice(8, 10));
   const games = events.filter((e) => !isSubdued(e)).length;
-  const label = `${dayLabel(date)}${today ? ', tänään' : ''}${clash ? ', päällekkäisiä tapahtumia' : ''}${events.length ? `, ${events.map((e) => `${eventTitle(e, 'full') === KIND_LABEL[e.kind] ? '' : `${KIND_LABEL[e.kind]} `}${eventTitle(e, 'full')}${e.result ? ` ${e.result}` : ''}`).join(', ')}` : ''}`;
+  const label = `${dayLabel(date)}${today ? ', tänään' : ''}${name ? `, ${name.label}` : ''}${clash ? ', päällekkäisiä tapahtumia' : ''}${events.length ? `, ${events.map((e) => `${eventTitle(e, 'full') === KIND_LABEL[e.kind] ? '' : `${KIND_LABEL[e.kind]} `}${eventTitle(e, 'full')}${e.result ? ` ${e.result}` : ''}`).join(', ')}` : ''}`;
   const more = events.length - 3;
   // Ruutu on oma kyselysäiliönsä (27.11.2026): kun ruutu on vähintään 5rem (sisältö) leveä, tapahtuman nimi näkyy kahdella
   // rivillä katkaisun sijaan ja ruudussa on neljä tapahtumaa kolmen sijaan.
@@ -425,13 +434,14 @@ function DayCell({
   return (
     <div role="gridcell" aria-selected={selected} className={`@container relative min-h-14 p-1 sm:min-h-24 sm:p-1.5 ${inMonth ? 'bg-[var(--surface-raised)]' : 'bg-[var(--surface-sunk)]'} ${selected ? 'z-[1] outline-2 -outline-offset-2 outline-green-700' : ''}`}>
       <button type="button" onClick={onSelect} className="absolute inset-0 rounded-none hover:bg-green-50/40" aria-label={label} aria-pressed={selected} />
-      <div className="pointer-events-none relative flex items-center justify-between">
+      <div className="pointer-events-none relative flex items-start justify-between">
         <span
-          className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${today ? 'bg-green-700 text-white' : inMonth ? 'text-slate-800' : 'text-slate-500'}`}
+          className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${today ? 'bg-green-700 text-white' : name?.pub ? `text-red-700 ${inMonth ? '' : 'opacity-60'}` : inMonth ? 'text-slate-800' : 'text-slate-500'}`}
         >
           {day}
         </span>
-        <span className="flex items-center gap-0.5">
+        <CellDayName name={name} dim={!inMonth} />
+        <span className="flex min-h-6 shrink-0 items-center gap-0.5">
           {games > 0 && events.some((e) => e.infoMissing) && (
             <span className={`text-2xs text-amber-700 ${clash ? 'hidden sm:inline' : ''}`} aria-hidden title="Tietoja puuttuu">
               <IconWarning size="0.75rem" />

@@ -213,4 +213,5 @@ export const DEFAULT_SETTINGS = deepFreeze({
   primaryView: 'logged_plus_estimate' as const,
   backupReminderDays: 30,
   holidays: [] as Holiday[],
+  publicHolidays: false as boolean,
 });

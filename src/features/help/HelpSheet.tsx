@@ -68,6 +68,7 @@ const TOPICS: { q: string; a: string[] }[] = [
     a: [
       'Arvio tavallisesta liikkumisesta, jota ei kirjata joka päivä: päiväkoti, välitunnit, koulumatkat ja leikki. Arvio näkyy päivän arkiliikuntarivillä ja lasketaan mukaan, kunnes kuittaat sen. Erikseen kirjattu kerta (esim. liikuntapuisto tai leikki) ei poista riviä, vaan lasketaan arvion rinnalle: jos kerta kuului arvioon, pienennä arvion minuutteja tai valitse Ei tänä päivänä.',
       'Arvion voi vahvistaa tai korjata päiväkohtaisesti, ja oletusminuutit muutetaan kohdassa Asetukset → Arkiliikunta.',
+      'Lomat ja pyhäpäivät: samassa kohdassa voi lisätä lomajaksoja ja valita Näytä Suomen pyhäpäivät (mukana jouluaatto ja juhannusaatto). Nimet näkyvät viikolla ja kalentereissa. Lomapäivänä arkiliikunta lasketaan viikonlopun arvoilla ja avoin koululiikunta ohitetaan syyllä Loma. Treenit ja pelit pysyvät: kuittaa tai peru ne itse. Pyhäpäivän aamuna uni esitäytetään viikonlopun ajoilla.',
     ],
   },
   {

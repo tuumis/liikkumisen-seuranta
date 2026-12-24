@@ -16,6 +16,8 @@ import { itemTeamName, teamNameResolver } from '../../domain/teamName';
 import type { ActivityType, Fixture, ISODate, Profile, UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Avatar } from '../../ui/Avatar';
+import type { DayName } from '../../domain/holidays';
+import { softLabel } from '../../domain/publicHolidays';
 import { formatDate } from '../../ui/format';
 import { IconOverlap } from '../../ui/icons';
 import { TypeGlyph } from '../../ui/TypeGlyph';
@@ -27,6 +29,7 @@ export function FamilyWeek({
   dates,
   today,
   types,
+  names,
   onItem,
 }: {
   profiles: Profile[];
@@ -35,6 +38,8 @@ export function FamilyWeek({
   dates: ISODate[];
   today: ISODate;
   types: ReadonlyMap<UUID, ActivityType>;
+  /** Pyhäpäivät (yhteiset kaikille); omat lomajaksot voivat koskea vain osaa perheestä. */
+  names: ReadonlyMap<ISODate, DayName>;
   /** Rivin painallus: profiili (puuttuu koko perheen merkinnältä) ja rivi. */
   onItem: (profileId: UUID | undefined, item: MonthItem) => void;
 }) {
@@ -128,6 +133,7 @@ export function FamilyWeek({
               <div role="rowheader" className="px-3 py-2.5" style={notes.length ? { gridRow: 'span 2' } : undefined}>
                 <span className={`block text-sm font-semibold ${isToday ? 'text-green-800' : 'text-slate-900'}`}>{formatDate(d, 'EEEEEE d.M.')}</span>
                 {isToday && <span className="block text-2xs font-semibold text-green-800">tänään</span>}
+                {names.get(d)?.pub && <span className="-mr-2 block text-2xs font-medium leading-tight text-red-700">{softLabel(names.get(d)!.label)}</span>}
               </div>
               {notes.length > 0 && (
                 // Koko perheen merkinnät kaikkien profiilien sarakkeiden levyisenä rivinä (1.1.180).

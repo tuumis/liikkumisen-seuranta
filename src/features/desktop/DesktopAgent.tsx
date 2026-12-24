@@ -49,7 +49,7 @@ export function DesktopAgent({ onOpen }: { onOpen: (profileId: string, tab?: 'ga
   // Kaikkien profiilien avoimet kerrat tähän päivään asti ja tämän päivän tarkistamaton arkiliikunta.
   const data = useLiveQuery(async () => {
     const types = new Map((await repo.listActivityTypes({ includeArchived: true })).map((x) => [x.id, x]));
-    const { holidays } = await repo.getSettings();
+    const settings = await repo.getSettings();
     const rows = await Promise.all(
       (await repo.listProfiles()).map(async (profile) => {
         const [plans, sessions, todayPlans, estimates, flags, fixtures] = await Promise.all([
@@ -63,7 +63,7 @@ export function DesktopAgent({ onOpen }: { onOpen: (profileId: string, tab?: 'ga
         // Päivän pelit pelikohtaisia ilmoituksia varten (24.11.2026); kuitatun kerran tulokset lisätiedoista.
         const details = await repo.footballDetailsFor(fixtures.filter((f) => f.plan.status === 'done').map((f) => sessionIdFromPlanned(f.plan.id)));
         const games = gameSlots(fixtures.map((f) => ({ ...f, details: details.get(sessionIdFromPlanned(f.plan.id)) })));
-        const day = weeklyHours({ period: { kind: 'week', start: t, end: t }, sessions: sessions.filter((s) => !s.coaching), planned: todayPlans.filter((p) => !p.coaching), estimates, flags, types, today: t, holidays: holidayDates(holidays, profile.id, t, t) }).days[0];
+        const day = weeklyHours({ period: { kind: 'week', start: t, end: t }, sessions: sessions.filter((s) => !s.coaching), planned: todayPlans.filter((p) => !p.coaching), estimates, flags, types, today: t, holidays: holidayDates(settings, profile.id, t, t) }).days[0];
         return { profile, plans, games, endOf: await endOfFor(plans, t), arkiPending: !!day && !day.flagged && day.estimateMin > 0 };
       }),
     );

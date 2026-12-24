@@ -5,6 +5,7 @@ import { EnergyIcon } from './EnergyIcon';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays } from '../../domain/dates';
+import { freeMorning } from '../../domain/holidays';
 import {
   durationText,
   ENERGY_LABEL,
@@ -30,7 +31,13 @@ const NAP_QUICK = [0, 30, 45, 60, 90, 120];
 
 export function SleepSheet({ profile, date, onClose }: { profile: Profile; date: ISODate | null; onClose: () => void }) {
   const toast = useToast();
-  const logs = useLiveQuery(() => (date ? repo.sleepInRange(profile.id, addDays(date, -28), date) : Promise.resolve(undefined)), [profile.id, date]);
+  const data = useLiveQuery(async () => {
+    if (!date) return undefined;
+    const [logs, settings] = await Promise.all([repo.sleepInRange(profile.id, addDays(date, -28), date), repo.getSettings()]);
+    return { logs, settings };
+  }, [profile.id, date]);
+  const logs = data?.logs;
+  const settings = data?.settings;
   const [bedtime, setBedtime] = useState('');
   const [wake, setWake] = useState('');
   const [nap, setNap] = useState<number | undefined>(undefined);
@@ -47,14 +54,14 @@ export function SleepSheet({ profile, date, onClose }: { profile: Profile; date:
     const key = `${profile.id}|${date}`;
     if (loadedFor === key) return;
     const recorded = !!(current?.bedtime && current.wake);
-    const fill = recorded ? { bedtime: current!.bedtime!, wake: current!.wake! } : prefillNight(logs, date, rec, profile.sleepRhythm);
+    const fill = recorded ? { bedtime: current!.bedtime!, wake: current!.wake! } : prefillNight(logs, date, rec, profile.sleepRhythm, freeMorning(settings));
     setBedtime(fill.bedtime);
     setWake(fill.wake);
     // Kirjaamattomalle yölle päiväunet unirytmistä (1.1.213).
     setNap(recorded ? current?.napMin : (current?.napMin ?? ('napMin' in fill ? fill.napMin : undefined)));
     setEnergy(current?.energy);
     setLoadedFor(key);
-  }, [date, logs, current, profile.id, profile.sleepRhythm, loadedFor, rec]);
+  }, [date, logs, settings, current, profile.id, profile.sleepRhythm, loadedFor, rec]);
 
   const close = () => {
     setLoadedFor(null);

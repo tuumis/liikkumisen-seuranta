@@ -4,6 +4,7 @@
 
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, startOfIsoWeek } from '../../domain/dates';
+import { freeMorning } from '../../domain/holidays';
 import {
   clockFi,
   durationText,
@@ -36,8 +37,13 @@ import { useMinuteTick } from '../review/unconfirmed';
 export function SleepCard({ profile, today: calendarDay, onEdit, side = false }: { profile: Profile; today: ISODate; onEdit: (date: ISODate) => void; side?: boolean }) {
   const toast = useToast();
   const now = useMinuteTick();
-  const logs = useLiveQuery(() => repo.sleepInRange(profile.id, addDays(calendarDay, -36), calendarDay), [profile.id, calendarDay]);
-  if (!profile.sleep || !logs) return null;
+  const data = useLiveQuery(async () => {
+    const [logs, settings] = await Promise.all([repo.sleepInRange(profile.id, addDays(calendarDay, -36), calendarDay), repo.getSettings()]);
+    return { logs, settings };
+  }, [profile.id, calendarDay]);
+  if (!profile.sleep || !data) return null;
+  const { logs } = data;
+  const free = freeMorning(data.settings);
   // Aamuyöllä uutta yötä ei vielä kysytä (1.1.218): kortti näyttää edellisen päivän, kunnes kello on neljä tai yö on kirjattu.
   const today = now < NIGHT_ENDS_MIN && !hasNight(logs.find((l) => l.date === calendarDay)) ? addDays(calendarDay, -1) : calendarDay;
   const rec = sleepRecommendation(profile, today);
@@ -47,7 +53,7 @@ export function SleepCard({ profile, today: calendarDay, onEdit, side = false }:
   const missed = missedNights(logs, today);
 
   if (min === null) {
-    const fill = prefillNight(logs, today, rec, profile.sleepRhythm);
+    const fill = prefillNight(logs, today, rec, profile.sleepRhythm, free);
     const napMin = naps ? fill.napMin : undefined;
     const est = sleepMinutes({ ...fill, napMin }, naps)!;
     const status = rec ? sleepStatus(est, rec) : null;
@@ -71,7 +77,7 @@ export function SleepCard({ profile, today: calendarDay, onEdit, side = false }:
               Muuta ajat
             </Button>
           </div>
-          {missed.length > 0 && <MissedNights profile={profile} logs={logs} dates={missed} onEdit={onEdit} className="mt-3 border-t border-slate-100 pt-2.5" />}
+          {missed.length > 0 && <MissedNights profile={profile} logs={logs} free={free} dates={missed} onEdit={onEdit} className="mt-3 border-t border-slate-100 pt-2.5" />}
         </section>
       );
     return (
@@ -93,7 +99,7 @@ export function SleepCard({ profile, today: calendarDay, onEdit, side = false }:
             Muuta ajat
           </Button>
         </div>
-        {missed.length > 0 && <MissedNights profile={profile} logs={logs} dates={missed} onEdit={onEdit} className="mt-4 border-t border-slate-100 pt-3" />}
+        {missed.length > 0 && <MissedNights profile={profile} logs={logs} free={free} dates={missed} onEdit={onEdit} className="mt-4 border-t border-slate-100 pt-3" />}
       </Card>
     );
   }
@@ -138,20 +144,20 @@ export function SleepCard({ profile, today: calendarDay, onEdit, side = false }:
           </button>
         ))}
       </div>
-      {missed.length > 0 && <MissedNights profile={profile} logs={logs} dates={missed} onEdit={onEdit} className="basis-full border-t border-slate-100 pt-2.5" />}
+      {missed.length > 0 && <MissedNights profile={profile} logs={logs} free={free} dates={missed} onEdit={onEdit} className="basis-full border-t border-slate-100 pt-2.5" />}
     </section>
   );
 }
 
 /** Kuittaamatta jääneet aiemmat yöt: päivät avaavat unipaneelin, ja kaikki voi kuitata kerralla esitäytön ajoilla. */
-function MissedNights({ profile, logs, dates, onEdit, className = '' }: { profile: Profile; logs: SleepLog[]; dates: ISODate[]; onEdit: (d: ISODate) => void; className?: string }) {
+function MissedNights({ profile, logs, free, dates, onEdit, className = '' }: { profile: Profile; logs: SleepLog[]; free: (d: ISODate) => boolean; dates: ISODate[]; onEdit: (d: ISODate) => void; className?: string }) {
   const toast = useToast();
   const n = dates.length;
   const confirmAll = async () => {
     const prevs: { date: ISODate; prev: Awaited<ReturnType<typeof repo.saveSleep>> }[] = [];
     for (const d of dates) {
       const rec = sleepRecommendation(profile, d);
-      const fill = prefillNight(logs, d, rec, profile.sleepRhythm);
+      const fill = prefillNight(logs, d, rec, profile.sleepRhythm, free);
       const prev = await repo.saveSleep(profile.id, d, { bedtime: fill.bedtime, wake: fill.wake, napMin: tracksNaps(profile, d) ? fill.napMin : undefined });
       prevs.push({ date: d, prev });
     }

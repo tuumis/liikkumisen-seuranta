@@ -14,11 +14,11 @@ const commute = estimate({ category: 'commute', weekdayMin: 20, weekendMin: 10, 
 
 describe('lomajaksot', () => {
   it('päivät jaksolta, rajaus profiiliin ja hakujaksoon', () => {
-    expect([...holidayDates([syys, vainP2], 'p1', '2026-10-14', '2026-11-30')]).toEqual(['2026-10-14', '2026-10-15', '2026-10-16']);
-    expect([...holidayDates([syys, vainP2], 'p2', '2026-11-01', '2026-11-30')]).toEqual(['2026-11-10', '2026-11-11']);
-    expect(holidayOn([syys], 'p1', '2026-10-12')?.label).toBe('Syysloma');
-    expect(holidayOn([syys], 'p1', '2026-10-17')).toBeUndefined();
-    expect(holidayDates(undefined, 'p1', '2026-01-01', '2026-12-31').size).toBe(0);
+    expect([...holidayDates({ holidays: [syys, vainP2] }, 'p1', '2026-10-14', '2026-11-30')]).toEqual(['2026-10-14', '2026-10-15', '2026-10-16']);
+    expect([...holidayDates({ holidays: [syys, vainP2] }, 'p2', '2026-11-01', '2026-11-30')]).toEqual(['2026-11-10', '2026-11-11']);
+    expect(holidayOn({ holidays: [syys] }, 'p1', '2026-10-12')?.label).toBe('Syysloma');
+    expect(holidayOn({ holidays: [syys] }, 'p1', '2026-10-17')).toBeUndefined();
+    expect(holidayDates({}, 'p1', '2026-01-01', '2026-12-31').size).toBe(0);
   });
   it('lomapäivänä perusarvio viikonlopun arvoilla', () => {
     expect(estimateBaseMin(recess, '2026-10-13')).toBe(60);
@@ -34,7 +34,7 @@ describe('lomajaksot', () => {
     const pe = planned({ date: '2026-10-13', activityTypeId: activityTypeId('school_pe'), durationMin: 45, status: 'skipped', skipReason: 'holiday' });
     const base = { period: week, sessions: [], planned: [pe], estimates: [recess], flags: [], types: typesMap(), today: '2026-10-18' };
     const normal = weeklyHours(base);
-    const hol = weeklyHours({ ...base, holidays: holidayDates([syys], 'p1', week.start, week.end) });
+    const hol = weeklyHours({ ...base, holidays: holidayDates({ holidays: [syys] }, 'p1', week.start, week.end) });
     expect(normal.expectedMin).toBe(5 * 60);
     expect(hol.expectedMin).toBe(0);
     expect(hol.days.filter((d) => d.holiday).map((d) => d.date)).toEqual(['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16']);

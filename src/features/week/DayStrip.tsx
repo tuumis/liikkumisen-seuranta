@@ -2,6 +2,7 @@
 // Puhelimella ja tabletilla viikon valitsimen tilalla: viikon vaihto nuolilla ja viikon seitsemän päivää.
 // Valitun päivän kortti näkyy heti nauhan alla (WeekView), joten päivä löytyy ilman vieritystä.
 
+import type { DayName } from '../../domain/holidays';
 import type { ISODate } from '../../domain/types';
 import { formatDate } from '../../ui/format';
 import { IconCheck, IconChevronLeft, IconChevronRight } from '../../ui/icons';
@@ -14,6 +15,8 @@ export interface StripDay {
   state: StripState;
   /** Kuittaamattomat suunnitelmat (päättyneet). */
   pending: number;
+  /** Pyhäpäivä tai lomajakso (24.12.2026): pyhäpäivän numero punaisena, nimi on valitun päivän kortissa. */
+  name?: DayName;
 }
 
 const STATE_LABEL: Record<StripState, string> = {
@@ -64,7 +67,7 @@ export function DayStrip({
           const isToday = d.date === today;
           const future = d.date > today;
           const wd = formatDate(d.date, 'cccccc').toUpperCase();
-          const label = [formatDate(d.date, 'cccc d.M.'), isToday ? 'tänään' : '', STATE_LABEL[d.state], d.pending ? `${d.pending} kuittaamatta` : ''].filter(Boolean).join(', ');
+          const label = [formatDate(d.date, 'cccc d.M.'), isToday ? 'tänään' : '', d.name?.label ?? '', STATE_LABEL[d.state], d.pending ? `${d.pending} kuittaamatta` : ''].filter(Boolean).join(', ');
           return (
             <button
               key={d.date}
@@ -82,7 +85,7 @@ export function DayStrip({
               }`}
             >
               <span className="text-2xs font-bold tracking-wider opacity-90">{wd}</span>
-              <span className="stat text-lg font-semibold">{Number(d.date.slice(8, 10))}</span>
+              <span className={`stat text-lg font-semibold ${d.name?.pub && !on ? 'text-red-700' : ''}`}>{Number(d.date.slice(8, 10))}</span>
               <span className="flex h-4 items-center" aria-hidden>
                 {d.state === 'met' ? (
                   <span className={`flex size-4 items-center justify-center rounded-full ${on ? 'bg-white/25' : 'bg-green-700'} text-white`}>

@@ -3,9 +3,10 @@
 
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { datesBetween } from '../../domain/dates';
+import { addDays, datesBetween } from '../../domain/dates';
 import { HOLIDAY_SUGGESTIONS, holidayError, sortHolidays, type Holiday } from '../../domain/holidays';
 import { newId } from '../../domain/ids';
+import { publicHolidaysBetween } from '../../domain/publicHolidays';
 import type { Profile } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Button, Card, Field, inputClass } from '../../ui/components';
@@ -14,6 +15,7 @@ import { useToast } from '../../ui/Toast';
 import { today as todayFn } from '../../ui/today';
 import { DateInput } from '../../ui/DateInput';
 import { IconPlus } from '../../ui/icons';
+import { Switch } from './DesktopSection';
 
 const range = (h: Holiday) =>
   h.start === h.end ? formatDate(h.start, 'EEEEEE d.M.yyyy') : `${formatDate(h.start, 'd.M.')}–${formatDate(h.end, 'd.M.yyyy')}`;
@@ -25,6 +27,7 @@ export function HolidaysSection({ profile }: { profile: Profile }) {
   const [draft, setDraft] = useState<Holiday | null>(null);
   const holidays = settings?.holidays ?? [];
   const today = todayFn();
+  const next = publicHolidaysBetween(today, addDays(today, 366))[0];
 
   const save = async (list: Holiday[], msg: string) => {
     await repo.updateSettings({ holidays: list });
@@ -51,11 +54,24 @@ export function HolidaysSection({ profile }: { profile: Profile }) {
   const list = sortHolidays(holidays);
   const name = (id: string) => profiles.find((p) => p.id === id)?.name ?? '?';
   return (
-    <Card title="Lomajaksot">
+    <Card title="Lomajaksot ja pyhäpäivät">
       <p className="text-sm text-slate-600">
         Lomapäivinä arkipäivän arkiliikunta lasketaan viikonlopun arvoilla (esim. ei välitunteja), ja avoimet koululiikuntakerrat ohitetaan syyllä ”Loma”. Treenit ja muut kerrat
         pysyvät ennallaan.
       </p>
+      <div className="mt-2 border-y border-slate-100">
+        <Switch
+          on={!!settings?.publicHolidays}
+          disabled={!settings}
+          onChange={(publicHolidays) => void repo.updateSettings({ publicHolidays })}
+          label="Näytä Suomen pyhäpäivät"
+          text={
+            <>
+              Nimet näkyvät viikolla ja kalentereissa, ja päivät lasketaan lomapäiviksi kaikilla profiileilla. Mukana myös jouluaatto ja juhannusaatto. Seuraava: {formatDate(next.date, 'EEEEEE d.M.')} {next.label.toLowerCase()}.
+            </>
+          }
+        />
+      </div>
       {list.length > 0 ? (
         <ul className="mt-2 divide-y divide-slate-100">
           {list.map((h) => {

@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.223',
+    date: '24.12.2026',
+    items: [
+      'Uusi valinta: Näytä Suomen pyhäpäivät (Asetukset → Arkiliikunta). Nimet näkyvät viikolla, kuukauden kalenterissa, pelikalenterissa ja sen tulosteessa. Mukana ovat myös jouluaatto ja juhannusaatto. Valinta on oletuksena pois päältä.',
+      'Kun valinta on päällä, arkipyhä lasketaan lomapäiväksi: arkiliikunta viikonlopun arvoilla, avoin koululiikunta ohitetaan, ja uni esitäytetään viikonlopun ajoilla. Treenit ja pelit pysyvät ennallaan.',
+      'Omat lomajaksot näkyvät nyt nimellä viikolla ja kalentereissa.',
+    ],
+  },
+  {
     version: '1.1.222',
     date: '22.12.2026',
     items: [
