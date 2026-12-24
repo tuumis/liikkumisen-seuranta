@@ -20,7 +20,7 @@ import { Switch } from './DesktopSection';
 const range = (h: Holiday) =>
   h.start === h.end ? formatDate(h.start, 'EEEEEE d.M.yyyy') : `${formatDate(h.start, 'd.M.')}–${formatDate(h.end, 'd.M.yyyy')}`;
 
-export function HolidaysSection({ profile }: { profile: Profile }) {
+export function HolidaysSection() {
   const toast = useToast();
   const settings = useLiveQuery(() => repo.getSettings(), []);
   const profiles = useLiveQuery(() => repo.listProfiles(), []) ?? [];
@@ -110,7 +110,7 @@ export function HolidaysSection({ profile }: { profile: Profile }) {
       <Button variant="secondary" className="mt-3" onClick={() => setDraft({ id: newId(), label: '', start: today, end: today })}>
         <IconPlus size="1rem" /> Lisää lomajakso
       </Button>
-      {profiles.length > 1 && <p className="mt-2 text-xs text-slate-500">Jakso koskee oletuksena kaikkia profiileja; voit rajata sen esim. vain profiiliin {profile.name}.</p>}
+      {profiles.length > 1 && <p className="mt-2 text-xs text-slate-500">Jakso koskee oletuksena kaikkia profiileja; voit rajata sen esim. vain profiiliin {profiles[0].name}.</p>}
     </Card>
   );
 }

@@ -14,8 +14,7 @@ import { DateInput } from '../../ui/DateInput';
 import { useFootballStatus } from '../football/useFootballEnabled';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
-import { SleepRhythmEditor } from '../sleep/SleepRhythmEditor';
-import { DEFAULT_MORNING_MIN, DEFAULT_PREP_MIN, durationText, nightIssue, sleepRecommendation } from '../../domain/sleep';
+import { CoachSwitch, SLEEP_TEXT } from './profileChoices';
 
 const currentYear = Number(today().slice(0, 4));
 
@@ -46,15 +45,10 @@ export type ProfileFormValues = Pick<Profile, 'name' | 'kind' | 'birthYear' | 'b
   groupOverride: Profile['groupOverride'];
   trackingStart: Profile['trackingStart'];
   photo: Profile['photo'];
-  football: Profile['football'];
-  coach: Profile['coach'];
-  internalInStats: Profile['internalInStats'];
-  insightsRec: Profile['insightsRec'];
-  insightsLoad: Profile['insightsLoad'];
-  sleep: Profile['sleep'];
-  sleepRhythm: Profile['sleepRhythm'];
-  sleepPrepMin: Profile['sleepPrepMin'];
-  sleepMorningMin: Profile['sleepMorningMin'];
+  /** Vain uudella profiililla ja aloituksessa (muuten omilla sivuillaan, PersonSections). */
+  football?: Profile['football'];
+  coach?: Profile['coach'];
+  sleep?: Profile['sleep'];
 };
 
 export function ProfileForm({
@@ -66,6 +60,8 @@ export function ProfileForm({
   actions,
   onDirty,
   formRef,
+  basicsOnly,
+  stay,
 }: {
   initial?: Profile;
   /** Uuden profiilin esitäyttö (pikatestin vastauksista). */
@@ -79,6 +75,10 @@ export function ProfileForm({
   /** Onko lomakkeella tallentamattomia muutoksia (24.12.2026). */
   onDirty?: (dirty: boolean) => void;
   formRef?: Ref<HTMLFormElement>;
+  /** Vain perustiedot: jalkapallo ja uni ovat omilla sivuillaan (24.12.2026). */
+  basicsOnly?: boolean;
+  /** Lomake jää auki tallennuksen jälkeen; Peruuta näkyy vain, kun on peruttavaa. */
+  stay?: boolean;
 }) {
   const [raw, setRaw] = useState({
     name: initial?.name ?? '',
@@ -98,19 +98,12 @@ export function ProfileForm({
   const football = footballChoice ?? (initial ? !!inferredFootball : false);
   // Valmentaja (1.12.2026): oletuksena pois; näkyy vain, kun jalkapallo on valittu.
   const [coachOn, setCoachOn] = useState(initial?.coach === true);
-  const [internalOn, setInternalOn] = useState(initial?.internalInStats === true);
-  // Viikon huomiot (24.11.2026): oletuksena päällä; vain poisto tallennetaan.
-  const [insightsRec, setInsightsRec] = useState(initial?.insightsRec !== false);
-  const [insightsLoad, setInsightsLoad] = useState(initial?.insightsLoad !== false);
   const [sleepOn, setSleepOn] = useState(initial?.sleep === true);
-  const [rhythm, setRhythm] = useState(initial?.sleepRhythm);
-  const [prepMin, setPrepMin] = useState(initial?.sleepPrepMin ?? DEFAULT_PREP_MIN);
-  const [morningMin, setMorningMin] = useState(initial?.sleepMorningMin ?? DEFAULT_MORNING_MIN);
   // Oletus = luontipäivä (uudella profiililla tänään); vain poikkeava päivä tallennetaan.
   const defaultStart = initial ? timestampToLocalDate(initial.createdAt) : today();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const snapshot = JSON.stringify([raw, photo, footballChoice, coachOn, internalOn, insightsRec, insightsLoad, sleepOn, rhythm, prepMin, morningMin]);
+  const snapshot = JSON.stringify([raw, photo, footballChoice, coachOn, sleepOn]);
   const saved = useRef(snapshot);
   const dirty = snapshot !== saved.current;
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
@@ -173,8 +166,6 @@ export function ProfileForm({
         today(),
       )
     : undefined;
-  // Unirytmin oletusajat iän mukaan (1.1.218).
-  const sleepRec = parsed.success ? sleepRecommendation({ birthYear: parsed.data.birthYear, birthMonth: parsed.data.birthMonth }, today()) : null;
   const previewLabel = preview
     ? groupLabel(preview, parsed.success && ageInYears(parsed.data.birthYear, parsed.data.birthMonth, today()) > APP_INTERPRETATIONS.ADULT_MAX_AGE)
     : '';
@@ -187,7 +178,6 @@ export function ProfileForm({
       for (const issue of r.error.issues) errs[String(issue.path[0])] ??= issue.message;
       return fail(errs);
     }
-    if (sleepOn && rhythm?.days.some((d) => nightIssue(d.bedtime, d.wake) === 'same')) return fail({ rhythm: 'Tarkista unirytmin ajat: nukkumaanmeno ja herätys ovat sama aika.' });
     const v = r.data;
     setSaving(true);
     try {
@@ -204,19 +194,18 @@ export function ProfileForm({
         groupOverride: v.groupOverride || undefined,
         trackingStart: v.trackingStart === defaultStart ? undefined : v.trackingStart,
         photo,
-        // Vanhan profiilin päättely kesken eikä valintaa tehty → ei muuteta (päätellään jatkossakin).
-        football: footballChoice ?? (initial ? inferredFootball : false),
-        // Jalkapallo pois: valinta säilyy piilossa (pelaajalistat tallessa).
-        coach: football ? (coachOn ? true : undefined) : initial?.coach,
-        internalInStats: football ? (internalOn ? true : undefined) : initial?.internalInStats,
-        insightsRec: insightsRec ? undefined : false,
-        insightsLoad: insightsLoad ? undefined : false,
-        sleep: sleepOn ? true : undefined,
-        // Unen seuranta pois: rytmi säilyy piilossa.
-        sleepRhythm: sleepOn ? rhythm : initial?.sleepRhythm,
-        sleepPrepMin: sleepOn ? (prepMin === DEFAULT_PREP_MIN ? undefined : prepMin) : initial?.sleepPrepMin,
-        sleepMorningMin: sleepOn ? (morningMin === DEFAULT_MORNING_MIN ? undefined : morningMin) : initial?.sleepMorningMin,
+        ...(basicsOnly
+          ? {}
+          : {
+              // Vanhan profiilin päättely kesken eikä valintaa tehty → ei muuteta (päätellään jatkossakin).
+              football: footballChoice ?? (initial ? inferredFootball : false),
+              // Jalkapallo pois: valinta säilyy piilossa (pelaajalistat tallessa).
+              coach: football ? (coachOn ? true : undefined) : initial?.coach,
+              sleep: sleepOn ? true : undefined,
+            }),
       });
+      // Lomake jää auki (Perustiedot): tallennettu tila on uusi lähtökohta.
+      saved.current = snapshot;
     } finally {
       setSaving(false);
     }
@@ -321,6 +310,8 @@ export function ProfileForm({
 
       </div>
       <div className={gap}>
+      {!basicsOnly && (
+      <>
       <fieldset>
         <legend className="mb-1 text-sm font-medium text-slate-700">Pelaako {raw.name.trim() || 'hän'} jalkapalloa?</legend>
         <div className="grid grid-cols-2 gap-2">
@@ -342,92 +333,15 @@ export function ProfileForm({
             : 'Jalkapalloon liittyvät osat piilotetaan. Voit ottaa ne käyttöön myöhemmin tästä.'}
           {!football && initial && inferredFootball && ' Kirjatut jalkapallokerrat säilyvät ja lasketaan edelleen liikuntaan.'}
         </span>
-        {football && (
-          <Switch
-            on={coachOn}
-            onChange={setCoachOn}
-            label={raw.kind === 'adult' ? 'Valmennan joukkuetta' : `Valmennan ${raw.name.trim() ? `joukkuetta, jossa ${raw.name.trim()} pelaa` : 'lapsen joukkuetta'}`}
-            text={
-              raw.kind === 'adult'
-                ? 'Jalkapallo → Joukkueet: lisää joukkue, jota valmennat. Sen pelit, turnaukset ja Valmennus-kerrat näkyvät kalenterissa ja peluutuksessa, mutta niitä ei lasketa omaksi liikunnaksesi. Valmennus-kerran voi lisätä viikkorytmiin.'
-                : 'Joukkueen tietoihin (Jalkapallo → Joukkueet) tulee Pelaajat: pelinumerot, pelipaikat ja taidot. Koskee vain tämän profiilin joukkueita. Pois päältä tiedot säilyvät piilossa.'
-            }
-          />
-        )}
-        {football && (
-          <Switch
-            on={internalOn}
-            onChange={setInternalOn}
-            label="Seuran sisäiset pelit tuloksiin"
-            text="Oman seuran joukkuetta vastaan pelatut pelit lasketaan tuloksiin, maaleihin ja tilastoihin kuten muutkin. Pois päältä ne näkyvät pelilistassa, mutta eivät tuloksissa."
-          />
-        )}
+        {football && <CoachSwitch on={coachOn} onChange={setCoachOn} adult={raw.kind === 'adult'} name={raw.name.trim()} />}
       </fieldset>
 
       <fieldset>
         <legend className="text-sm font-medium text-slate-700">Uni</legend>
-        <Switch
-          on={sleepOn}
-          onChange={setSleepOn}
-          label="Unen seuranta"
-          text="Aamulla Viikko-näkymässä yöuni kuitataan yhdellä napautuksella; vertailu ikäsuositukseen ja halutessa päivän jaksaminen. Näkyy vain tässä sovelluksessa, ei jaettavissa koosteissa."
-        />
-        {sleepOn && <div className="mt-3"><SleepRhythmEditor value={rhythm} onChange={setRhythm} naps={preview === 'early_years'} adult={raw.kind === 'adult'} rec={sleepRec} />{errors.rhythm && <p className="mt-1 text-sm text-red-700" role="alert">{errors.rhythm}</p>}</div>}
-        {sleepOn && (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label="Aamutoimet ennen lähtöä" hint="Kun menolle on annettu lähtöaika (Lähtö kotoa).">
-              <select className={`${inputClass} max-w-40`} value={morningMin} onChange={(e) => setMorningMin(Number(e.target.value))}>
-                {[15, 30, 45, 60, 75, 90, 120].map((m) => (
-                  <option key={m} value={m}>
-                    {durationText(m)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Ilman lähtöaikaa: aikaa ennen menoa" hint="Aamupala ja matka, kun lähtöaikaa ei ole annettu.">
-              <select className={`${inputClass} max-w-40`} value={prepMin} onChange={(e) => setPrepMin(Number(e.target.value))}>
-                {[30, 45, 60, 75, 90, 105, 120, 150, 180].map((m) => (
-                  <option key={m} value={m}>
-                    {durationText(m)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <p className="text-xs leading-relaxed text-slate-500 sm:col-span-2">Jos huomenna on meno niin aikaisin, että herätys aikaistuu, Viikko-näkymä ehdottaa nukkumaanmenoaikaa.</p>
-          </div>
-        )}
+        <Switch on={sleepOn} onChange={setSleepOn} label="Unen seuranta" text={SLEEP_TEXT} />
       </fieldset>
-
-      <fieldset>
-        <legend className="text-sm font-medium text-slate-700">Viikon huomiot</legend>
-        <span className={`block text-xs leading-relaxed text-slate-500 ${onlyNarrow}`}>Päättyneen viikon lyhyet havainnot lähteineen Viikko-näkymän koosteessa ja Analyysissa.</span>
-        <div className="divide-y divide-slate-100">
-          <Switch
-            on={insightsRec}
-            onChange={setInsightsRec}
-            label="Liikkumissuositus"
-            text={wide ? <>Mitä suosituksesta jäi vajaaksi<span className="lg:hidden">, esim. rasittavat päivät tai päivittäinen tunti</span>.</> : 'Mitä suosituksesta jäi vajaaksi, esim. rasittavat päivät tai päivittäinen tunti.'}
-          />
-          {raw.kind === 'child' && (
-            <Switch
-              on={insightsLoad}
-              onChange={setInsightsLoad}
-              label="Urheilun kuormitus"
-              text={
-                wide ? (
-                  <>
-                    <span className="lg:hidden">Ohjatun urheilun vapaapäivät</span>
-                    <span className="hidden lg:inline">Vapaapäivät</span>, tunnit suhteessa ikään ja nopea kasvu
-                    <span className="lg:hidden"> (tutkimustieto). Myös Kauden koosteen Tauot ja vaihtelu -kortti</span>.
-                  </>
-                ) : (
-                  'Ohjatun urheilun vapaapäivät, tunnit suhteessa ikään ja nopea kasvu (tutkimustieto). Myös Kauden koosteen Tauot ja vaihtelu -kortti.'
-                )
-              }
-            />
-          )}
-        </div>
-      </fieldset>
+      </>
+      )}
 
       <div className={onlyNarrow}>
       <Field label="Seuranta alkoi" hint="Analyysi laskee päivät tästä alkaen. Voit siirtää alkua aiemmaksi, jos kirjaat vanhoja kertoja.">
@@ -459,9 +373,11 @@ export function ProfileForm({
             <Button type="submit" disabled={saving} className="flex-1">
               {initial ? 'Tallenna' : 'Lisää profiili'}
             </Button>
-            <Button variant="secondary" onClick={onCancel}>
-              Peruuta
-            </Button>
+            {(dirty || !stay) && (
+              <Button variant="secondary" onClick={onCancel}>
+                Peruuta
+              </Button>
+            )}
           </div>
         </div>
       )}

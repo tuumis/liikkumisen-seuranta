@@ -1,4 +1,5 @@
-// Asetukset → Laitteet: työpöytätila (SPEC 16) – asennus, sovelluskuvakkeen merkki, ilmoitukset, automaattinen synkronointi.
+// Asetukset → Asennus ja ilmoitukset: työpöytätila (SPEC 16) – asennus, sovelluskuvakkeen merkki ja ilmoitukset.
+// Automaattinen synkronointi on kohdassa Synkronointi ja varmuuskopio (AutoSyncCard, 24.12.2026).
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -41,18 +42,35 @@ const SYNC_STATUS: Record<string, string> = {
   unsupported: 'Tämä selain ei tue kansion käsittelyä (käytä Chromea tai Edgeä).',
 };
 
-export function DesktopSection() {
+/** PC:n automaattinen synkronointi kansioon (näkyy vain, kun laitteen rooli on PC). */
+export function AutoSyncCard() {
   const [s, set] = useDesktopSettings();
-  const install = useInstallPrompt();
   const role = useLiveQuery(() => repo.getDeviceRole(), []);
-  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() => (notificationsSupported() ? Notification.permission : 'unsupported'));
   const [syncStatus, setSyncStatus] = useState<string>();
-  const installed = isStandalone();
-
   useEffect(() => {
     if (role !== 'pc') return;
     void autoSyncReady().then(setSyncStatus);
   }, [role]);
+  if (role !== 'pc') return null;
+  return (
+    <Card>
+      <Switch
+        on={s.autoSync}
+        onChange={(v) => set({ autoSync: v })}
+        label="Automaattinen synkronointi"
+        text="PC lukee puhelimen tallentaman liikkuminen.json-tiedoston ja päivittää sen käynnistyessä, 5 minuutin välein ja ikkunaan palatessa. Tiedosto kirjoitetaan vain, kun jotain on muuttunut."
+      >
+        {syncStatus && <p className={`text-xs ${syncStatus === 'ok' ? 'text-green-800' : 'text-amber-800'}`}>{SYNC_STATUS[syncStatus]}</p>}
+      </Switch>
+    </Card>
+  );
+}
+
+export function DesktopSection() {
+  const [s, set] = useDesktopSettings();
+  const install = useInstallPrompt();
+  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() => (notificationsSupported() ? Notification.permission : 'unsupported'));
+  const installed = isStandalone();
 
   async function toggleNotify(on: boolean) {
     if (!on) return set({ notify: false });
@@ -132,16 +150,6 @@ export function DesktopSection() {
             </Button>
           </div>
         </Switch>
-        {role === 'pc' && (
-          <Switch
-            on={s.autoSync}
-            onChange={(v) => set({ autoSync: v })}
-            label="Automaattinen synkronointi"
-            text="PC lukee puhelimen tallentaman liikkuminen.json-tiedoston ja päivittää sen käynnistyessä, 5 minuutin välein ja ikkunaan palatessa. Tiedosto kirjoitetaan vain, kun jotain on muuttunut."
-          >
-            {syncStatus && <p className={`text-xs ${syncStatus === 'ok' ? 'text-green-800' : 'text-amber-800'}`}>{SYNC_STATUS[syncStatus]}</p>}
-          </Switch>
-        )}
       </div>
       <p className="mt-2 text-xs text-slate-500">Asetukset koskevat vain tätä laitetta. Kun sovellus on suljettu, ilmoituksia ei tule (ei palvelinta eikä verkkoliikennettä).</p>
     </Card>

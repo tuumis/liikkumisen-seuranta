@@ -141,7 +141,7 @@ function Palette({ ctx, onClose }: { ctx: PaletteContext; onClose: () => void })
       ...ctx.profiles
         .filter((p) => p.id !== ctx.selected?.id)
         .map((p) => ({ id: `p-${p.id}`, group: 'Profiilit', label: `Vaihda profiiliin ${p.name}`, words: 'profiili lapsi', run: go(() => ctx.selectProfile(p.id)) })),
-      ...SETTINGS_SECTIONS.map((s) => ({ id: `s-${s.id}`, group: 'Asetukset', label: s.title, hint: s.text, words: 'asetukset', run: go(() => ctx.openSettings(s.id)) })),
+      ...SETTINGS_SECTIONS.map((s) => ({ id: `s-${s.id}`, group: 'Asetukset', label: s.title, hint: s.text, words: `asetukset ${s.words ?? ''}`, run: go(() => ctx.openSettings(s.id)) })),
       ...(wideLayout()
         ? [{ id: 'sidebar', group: 'Ulkoasu', label: ctx.sidebarMini ? 'Suurenna valikko' : 'Pienennä valikko', keys: 'Ctrl B', words: 'sivupalkki kuvakkeet kapea leveä piilota', run: go(ctx.toggleSidebar) }]
         : []),

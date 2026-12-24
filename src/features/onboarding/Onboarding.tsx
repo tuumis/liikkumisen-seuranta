@@ -335,7 +335,7 @@ function Welcome({ onStart, onImport, onSkip, error, fromQuiz }: { onStart: () =
           <ol className="mt-5 border-t border-[var(--lp-line)] text-[15px] leading-snug text-[var(--lp-ink-2)] min-[900px]:mt-4" aria-label="Varmuuskopion teko">
             {[
               <>
-                Asetukset → Laitteet ja varmuuskopio → <strong className="text-[var(--lp-ink)]">Vie varmuuskopio</strong>
+                Asetukset → Synkronointi ja varmuuskopio → <strong className="text-[var(--lp-ink)]">Vie varmuuskopio</strong>
               </>,
               <>
                 Tallenna tiedosto <strong className="text-[var(--lp-ink)]">pilvikansioon</strong>: OneDrive, iCloud Drive tai Google Drive

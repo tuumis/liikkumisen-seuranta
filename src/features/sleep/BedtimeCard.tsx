@@ -92,7 +92,7 @@ export function BedtimeCard({ profile, today, types, side = false }: { profile: 
             : `Yöunta ${durationText(advice.nightMin)} kuten tavallisesti.`}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          {advice.byDepart ? `Aamutoimiin ${durationText(advice.leadMin)} ennen lähtöä.` : `Aamulla aikaa ${durationText(advice.leadMin)} ennen menoa; menolle voi antaa myös lähtöajan.`} Ajat voi muuttaa profiilin asetuksista (Uni).
+          {advice.byDepart ? `Aamutoimiin ${durationText(advice.leadMin)} ennen lähtöä.` : `Aamulla aikaa ${durationText(advice.leadMin)} ennen menoa; menolle voi antaa myös lähtöajan.`} Ajat voi muuttaa kohdassa Asetukset → Uni.
         </p>
       </div>
     </section>

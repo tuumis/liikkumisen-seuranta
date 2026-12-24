@@ -9,6 +9,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.226',
+    date: '2026-12-24',
+    items: [
+      'Asetukset on ryhmitelty uudelleen: henkilön, koko perheen ja tämän laitteen asetukset ovat omina ryhminään.',
+      'Uni, jalkapallo ja Viikko-näkymä (viikon huomiot ja pääkortin teema) ovat omilla sivuillaan, ja muutokset niissä tallentuvat heti. Valikosta näkee, ovatko uni ja jalkapallo käytössä.',
+      'Lomat ja pyhäpäivät löytyvät nyt omasta kohdastaan. Synkronointi ja varmuuskopio sekä asennus ja ilmoitukset ovat erillään.',
+      'Perustiedot-sivulla on vain nimi, ikä, koulun aloitus, suositusryhmä, seurannan alku, kuva ja väri.',
+    ],
+  },
+  {
     version: '1.1.225',
     date: '24.12.2026',
     items: [

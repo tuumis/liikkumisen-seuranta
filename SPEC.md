@@ -2324,3 +2324,9 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Poissaolo** (`domain/absence`, `week/AbsenceSheet`): yksi paneeli, syy (sairas, loukkaantunut, matka, muu) ja jakso (enintään 180 päivää). Tallennetaan edelleen päivämerkintöinä (`DayFlag`); jakso = peräkkäiset saman syyn päivät. Uusi kenttä `DayFlag.skipPlans`: avoimet suunnitelmat ohitetaan syyllä (sairas → Sairas, matka → Muu meno, muu → Muu); oletus päällä sairaana, pois matkalla ja muussa; loukkaantuneena aina. Aiemmat yhden päivän merkinnät eivät ohita mitään.
   - **Paluu:** Palasi jo -kortti kaikille vähintään kahden päivän jaksoille (loukkaantuminen aina). Kumoa palauttaa myös korvatut merkinnät (`restoreDayFlags`). Käsin palautettua kertaa sama jakso ei ohita uudelleen (`PlannedSession.reopenedAt`).
   - **Nimi:** päivän merkki "Ei seurantaa" on nyt "Muu poissaolo".
+- **24.12.2026 (1.1.226): Asetukset ryhmitelty: henkilö, koko perhe, tämä laite.**
+  - Valikossa on 13 kohtaa kolmessa ryhmässä. Henkilö (valittu profiili): Perustiedot, Viikkorytmi, Arkiliikunta, Uni, Jalkapallo, Viikko-näkymä. Koko perhe: Lomat ja pyhäpäivät, Tavoitteet ja lajit, Profiilit. Tämä laite: Ulkoasu ja äänet, Synkronointi ja varmuuskopio, Asennus ja ilmoitukset, Tietosuoja ja poisto.
+  - Uni, Jalkapallo ja Viikko-näkymä (viikon huomiot ja pääkortin teema) tallentuvat heti. Unirytmin ajat tallennetaan vain, kun nukkumaanmeno ja herätys eroavat; rytmin poiston ja päivien yhdistämisen voi kumota.
+  - Perustiedoissa on Tallenna-painike ja kysely tallentamattomista muutoksista, myös henkilöä vaihdettaessa. Sivu jää auki tallennuksen jälkeen.
+  - Uuden profiilin lomakkeella ja aloituksessa kysytään edelleen jalkapallo, valmentaminen ja unen seuranta; tarkemmat ajat ja huomiot säädetään omilla sivuillaan.
+  - Laitteen rooli (PC / puhelin) ja automaattinen synkronointi ovat synkronoinnin sivulla. Tietomalli ei muuttunut.

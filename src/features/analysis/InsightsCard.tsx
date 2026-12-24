@@ -77,7 +77,7 @@ export function insightStateText(r: InsightResult): string | undefined {
     case 'ok':
       return 'Hyvä viikko: ei huomautettavaa.';
     case 'off':
-      return 'Viikon huomiot ovat pois päältä tältä profiililta. Ne saa käyttöön profiilin asetuksista (Asetukset → Profiilit).';
+      return 'Viikon huomiot ovat pois päältä tältä profiililta. Ne saa käyttöön kohdassa Asetukset → Viikko-näkymä.';
     default:
       return undefined;
   }

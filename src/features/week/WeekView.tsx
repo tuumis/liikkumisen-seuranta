@@ -728,7 +728,7 @@ export function WeekView({
         <UpdateBanner />
         {/* Puhelimella synkronointi on yläpalkin kuvakkeessa (19.11.2026). */}
         {isLg && !DEMO && <SyncBar />}
-        {!DEMO && <BackupReminder onOpenSettings={() => onOpenSettings('devices')} />}
+        {!DEMO && <BackupReminder onOpenSettings={() => onOpenSettings('sync')} />}
       </div>
 
       {!isLg && profile && !monthMode && dayStrip}

@@ -12,7 +12,7 @@ import { useToast } from '../../ui/Toast';
 import { Switch } from './DesktopSection';
 
 
-export function AppearanceSection({ profile }: { profile?: Profile }) {
+export function AppearanceSection({ name }: { name?: string }) {
   const [choice, setChoice] = useThemeChoice();
   const [accent, setAccent] = useAccent();
   const [sounds, setSounds] = useSoundsEnabled();
@@ -72,9 +72,7 @@ export function AppearanceSection({ profile }: { profile?: Profile }) {
 
       <ArtStyleCard />
 
-      <FontCard name={profile?.name} />
-
-      {profile && <HeroThemeCard profile={profile} />}
+      <FontCard name={name} />
 
       <BackgroundCard />
 
@@ -289,8 +287,8 @@ function BackgroundCard() {
   );
 }
 
-/** Viikon pääkortin teema valitulle profiilille (24.11.2026), erikseen vaalealle ja tummalle tilalle. */
-function HeroThemeCard({ profile }: { profile: Profile }) {
+/** Viikon pääkortin teema valitulle profiilille (24.11.2026; Asetukset → Henkilö → Viikko-näkymä 24.12.2026), erikseen vaalealle ja tummalle tilalle. */
+export function HeroThemeCard({ profile }: { profile: Profile }) {
   const dark = useIsDark();
   return (
     <Card title={`Viikon pääkortti · ${profile.name}`}>
@@ -318,7 +316,7 @@ function HeroThemeRow({ profile, dark, active }: { profile: Profile; dark: boole
         {active && <span className="text-xs text-slate-500">käytössä nyt</span>}
         {inherited && <span className="text-xs text-slate-500">sama kuin vaalea tila</span>}
       </div>
-      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-3" role="radiogroup" aria-label={`Viikon pääkortin teema, ${profile.name}, ${label.toLowerCase()}`}>
+      <div className="grid gap-2 min-[360px]:grid-cols-2 sm:gap-2.5 xl:grid-cols-3" role="radiogroup" aria-label={`Viikon pääkortin teema, ${profile.name}, ${label.toLowerCase()}`}>
         {HERO_THEMES.map((t) => {
           const on = current === t.id;
           return (
@@ -328,11 +326,11 @@ function HeroThemeRow({ profile, dark, active }: { profile: Profile; dark: boole
               role="radio"
               aria-checked={on}
               onClick={() => void saveHeroTheme(profile, t.id, dark)}
-              className={`press card-interactive flex min-w-0 items-center gap-2.5 rounded-[1.25rem] p-2.5 text-left ${on ? 'bg-[var(--surface-raised)] shadow-md ring-2 ring-green-700' : 'card'}`}
+              className={`press card-interactive flex min-w-0 items-center gap-2 rounded-[1.25rem] p-2 text-left sm:gap-2.5 sm:p-2.5 ${on ? 'bg-[var(--surface-raised)] shadow-md ring-2 ring-green-700' : 'card'}`}
             >
-              <span className="size-10 shrink-0 rounded-xl shadow-sm" style={swatchStyle(t.id, profile)} aria-hidden />
+              <span className="size-8 shrink-0 rounded-xl shadow-sm sm:size-10" style={swatchStyle(t.id, profile)} aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-base font-semibold leading-tight text-slate-900">{t.label}</span>
+                <span className="block font-display text-sm font-semibold leading-tight text-slate-900 sm:text-base">{t.label}</span>
                 <span className="block text-xs leading-snug text-slate-500">{t.text}</span>
               </span>
             </button>

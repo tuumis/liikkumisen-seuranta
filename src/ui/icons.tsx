@@ -179,6 +179,15 @@ export const IconMoon = (p: IconProps) => (
     <path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5 7.8 7.8 0 1 0 19.5 14.6Z" />
   </svg>
 );
+/** Kalenteri ja aurinko: lomat ja pyhäpäivät (24.12.2026). */
+export const IconHoliday = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="3.5" y="5" width="17" height="15" rx="3.5" />
+    <path d="M3.5 9.5h17M8 3v4M16 3v4" />
+    <circle cx="12" cy="14.8" r="1.6" />
+    <path d="M12 11.6v.4M12 17.6v.4M8.8 14.8h.4M14.8 14.8h.4" />
+  </svg>
+);
 export const IconTarget = (p: IconProps) => (
   <svg {...base(p)}>
     <circle cx="12" cy="12" r="8.5" />

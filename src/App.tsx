@@ -190,10 +190,12 @@ export default function App() {
     if (!prev || !selectedKey || prev === selectedKey || !pageRef.current) return;
     return hideUntilSettled(pageRef.current);
   }, [selectedKey]);
-  const select = (id: string) => {
-    setSelectedIdState(id);
-    store.set('selectedProfileId', id);
-  };
+  // Perustiedot-sivu kuuluu valitulle henkilölle, joten tallentamattomista muutoksista kysytään myös vaihdossa (24.12.2026).
+  const select = (id: string) =>
+    guardLeave(() => {
+      setSelectedIdState(id);
+      store.set('selectedProfileId', id);
+    });
 
   // Kuittaamattomat kerrat (18.11.2026): sivuvalikon Kuittaa-painike, profiilien ja Viikko-kohdan numerot.
   const pending = useUnconfirmedCounts(ready);
