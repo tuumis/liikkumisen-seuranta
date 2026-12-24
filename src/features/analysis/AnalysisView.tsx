@@ -411,7 +411,7 @@ function Rationale() {
             </li>
             <li>Aikuisten ja yli 65-vuotiaiden "2 kertaa viikossa" lasketaan erillisinä päivinä.</li>
             <li>Tehoprofiilit (kuinka suuri osa treenistä on reipasta) ovat sovelluksen arvioita, eivät virallisia lukuja.</li>
-            <li>Arkiliikunnan arvio täyttää kategorian vain päivinä, joille siinä ei ole kirjauksia, eikä se koskaan tuota rasittavaa eikä vahvistavaa päivää.</li>
+            <li>Arkiliikunnan arvio on mukana, kunnes päivän arkiliikunta vahvistetaan; muut kirjatut kerrat tulevat sen rinnalle. Arvio ei koskaan tuota rasittavaa eikä vahvistavaa päivää.</li>
             <li>Alle kouluikäisten jakson tila lasketaan täyttyneiden päivien osuudesta.</li>
             <li>Vertailussa ovat mukana päivät profiilin luonnista alkaen, ei tulevia eikä sairas-, matka- ja loukkaantumispäiviä.</li>
           </ul>

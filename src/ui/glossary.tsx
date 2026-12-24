@@ -54,7 +54,7 @@ export function termText(id: TermId, vigorousMin = 18): { title: string; body: R
         title: 'Arkiliikunta (perusarvio)',
         body: (
           <>
-            Arvio tavallisesta liikkumisesta, jota ei kirjata joka päivä: välitunnit, koulumatkat, pihaleikit. Se lasketaan päivälle vain, jos sille ei ole kirjattu saman kategorian liikuntaa. Voit
+            Arvio tavallisesta liikkumisesta, jota ei kirjata joka päivä: välitunnit, koulumatkat, pihaleikit. Se lasketaan mukaan joka päivä, ja erikseen kirjatut kerrat tulevat sen rinnalle. Voit
             vahvistaa, muuttaa tai poistaa sen päiväkohtaisesti (päivän Arkiliikunta-rivi).
           </>
         ),

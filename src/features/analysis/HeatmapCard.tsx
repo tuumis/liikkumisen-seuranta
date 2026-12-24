@@ -551,8 +551,8 @@ function Explain({ measure, withEstimates, dayTarget, hasFuture, early, adult }:
         </li>
         <li>
           <strong>Arkiliikunnan arvio</strong> {withEstimates ? '(nyt mukana)' : '(nyt ei mukana)'}: Asetukset → Arkiliikunta -kohdan arvio välitunneista, koulumatkoista ja leikistä.
-          Arkipäivinä käytetään arkipäivän minuutteja, viikonloppuna ja lomalla viikonlopun minuutteja. Jos päivälle on kirjattu kerta samasta kategoriasta, kirjaus korvaa sen
-          päivän arvion, eikä samaa lasketa kahdesti. Päiväkohtaisesti vahvistettu arkiliikunta on kirjattua tietoa: se on mukana aina, myös Vain kirjatut -valinnalla, mutta se
+          Arkipäivinä käytetään arkipäivän minuutteja, viikonloppuna ja lomalla viikonlopun minuutteja. Erikseen kirjatut kerrat tulevat arvion rinnalle; vain päivän
+          arkiliikunnan vahvistus korvaa arvion. Päiväkohtaisesti vahvistettu arkiliikunta on kirjattua tietoa: se on mukana aina, myös Vain kirjatut -valinnalla, mutta se
           ei ole kerta. Kuluva päivä on mukana kokonaisena.
         </li>
         <li>

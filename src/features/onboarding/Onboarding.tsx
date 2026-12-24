@@ -533,7 +533,7 @@ function EstimatesStep({
     <Card title="Tavallinen arkiliikkuminen">
       {prefill && <QuizNote>Arvot on täytetty pikatestin vastauksista. Tarkista ne.</QuizNote>}
       <p className="mb-3 text-sm text-slate-600">
-        Arvioi liikkuminen, jota et kirjaa kerta kerralta. Perusarvio täyttää kategorian vain päivinä, joille siinä ei ole kirjauksia, ja se näytetään aina erikseen.
+        Arvioi liikkuminen, jota et kirjaa kerta kerralta. Arvio lasketaan mukaan joka päivä ja näytetään aina erikseen. Voit vahvistaa tai muuttaa sen päivittäin, ja erikseen kirjatut kerrat tulevat sen rinnalle.
       </p>
       <div className="space-y-4">
         {suggestions.map((s) => (

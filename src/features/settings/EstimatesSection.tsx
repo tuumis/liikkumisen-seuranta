@@ -1,5 +1,5 @@
-// Perusarvioiden hallinta (SPEC 3, 6, 12). Perusarvio täyttää vain ne kategoriat,
-// joille päivällä ei ole kirjauksia, eikä se koskaan tuota rasittavaa tai vahvistavaa päivää.
+// Perusarvioiden hallinta (SPEC 3, 6, 12). Perusarvio on mukana, kunnes päivän arkiliikunta vahvistetaan; muut
+// kirjaukset tulevat sen rinnalle (8.12.2026). Se ei koskaan tuota rasittavaa tai vahvistavaa päivää.
 
 import { typeOptionName } from '../week/useLoggableTypes';
 import { useState } from 'react';
@@ -55,8 +55,8 @@ export function EstimatesSection({ profile }: { profile: Profile }) {
     <Card title={`Arkiliikunta (perusarviot) · ${profile.name}`}>
       <DaycareDoubles profileId={profile.id} />
       <p className="text-sm text-slate-600">
-        Arvio tavallisesta liikkumisesta, jota ei kirjata kerta kerralta (esim. {adult ? 'työmatkat ja kävely' : 'välitunnit'}). Arvio täyttää kategorian vain päivinä, joille siinä ei ole kirjauksia, ja se näytetään
-        aina erikseen.
+        Arvio tavallisesta liikkumisesta, jota ei kirjata kerta kerralta (esim. {adult ? 'työmatkat ja kävely' : 'välitunnit'}). Arvio lasketaan mukaan joka päivä ja näytetään aina erikseen, kunnes
+        vahvistat sen päivän Arkiliikunta-riviltä. Erikseen kirjatut kerrat tulevat arvion rinnalle: jos kerta kuului jo arvioon, pienennä päivän arviota.
       </p>
       <ul className="mt-2 divide-y divide-slate-100">
         {active?.map((e) => {

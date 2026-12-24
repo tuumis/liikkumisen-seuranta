@@ -58,7 +58,7 @@ export function StrengthFields({
         </label>
       )}
       <p className="text-xs text-slate-500">
-        Lihakset: kiipeily, punnerrukset, kuntopiiri. Luusto: hypyt, juoksu, pallopelit. Lajien oletukset: Asetukset → Liikkumismuodot ja tehoprofiilit.
+        Lihakset: kiipeily, punnerrukset, kuntopiiri. Luusto: hypyt, juoksu, pallopelit. Lajien oletukset: Asetukset → Tavoitteet ja lajit.
       </p>
     </div>
   );

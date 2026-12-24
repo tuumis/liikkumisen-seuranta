@@ -1,6 +1,6 @@
 import { Art } from '../../ui/Art';
 import { Switch } from './DesktopSection';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { z } from 'zod';
 import { isISODate, timestampToLocalDate } from '../../domain/dates';
 import { ageInYears, recommendationGroup } from '../../domain/groups';
@@ -64,6 +64,8 @@ export function ProfileForm({
   wide,
   defaults,
   actions,
+  onDirty,
+  formRef,
 }: {
   initial?: Profile;
   /** Uuden profiilin esitäyttö (pikatestin vastauksista). */
@@ -74,6 +76,9 @@ export function ProfileForm({
   wide?: boolean;
   /** Oma painikerivi (aloituksen Takaisin / Ohita / Seuraava, 27.11.2026); tallennus on lomakkeen submit. */
   actions?: (saving: boolean) => ReactNode;
+  /** Onko lomakkeella tallentamattomia muutoksia (24.12.2026). */
+  onDirty?: (dirty: boolean) => void;
+  formRef?: Ref<HTMLFormElement>;
 }) {
   const [raw, setRaw] = useState({
     name: initial?.name ?? '',
@@ -105,6 +110,16 @@ export function ProfileForm({
   const defaultStart = initial ? timestampToLocalDate(initial.createdAt) : today();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const snapshot = JSON.stringify([raw, photo, footballChoice, coachOn, internalOn, insightsRec, insightsLoad, sleepOn, rhythm, prepMin, morningMin]);
+  const saved = useRef(snapshot);
+  const dirty = snapshot !== saved.current;
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  const root = useRef<HTMLDivElement>(null);
+  /** Virhe voi olla kaukana painikkeesta: tuodaan se näkyviin. */
+  const fail = (errs: Record<string, string>) => {
+    setErrors(errs);
+    window.setTimeout(() => root.current?.querySelector('.text-red-700')?.scrollIntoView({ block: 'center' }), 50);
+  };
   const set = (k: keyof typeof raw) => (e: { target: { value: string } }) => { const val = e.target.value; setRaw((c) => ({ ...c, [k]: val })); };
   // Aloitus PC:llä (27.11.2026): mahtuu yhteen näkymään. Suositusryhmä ja seurannan alku piilossa (oletukset, Asetuksissa),
   // lyhyemmät ohjetekstit ja tiiviimmät välit. Vain leveällä näytöllä; puhelimen aloitus ja Asetukset ennallaan.
@@ -170,10 +185,9 @@ export function ProfileForm({
     if (!r.success) {
       const errs: Record<string, string> = {};
       for (const issue of r.error.issues) errs[String(issue.path[0])] ??= issue.message;
-      setErrors(errs);
-      return;
+      return fail(errs);
     }
-    if (sleepOn && rhythm?.days.some((d) => nightIssue(d.bedtime, d.wake) === 'same')) return setErrors({ rhythm: 'Tarkista unirytmin ajat: nukkumaanmeno ja herätys ovat sama aika.' });
+    if (sleepOn && rhythm?.days.some((d) => nightIssue(d.bedtime, d.wake) === 'same')) return fail({ rhythm: 'Tarkista unirytmin ajat: nukkumaanmeno ja herätys ovat sama aika.' });
     const v = r.data;
     setSaving(true);
     try {
@@ -209,8 +223,8 @@ export function ProfileForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
-      <div className={wide ? 'space-y-4 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:space-y-0' : 'space-y-4'}>
+    <form ref={formRef} onSubmit={submit} className="space-y-4" noValidate>
+      <div ref={root} className={wide ? 'space-y-4 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:space-y-0' : 'space-y-4'}>
       <div className={gap}>
       <div className={wide ? 'space-y-4 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0' : 'space-y-4'}>
       <Field label="Nimi" hint={wide ? undefined : 'Lempinimi riittää.'}>
@@ -432,13 +446,23 @@ export function ProfileForm({
       {actions ? (
         actions(saving)
       ) : (
-        <div className="flex gap-2 pt-2">
-          <Button type="submit" disabled={saving} className="flex-1">
-            {initial ? 'Tallenna' : 'Lisää profiili'}
-          </Button>
-          <Button variant="secondary" onClick={onCancel}>
-            Peruuta
-          </Button>
+        // Muutosten jälkeen painikkeet pysyvät näkyvissä pitkän lomakkeen joka kohdassa (puhelimella alapalkin yllä).
+        <div
+          className={
+            dirty
+              ? 'sticky bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)] z-10 -mx-2 rounded-[1.4rem] bg-[var(--surface)] p-2 shadow-[0_-2px_24px_-6px_rgb(0_0_0/0.28)] ring-1 ring-[var(--line)] short:static lg:bottom-4'
+              : 'pt-2'
+          }
+        >
+          {dirty && <p className="px-2 pb-1.5 text-xs font-semibold text-slate-600">Tallentamattomia muutoksia</p>}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={saving} className="flex-1">
+              {initial ? 'Tallenna' : 'Lisää profiili'}
+            </Button>
+            <Button variant="secondary" onClick={onCancel}>
+              Peruuta
+            </Button>
+          </div>
         </div>
       )}
     </form>

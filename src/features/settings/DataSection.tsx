@@ -267,7 +267,8 @@ export function PrivacySection({ onCleared }: { onCleared: () => void }) {
     <Card title="Tietosuoja ja tietojen poisto">
       <div className="space-y-3 text-sm text-slate-700">
         <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
-          <li>Nimeksi riittää lempinimi; syntymästä tallennetaan vain vuosi ja kuukausi. Sukupuolta, painoa, pituutta, terveystietoja tai kuvia ei tallenneta.</li>
+          <li>Nimeksi riittää lempinimi; syntymästä tallennetaan vain vuosi ja kuukausi. Sukupuolta, painoa tai pituutta ei kysytä.</li>
+          <li>Hyvinvointiin liittyvät tiedot ovat vain niitä, jotka itse merkitset: sairaus- ja loukkaantumispäivät sekä uni ja jaksaminen, jos unen seuranta on käytössä. Kuvat, kuten profiilikuva, ovat vapaaehtoisia.</li>
           <li>Sovellus ei lähetä mitään mihinkään: ei analytiikkaa, virheraportointia eikä ulkoisia palveluita. Laitteelta lähtevät vain itse tallentamasi tiedostot.</li>
           <li>Tiedot ovat tämän laitteen selaimessa ja synkronointitiedostoissa omassa pilvikansiossasi. Kansiota ei kannata jakaa muille.</li>
           <li>Sovellus luottaa puhelimen omaan näytön lukitukseen.</li>

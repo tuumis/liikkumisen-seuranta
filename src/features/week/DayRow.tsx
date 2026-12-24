@@ -480,7 +480,7 @@ export function DayRow({
                   {est > 0 && (
                     <>
                       {' '}
-                      <strong>+{est} min</strong> on arkiliikunnan perusarviota (esim. välitunnit, koulumatkat), joka lasketaan mukaan, kun päivälle ei ole kirjattu sen kategorian liikuntaa.
+                      <strong>+{est} min</strong> on arkiliikunnan perusarviota (esim. välitunnit, koulumatkat), joka lasketaan mukaan, kunnes vahvistat sen tai merkitset, ettei sitä tänä päivänä ollut.
                     </>
                   )}
                 </>

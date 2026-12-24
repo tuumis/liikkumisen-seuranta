@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { contactAddress } from '../landing/contact';
 import { Sheet } from '../../ui/Sheet';
 
-export const PRIVACY_UPDATED = '18.11.2026';
+export const PRIVACY_UPDATED = '24.12.2026';
 
 const SECTIONS: { h: string; p: string[] }[] = [
   {
@@ -16,7 +16,7 @@ const SECTIONS: { h: string; p: string[] }[] = [
   {
     h: 'Mitä sovellukseen tallennetaan',
     p: [
-      'Syötät tiedot itse: profiilien nimet tai kutsumanimet, syntymävuosi ja koulun aloitus, liikuntakerrat ja arkiliikunnan arviot, jalkapallon pelit, tulokset ja päiväkirja, unen seurannan kellonajat ja jaksamismerkinnät (jos otettu käyttöön) sekä itse lisäämäsi kuvat. Asetukset, kuten teema, tallentuvat selaimen paikalliseen tallennustilaan.',
+      'Syötät tiedot itse: profiilien nimet tai kutsumanimet, syntymävuosi ja -kuukausi, koulun aloitus, liikuntakerrat ja arkiliikunnan arviot, kalenterimerkinnät, sairaus-, matka- ja loukkaantumispäivät, jalkapallon pelit, tulokset ja päiväkirja, valmentajan pelaajalistat ja peluutukset (jos otettu käyttöön), unen seurannan kellonajat ja jaksamismerkinnät (jos otettu käyttöön) sekä itse lisäämäsi kuvat. Asetukset, kuten teema, tallentuvat selaimen paikalliseen tallennustilaan.',
     ],
   },
   {
@@ -38,7 +38,7 @@ const SECTIONS: { h: string; p: string[] }[] = [
   },
   {
     h: 'Tietojen poistaminen',
-    p: ['Kaikki tiedot poistuvat kohdasta Asetukset → Laitteet ja varmuuskopio → Tyhjennä kaikki tiedot tai tyhjentämällä tämän sivuston tiedot selaimen asetuksista.'],
+    p: ['Kaikki tiedot poistuvat kohdasta Asetukset → Tietosuoja ja poisto → Tyhjennä kaikki tiedot tai tyhjentämällä tämän sivuston tiedot selaimen asetuksista.'],
   },
 ];
 

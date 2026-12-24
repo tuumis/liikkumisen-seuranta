@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { isOver64, recommendationGroup } from '../../domain/groups';
 import type { Profile } from '../../domain/types';
@@ -13,6 +13,8 @@ import { useEnterDemo } from '../../demo/DemoBanner';
 import { useToast } from '../../ui/Toast';
 import { groupLabel, MONTHS } from '../../ui/labels';
 import { today } from '../../ui/today';
+import { Sheet } from '../../ui/Sheet';
+import { guardLeave, setLeaveGuard } from '../../ui/unsaved';
 import { ProfileForm, type ProfileFormValues } from './ProfileForm';
 import { DEFAULT_HERO_DARK } from '../../ui/theme';
 import { TemplateSection } from './TemplateSection';
@@ -38,6 +40,7 @@ export function SettingsView({
   onSection: (s?: SettingsSectionId) => void;
 }) {
   const current = SETTINGS_SECTIONS.find((x) => x.id === section);
+  const go = (s?: SettingsSectionId) => s !== section && guardLeave(() => onSection(s));
   // PC:llä (valikko ja sisältö rinnakkain) avataan suoraan ensimmäinen ryhmä tyhjän tilan sijaan.
   useEffect(() => {
     if (!section && window.matchMedia?.('(min-width: 1024px)').matches) onSection('profiles');
@@ -48,7 +51,7 @@ export function SettingsView({
         <button
           key={x.id}
           type="button"
-          onClick={() => onSection(x.id)}
+          onClick={() => go(x.id)}
           aria-current={section === x.id ? 'page' : undefined}
           className={`press anim-rise flex w-full items-center gap-3 rounded-[1.4rem] p-3 text-left transition-[background-color,box-shadow] ${
             section === x.id ? 'bg-green-700 text-white shadow-[0_10px_24px_-12px_rgb(var(--accent-rgb)/0.8)]' : 'card card-interactive'
@@ -74,7 +77,7 @@ export function SettingsView({
   const content = current && (
     <div className="space-y-4">
       <div className="flex items-center gap-2 lg:hidden">
-        <Button variant="ghost" className="px-2" onClick={() => onSection(undefined)}>
+        <Button variant="ghost" className="px-2" onClick={() => go(undefined)}>
           <IconChevronLeft size="1rem" /> Asetukset
         </Button>
       </div>
@@ -154,8 +157,34 @@ function ProfilesSection({ onProfileCreated }: { onProfileCreated: (id: string) 
   const toast = useToast();
   const profiles = useLiveQuery(() => repo.listProfiles({ includeArchived: true }), []);
   const [editing, setEditing] = useState<Profile | 'new' | null>(null);
+  // Tallentamattomat muutokset (24.12.2026): poistuminen kysyy ensin. `leaving` = mihin käyttäjä oli menossa.
+  const [dirty, setDirty] = useState(false);
+  const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const afterSave = useRef<(() => void) | undefined>(undefined);
+  const close = useCallback(() => {
+    setLeaveGuard(null);
+    setDirty(false);
+    setEditing(null);
+  }, []);
+  useEffect(() => {
+    if (!dirty) return;
+    setLeaveGuard((go) => setLeaving({ go }));
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      setLeaveGuard(null);
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [dirty]);
+  /** Jatkaa matkaa vasta, kun paneeli on sulkeutunut (se palauttaa sivun vierityskohdan sulkeutuessaan). */
+  const answer = (then: () => void) => {
+    setLeaving(null);
+    window.setTimeout(then, 0);
+  };
 
   async function save(v: ProfileFormValues) {
+    const next = afterSave.current;
     if (editing === 'new') {
       const p = await repo.createProfile({ ...v, heroThemeDark: DEFAULT_HERO_DARK });
       void requestPersistentStorage(); // ensimmäisen tallennuksen yhteydessä (SPEC 10)
@@ -163,13 +192,47 @@ function ProfilesSection({ onProfileCreated }: { onProfileCreated: (id: string) 
     } else if (editing) {
       await repo.updateProfile(editing.id, v);
     }
-    setEditing(null);
+    close();
+    next?.();
   }
 
   if (editing) {
     return (
       <Card title={editing === 'new' ? 'Uusi profiili' : 'Muokkaa profiilia'}>
-        <ProfileForm initial={editing === 'new' ? undefined : editing} onSubmit={save} onCancel={() => setEditing(null)} />
+        <ProfileForm initial={editing === 'new' ? undefined : editing} onSubmit={save} onCancel={() => guardLeave(close)} onDirty={setDirty} formRef={form} />
+        <Sheet open={!!leaving} onClose={() => setLeaving(null)} title="Tallennetaanko muutokset?">
+          <div className="space-y-2">
+            <p className="pb-2 text-sm text-slate-600">{editing === 'new' ? 'Uutta profiilia' : `Profiilin ${editing.name} muutoksia`} ei ole vielä tallennettu.</p>
+            <Button
+              className="w-full"
+              onClick={() =>
+                answer(() => {
+                  // Lähetys kutsuu tallennusta heti, joten matka jatkuu vain tästä tallennuksesta (ei virheen korjauksen jälkeen).
+                  afterSave.current = leaving?.go;
+                  form.current?.requestSubmit();
+                  afterSave.current = undefined;
+                })
+              }
+            >
+              Tallenna
+            </Button>
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                answer(() => {
+                  close();
+                  leaving?.go();
+                })
+              }
+            >
+              Hylkää muutokset
+            </Button>
+            <Button variant="ghost" className="w-full" onClick={() => setLeaving(null)}>
+              Jatka muokkausta
+            </Button>
+          </div>
+        </Sheet>
       </Card>
     );
   }

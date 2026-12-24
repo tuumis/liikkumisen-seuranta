@@ -96,7 +96,7 @@ export function PhotoPicker({
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} aria-label={`${label}: valitse tiedosto`} />
       </div>
       {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
-      <p className="mt-1 text-xs text-slate-500">Kuva pienennetään ja tallennetaan vain tälle laitteelle sekä omiin varmuuskopioihin.</p>
+      <p className="mt-1 text-xs text-slate-500">Kuva pienennetään ja tallennetaan tälle laitteelle. Se siirtyy vain omaan synkronointiisi ja varmuuskopioihisi.</p>
     </div>
   );
 }

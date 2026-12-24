@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.224',
+    date: '24.12.2026',
+    items: [
+      'Profiilin muutokset eivät enää katoa huomaamatta: jos lähdet lomakkeelta ennen tallennusta, sovellus kysyy, tallennetaanko ne. Tallenna-painike pysyy näkyvissä heti, kun jotain on muutettu.',
+      'Tietosuojatekstit ajan tasalle: niissä kerrotaan nyt myös kuvista, unesta sekä sairaus- ja loukkaantumispäivistä. Mikään tallennuksessa ei muuttunut.',
+      'Ohjeet neuvovat nyt oikeisiin paikkoihin asetuksissa, ja arkiliikunnan arvion selitys vastaa nykyistä laskentaa.',
+    ],
+  },
+  {
     version: '1.1.223',
     date: '24.12.2026',
     items: [

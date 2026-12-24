@@ -3,6 +3,7 @@ import { useCompactHeader } from './ui/useCompactHeader';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from './db/repositories';
 import { defaultPlanningThrough } from './domain/planning';
+import { guardLeave } from './ui/unsaved';
 import { today as todayFn, useToday } from './ui/today';
 import { WeekView } from './features/week/WeekView';
 import { useCoachingSync } from './features/coach/useCoachingSync';
@@ -115,10 +116,11 @@ export default function App() {
   const measureBrand = useCallback((el: HTMLDivElement | null) => {
     if (el) setBrandH(el.offsetHeight);
   }, []);
-  const openSettings = (section?: SettingsSectionId) => {
-    setSettingsSection(section);
-    setTab('settings');
-  };
+  const openSettings = (section?: SettingsSectionId) =>
+    guardLeave(() => {
+      setSettingsSection(section);
+      showTab('settings');
+    });
   const [selectedId, setSelectedIdState] = useState<string | undefined>(() => store.get('selectedProfileId'));
   // Päivän vaihtuessa sovelluksen ollessa auki kaikki näkymät piirtyvät uudelleen (1.1.218).
   const today = useToday();
@@ -166,8 +168,13 @@ export default function App() {
 
   // Välilehden vaihto (24.11.2026): tila vaihtuu heti ja uusi välilehti häivytetään esiin (ui/TabPanel). Aiempi
   // View Transitions -siirtymä kuvasi sivun kahdesti ja jähmetti näkymän puhelimella yli 100 ms.
-  const setTab = (t: Tab) => {
-    if (t === 'settings' && tab === 'settings') setSettingsSection(undefined);
+  // Tallentamaton lomake kysyy ensin (24.12.2026, ui/unsaved).
+  const setTab = (t: Tab) =>
+    guardLeave(() => {
+      if (t === 'settings' && tab === 'settings') setSettingsSection(undefined);
+      showTab(t);
+    });
+  const showTab = (t: Tab) => {
     store.set('tab', t);
     if (t !== tab) markTabSwitch();
     setTabState(t);
@@ -200,16 +207,22 @@ export default function App() {
   const openReview = () => {
     const id = selected && pendingOf(selected.id) ? selected.id : profiles?.find((p) => pendingOf(p.id))?.id;
     if (!id) return;
-    select(id);
-    setTab('week');
-    requestWeek(true);
+    guardLeave(() => {
+      select(id);
+      setTab('week');
+      requestWeek(true);
+    });
   };
 
   /** Komento pikanäppäimestä, komentovalikosta tai tehtäväpalkista: Viikko-komennot avaavat Viikko-näkymän. */
   const runCommand = (cmd: AppCommand) => {
-    if (cmd.kind === 'add' || cmd.kind === 'review' || cmd.kind === 'week') setTab('week');
-    if (cmd.kind === 'players') setTab('games');
-    dispatchCommand(cmd);
+    const to = cmd.kind === 'add' || cmd.kind === 'review' || cmd.kind === 'week' ? 'week' : cmd.kind === 'players' ? 'games' : null;
+    const run = () => {
+      if (to) setTab(to);
+      dispatchCommand(cmd);
+    };
+    if (to) guardLeave(run);
+    else run();
   };
   // Tehtäväpalkin pikakuvake (?action=…) kerran käynnistyksessä, kun profiilit on ladattu.
   const [launchHandled, setLaunchHandled] = useState(false);
@@ -610,10 +623,12 @@ export default function App() {
 
       {ready && !DEMO && profiles && profiles.length > 0 && (
         <DesktopAgent
-          onOpen={(id, to) => {
-            select(id);
-            setTab(to ?? 'week');
-          }}
+          onOpen={(id, to) =>
+            guardLeave(() => {
+              select(id);
+              setTab(to ?? 'week');
+            })
+          }
         />
       )}
 
