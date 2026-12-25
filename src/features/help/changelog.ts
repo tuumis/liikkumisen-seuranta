@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.231',
+    date: '25.12.2026',
+    items: ['Etusivun esittelyssä näkyvät nyt uudet kuvatyylit: kuukausi Emoji-kuvilla ja kuuden tyylin valinta puhelimella.'],
+  },
+  {
     version: '1.1.230',
     date: '25.12.2026',
     items: [

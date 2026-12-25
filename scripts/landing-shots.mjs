@@ -80,7 +80,7 @@ const evaluate = async (expr) => {
 // ---------- apufunktiot ----------
 // Kuvissa ei animaatioita eikä esimerkkitilan palkkia.
 const STILL = `(() => { const s = document.createElement('style'); s.textContent = '*{animation:none!important;transition:none!important;caret-color:transparent!important} [data-demo-banner]{display:none!important}'; document.head.appendChild(s); return 1; })()`;
-const PREFS = ['theme', 'accent', 'background', 'calendarFamily', 'calendarTrainings', 'calendarMode', 'sidebarMini', 'diaryView'];
+const PREFS = ['theme', 'accent', 'background', 'calendarFamily', 'calendarTrainings', 'calendarMode', 'sidebarMini', 'diaryView', 'artStyle', 'daysView', 'weekMode'];
 
 async function open(width, height, phone, tab, prefs = {}) {
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: phone ? 3 : 2, mobile: phone });
@@ -103,6 +103,9 @@ const story = async (cards) => {
   await sleep(1200);
 };
 
+const DONE = new Error('valmis');
+let left = ONLY;
+
 /** `png`: lisäksi asennusikkunan kuva tiedostoon public/<png>.png (CSS-pikselikoko, PNG). */
 async function shot(name, png) {
   if (ONLY && !ONLY.includes(name)) return;
@@ -122,6 +125,9 @@ async function shot(name, png) {
     console.log('kuvattu', `${png}.png`);
   }
   console.log('kuvattu', name);
+  // Valitut kuvat otettu: loppuja näkymiä ei tarvitse käydä läpi.
+  left = left?.filter((n) => n !== name);
+  if (left && !left.length) throw DONE;
 }
 
 try {
@@ -157,7 +163,9 @@ try {
   await toGrid(-185);
   await sleep(600);
   await shot('pc-calendar');
-  await open(1280, 800, false, 'week', { accent: 'heather', background: 'grass' });
+  // Oman näköinen (25.12.2026): kuukausi Emoji-kuvatyylillä ja Kanerva-teemalla.
+  await open(1280, 800, false, 'week', { accent: 'heather', background: 'grass', artStyle: 'emoji', weekMode: 'month', calendarFamily: '1' });
+  await sleep(1200);
   await shot('pc-theme');
   await open(1280, 800, false, 'games', { calendarMode: 'month', calendarFamily: '1' });
   await radio('Kalenteri');
@@ -193,10 +201,10 @@ try {
   await evaluate(`window.scrollTo(0, 150); 1`);
   await sleep(600);
   await shot('phone-analysis');
-  await open(390, 844, true, 'settings', { theme: 'dark', accent: 'forest', background: 'forest' });
+  await open(390, 844, true, 'settings', { theme: 'dark', accent: 'forest', background: 'forest', artStyle: 'emoji' });
   await click(`b.textContent.includes('Ulkoasu')`);
   await sleep(1200);
-  await evaluate(`(() => { const h = [...document.querySelectorAll('h2,h3,h4')].find((e) => e.textContent.trim() === 'Vaalea vai tumma'); h?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -250); return 1; })()`);
+  await evaluate(`(() => { const h = [...document.querySelectorAll('h2,h3,h4')].find((e) => e.textContent.trim() === 'Lajien kuvat'); h?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -145); return !!h; })()`);
   await sleep(800);
   await shot('phone-theme');
   await open(390, 844, true, 'games');
@@ -242,6 +250,8 @@ try {
   await click(`b.textContent.trim().startsWith('Aloitus')`);
   await sleep(7000); // Avattu-ilmoitus ehtii poistua.
   await shot('phone-board');
+} catch (e) {
+  if (e !== DONE) throw e;
 } finally {
   ws.close();
   browser.kill();

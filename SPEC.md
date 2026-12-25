@@ -2348,3 +2348,5 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Hahmot ovat emojin keltaisia, joten ne eivät esitä ketään tiettyä. Suunniteltu kerta on himmeämpi kuten väriruuduissa. Kauden koosteen jaettava kuva käyttää samaa tyyliä (`drawArt`).
   - Uusi sisäänrakennettu laji tarvitsee kuvan sekä `ART`- että `COLOR_ART`-luetteloon (testi).
   - Valitsin on puhelimella kahdessa palstassa, ja Käytössä-merkki on kortin reunan päällä.
+- **25.12.2026 (1.1.231): Alkusivun Oman näköinen -kuvat uusittu.** PC-kuvassa kuukausi Emoji-tyylillä ja Kanerva-teemalla, puhelinkuvassa Lajien kuvat -valitsin tummassa teemassa. Muut kuvat ovat 22.12. otettuja.
+  - `npm run shots` lopettaa nyt, kun pyydetyt kuvat on otettu (esim. `node scripts/landing-shots.mjs pc-theme,phone-theme`).
