@@ -162,6 +162,12 @@ const TOPICS: { q: string; a: string[] }[] = [
     ],
   },
   {
+    q: 'Miksi teksteissä näkyy pystyviiva tietokoneella?',
+    a: [
+      'Viiva on selaimen tekstikohdistin. Se tulee näkyviin, kun selaimen tekstikohdistintila on mennyt päälle, yleensä vahingossa F7-näppäimestä. Paina F7 uudelleen (joillain kannettavilla Fn + F7), niin viiva häviää. Asetus on selaimen eikä sovelluksen, joten se koskee kaikkia sivuja.',
+    ],
+  },
+  {
     q: 'Voiko PC:n sivupalkin pienentää?',
     a: [
       'Kyllä. Sivupalkin yläreunan nuoli (tai Ctrl+B) pienentää palkin pelkiksi kuvakkeiksi, ja sisältö saa enemmän tilaa. Kuvakkeen nimi näkyy, kun viet hiiren sen päälle. Profiilit näkyvät kuvina, ja kuittaamattomien kertojen määrä pienenä numerona. Nuoli logon alla (tai Ctrl+B) suurentaa palkin takaisin. Valinta muistetaan tällä laitteella.',

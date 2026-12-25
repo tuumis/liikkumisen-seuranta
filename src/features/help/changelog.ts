@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.235',
+    date: '25.12.2026',
+    items: ['Ohjeessa kerrotaan nyt, miksi tietokoneella voi näkyä pystyviiva tekstien kohdalla ja miten sen saa pois (F7).'],
+  },
+  {
     version: '1.1.234',
     date: '25.12.2026',
     items: ['Analyysin viikon Suositus-kortti on nyt selkeämpi: tärkein luku on renkaana, kirjattu liikunta ja arkiliikunnan arvio näkyvät eri väreillä ja selitykset avautuvat kohdasta Miten lasketaan?'],
