@@ -119,7 +119,7 @@ function ArtStyleCard() {
   const style = useArtStyle();
   return (
     <Card title="Lajien kuvat">
-      <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Lajien kuvat">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Lajien kuvat">
         {ART_STYLES.map((s) => {
           const on = style === s.id;
           return (
@@ -129,15 +129,14 @@ function ArtStyleCard() {
               role="radio"
               aria-checked={on}
               onClick={() => setArtStyle(s.id)}
-              className={`press card-interactive flex flex-col gap-2.5 rounded-[1.25rem] p-4 text-left ${on ? 'bg-[var(--surface-raised)] shadow-md ring-2 ring-green-700' : 'card'}`}
+              className={`press card-interactive relative flex min-w-0 flex-col gap-2.5 rounded-[1.25rem] p-3 text-left sm:p-4 ${on ? 'bg-[var(--surface-raised)] shadow-md ring-2 ring-green-700' : 'card'}`}
             >
-              <span className="flex w-full items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-slate-900">{s.label}</span>
-                {on && <span className="rounded-full bg-green-700 px-2 py-0.5 text-2xs font-bold text-white">Käytössä</span>}
-              </span>
-              <span className="flex flex-wrap gap-1.5" aria-hidden>
+              <span className="text-sm font-semibold text-slate-900">{s.label}</span>
+              {/* Merkki reunan päällä, jotta kortin asettelu ei muutu valittaessa. */}
+              {on && <span className="absolute -top-2 right-3 rounded-full bg-green-700 px-2 py-0.5 text-2xs font-bold text-white">Käytössä</span>}
+              <span className="grid w-full max-w-32 grid-cols-3 gap-1.5" aria-hidden>
                 {ART_SAMPLES.map((name) => (
-                  <span key={name} className="art-ink art-tile flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-sage)] text-lg">
+                  <span key={name} className="art-ink art-tile flex aspect-square items-center justify-center rounded-2xl bg-[var(--surface-sage)] text-lg">
                     <Art name={name} artStyle={s.id} />
                   </span>
                 ))}

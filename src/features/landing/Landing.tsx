@@ -75,7 +75,7 @@ const SCENES: Scene[] = [
   { phone: 'phone-week', pc: 'pc-week', title: 'Kuittaus yhdellä napautuksella', text: 'Viikon harrastukset ovat valmiina. Tehty treeni kuitataan, poissaolo merkitään syineen.', chips: ['Kuittaa', 'Viikkorytmi'] },
   { phone: 'phone-add', pc: 'pc-week', title: 'Viikko ja huomiot', text: 'Näet heti, täyttyykö liikkumissuositus, ja huomiot kertovat, mikä muuttui. Muu liikunta: laji ja kesto.', chips: ['Viikon huomiot', 'Suosikkilajit ensin'] },
   { phone: 'phone-analysis', pc: 'pc-analysis', title: 'Kehitys kuukausittain', text: 'Kaudet, lajit ja suositusten toteutuminen. Raportit PDF:nä.', chips: ['Kausi kerralla', 'Raportti PDF:nä'] },
-  { phone: 'phone-theme', pc: 'pc-theme', title: 'Oman näköinen', text: 'Vaalea tai tumma teema, neljä väriteemaa, kolme fonttia, kolme kuvatyyliä ja taustat, myös oma kuva.', chips: ['4 väriteemaa', 'Tumma teema'] },
+  { phone: 'phone-theme', pc: 'pc-theme', title: 'Oman näköinen', text: 'Vaalea tai tumma teema, neljä väriteemaa, kolme fonttia, kuusi kuvatyyliä ja taustat, myös oma kuva.', chips: ['4 väriteemaa', 'Tumma teema'] },
   { phone: 'phone-football', pc: 'pc-football', title: 'Pelit ja tulokset', text: 'Seuraava peli laskurilla, pelikalenteri, turnaukset ja kauden tilastot.', chips: ['Seuraava peli', 'Omat maalit'] },
   { phone: 'phone-family', pc: 'pc-family', title: 'Koko perheen kalenteri', text: 'Sisarusten menot samassa kalenterissa. Päivät, joilla menot osuvat päällekkäin, korostuvat.', chips: ['Päällekkäin', 'Vienti kalenteriin'] },
   { phone: 'phone-story', pc: 'pc-story', title: 'Kauden kooste', text: 'Kauden kohokohdat tarinakortteina. Tallenna kuvana tai jaa.', chips: ['Paras viikko', 'Jaa kuvana'] },

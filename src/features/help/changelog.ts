@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.230',
+    date: '25.12.2026',
+    items: [
+      'Lajien kuviin tuli kolme uutta moniväristä tyyliä: Emoji, Sarjakuva ja Tarra. Valittavana on nyt kuusi tyyliä: Asetukset → Ulkoasu ja äänet → Lajien kuvat.',
+    ],
+  },
+  {
     version: '1.1.229',
     date: '25.12.2026',
     items: [

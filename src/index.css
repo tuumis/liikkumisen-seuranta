@@ -1011,8 +1011,22 @@ html[data-bg] body::before {
 .art-tile > .art-c > .art-in {
   transform: translate(3.6px, 3.6px) scale(0.7);
 }
-/* Suunniteltu kerta erottuu tehdystä myös väriruutuna. */
-.art-muted > .art-c {
+/* Monivärikuvat (25.12.2026): kehyksessä hieman isompina, jotta yksityiskohdat erottuvat. */
+.art-tile > .art-p {
+  width: 1.5em;
+  height: 1.5em;
+}
+/* Sarjakuvan tumma ääriviiva saa tummalla pohjalla ohuen vaalean reunan, muuten viiva katoaisi. */
+.art-halo {
+  display: none;
+}
+.dark .art-halo,
+.art-on-dark .art-halo {
+  display: inline;
+}
+/* Suunniteltu kerta erottuu tehdystä myös väriruutuna ja monivärikuvana. */
+.art-muted > .art-c,
+.art-muted > .art-p {
   opacity: 0.55;
 }
 .dark .text-green-800,

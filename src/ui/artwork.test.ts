@@ -3,6 +3,7 @@ import { QUICK_ADULT_ACTIVITIES, QUICK_HOBBIES } from '../domain/quickCheck';
 import { KIND_ICON } from '../domain/monthCalendar';
 import { BUILT_IN_ACTIVITY_TYPES } from '../seed/activityTypes';
 import { ART, artOfEmoji, artOfType, TILE_COLOR, type ArtName } from './artwork';
+import { COLOR_ART } from './artworkColor';
 import { ART_STYLES, DEFAULT_ART_STYLE, getArtStyle } from './theme';
 
 describe('omat kuvat', () => {
@@ -27,7 +28,19 @@ describe('omat kuvat', () => {
   it('oletustyyli on kaksivärinen, kun laitteella ei ole valintaa', () => {
     expect(getArtStyle()).toBe(DEFAULT_ART_STYLE);
     expect(DEFAULT_ART_STYLE).toBe('duo');
-    expect(ART_STYLES.map((s) => s.id)).toEqual(['duo', 'line', 'tile']);
+    expect(ART_STYLES.map((s) => s.id)).toEqual(['duo', 'line', 'tile', 'emoji', 'comic', 'sticker']);
+  });
+  it('jokaisesta kuvasta on monivärinen versio, jonka kerrokset ovat kelvollisia', () => {
+    expect(Object.keys(COLOR_ART).sort()).toEqual(Object.keys(ART).sort());
+    for (const [name, layers] of Object.entries(COLOR_ART)) {
+      expect(layers.length, name).toBeGreaterThanOrEqual(2);
+      for (const [color, d, w] of layers) {
+        expect(color, name).toMatch(/^#[0-9a-f]{6}$/);
+        expect(d, name).toMatch(/^M[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/);
+        expect(d.slice(1), name).not.toMatch(/m/);
+        if (w !== undefined) expect(w, name).toBeGreaterThan(0);
+      }
+    }
   });
   it('polut ovat kelvollisia ja alkavat aina absoluuttisella siirtymällä', () => {
     // Yhdistetyssä polussa suhteellinen m siirtyisi edellisen osan lopusta väärään kohtaan.

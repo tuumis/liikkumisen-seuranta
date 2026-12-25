@@ -2343,3 +2343,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Kohdat Arkiliikunta, Viikkorytmi ja (unen seurannassa) Unirytmi vievät asetuksiin. Kaksi ensimmäistä näyttävät, ovatko ne kunnossa: päiväkoti ja välitunnit arviossa, koululiikunta viikkorytmissä.
   - Ei korttia, jos ryhmä on valittu käsin tai profiili on luotu vasta vaihtumisen jälkeen.
   - Valmis tallentaa vaihtumispäivän profiiliin (`Profile.groupChangeSeen`), synkronoituu ilman ristiriitaa (pehmeä kenttä) ja on kumottavissa.
+- **25.12.2026 (1.1.230): Kolme moniväristä kuvatyyliä.** Käyttäjän toive: emojimaiset kuvat omalla tyylillä, yhteensä kuusi vaihtoehtoa (Asetukset → Ulkoasu ja äänet → Lajien kuvat). Oletus on edelleen Kaksivärinen.
+  - **Tyylit:** `emoji` Emoji (valo ja varjo), `comic` Sarjakuva (tumma ääriviiva, tummalla pohjalla lisäksi ohut vaalea reuna), `sticker` Tarra (valkoinen reunus). Kaikki piirretään samoista omista kerroksista (`ui/artworkColor` `COLOR_ART`), ei valmiita emojikuvia.
+  - Hahmot ovat emojin keltaisia, joten ne eivät esitä ketään tiettyä. Suunniteltu kerta on himmeämpi kuten väriruuduissa. Kauden koosteen jaettava kuva käyttää samaa tyyliä (`drawArt`).
+  - Uusi sisäänrakennettu laji tarvitsee kuvan sekä `ART`- että `COLOR_ART`-luetteloon (testi).
+  - Valitsin on puhelimella kahdessa palstassa, ja Käytössä-merkki on kortin reunan päällä.

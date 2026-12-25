@@ -3,6 +3,7 @@
 // Piirrokset ovat pelkkiä polkuja (24 × 24), joten samat kuvat toimivat sivulla (Art.tsx) ja jakokuvan canvasissa (drawArt).
 
 import type { ActivityType } from '../domain/types';
+import { COLOR_ART, COLOR_STYLES, GLOSS, type ColorStyle } from './artworkColor';
 import type { ArtStyle } from './theme';
 
 /** Ympyrä polkuna. */
@@ -291,12 +292,39 @@ export function artOfType(t: Pick<ActivityType, 'icon' | 'image'> & { builtIn?: 
 /** Viihtyminen 1–3 (vaisu, hyvä, loistava). */
 export const MOOD_ART: Record<1 | 2 | 3, ArtName> = { 1: 'bad', 2: 'okay', 3: 'good' };
 
+/** Monivärikuva 24 × 24 -koordinaatistoon (sama järjestys kuin Art.tsx ColorLayers). */
+function drawColorArt(ctx: CanvasRenderingContext2D, name: ArtName, style: ColorStyle): void {
+  const { scale, edges, gloss } = COLOR_STYLES[style];
+  const layers = COLOR_ART[name].map(([color, d, w]) => ({ color, w, path: new Path2D(d) }));
+  const paint = (path: Path2D, color: string | CanvasGradient, w: number | undefined, extra = 0) => {
+    ctx.fillStyle = ctx.strokeStyle = color;
+    if (!w) ctx.fill(path);
+    ctx.lineWidth = (w ?? 0) + extra;
+    if (ctx.lineWidth && (w || extra)) ctx.stroke(path);
+  };
+  ctx.translate(12 * (1 - scale), 12 * (1 - scale));
+  ctx.scale(scale, scale);
+  for (const ed of edges) for (const l of layers) paint(l.path, ed.color, l.w, ed.width);
+  const shine = ctx.createLinearGradient(0, 1, 0, 23);
+  for (const [offset, color, opacity] of GLOSS) shine.addColorStop(offset, `${color}${Math.round(opacity * 255).toString(16).padStart(2, '0')}`);
+  for (const l of layers) {
+    paint(l.path, l.color, l.w);
+    if (gloss) paint(l.path, shine, l.w);
+  }
+}
+
 /** Piirtää kuvan canvasiin; x ja y ovat vasen yläkulma. */
 export function drawArt(ctx: CanvasRenderingContext2D, name: ArtName, x: number, y: number, size: number, line: string, fill: string, style: ArtStyle): void {
   const a = ART[name];
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size / 24, size / 24);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  if (style in COLOR_STYLES) {
+    drawColorArt(ctx, name, style as ColorStyle);
+    ctx.restore();
+    return;
+  }
   const tile = style === 'tile' ? tileOf(name) : undefined;
   if (tile) {
     ctx.fillStyle = TILE_COLOR[name];
@@ -311,7 +339,6 @@ export function drawArt(ctx: CanvasRenderingContext2D, name: ArtName, x: number,
     ctx.fill(new Path2D(a.fill));
   }
   ctx.strokeStyle = tile ? '#ffffff' : line;
-  ctx.lineCap = ctx.lineJoin = 'round';
   ctx.lineWidth = 1.6;
   const d = tile ?? a;
   ctx.stroke(new Path2D(d.line));
