@@ -82,7 +82,7 @@ export function AppearanceSection({ name }: { name?: string }) {
             on={sounds}
             onChange={setSounds}
             label="Äänet"
-            text="Lyhyt, hiljainen ääni, kun kuittaat kerran tehdyksi, kun läpikäynti tyhjenee ja kun päivän tavoite tai viikon suositus täyttyy. iPhonella äänetön tila hiljentää äänet. Valinta koskee vain tätä laitetta."
+            text="Lyhyt, hiljainen ääni, kun kuittaat kerran tehdyksi, kun Kuittaa kerrat -lista tyhjenee ja kun päivän tavoite tai viikon suositus täyttyy. iPhonella äänetön tila hiljentää äänet. Valinta koskee vain tätä laitetta."
           />
           {sounds && (
             <div className="flex flex-wrap gap-2 pt-1">
@@ -90,7 +90,7 @@ export function AppearanceSection({ name }: { name?: string }) {
                 Kuittaus
               </Button>
               <Button variant="secondary" onClick={() => playSound('allDone')}>
-                Läpikäynti valmis
+                Kaikki kuitattu
               </Button>
               <Button variant="secondary" onClick={() => playSound('goal')}>
                 Tavoite täyttyi

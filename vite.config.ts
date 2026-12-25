@@ -74,7 +74,7 @@ export default defineConfig({
         shortcuts: [
           { name: 'Kirjaa liikunta', short_name: 'Kirjaa', url: './?action=add', icons: [{ src: 'pwa-192.png', sizes: '192x192' }] },
           { name: 'Synkronoi puhelimen kanssa', short_name: 'Synkronoi', url: './?action=sync', icons: [{ src: 'pwa-192.png', sizes: '192x192' }] },
-          { name: 'Käy viikko läpi', short_name: 'Läpikäynti', url: './?action=review', icons: [{ src: 'pwa-192.png', sizes: '192x192' }] },
+          { name: 'Kuittaa kerrat', short_name: 'Kuittaa', url: './?action=review', icons: [{ src: 'pwa-192.png', sizes: '192x192' }] },
         ],
         // Asennusikkunan esikatselukuvat (esimerkkiprofiili, ei oikeita tietoja).
         screenshots: [

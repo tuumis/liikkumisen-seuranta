@@ -1,6 +1,6 @@
 // Suunnitelmien kuittaus- ja ohitustoiminnot ilmoituksineen ja kumoamisineen.
 
-import type { PlannedSession, Session, SkipReason } from '../../domain/types';
+import type { Category, ISODate, PlannedSession, Session, SkipReason } from '../../domain/types';
 import { repo, type ConfirmDetails } from '../../db/repositories';
 import { presetText } from '../../domain/intensity';
 import { dayLabel } from '../../ui/format';
@@ -9,6 +9,7 @@ import { markFresh } from '../../ui/fresh';
 import { playSound } from '../../ui/sound';
 import { useToast } from '../../ui/Toast';
 import { today } from '../../ui/today';
+import { confirmDayEstimates } from '../week/confirmEstimates';
 
 /**
  * @param onConfirmed kutsutaan, kun yksittäinen kuittaus loi kerran (esim. jalkapallon lisätietopaneeli).
@@ -65,5 +66,24 @@ export function usePlanActions(onOpenSession: (s: Session) => void, onConfirmed?
     toast(`Merkitty tehdyiksi: ${created.length}`, { label: 'Kumoa', run: () => repo.undoConfirm(created) });
   }
 
-  return { confirm, skip, reopen, confirmAll };
+  /** Koko päivä (25.12.2026): annetut kerrat ja päivän vahvistamaton arkiliikunta yhdellä kuittauksella ja kumoamisella. */
+  async function confirmDay(profileId: string, date: ISODate, plans: PlannedSession[], arki: Category[]) {
+    try {
+      const created = await repo.confirmMany(
+        plans.map((p) => p.id),
+        today(),
+      );
+      const est = (arki.length ? await confirmDayEstimates(profileId, date, arki) : []) ?? [];
+      // Kaksoisnapautus: toinen painallus ei löydä enää kuitattavaa eikä saa korvata ensimmäisen Kumoa-ilmoitusta.
+      if (!created.length && !est.length) return;
+      markFresh(...created);
+      playSound('confirm');
+      const parts = [created.length ? `${created.length} ${created.length === 1 ? 'kerta' : 'kertaa'}` : '', est.length ? 'arkiliikunta' : ''].filter(Boolean);
+      toast(`Kuitattu: ${dayLabel(date)} · ${parts.join(' ja ')}`, { label: 'Kumoa', run: () => repo.undoConfirm([...created, ...est]) }, 'success');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  return { confirm, skip, reopen, confirmAll, confirmDay };
 }

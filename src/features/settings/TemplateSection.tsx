@@ -253,7 +253,7 @@ function TemplateForm({ profile, item, onDone }: { profile: Profile; item?: Temp
       const added = past && backfill ? await repo.backfillTemplateItem(saved.id, today) : 0;
       toast(
         added > 0
-          ? `${item ? 'Pohja päivitetty' : 'Rivi lisätty'} – ${added} mennyttä kertaa lisätty kuitattavaksi (Viikko → Käy viikko läpi)`
+          ? `${item ? 'Pohja päivitetty' : 'Rivi lisätty'} – ${added} mennyttä kertaa lisätty kuitattavaksi (Viikko → Kuittaa kerrat)`
           : item
             ? 'Pohja päivitetty – muutos koskee tulevia avoimia kertoja'
             : 'Rivi lisätty viikkorytmiin',

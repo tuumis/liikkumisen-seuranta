@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.233',
+    date: '25.12.2026',
+    items: [
+      'Käy viikko läpi on nyt nimeltään Kuittaa kerrat. Puhelimella se näkyy heti päivän kortin alla, kun jokin kerta odottaa kuittausta.',
+      'Listassa on nyt myös viimeisten päivien arkiliikunta, ja Koko päivä kuittaa päivän kerrat ja arkiliikunnan kerralla. Tarkista-painikkeella muutat arkiliikunnan minuutteja.',
+      'Kun lista on kuitattu, siitä pääsee suoraan seuraavaan perheenjäseneen, jolla on kuitattavaa.',
+    ],
+  },
+  {
     version: '1.1.232',
     date: '25.12.2026',
     items: ['Arkiliikunnan voi nyt kuitata suoraan päivän kortista: rivin ✓ vahvistaa kaikki päivän arviot kerralla. Tarkista-painikkeella muutat minuutteja kuten ennenkin.'],

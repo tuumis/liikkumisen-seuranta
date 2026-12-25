@@ -2354,3 +2354,9 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Päiväkortin arkiliikuntarivillä on ✓ Tarkista-painikkeen vieressä, kun päivässä on avoimia arvioita (ei tulevilla päivillä). Se vahvistaa päivän kaikki avoimet arviot sellaisinaan; jo vahvistettuihin tai muutettuihin ei kosketa. Kumoa palauttaa arvioiksi.
   - Sama toiminto kuin päivätaulukon ✓ (`features/week/confirmEstimates.ts`). Kaksoisnapautus ei kirjaa arviota kahdesti.
   - Ei pyyhkäisyä: rivi on joka päivän kortissa, ja kortin pyyhkäisy vaihtaa päivää. Koko viikon arkiliikuntaa ei voi kuitata yhdellä painikkeella, jotta vahvistus säilyy päivän tietona.
+- **25.12.2026 (1.1.233): Käy viikko läpi → Kuittaa kerrat.** Käyttäjän hyväksymä: rästien kuittaus helpommaksi ja löydettäväksi.
+  - **Nimi ja paikka:** Kuittaa kerrat kaikkialla (Viikko, komentovalikko, sovelluskuvakkeen pikavalinta). Puhelimella palkki on heti päiväkortin alla, PC:llä edelleen viikon yhteenvedon alla ja sivupalkissa. Näkyy vain, kun jokin kerta odottaa kuittausta.
+  - **Lista päivittäin** (`features/review/pendingArki.ts`): päivät, joilla on kuittaamattomia kertoja, vanhin ensin; päivän kerrat ja vahvistamaton arkiliikunta samassa ryhmässä. Muiden päivien arkiliikunta tiiviinä ryhmänä lopussa. Arkiliikunta viimeisiltä 7 päivältä eiliseen asti ja tältä päivältä klo 18 alkaen. Rivillä ✓ (arvion mukaan; myös pyyhkäisy oikealle) ja Tarkista.
+  - **Koko päivä** kuittaa päivän kerrat ja arkiliikunnan yhdellä painalluksella ja yhdellä kumoamisella. Pelit, turnaukset ja harjoituspelit kuitataan omilta riveiltään tuloksen takia.
+  - Arkiliikuntaa ei lasketa kuittaamattomien määrään, koska arvio on luvuissa mukana ilman vahvistustakin. Merkitse kaikki kerrat tehdyiksi koskee edelleen vain kertoja.
+  - **Seuraava henkilö:** kun henkilön kerrat on kuitattu, painike Seuraavaksi (nimi, määrä) vaihtaa profiilin ja pitää listan auki.

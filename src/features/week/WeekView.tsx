@@ -240,7 +240,7 @@ export function WeekView({
     () => (profile ? loadUnconfirmed(profile.id, today) : Promise.resolve([] as PlannedSession[])),
     [profile?.id, today, minute],
   );
-  // Ilmoituksen klikkaus (työpöytätila): kuluva viikko ja tarvittaessa "Käy viikko läpi".
+  // Ilmoituksen klikkaus (työpöytätila): kuluva viikko ja tarvittaessa "Kuittaa kerrat".
   useEffect(
     () =>
       subscribeWeekRequest((review, focus) => {
@@ -406,15 +406,15 @@ export function WeekView({
     <button
       type="button"
       onClick={() => setReviewOpen(true)}
-      className="press card-interactive anim-rise flex w-full items-center gap-3 rounded-[1.5rem] bg-amber-100 p-4 text-left shadow-sm"
+      className="press card-interactive anim-rise flex w-full items-center gap-3 rounded-[1.5rem] bg-amber-100 px-4 py-3 text-left shadow-sm lg:p-4"
       style={{ ['--i' as string]: 1 }}
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-400/40 text-amber-900" aria-hidden>
         <IconCalendarClock size="1.25rem" />
       </span>
       <span className="flex-1 text-sm text-amber-950">
-        <strong className="block font-display text-base">Käy viikko läpi</strong>
-        {unconfirmed!.length} {unconfirmed!.length === 1 ? 'kuittaamaton suunnitelma' : 'kuittaamatonta suunnitelmaa'}
+        <strong className="block font-display text-base">Kuittaa kerrat</strong>
+        {unconfirmed!.length} {unconfirmed!.length === 1 ? 'kerta odottaa' : 'kertaa odottaa'} kuittausta
       </span>
       <IconChevronRight className="text-amber-900" />
     </button>
@@ -757,6 +757,8 @@ export function WeekView({
 
       {!isLg && profile && !monthMode && dayStrip}
       {!isLg && profile && !monthMode && dayCard}
+      {/* Puhelimella heti päiväkortin alla (25.12.2026); PC:llä yhteenvedon alla ja sivupalkissa. */}
+      {!isLg && !monthMode && reviewButton}
       {profile && monthMode ? (
         <MonthView
           profile={profile}
@@ -830,7 +832,7 @@ export function WeekView({
         };
         const render = (list: WeekCardId[], withReview: boolean) => {
           const out = [];
-          if (withReview && !list.includes('hero') && reviewButton) out.push(<div key="review">{reviewButton}</div>);
+          if (isLg && withReview && !list.includes('hero') && reviewButton) out.push(<div key="review">{reviewButton}</div>);
           for (let k = 0; k < list.length; k++) {
             const id = list[k];
             // Kaavio ja rytmi rinnakkain hyvin leveällä näytöllä, kun ne ovat peräkkäin.
@@ -849,7 +851,7 @@ export function WeekView({
                 {card(id)}
               </div>,
             );
-            if (id === 'hero' && reviewButton) out.push(<div key="review">{reviewButton}</div>);
+            if (isLg && id === 'hero' && reviewButton) out.push(<div key="review">{reviewButton}</div>);
           }
           return out;
         };
@@ -943,8 +945,17 @@ export function WeekView({
               setReviewFocus(undefined);
             }}
             profile={profile}
+            profiles={allProfiles}
             types={typeMap}
             onOpenSession={setEditing}
+            onEstimate={setEstimateDay}
+            onNext={
+              onSelectProfile &&
+              ((id) => {
+                setReviewFocus(undefined);
+                onSelectProfile(id);
+              })
+            }
             focusPlanId={reviewFocus}
           />
           {/* Viimeisenä, jotta muokkaus aukeaa muiden paneelien päälle (toinen kuittaus avaa kerran). */}

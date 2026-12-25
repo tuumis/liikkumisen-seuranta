@@ -150,7 +150,7 @@ let pendingReview: boolean | null = null;
 /** Ilmoituksen kerta (24.11.2026): läpikäynti avautuu tämän kerran kuittauslomake auki. */
 let pendingFocus: string | undefined;
 
-/** Pyytää Viikko-näkymää palaamaan kuluvaan viikkoon ja (review) avaamaan "Käy viikko läpi". */
+/** Pyytää Viikko-näkymää palaamaan kuluvaan viikkoon ja (review) avaamaan "Kuittaa kerrat". */
 export function requestWeek(review: boolean, focusPlanId?: string) {
   pendingReview = review;
   pendingFocus = focusPlanId;

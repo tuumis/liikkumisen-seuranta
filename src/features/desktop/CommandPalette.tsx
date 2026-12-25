@@ -128,7 +128,7 @@ function Palette({ ctx, onClose }: { ctx: PaletteContext; onClose: () => void })
     };
     const out: Item[] = [
       { id: 'add', group: 'Toiminnot', label: 'Kirjaa liikuntakerta', keys: 'N', words: 'lisää uusi kerta treeni', run: go(() => ctx.run({ kind: 'add' })) },
-      { id: 'review', group: 'Toiminnot', label: 'Käy viikko läpi', keys: 'L', words: 'kuittaa suunnitelmat läpikäynti', run: go(() => ctx.run({ kind: 'review' })) },
+      { id: 'review', group: 'Toiminnot', label: 'Kuittaa kerrat', keys: 'L', words: 'käy viikko läpi suunnitelmat läpikäynti arkiliikunta', run: go(() => ctx.run({ kind: 'review' })) },
       { id: 'sync', group: 'Toiminnot', label: 'Synkronoi puhelimen kanssa', keys: 'S', words: 'synkronointi pc puhelin icloud', run: go(() => ctx.run({ kind: 'sync' })) },
       { id: 'story', group: 'Toiminnot', label: 'Kauden kooste', keys: 'K', words: 'tarinat yhteenveto kuva jaa', run: go(() => ctx.run({ kind: 'story' })) },
       ...(ctx.football && ctx.selected?.coach
