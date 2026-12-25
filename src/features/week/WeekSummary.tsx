@@ -244,7 +244,7 @@ export function WeekDetails({ report }: { report: PeriodReport; isCurrentWeek?: 
       </div>
       <Collapse open={open}>
         <div className="card-sunk mt-4 p-3 text-sm">
-          <GoalCard report={report} variant="compact" />
+          <GoalCard report={report} />
         </div>
       </Collapse>
     </section>

@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.234',
+    date: '25.12.2026',
+    items: ['Analyysin viikon Suositus-kortti on nyt selkeämpi: tärkein luku on renkaana, kirjattu liikunta ja arkiliikunnan arvio näkyvät eri väreillä ja selitykset avautuvat kohdasta Miten lasketaan?'],
+  },
+  {
     version: '1.1.233',
     date: '25.12.2026',
     items: [

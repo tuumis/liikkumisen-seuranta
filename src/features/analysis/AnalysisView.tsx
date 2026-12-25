@@ -14,7 +14,7 @@ import { today as todayFn, useDayRollover } from '../../ui/today';
 import { weekAfterRollover } from '../../domain/dayRollover';
 import { DAY_BAR_TARGET } from '../week/WeekView';
 import { DailyMvpaChart, SERIES } from './DailyMvpaChart';
-import { GoalCard } from './GoalCard';
+import { GoalOverview } from './GoalOverview';
 import { HoursCard, HoursDetailCard } from '../week/HoursCard';
 import { useReport } from './useReport';
 import { FootballSection } from '../football/FootballSection';
@@ -179,7 +179,7 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
               const card =
                 id === 'goals' ? (
                   <Card title={`Suositus · ${profile.name}`} eyebrow="Täyttyikö suositus">
-                    <GoalCard report={report} variant="full" />
+                    <GoalOverview report={report} />
                   </Card>
                 ) : id === 'insights' ? (
                   <InsightsCard profile={profile} weekStart={weekStart} />

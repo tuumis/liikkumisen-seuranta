@@ -90,6 +90,7 @@ const TOPICS: { q: string; a: string[] }[] = [
     q: 'Mitä Analyysissä katsotaan?',
     a: [
       'Valitse ylhäältä taso. Viikko: täyttyikö suositus ja mistä liikunta kertyi. Kuukausi: mihin suuntaan ollaan menossa. Kausi: kausi kokonaisuutena. Vuosi: koko vuosi yhdellä silmäyksellä.',
+      'Viikon Suositus-kortin rengas näyttää, kuinka paljon suosituksesta on täynnä. Teeman värinen osa on kirjattua liikuntaa ja oranssi arkiliikunnan arviota; kun vahvistat arkiliikunnan, se siirtyy kirjattuun. Renkaan alla näkyvät suosituksen muut kohdat, esimerkiksi lihaksia ja luustoa vahvistavat päivät palloina. Miten lasketaan? avaa selitykset.',
       'Muokkaa näkymää -painikkeesta valitaan, mitä aiheita näytetään. Jokaisella tasolla on omat valintansa; yksittäiset kortit ja niiden järjestys löytyvät kohdasta Lisää vaihtoehtoja.',
       'Sivun alalaidan "Mihin luvut perustuvat" kertoo suositukset, lähteet ja sovelluksen omat tulkinnat.',
       'Monipuolisuus ja lajit -kortissa näkyy jalkapallon osuus kirjatusta liikunnasta (treenit, pelit ja omatoiminen jalkapallo kaikista kirjatuista kerroista, ei arkiliikunnan arvioita) ja edellisen jakson osuus. Kun osuus on vähintään 80 %, kortti muistuttaa, että liikkumissuositus kannustaa liikkumaan monipuolisesti.',

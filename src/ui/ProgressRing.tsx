@@ -5,6 +5,7 @@ import { useMounted } from './motion';
 
 export function ProgressRing({
   value,
+  part,
   size = 140,
   stroke = 12,
   color = 'currentColor',
@@ -14,6 +15,8 @@ export function ProgressRing({
 }: {
   /** Osuus tavoitteesta (1 = 100 %). */
   value: number;
+  /** Osa arvosta toisella värillä renkaan alusta (esim. kirjattu osuus); ylitystä ei silloin piirretä. */
+  part?: { value: number; color: string };
   size?: number;
   stroke?: number;
   color?: string;
@@ -26,7 +29,8 @@ export function ProgressRing({
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Number.isFinite(value) ? value : 0);
   const first = Math.min(1, v);
-  const over = Math.min(1, Math.max(0, v - 1));
+  const over = part ? 0 : Math.min(1, Math.max(0, v - 1));
+  const partV = part ? Math.min(first, Math.max(0, Number.isFinite(part.value) ? part.value : 0)) : 0;
   const offset = (x: number) => c * (1 - (mounted ? x : 0));
 
   return (
@@ -45,6 +49,20 @@ export function ProgressRing({
           strokeDashoffset={offset(first)}
           style={{ transition: 'stroke-dashoffset 1.2s var(--ease-out)' }}
         />
+        {part && partV > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={part.color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={offset(partV)}
+            style={{ transition: 'stroke-dashoffset 1.2s var(--ease-out)' }}
+          />
+        )}
         {over > 0 && (
           <circle
             cx={size / 2}

@@ -2360,3 +2360,7 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Koko päivä** kuittaa päivän kerrat ja arkiliikunnan yhdellä painalluksella ja yhdellä kumoamisella. Pelit, turnaukset ja harjoituspelit kuitataan omilta riveiltään tuloksen takia.
   - Arkiliikuntaa ei lasketa kuittaamattomien määrään, koska arvio on luvuissa mukana ilman vahvistustakin. Merkitse kaikki kerrat tehdyiksi koskee edelleen vain kertoja.
   - **Seuraava henkilö:** kun henkilön kerrat on kuitattu, painike Seuraavaksi (nimi, määrä) vaihtaa profiilin ja pitää listan auki.
+- **25.12.2026 (1.1.234): Analyysin suosituskortti renkaana.** Käyttäjä hyväksyi kuvan perusteella. Koskee Analyysin Viikko-tasoa; kuukaudella, kaudella ja vuodella on omat näkymänsä.
+  - **Rengas** (`features/analysis/GoalOverview.tsx`, sisältö `goalModel.ts`): pääluku suhteessa suositukseen, kirjattu osuus teeman värillä ja arkiliikunnan arvio oranssina (`ProgressRing` `part`). Selitteen luvut laskevat yhteen pääluvuksi. Pääluku vain kirjatuista (asetus): yksivärinen rengas.
+  - **Ruudut ikäryhmän mukaan:** kouluikäinen rasittavat, lihaksia ja luustoa vahvistavat päivät palloina; alle kouluikäinen liikkuminen ja vauhdikas päivässä palkkeina sekä päiväkodin tavoite; aikuinen lihaskunto palloina, reipas ja rasittava minuutteina.
+  - **Miten lasketaan?** avaa selitykset (muistetaan laitteella). Puuttuva määrä kerrotaan vain lähellä tavoitetta, kuten ennenkin (7.7). Tekstimuoto (`GoalCard`) jää Viikon Tarkempiin lukuihin.

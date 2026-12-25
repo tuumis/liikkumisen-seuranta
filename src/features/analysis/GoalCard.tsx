@@ -1,6 +1,6 @@
-// Tavoitekortti (SPEC 12): pääluku suositusryhmän mukaan, päivätavoitteet ja laatumerkintä.
+// Suositusvertailu tekstinä (SPEC 12; Viikon Tarkemmat luvut): pääluku suositusryhmän mukaan, päivätavoitteet ja laatumerkintä.
 // Jokaisessa vertailussa näkyvät "kirjattu" ja "kirjattu + arkiliikunta" sekä arkiliikunnan osuus (SPEC 3).
-// compact = Viikko-näkymän yläkortti; full = Analyysi-välilehti.
+// Analyysin rengaskortti on GoalOverview (25.12.2026).
 
 import { useLiveQuery } from 'dexie-react-hooks';
 import { daycareDay } from '../../domain/aggregate';
@@ -11,7 +11,6 @@ import { repo } from '../../db/repositories';
 import { DEFAULT_SETTINGS } from '../../domain/recommendations';
 import { EstimateBadge, EmptyState } from '../../ui/components';
 import { formatDate } from '../../ui/format';
-import { groupLabel } from '../../ui/labels';
 import { today as todayFn } from '../../ui/today';
 import { aboutMinutes, num1, percent, STATUS_CLASS, statusSentence } from '../../ui/statusText';
 
@@ -21,16 +20,14 @@ function StatusChip({ m, shortfall, kind, inProgress }: { m: Measure; shortfall:
 
 const pick = (d: DualMeasure, s: Settings) => (s.primaryView === 'logged' ? d.logged : d.combined);
 
-export function GoalCard({ report, variant }: { report: PeriodReport; variant: 'compact' | 'full' }) {
+export function GoalCard({ report }: { report: PeriodReport }) {
   const settings = useLiveQuery(() => repo.getSettings(), []) ?? DEFAULT_SETTINGS;
   const { evaluation: ev, group, period } = report;
-  const full = variant === 'full';
   const kind = period.kind;
   // Kesken oleva jakso: tila kertoo tahdin, "täyttyi" vasta kun kaikki päivät ovat mukana.
   const inProgress = period.end > todayFn();
   const q = ev.quality;
   const hasEstimate = report.days.some((d) => d.estimateAvailable);
-  const primaryLabel = settings.primaryView === 'logged' ? 'kirjattu' : hasEstimate ? 'kirjattu + arkiliikunta' : 'kirjattu';
 
   const notes = (
     <>
@@ -60,8 +57,6 @@ export function GoalCard({ report, variant }: { report: PeriodReport; variant: '
       <p className="text-xs text-slate-600">kirjattu {num1(d.logged.actual)} {unit} · ei arkiliikunnan arviota</p>
     );
 
-  const partial = period.kind === 'week' && ev.n < 7 ? ` · ${ev.n}/7 pv mukana` : '';
-
   let body: React.ReactNode = null;
   if (ev.schoolAge) {
     const s = ev.schoolAge;
@@ -83,19 +78,6 @@ export function GoalCard({ report, variant }: { report: PeriodReport; variant: '
           Rasittava (≥ {report.vigorousDay.min} min) {s.vigorousDays.actual}/{r.vigorousDaysPerWeek.value} · Lihas {s.muscleDays.actual}/{r.muscleDaysPerWeek.value} · Luusto {s.boneDays.actual}/
           {r.boneDaysPerWeek.value}
         </p>
-        {full && (
-          <ul className="space-y-1 text-xs text-slate-600">
-            <li>
-              Rasittavat päivät: vähintään {report.vigorousDay.min} min rasittavaa
-              {report.vigorousDay.rule === 'age' ? ` (oma tavoite ${report.vigorousDay.age} v.)` : ' (kiinteä raja)'}, vain kirjatuista. Suositus ei anna päivälle minuuttirajaa.
-            </li>
-            <li>Lihaksia ja luustoa vahvistavat päivät: vain kirjatuista kerroista.</li>
-            <li>
-              Aktiivisia päiviä (≥ {r.mvpaAvgMinPerDay.value} min): kirjattu {s.activeDays.logged}/{ev.n}
-              {hasEstimate && ` · kirjattu + arkiliikunta ${s.activeDays.combined}/${ev.n}`} (täydentävä tieto, ei tavoitetta)
-            </li>
-          </ul>
-        )}
       </>
     );
   } else if (ev.earlyYears) {
@@ -131,12 +113,6 @@ export function GoalCard({ report, variant }: { report: PeriodReport; variant: '
             </p>
           );
         })()}
-        {full && (
-          <p className="text-xs text-slate-600">
-            Päivä täyttyy, kun liikkumista on vähintään {r.totalMinPerDay.value} min ja siitä vauhdikasta vähintään {r.mvpaMinPerDay.value} min. Kirjattu: {e.daysMet.logged.actual}/{ev.n}
-            {hasEstimate && ` · kirjattu + arkiliikunta: ${e.daysMet.combined.actual}/${ev.n}`}.
-          </p>
-        )}
       </>
     );
   } else if (ev.adult) {
@@ -170,14 +146,8 @@ export function GoalCard({ report, variant }: { report: PeriodReport; variant: '
 
   return (
     <div className={`space-y-1.5 ${q.lowData ? 'opacity-50' : ''}`}>
-      {full && (
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-          {groupLabel(group.group, group.over64)}
-          {partial} · pääluku: {primaryLabel}
-        </p>
-      )}
       {body}
-      {!full && period.kind === 'week' && ev.n < 7 && (
+      {period.kind === 'week' && ev.n < 7 && (
         <p className="text-xs text-slate-500">
           Vertailussa {ev.n}/7 päivää
           {report.excluded.beforeTracking > 0 && ` · seuranta alkoi ${formatDate(report.trackingStart, 'd.M.')}`}
