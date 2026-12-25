@@ -2365,3 +2365,6 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - **Ruudut ikäryhmän mukaan:** kouluikäinen rasittavat, lihaksia ja luustoa vahvistavat päivät palloina; alle kouluikäinen liikkuminen ja vauhdikas päivässä palkkeina sekä päiväkodin tavoite; aikuinen lihaskunto palloina, reipas ja rasittava minuutteina.
   - **Miten lasketaan?** avaa selitykset (muistetaan laitteella). Puuttuva määrä kerrotaan vain lähellä tavoitetta, kuten ennenkin (7.7). Tekstimuoto (`GoalCard`) jää Viikon Tarkempiin lukuihin.
 - **25.12.2026 (1.1.235): Ohjeeseen selaimen tekstikohdistin.** PC:llä otsikoissa näkyvä pystyviiva on selaimen tekstikohdistintila (F7), ei sovelluksen piirre. Neuvo on Ohjeessa omana kysymyksenään. Viivaa ei piiloteta sovelluksessa, koska tilaa tarvitaan näppäimistöllä lukemiseen.
+- **25.12.2026 (1.1.236): Emoji on kuvatyylin oletus.** Käyttäjän toive. Koskee kaikkia laitteita, joilla ei ole omaa valintaa, myös jo käytössä olevia; muu valittu tyyli säilyy. Emoji on valitsimessa ensimmäisenä.
+  - Aiemmin Kaksivärisen valinta poisti tallennetun arvon, joten sen valinnutta ei voi erottaa valitsemattomasta. Nyt myös oletuksen valinta tallennetaan (`setArtStyle`).
+  - Kaikki alkusivun ja asennusikkunan kuvat otettu uudelleen (`npm run shots`).

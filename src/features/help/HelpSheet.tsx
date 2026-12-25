@@ -157,7 +157,7 @@ const TOPICS: { q: string; a: string[] }[] = [
     q: 'Miten ulkoasua muutetaan?',
     a: [
       'Asetukset → Ulkoasu ja äänet: vaalea tai tumma tila, väriteema, lajien kuvat, fontti ja tausta. Muutos näkyy heti. Viikko-näkymän pääkortin teema valitaan henkilökohtaisesti kohdassa Asetukset → Viikko-näkymä.',
-      'Lajien kuvissa on kuusi tyyliä (Asetukset → Ulkoasu ja äänet → Lajien kuvat): Kaksivärinen (oletus), Viivapiirros, Väriruudut (ruudun väri kertoo lajin tyypin) sekä monivärisinä Emoji, Sarjakuva ja Tarra. Itse lisättyjen lajien emojit ja omat kuvat pysyvät ennallaan.',
+      'Lajien kuvissa on kuusi tyyliä (Asetukset → Ulkoasu ja äänet → Lajien kuvat): Emoji (oletus), Kaksivärinen, Viivapiirros, Väriruudut (ruudun väri kertoo lajin tyypin), Sarjakuva ja Tarra. Itse lisättyjen lajien emojit ja omat kuvat pysyvät ennallaan.',
       'Väriteema, lajien kuvat ja fontti koskevat vain sitä laitetta, jolla ne valitaan: puhelimella ja PC:llä voi olla eri ulkoasu.',
     ],
   },

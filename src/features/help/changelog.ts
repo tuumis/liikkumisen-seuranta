@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.236',
+    date: '25.12.2026',
+    items: [
+      'Lajien kuvat näkyvät nyt oletuksena värikkäinä Emoji-kuvina. Jos olit valinnut muun tyylin, se pysyy. Aiemman tyylin saa takaisin kohdasta Asetukset → Ulkoasu ja äänet → Lajien kuvat → Kaksivärinen.',
+      'Etusivun kuvat on otettu uudelleen uudella tyylillä.',
+    ],
+  },
+  {
     version: '1.1.235',
     date: '25.12.2026',
     items: ['Ohjeessa kerrotaan nyt, miksi tietokoneella voi näkyä pystyviiva tekstien kohdalla ja miten sen saa pois (F7).'],

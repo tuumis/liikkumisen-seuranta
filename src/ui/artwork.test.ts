@@ -25,10 +25,10 @@ describe('omat kuvat', () => {
     };
     for (const name of Object.keys(ART) as ArtName[]) expect(1.05 / (lum(TILE_COLOR[name]) + 0.05), name).toBeGreaterThanOrEqual(3);
   });
-  it('oletustyyli on kaksivärinen, kun laitteella ei ole valintaa', () => {
+  it('oletustyyli on Emoji, kun laitteella ei ole valintaa', () => {
     expect(getArtStyle()).toBe(DEFAULT_ART_STYLE);
-    expect(DEFAULT_ART_STYLE).toBe('duo');
-    expect(ART_STYLES.map((s) => s.id)).toEqual(['duo', 'line', 'tile', 'emoji', 'comic', 'sticker']);
+    expect(DEFAULT_ART_STYLE).toBe('emoji');
+    expect(ART_STYLES.map((s) => s.id)).toEqual(['emoji', 'duo', 'line', 'tile', 'comic', 'sticker']);
   });
   it('jokaisesta kuvasta on monivärinen versio, jonka kerrokset ovat kelvollisia', () => {
     expect(Object.keys(COLOR_ART).sort()).toEqual(Object.keys(ART).sort());

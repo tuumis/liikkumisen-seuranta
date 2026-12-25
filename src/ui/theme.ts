@@ -134,16 +134,16 @@ export function useFontChoice(): [FontChoice, (f: FontChoice) => void] {
 
 /**
  * Kuvatyyli (1.1.220): sovelluksen omien kuvien (ui/Art) piirtotapa, laitekohtainen kuten fontti.
- * duo = kaksivärinen (oletus), line = viivapiirros, tile = valkoinen viiva värillisessä ruudussa. Monivärikuvat
- * (25.12.2026, artworkColor.ts): emoji = valo ja varjo, comic = tumma ääriviiva, sticker = valkoinen reunus.
+ * duo = kaksivärinen (oletus 1.1.235 asti), line = viivapiirros, tile = valkoinen viiva värillisessä ruudussa. Monivärikuvat
+ * (25.12.2026, artworkColor.ts): emoji = valo ja varjo (oletus 1.1.236 alkaen), comic = tumma ääriviiva, sticker = valkoinen reunus.
  */
 export type ArtStyle = 'duo' | 'line' | 'tile' | 'emoji' | 'comic' | 'sticker';
-export const DEFAULT_ART_STYLE: ArtStyle = 'duo';
+export const DEFAULT_ART_STYLE: ArtStyle = 'emoji';
 export const ART_STYLES: { id: ArtStyle; label: string; text: string }[] = [
-  { id: 'duo', label: 'Kaksivärinen', text: 'Lämmin täyttö ääriviivan alla (oletus)' },
+  { id: 'emoji', label: 'Emoji', text: 'Värikkäät ja pyöreät kuvat (oletus)' },
+  { id: 'duo', label: 'Kaksivärinen', text: 'Lämmin täyttö ääriviivan alla' },
   { id: 'line', label: 'Viivapiirros', text: 'Pelkkä ääriviiva, rauhallisin' },
   { id: 'tile', label: 'Väriruudut', text: 'Valkoinen kuva, väri lajin mukaan' },
-  { id: 'emoji', label: 'Emoji', text: 'Värikkäät ja pyöreät kuvat' },
   { id: 'comic', label: 'Sarjakuva', text: 'Vahvat värit ja tumma ääriviiva' },
   { id: 'sticker', label: 'Tarra', text: 'Valkoinen reunus kuin tarrassa' },
 ];
@@ -160,8 +160,8 @@ export function getArtStyle(): ArtStyle {
 
 export function setArtStyle(s: ArtStyle): void {
   try {
-    if (s === DEFAULT_ART_STYLE) localStorage.removeItem(ART_KEY);
-    else localStorage.setItem(ART_KEY, s);
+    // Myös oletuksen valinta tallennetaan, jotta se säilyy, jos oletus joskus vaihtuu.
+    localStorage.setItem(ART_KEY, s);
   } catch {
     /* ei tallennusta */
   }
