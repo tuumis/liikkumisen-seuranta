@@ -70,7 +70,7 @@ const TOPICS: { q: string; a: string[] }[] = [
     q: 'Mikä on arkiliikunta (perusarvio)?',
     a: [
       'Arvio tavallisesta liikkumisesta, jota ei kirjata joka päivä: päiväkoti, välitunnit, koulumatkat ja leikki. Arvio näkyy päivän arkiliikuntarivillä ja lasketaan mukaan, kunnes kuittaat sen. Erikseen kirjattu kerta (esim. liikuntapuisto tai leikki) ei poista riviä, vaan lasketaan arvion rinnalle: jos kerta kuului arvioon, pienennä arvion minuutteja tai valitse Ei tänä päivänä.',
-      'Arvion voi vahvistaa tai korjata päiväkohtaisesti, ja oletusminuutit muutetaan kohdassa Asetukset → Arkiliikunta.',
+      'Jos päivä meni arvion mukaan, paina päivän arkiliikuntarivin ✓-painiketta: se vahvistaa kaikki päivän avoimet arviot kerralla (Kumoa palauttaa ne arvioiksi). Tarkista-painikkeella muutat minuutteja tai merkitset, ettei arkiliikuntaa sinä päivänä ollut. Oletusminuutit muutetaan kohdassa Asetukset → Arkiliikunta.',
       'Lomat ja pyhäpäivät: kohdassa Asetukset → Lomat ja pyhäpäivät voi lisätä lomajaksoja ja valita Näytä Suomen pyhäpäivät (mukana jouluaatto ja juhannusaatto). Nimet näkyvät viikolla ja kalentereissa. Lomapäivänä arkiliikunta lasketaan viikonlopun arvoilla ja avoin koululiikunta ohitetaan syyllä Loma. Treenit ja pelit pysyvät: kuittaa tai peru ne itse. Pyhäpäivän aamuna uni esitäytetään viikonlopun ajoilla.',
     ],
   },

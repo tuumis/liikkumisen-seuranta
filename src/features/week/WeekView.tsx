@@ -65,6 +65,7 @@ import { FixtureSheet, fixtureKindOf, isFixtureType, type FixtureDraft } from '.
 import type { SettingsSectionId } from '../settings/sections';
 import { DaySheet } from './DaySheet';
 import { EstimateDaySheet } from './EstimateDaySheet';
+import { useConfirmEstimates } from './confirmEstimates';
 import { SessionEditor } from './SessionEditor';
 
 const FIXTURE_TYPE_IDS = new Set(['t:football_game', 't:football_tournament', 't:football_friendly']);
@@ -133,6 +134,7 @@ export function WeekView({
   const [planOnce, setPlanOnce] = useState<{ date: ISODate; typeId: string } | null>(null);
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
   const [estimateDay, setEstimateDay] = useState<ISODate | null>(null);
+  const confirmEstimates = useConfirmEstimates(profile?.id);
   const [planOpen, setPlanOpen] = useState<PlannedSession | null>(null);
   // Peli, turnaus tai harjoituspeli Viikko-näkymästä (24.11.2026): tuleva avoin suoraan muokkaukseen.
   const [fixtureDraft, setFixtureDraft] = useState<FixtureDraft | null>(null);
@@ -637,6 +639,7 @@ export function WeekView({
             onPlan={() => setQuickAdd({ date: d })}
             onEdit={setEditing}
             onEstimate={() => setEstimateDay(d)}
+            onEstimateConfirm={(cats) => void confirmEstimates(d, cats)}
             notes={notesOn(d)}
             onNoteOpen={openNote}
           />
@@ -721,6 +724,7 @@ export function WeekView({
           onPlan={() => setQuickAdd({ date: day })}
           onEdit={setEditing}
           onEstimate={() => setEstimateDay(day)}
+          onEstimateConfirm={(cats) => void confirmEstimates(day, cats)}
           notes={notesOn(day)}
           onNoteOpen={openNote}
         />

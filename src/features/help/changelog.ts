@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.232',
+    date: '25.12.2026',
+    items: ['Arkiliikunnan voi nyt kuitata suoraan päivän kortista: rivin ✓ vahvistaa kaikki päivän arviot kerralla. Tarkista-painikkeella muutat minuutteja kuten ennenkin.'],
+  },
+  {
     version: '1.1.231',
     date: '25.12.2026',
     items: ['Etusivun esittelyssä näkyvät nyt uudet kuvatyylit: kuukausi Emoji-kuvilla ja kuuden tyylin valinta puhelimella.'],

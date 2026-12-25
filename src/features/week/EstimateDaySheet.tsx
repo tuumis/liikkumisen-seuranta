@@ -9,10 +9,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { estimateBaseMin, holidayOn, weekendLike } from '../../domain/holidays';
 import { isEstimateConfirmation } from '../../domain/hours';
 import { isDaycareLabel, sessionCategory } from '../../domain/aggregate';
-import { activityTypeId } from '../../domain/ids';
-import type { ActivityType, Category, Estimate, ISODate, Profile, Session } from '../../domain/types';
+import type { Category, Estimate, ISODate, Profile, Session } from '../../domain/types';
 import { repo } from '../../db/repositories';
-import { ESTIMATE_DEFAULT_TYPE_KEY } from '../../seed/activityTypes';
 import { Button, inputClass } from '../../ui/components';
 import { dayLabel } from '../../ui/format';
 import { categoryLabel } from '../../ui/labels';
@@ -20,34 +18,7 @@ import { recommendationGroup } from '../../domain/groups';
 import { today } from '../../ui/today';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
-
-/** Kirjauksen laji arkiliikunnalle: saman kategorian laji (ei jalkapallo, ettei lisätietopaneeli avaudu). */
-function typeFor(category: Category, types: ActivityType[]): ActivityType | undefined {
-  const preferred = types.find((t) => t.id === activityTypeId(ESTIMATE_DEFAULT_TYPE_KEY[category]));
-  if (preferred && preferred.sport !== 'football' && !preferred.archived) return preferred;
-  return types.find((t) => t.category === category && t.sport !== 'football' && !t.archived);
-}
-
-/**
- * Pikavahvistus (taulukon ✓): päivän avoimet arviot kirjataan sellaisinaan vahvistetuiksi.
- * Palauttaa luotujen kirjausten tunnisteet kumoamista varten.
- */
-export async function confirmDayEstimates(profileId: string, date: ISODate, categories: Category[]): Promise<string[]> {
-  const estimates = await repo.activeEstimates(profileId, date);
-  const types = await repo.listActivityTypes({ includeArchived: true });
-  const holiday = !!holidayOn(await repo.getSettings(), profileId, date);
-  const ids: string[] = [];
-  for (const e of estimates) {
-    if (!categories.includes(e.category)) continue;
-    const minutes = estimateBaseMin(e, date, holiday);
-    const type = typeFor(e.category, types);
-    if (!minutes || !type) continue;
-    // Arvion oma tehoprofiili: vahvistus sellaisenaan ei muuta päivän reipasta ja rasittavaa (17.11.2026).
-    const s = await repo.createSession({ profileId, activityTypeId: type.id, date, durationMin: minutes, effort: 0, muscle: false, bone: false, label: e.label, estimateConfirmed: true, shares: e.shares });
-    ids.push(s.id);
-  }
-  return ids;
-}
+import { typeFor } from './confirmEstimates';
 
 export function EstimateDaySheet({ date, profile, onClose }: { date: ISODate | null; profile: Profile; onClose: () => void }) {
   const toast = useToast();

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Art, JoinNodes, MoodIcon } from '../../ui/Art';
 import { clockText, departText } from '../../domain/clock';
-import type { ActivityType, CalendarNote, DayFlag, DayTotals, Fixture, FootballDetails, ISODate, PlannedSession, Session, UUID } from '../../domain/types';
+import type { ActivityType, CalendarNote, Category, DayFlag, DayTotals, Fixture, FootballDetails, ISODate, PlannedSession, Session, UUID } from '../../domain/types';
 import { noteTimeText, repeatText } from '../../domain/calendarNotes';
 import { formatClock } from '../../domain/stopwatch';
 import type { DayHours } from '../../domain/hours';
@@ -77,6 +77,7 @@ export function DayRow({
   onPlanSkip,
   onPlanConfirm,
   onEstimate,
+  onEstimateConfirm,
   notes = [],
   onNoteOpen,
 }: {
@@ -122,6 +123,8 @@ export function DayRow({
   onPlanConfirm: (p: PlannedSession) => void;
   /** Avaa päivän arkiliikunnan tarkistuksen (vahvista / muuta / ei tänään). */
   onEstimate?: () => void;
+  /** ✓ arkiriville (25.12.2026): vahvistaa päivän avoimet arviot sellaisinaan. */
+  onEstimateConfirm?: (categories: Category[]) => void;
   /** Päivän kalenterimerkinnät (muut kuin liikunta, 27.11.2026); eivät vaikuta lukuihin. */
   notes?: CalendarNote[];
   onNoteOpen?: (n: CalendarNote) => void;
@@ -323,7 +326,7 @@ export function DayRow({
             );
           })}
           {estimateRow && (
-            <li className="flex items-center gap-2 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 pr-1 dark:border-amber-800 dark:bg-amber-950/45">
+            <li className="flex items-center gap-2 rounded-2xl border border-dashed border-amber-300 max-[22rem]:gap-1 bg-amber-50/60 pr-1 dark:border-amber-800 dark:bg-amber-950/45">
               {(() => {
                 const pending = estimateRow.pendingMin > 0;
                 // Minuutit ensin (1.1.218): pitkä luettelo katkaisi ne pois näkyvistä puhelimella.
@@ -342,7 +345,7 @@ export function DayRow({
                       <IconSun size="1.15rem" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-sm font-semibold ${isFuture ? 'text-slate-600' : 'text-slate-800'}`}>
+                      <span className={`line-clamp-2 text-sm font-semibold ${isFuture ? 'text-slate-600' : 'text-slate-800'}`}>
                         Arkiliikunta{' '}
                         {pending ? <span className="font-medium text-amber-800">(arvio)</span> : <span className="font-medium text-green-800">· vahvistettu</span>}
                       </span>
@@ -356,11 +359,17 @@ export function DayRow({
                 return isFuture ? (
                   <div className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2">{body}</div>
                 ) : (
-                  <button type="button" onClick={onEstimate} className="press flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2 text-left">
+                  <button type="button" onClick={onEstimate} className="press flex min-w-0 flex-1 items-center gap-3 rounded-2xl max-[22rem]:gap-2 px-2 py-2 text-left">
                     {body}
                   </button>
                 );
               })()}
+              {/* Ei pyyhkäisyä: rivi on joka päivän kortissa, ja kortin pyyhkäisy vaihtaa päivää. */}
+              {!isFuture && estimateRow.pendingMin > 0 && onEstimateConfirm && (
+                <IconButton label={`Vahvista arkiliikunta ${estimateRow.pendingMin} min arvion mukaan`} tone="green" onClick={() => onEstimateConfirm(estimateRow.pendingCats)}>
+                  <IconCheck />
+                </IconButton>
+              )}
               {!isFuture && (
                 <button
                   type="button"

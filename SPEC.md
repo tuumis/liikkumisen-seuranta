@@ -2350,3 +2350,7 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Valitsin on puhelimella kahdessa palstassa, ja Käytössä-merkki on kortin reunan päällä.
 - **25.12.2026 (1.1.231): Alkusivun Oman näköinen -kuvat uusittu.** PC-kuvassa kuukausi Emoji-tyylillä ja Kanerva-teemalla, puhelinkuvassa Lajien kuvat -valitsin tummassa teemassa. Muut kuvat ovat 22.12. otettuja.
   - `npm run shots` lopettaa nyt, kun pyydetyt kuvat on otettu (esim. `node scripts/landing-shots.mjs pc-theme,phone-theme`).
+- **25.12.2026 (1.1.232): Arkiliikunnan kuittaus päivän kortista.** Käyttäjän toive: arkiliikunnan saa kuitattua yhdellä painalluksella avaamatta tarkistusta.
+  - Päiväkortin arkiliikuntarivillä on ✓ Tarkista-painikkeen vieressä, kun päivässä on avoimia arvioita (ei tulevilla päivillä). Se vahvistaa päivän kaikki avoimet arviot sellaisinaan; jo vahvistettuihin tai muutettuihin ei kosketa. Kumoa palauttaa arvioiksi.
+  - Sama toiminto kuin päivätaulukon ✓ (`features/week/confirmEstimates.ts`). Kaksoisnapautus ei kirjaa arviota kahdesti.
+  - Ei pyyhkäisyä: rivi on joka päivän kortissa, ja kortin pyyhkäisy vaihtaa päivää. Koko viikon arkiliikuntaa ei voi kuitata yhdellä painikkeella, jotta vahvistus säilyy päivän tietona.

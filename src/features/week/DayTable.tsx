@@ -15,18 +15,16 @@ import type { DayHours } from '../../domain/hours';
 import { isEstimateConfirmation } from '../../domain/hours';
 import { earlyYearsDay, isVigorousDay } from '../../domain/aggregate';
 import { DAY_TARGET, dayGoalMet } from '../../domain/dayTarget';
-import type { ActivityType, CalendarNote, Category, DayFlag, DayTotals, FootballDetails, ISODate, PlannedSession, RecommendationGroup, Session, UUID } from '../../domain/types';
+import type { ActivityType, CalendarNote, DayFlag, DayTotals, FootballDetails, ISODate, PlannedSession, RecommendationGroup, Session, UUID } from '../../domain/types';
 import { noteTimeText, repeatText } from '../../domain/calendarNotes';
 import type { DayName } from '../../domain/holidays';
 import { softLabel } from '../../domain/publicHolidays';
 import { dayLabel } from '../../ui/format';
 import { IconBolt, IconBone, IconCalendarClock, IconCheck, IconComment, IconLeaf, IconPlus, IconSun } from '../../ui/icons';
-import { useToast } from '../../ui/Toast';
 import { isFresh, useConfirmFeedback } from '../../ui/fresh';
 import { morphOpen } from '../../ui/morph';
-import { repo } from '../../db/repositories';
 import { FLAG_LABEL } from './DaySheet';
-import { confirmDayEstimates } from './EstimateDaySheet';
+import { useConfirmEstimates } from './confirmEstimates';
 
 export interface DayTableRow {
   date: ISODate;
@@ -120,7 +118,7 @@ export function DayTable({
   onOpenMenu: (date: ISODate) => void;
   onNoteOpen?: (n: CalendarNote) => void;
 }) {
-  const toast = useToast();
+  const quickEstimate = useConfirmEstimates(profileId);
   const [colsRaw, setColsRaw] = useStored<string>('dayTableCols', '', () => true);
   // Jalkapallosarake vain, kun jalkapallo on käytössä (lisätiedot annettu).
   const cols = new Set((colsRaw.split(',').filter(Boolean) as ExtraCol[]).filter((c) => c !== 'football' || footballDetails));
@@ -178,12 +176,6 @@ export function DayTable({
     { count: 0, total: 0, forecast: 0, logged: 0, est: 0, light: 0, moderate: 0, vigorous: 0 },
   );
   const hasFuture = rows.some((r) => r.isFuture);
-
-  async function quickEstimate(date: ISODate, categories: Category[]) {
-    const ids = await confirmDayEstimates(profileId, date, categories);
-    if (!ids.length) return toast('Arkiliikunnalle ei löydy lajia – tarkista Asetukset → Arkiliikunta');
-    toast(`Arkiliikunta vahvistettu · ${dayLabel(date)}`, { label: 'Kumoa', run: () => Promise.all(ids.map((id) => repo.deleteSession(id))).then(() => {}) }, 'success');
-  }
 
   return (
     <div className="card p-0">
