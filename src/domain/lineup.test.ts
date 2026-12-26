@@ -5,8 +5,11 @@ import {
   formationsFor,
   formationsForEmphasis,
   fullGamePlayers,
+  limitChoices,
+  limitIssues,
   lineupStats,
   lockConflicts,
+  maxFieldMinutes,
   parseFormation,
   parseGameFormations,
   planLineup,
@@ -327,5 +330,118 @@ describe('kaikki käyvät vaihdossa (8.12.2026)', () => {
     expect(fullGamePlayers(r.games, ids)).toEqual([]);
     // Kaikki jo levänneet: pakollisia vaihtoja ei tule, ja suunnitelma on sama kuin ilman valintaa.
     expect(planLineup({ ...base, games: [15], restEach: true, rested: ids })).toEqual(planLineup({ ...base, games: [15] }));
+  });
+});
+
+describe('rajat yhtäjaksoiselle ajalle (27.12.2026)', () => {
+  const many = (n: number): LineupPlayer[] => Array.from({ length: n }, (_, i) => P(`p${i}`, i < 4 ? ['gk', 'mid'] : []));
+  const run = (n: number, input: Partial<LineupInput>) => {
+    const players = many(n);
+    const full: LineupInput = { ...base, players, locks: undefined, weights: undefined, ...input };
+    const games = planLineup(full);
+    return { players, full, games, ids: players.map((p) => p.id) };
+  };
+  const four = { format: '5v5' as const, formation: [1, 2, 1] as const, games: [25, 25, 25, 25], intervalMin: 5 };
+  const cases: [string, number, Partial<LineupInput>][] = [
+    ['5v5, 8 pelaajaa, 10/10', 8, { ...four, maxStint: 10, maxBench: 10 }],
+    ['5v5, 8 pelaajaa, 10/5', 8, { ...four, maxStint: 10, maxBench: 5 }],
+    ['5v5, 7 pelaajaa, 10/5', 7, { ...four, maxStint: 10, maxBench: 5 }],
+    ['5v5, 10 pelaajaa, 10/10', 10, { ...four, maxStint: 10, maxBench: 10 }],
+    ['8v8, 11 pelaajaa, 15/10', 11, { format: '8v8', formation: [3, 3, 1], games: [40, 40, 40], intervalMin: 5, maxStint: 15, maxBench: 10 }],
+    ['8v8, 13 pelaajaa, 20/20', 13, { format: '8v8', formation: [3, 3, 1], games: [60, 60], intervalMin: 10, maxStint: 20, maxBench: 20 }],
+    ['11v11, 16 pelaajaa, 30/20', 16, { format: '11v11', formation: [4, 4, 2], games: [80], intervalMin: 10, maxStint: 30, maxBench: 20 }],
+  ];
+  it.each(cases)('%s: rajat pitävät, kentällä on aina oikea määrä ja peliaika pysyy yhtä tasaisena', (_, n, input) => {
+    const { full, games, ids, players } = run(n, input);
+    expect(limitIssues(games, ids, full.maxStint, full.maxBench)).toEqual([]);
+    for (const g of games)
+      for (const s of g.segments) {
+        const on = [s.gk, ...s.def, ...s.mid, ...s.fwd];
+        expect(new Set(on).size).toBe(on.length);
+        expect([s.def.length, s.mid.length, s.fwd.length]).toEqual([...full.formation]);
+      }
+    const free = lineupStats(planLineup({ ...full, maxStint: undefined, maxBench: undefined }), players).spread;
+    expect(lineupStats(games, players).spread).toBeLessThanOrEqual(free + games[0].segments[0].minutes);
+  });
+
+  it('ilman rajoja suunnitelma ei muutu; ilman vaihtoja raja ei vaikuta eikä ilmoita', () => {
+    expect(planLineup({ ...base, maxStint: undefined, maxBench: undefined })).toEqual(planLineup(base));
+    const one = planLineup({ ...base, intervalMin: 0, maxStint: 5, maxBench: 5 });
+    expect(one).toEqual(planLineup({ ...base, intervalMin: 0 }));
+    expect(limitIssues(one, squad.map((p) => p.id), 5, 5)).toEqual([]);
+  });
+
+  it('mahdoton raja: suunnitelma tehdään silti ja ylitykset kerrotaan', () => {
+    const { games, ids } = run(8, { ...four, maxStint: 5, maxBench: 5 });
+    const issues = limitIssues(games, ids, 5, 5);
+    expect(issues.length).toBeGreaterThan(0);
+    expect(issues.every((i) => i.kind === 'field' && i.minutes > 5 && i.games.length > 0)).toBe(true);
+    // Ylitys jakautuu: kukaan ei jää kentälle koko peliksi.
+    expect(Math.max(...issues.map((i) => i.minutes))).toBeLessThanOrEqual(15);
+    const seven = run(9, { format: '7v7', formation: [2, 3, 1], games: [25, 25, 25], intervalMin: 5, maxStint: 10, maxBench: 5, keepers: ['p0', 'p1', 'p0'] });
+    expect(Math.max(...limitIssues(seven.games, seven.ids, 10, 5).map((i) => i.minutes))).toBeLessThanOrEqual(15);
+    for (const g of games) for (const s of g.segments) expect(s.def.length + s.mid.length + s.fwd.length).toBe(4);
+  });
+
+  it('ylitys kertoo pisimmän ajan ja pelin; maalissa olo ei ole kenttä- eikä vaihtoaikaa', () => {
+    const seg = (on: string[], gk = 'g') => ({ minutes: 5, gk, def: [on[0]], mid: [on[1]], fwd: [] });
+    const games = [{ segments: [seg(['a', 'b']), seg(['a', 'b']), seg(['a', 'c'])] }, { segments: [seg(['b', 'c'], 'a'), seg(['b', 'c'], 'a'), seg(['b', 'g'], 'a')] }];
+    expect(limitIssues(games, ['a', 'g'], 10, 5)).toEqual([
+      { id: 'a', kind: 'field', minutes: 15, games: [0] },
+      { id: 'g', kind: 'bench', minutes: 10, games: [1] },
+    ]);
+  });
+
+  it('ero ei kasva pelaajasta, joka sai maalivahtivuorojensa jälkeen kaiken rajan salliman kenttäajan', () => {
+    expect(maxFieldMinutes([5, 5, 5, 5, 5], 15)).toBe(20);
+    expect(maxFieldMinutes([5, 5, 5, 5, 5], 5)).toBe(15);
+    expect(maxFieldMinutes([5, 5, 5], undefined)).toBe(15);
+    expect(maxFieldMinutes([10, 10], 5)).toBe(0);
+    // Yksi maalivahti kahdessa pelissä kolmesta: kentällä vain yhdessä pelissä.
+    const input = { format: '7v7' as const, formation: [2, 3, 1] as const, games: [25, 25, 25], intervalMin: 5, keepers: ['p0', 'p1', 'p0'] };
+    const free = run(9, input);
+    const lim = run(9, { ...input, maxStint: 15 });
+    expect(limitIssues(lim.games, lim.ids, 15, undefined)).toEqual([]);
+    const spread = lineupStats(lim.games, lim.players, undefined, undefined, 15).spread;
+    expect(spread).toBeLessThanOrEqual(lineupStats(free.games, free.players).spread + 5);
+  });
+
+  it('lukitut paikat menevät rajojen edelle', () => {
+    const locks = resolveLocks({ p4: 'def', p5: 'def' }, undefined, 4);
+    const { games, ids } = run(8, { ...four, maxStint: 10, maxBench: 10, locks });
+    expect(lockConflicts(games, locks)).toEqual([]);
+    expect(limitIssues(games, ids, 10, 10)).toEqual([]);
+  });
+
+  it('painotus näkyy yhä kenttäajassa', () => {
+    const { games, players } = run(9, { ...four, maxStint: 10, maxBench: 10, weights: { p6: 'more', p7: 'less' } });
+    const t = lineupStats(games, players).totals;
+    expect(t.get('p6')!.field).toBeGreaterThan(t.get('p7')!.field);
+  });
+
+  it('yhdessä Kaikki käyvät vaihdossa -valinnan kanssa', () => {
+    const { games, ids } = run(8, { ...four, maxBench: 10, restEach: true });
+    expect(fullGamePlayers(games, ids)).toEqual([]);
+    expect(limitIssues(games, ids, undefined, 10)).toEqual([]);
+  });
+
+  it('loppupäivä: pelatun osan kesken oleva aika lasketaan rajaan', () => {
+    const formations = [0, 1, 2, 3].map(() => [1, 2, 1] as [number, number, number]);
+    for (const sec of [5 * 60, 7 * 60, 10 * 60, 12 * 60]) {
+      const { games, players, ids } = run(8, { ...four, maxStint: 10, maxBench: 10 });
+      const r = replanRest({ plan: games, at: { game: 1, sec }, players, format: '5v5', intervalMin: 5, formations, maxStint: 10, maxBench: 10 });
+      expect(r.games[0]).toEqual(games[0]);
+      expect(limitIssues(r.games, ids, 10, 10)).toEqual([]);
+    }
+  });
+
+  it('vaihtovälin ehdotus noudattaa rajoja, ja vaihtoehdot ovat peräkkäisten jaksojen pituuksia', () => {
+    const { full, ids } = run(8, { ...four, maxStint: 10, maxBench: 10 });
+    const r = computeLineup({ ...full, intervalMin: undefined, formation: undefined });
+    expect(r.intervalMin).toBeGreaterThan(0);
+    expect(limitIssues(r.games, ids, 10, 10)).toEqual([]);
+    expect(limitChoices(25, 5)).toEqual([5, 10, 15, 20]);
+    expect(limitChoices(25, 4)).toEqual([5, 9, 13, 17, 21]);
+    expect(limitChoices(20, undefined)).toEqual([5, 10, 15]);
   });
 });

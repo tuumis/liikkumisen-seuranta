@@ -567,6 +567,10 @@ export interface Lineup extends SyncFields {
   develop: boolean;
   /** Kaikki käyvät vaihdossa (8.12.2026): jokainen kenttäpelaaja on vaihdossa vähintään yhden jakson joka pelissä. */
   restEach?: boolean;
+  /** Enintään näin monta minuuttia yhtäjaksoisesti kentällä saman pelin aikana (27.12.2026); puuttuu = ei rajaa. */
+  maxStint?: number;
+  /** Enintään näin monta minuuttia yhtäjaksoisesti vaihdossa saman pelin aikana; puuttuu = ei rajaa. */
+  maxBench?: number;
   /**
    * Laita käsin (8.12.2026): pelaaja sijoitetaan linjallaan vasemmalle tai oikealle kaikissa tämän päivän peleissä.
    * Puuttuva = vahvemman jalan ja käänteisen laiturin mukaan.

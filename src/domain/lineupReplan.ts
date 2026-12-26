@@ -4,7 +4,7 @@
 // vaihtaa kaksi pelaajaa vain käynnissä olevan jakson loppuosaan.
 
 import type { ClockState } from './gameClock';
-import { LINES, planLineup, segmentLengths, swapInSegment, type Emphasis, type Formation, type LineupGame, type LineupPlayer, type LineupSegment, type PlayWeight, type PositionLocks } from './lineup';
+import { LINES, planLineup, runningTimes, segmentLengths, swapInSegment, type Emphasis, type Formation, type LineupGame, type LineupPlayer, type LineupSegment, type PlayWeight, type PositionLocks } from './lineup';
 import type { GameFormat, UUID } from './types';
 
 export interface PlanPoint {
@@ -67,6 +67,9 @@ export interface ReplanInput {
   locks?: (PositionLocks | undefined)[];
   /** Kaikki käyvät vaihdossa (8.12.2026). */
   restEach?: boolean;
+  /** Enintään yhtäjaksoisesti kentällä / vaihdossa (min, 27.12.2026). */
+  maxStint?: number;
+  maxBench?: number;
   /** Toteuman ero suunnitelmaan pelatuista peleistä (min); lisätään pelattuihin minuutteihin tasauksessa. */
   priorAdjust?: Partial<Record<UUID, number>>;
   /** Maalivahtivuorojen lisä (kauden kierto, 1.1.153). */
@@ -179,6 +182,10 @@ export function replanRest(input: ReplanInput): SplitResult {
     rested: input.players
       .filter((p) => cur.segments.slice(0, fixedFrom).some((s) => s.gk !== p.id && !LINES.some((l) => s[l].includes(p.id))))
       .map((p) => p.id),
+    maxStint: input.maxStint,
+    maxBench: input.maxBench,
+    // Käynnissä olevan pelin pelattu osa jatkuu: kesken olevat kenttä- ja vaihtoajat lasketaan rajoihin.
+    running: runningTimes(cur.segments.slice(0, fixedFrom), input.players.map((p) => p.id)),
     prior,
     priorGk,
   });

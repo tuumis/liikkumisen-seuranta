@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.240',
+    date: '27.12.2026',
+    items: [
+      'Peluutuksessa voi rajata, kuinka pitkään pelaaja on enintään yhtäjaksoisesti kentällä ja vaihdossa: Vaihtoväli → Enintään yhtäjaksoisesti kentällä / vaihdossa. Peliaika tasataan kuten ennenkin, ja jos raja ei onnistu, suunnitelman yläpuolella kerrotaan, kenellä se ylittyy.',
+    ],
+  },
+  {
     version: '1.1.239',
     date: '26.12.2026',
     items: ['Turnausennakon kuvassa ja videossa vastustajan rivillä on nyt ensin paikkakunta ja sitten kenttä muodossa Kenttä: C A2. Kentät saa pois kuvasta kohdasta Tiedot kuvassa → Pelien kentät.'],

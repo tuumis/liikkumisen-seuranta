@@ -19,6 +19,8 @@ import {
   hasKeeper,
   intervalCandidates,
   LINES,
+  limitChoices,
+  limitIssues,
   lineupStats,
   lockConflicts,
   parseFormation,
@@ -188,7 +190,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     return p ? playerNumber(p, profile) : undefined;
   };
 
-  type Settings = Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'format' | 'season' | 'restEach'>;
+  type Settings = Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'format' | 'season' | 'restEach' | 'maxStint' | 'maxBench'>;
   const current: Settings = {
     present,
     left: lineup?.left,
@@ -204,6 +206,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     format: lineup?.format,
     season: lineup?.season,
     restEach: lineup?.restEach,
+    maxStint: lineup?.maxStint,
+    maxBench: lineup?.maxBench,
   };
   // Kauden aiemmat peluutukset (1.1.153, vaihe 4c): näkyvät Kausi-osiossa ja tasaavat, kun valinta on päällä.
   const season = useLiveQuery(() => (team ? loadSeasonRows(planId, team.id) : Promise.resolve(new Map<UUID, PlayRow>())), [planId, team?.id]);
@@ -256,6 +260,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       locks: resolveLocks(next.locks, next.gameLocks, lengths.length),
       develop: next.develop,
       restEach: next.restEach,
+      maxStint: next.maxStint,
+      maxBench: next.maxBench,
       ...(next.season && season ? seasonPriorOf(season, ps.map((p) => p.id), lengths, fmt) : {}),
     });
     const prev = lineup;
@@ -317,6 +323,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       develop: t.develop,
       season: t.season,
       restEach: t.restEach,
+      maxStint: t.maxStint,
+      maxBench: t.maxBench,
       format: current.format ?? t.format,
     });
     toast(`Pohjana ${label}`, prev ? { label: 'Kumoa', run: () => void repo.saveLineup(prev) } : undefined);
@@ -339,12 +347,14 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       locks: resolveLocks(current.locks, current.gameLocks, games.length),
       develop: current.develop,
       restEach: current.restEach,
+      maxStint: current.maxStint,
+      maxBench: current.maxBench,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [format, presentPlayers.map((p) => p.id).join(), JSON.stringify(current), gameLen, games.length]);
 
   const plan: LineupGame[] | undefined = lineup?.games;
-  const stats = plan ? lineupStats(plan, presentPlayers, current.weights, current.restEach) : undefined;
+  const stats = plan ? lineupStats(plan, presentPlayers, current.weights, current.restEach, current.maxStint) : undefined;
   const fieldMins = stats ? presentPlayers.map((p) => stats.totals.get(p.id)!.field) : [];
 
   async function swap(sel: Selected, other: UUID) {
@@ -464,6 +474,15 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   // Kaikki käyvät vaihdossa (8.12.2026): ketkä ovat silti kentällä koko pelin (vaihtopelaajia liian vähän tai käsin vaihdettu).
   // Kesken päivän lähteneet eivät kasvata vaihtopelaajien määrää (ei aiheetonta ilmoitusta).
   const restIssues = plan && current.restEach ? fullGamePlayers(plan, presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => p.id)) : [];
+  // Rajat (27.12.2026): pisimmät yhtäjaksoiset ajat, jotka silti ylittävät rajan. Ilman vaihtoja raja ei ole käytössä.
+  const limitOver = plan && current.intervalMin !== 0 ? limitIssues(plan, presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => p.id), current.maxStint, current.maxBench) : [];
+  const limitWorst = (['field', 'bench'] as const)
+    .map((kind) => ({ kind, min: Math.max(0, ...limitOver.filter((r) => r.kind === kind).map((r) => r.minutes)) }))
+    .filter((x) => x.min)
+    .map((x) => `${x.min} min ${x.kind === 'field' ? 'kentällä' : 'vaihdossa'}`)
+    .join(' ja ');
+  const limitOptions = (value: number | undefined) => [...new Set([...limitChoices(gameLen, current.intervalMin), ...(value ? [value] : [])])].sort((a, b) => a - b);
+  const limitText = (l: Pick<Lineup, 'maxStint' | 'maxBench'>) => l.maxStint && l.maxBench ? [`rajat ${l.maxStint} / ${l.maxBench} min`] : [l.maxStint ? `kentällä enint. ${l.maxStint} min` : '', l.maxBench ? `vaihdossa enint. ${l.maxBench} min` : ''].filter(Boolean);
   const ICON = '1.3rem';
   const railItems: { id: string; title: string; short: string; summary: string; icon: ReactNode }[] = [
     {
@@ -485,7 +504,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       id: 'interval',
       title: 'Vaihtoväli',
       short: 'Vaihdot',
-      summary: [current.intervalMin === 0 ? 'Ei vaihtoja' : current.intervalMin ? `${current.intervalMin} min` : `Ehdotus${suggestedInterval ? ` · ${suggestedInterval} min` : ''}`, current.restEach && current.intervalMin !== 0 ? 'kaikki vaihdossa' : '']
+      summary: [current.intervalMin === 0 ? 'Ei vaihtoja' : current.intervalMin ? `${current.intervalMin} min` : `Ehdotus${suggestedInterval ? ` · ${suggestedInterval} min` : ''}`, current.restEach && current.intervalMin !== 0 ? 'kaikki vaihdossa' : '', ...(current.intervalMin !== 0 ? limitText(current) : [])]
         .filter(Boolean)
         .join(' · '),
       icon: <IconRepeat size={ICON} />,
@@ -752,6 +771,31 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     }
                   />
                 </div>
+                {current.intervalMin !== 0 && (
+                  <div className="mt-3 space-y-3 border-t border-[var(--line)] pt-3">
+                    {(
+                      [
+                        ['maxStint', 'Enintään yhtäjaksoisesti kentällä'],
+                        ['maxBench', 'Enintään yhtäjaksoisesti vaihdossa'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <div key={key} role="group" aria-label={label}>
+                        <p className="mb-1.5 text-sm font-medium text-slate-700">{label}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          <ToggleChip compact on={!current[key]} onChange={() => change({ [key]: undefined })}>
+                            Ei rajaa
+                          </ToggleChip>
+                          {limitOptions(current[key]).map((m) => (
+                            <ToggleChip compact key={m} on={current[key] === m} onChange={() => change({ [key]: m })}>
+                              {m} min
+                            </ToggleChip>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    <p className="text-xs text-slate-500">Rajat koskevat yhtä peliä kerrallaan eivätkä maalivahtia. Jos raja ei onnistu, suunnitelman yläpuolella kerrotaan, kenellä se ylittyy.</p>
+                  </div>
+                )}
               </PanelSection>
               {format && (
                 <PanelSection id="formation" title="Muodostelma" summary={railById.formation.summary} icon={railById.formation.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
@@ -931,6 +975,14 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                         Koko pelin kentällä:{' '}
                         {restIssues.map((r) => `${name(r.id)}${plan.length > 1 ? ` (${r.games.length === 1 ? 'peli' : 'pelit'} ${r.games.map((g) => g + 1).join(', ')})` : ''}`).join(' · ')}
                         . {lineup?.edited ? 'Syy: käsin tehty vaihto, tai vaihtopelaajia on liian vähän, jotta kaikki ehtisivät vaihtoon.' : 'Syy: vaihtopelaajia on liian vähän, jotta kaikki ehtisivät vaihtoon. Lyhyempi vaihtoväli auttaa.'}
+                      </span>
+                    )}
+                    {limitOver.length > 0 && (
+                      <span className="basis-full text-xs text-amber-800 dark:text-amber-300">
+                        {limitOver.length <= 3
+                          ? `Raja ylittyy: ${limitOver.map((r) => `${name(r.id)} ${r.minutes} min ${r.kind === 'field' ? 'kentällä' : 'vaihdossa'}${plan.length > 1 ? ` (${r.games.length === 1 ? 'peli' : 'pelit'} ${r.games.map((g) => g + 1).join(', ')})` : ''}`).join(' · ')}. `
+                          : `Raja ylittyy ${new Set(limitOver.map((r) => r.id)).size} pelaajalla, pisimmillään ${limitWorst}. `}
+                        {lineup?.edited ? 'Syy: käsin tehty vaihto tai muutos kesken päivän, tai raja on liian tiukka tälle pelaajamäärälle.' : 'Raja on liian tiukka tälle pelaajamäärälle ja vaihtovälille, tai lukitut paikat estävät vaihdon. Väljempi raja tai lyhyempi vaihtoväli auttaa.'}
                       </span>
                     )}
                     {lineup?.edited && !locked && (
@@ -1122,6 +1174,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                       <li>Maalivahti pysyy samana koko pelin. Vuorotellen-valinnalla maalivahdiksi sopivat kiertävät: vähiten vuoroja saanut ensin, tasatilanteessa maalivahtipelin vahvuus.</li>
                       <li>Jakson kentälle valitaan ne, joiden kenttäaika on eniten jäljessä omasta tavoitteestaan koko turnauksen ajalta (tasan tai painotettuna). Maalivahtiaikaa ei lasketa kenttäaikaan.</li>
                       <li>Pelipaikat jaetaan niin, että pelaajat ovat mahdollisimman paljon heille sopivilla paikoilla ja vahvuudet omilla linjoillaan; sama linja kuin edellisessä jaksossa on pieni etu.</li>
+                      <li>Jos yhtäjaksoiselle ajalle on valittu raja, koko pelin vaihdot suunnitellaan kerralla: ensin rajat, sitten tasainen kenttäaika ja viimeisenä mahdollisimman vähän vaihtoja. Lukitut paikat menevät rajojen edelle.</li>
                       <li>Kehityskohteet: jokainen pelaa kerran linjalla, jonka taito on hänen kehityskohteensa.</li>
                       <li>Ero-luvussa eivät ole mukana pelaajat, jotka pelasivat kentällä kaiken maalivahtivuoroilta vapaan ajan.</li>
                     </ul>
@@ -1206,6 +1259,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
               lineupTpl.weights && Object.keys(lineupTpl.weights).length ? `painotus ${Object.keys(lineupTpl.weights).length}` : '',
               lineupTpl.season ? 'kauden tasaus' : '',
               lineupTpl.restEach ? 'kaikki vaihdossa' : '',
+              ...limitText(lineupTpl),
             ].filter(Boolean);
             return (
               <li key={lineupTpl.plannedSessionId}>
