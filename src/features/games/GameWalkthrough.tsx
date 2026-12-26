@@ -103,7 +103,7 @@ export function GameWalkthroughSheet({
     <Sheet open onClose={onClose} title="Pelin kulku" layer="z-[75]">
       <div className="space-y-4 text-base leading-snug text-slate-800">
         {plan.length > 1 && (
-          <div className="scroll-thin -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Peli">
+          <div className="scroll-thin -mx-1 mb-2! flex gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-2 pt-0.5" role="group" aria-label="Peli">
             {plan.map((_, i) => (
               <ToggleChip compact key={i} on={gi === i} onChange={() => setGi(i)}>
                 Peli {i + 1}

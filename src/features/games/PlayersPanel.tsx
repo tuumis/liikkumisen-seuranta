@@ -261,7 +261,7 @@ export function PlayersPanel({
           </button>
         </div>
         {ownTeams.length > 1 && (
-          <div className="scroll-thin flex gap-1.5 overflow-x-auto px-4 pb-3" role="radiogroup" aria-label="Joukkue">
+          <div className="scroll-thin flex gap-1.5 overflow-x-auto overflow-y-hidden px-4 pb-3 pt-0.5" role="radiogroup" aria-label="Joukkue">
             {ownTeams.map((t) => {
               const on = t.id === team?.id;
               return (

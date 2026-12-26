@@ -68,11 +68,13 @@ import { lockScroll, Sheet, unlockScroll } from '../../ui/Sheet';
 import { Switch } from '../settings/DesktopSection';
 import { currentReportPalette } from '../analysis/reportPalette';
 
+// Samat värit kuin kentällä, pelikellossa ja tulosteissa (TOKEN_COLOR), vaaleampina (27.12.2026). Kiinteät arvot:
+// sovelluksen teemaväri muuttaa green-sävyt, jolloin keskikenttä ja puolustus menivät sekaisin.
 const ROLE_CLASS: Record<FieldPosition, string> = {
-  gk: 'bg-amber-100 text-amber-900',
-  def: 'bg-sky-100 text-sky-900 dark:bg-[#12303b] dark:text-sky-200',
-  mid: 'bg-green-100 text-green-900',
-  fwd: 'bg-rose-100 text-rose-900 dark:bg-[#3a1a22] dark:text-rose-200',
+  gk: 'bg-[#fdeab8] text-[#5f3a05] dark:bg-[#4a3512] dark:text-[#fcd97a]',
+  def: 'bg-[#d3e2fe] text-[#1b3a8f] dark:bg-[#1b3468] dark:text-[#c3d8ff]',
+  mid: 'bg-[#dcf3ab] text-[#33500d] dark:bg-[#33480f] dark:text-[#d5f58e]',
+  fwd: 'bg-[#fdd5dc] text-[#8f1034] dark:bg-[#561a2b] dark:text-[#ffc2cd]',
 };
 const ROLE_NAME: Record<FieldPosition, string> = { gk: 'Maalivahti', def: 'Puolustus', mid: 'Keskikenttä', fwd: 'Hyökkäys' };
 const ROLE_IN: Record<FieldPosition, string> = { gk: 'maalissa', def: 'puolustuksessa', mid: 'keskikentällä', fwd: 'hyökkäyksessä' };
@@ -175,6 +177,18 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   }, [team, playersRaw]);
 
   const lineup = stored?.row;
+  // Oliko suunnitelma jo tehty, kun näkymä avattiin (27.12.2026): silloin puhelimella näkyy ensin suunnitelma ja
+  // valintojen osiot ovat kiinni. Ei muutu kesken: ensimmäinen valinta laskee suunnitelman, eivätkä valinnat saa sulkeutua.
+  const readyRef = useRef<boolean | null>(null);
+  if (readyRef.current === null && stored) readyRef.current = !!stored.row?.games.length;
+  const wasReady = readyRef.current === true;
+  const [phonePanel, setPhonePanel] = useState<boolean | null>(null);
+  const phoneOpen = (phonePanel ?? !wasReady) || !lineup?.games.length;
+  const headerRef = useRef<HTMLDivElement>(null);
+  const showPlan = () => {
+    setPhonePanel(false);
+    requestAnimationFrame(() => headerRef.current?.parentElement?.scrollTo({ top: 0 }));
+  };
   const format: GameFormat | undefined = entry.fixture?.format ?? team?.format ?? lineup?.format;
   const games = gamesOf(entry);
   const gameLen = entry.fixture?.gameLengthMin ?? defaultGameLength(format);
@@ -535,6 +549,21 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   ];
   const railById = Object.fromEntries(railItems.map((r) => [r.id, r])) as Record<string, (typeof railItems)[number]>;
 
+  const dayRunning = midDayNow && lineup ? (
+    <DayRunning
+      label={games[midDayNow.game]?.label ?? `Peli ${midDayNow.game + 1}`}
+      onRestart={async () => {
+        if (locked) return lockedNote();
+        try {
+          const undo = await restartDay(lineup);
+          toast('Pelipäivä palautettiin alkuun', { label: 'Kumoa', run: () => void undo() });
+        } catch (e) {
+          toast(e instanceof Error ? e.message : String(e));
+        }
+      }}
+    />
+  ) : null;
+
   // Taustasivu ei vieritä peluutuksen alla (iPhone: body kiinnitetään paikalleen), 1.1.151.
   useEffect(() => {
     lockScroll();
@@ -543,9 +572,9 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
 
   return createPortal(
     <div ref={guard} className="print-report scroll-thin fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[var(--bg)] lg:flex lg:flex-col lg:overflow-hidden" role="dialog" aria-modal="true" aria-label={`Peluutus – ${title}`}>
-      <div className="print-hide sticky top-0 z-10 shadow-lg lg:shrink-0" style={{ background: pal.header }}>
+      <div ref={headerRef} className="print-hide sticky top-0 z-10 shadow-lg lg:shrink-0" style={{ background: pal.header }}>
         {/* Puhelimella otsikko omalla rivillään ja painikkeet sen alla, jotta ne eivät mene päällekkäin (1.1.151). */}
-        <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-[#ffffff]">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-[#ffffff] max-[359px]:gap-1.5 max-[359px]:[&_button]:px-2">
           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] opacity-80">Peluutus</div>
             <div className="truncate text-sm font-semibold">
@@ -559,8 +588,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
           <button type="button" onClick={() => setBoardOpen(true)} disabled={!plan} className="press inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-[#ffffff] ring-1 ring-[#ffffff]/40 hover:bg-[#ffffff]/10 disabled:opacity-60" aria-label="Taktiikkataulu" title="Taktiikkataulu">
             <IconBoard size="1.15rem" /> Taulu
           </button>
-          <button type="button" onClick={() => setOutOpen(true)} disabled={!plan} className="press min-h-10 flex-1 rounded-xl bg-[#ffffff] px-4 text-sm font-bold disabled:opacity-60 sm:flex-none" style={{ color: pal.header }}>
-            Jaa ja tulosta
+          <button type="button" onClick={() => setOutOpen(true)} disabled={!plan} aria-label="Jaa ja tulosta" className="press min-h-10 flex-1 rounded-xl bg-[#ffffff] px-4 text-sm font-bold disabled:opacity-60 sm:flex-none" style={{ color: pal.header }}>
+            Jaa<span className="max-sm:hidden"> ja tulosta</span>
           </button>
           <button type="button" onClick={onClose} className="min-h-10 rounded-xl px-3 text-sm font-semibold text-[#ffffff]/90 ring-1 ring-[#ffffff]/30 hover:bg-[#ffffff]/10">
             Sulje
@@ -600,7 +629,27 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 ))}
               </nav>
             )}
-            <section className={`card scroll-thin p-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:p-5 ${panelOpen ? '' : 'lg:hidden'}`} aria-label="Valinnat">
+            {/* Puhelin (27.12.2026): valmiissa peluutuksessa suunnitelma heti ylhäällä, valinnat avautuvat tästä. */}
+            {!phoneOpen && (
+              <button type="button" onClick={() => setPhonePanel(true)} aria-expanded={false} className="card press flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left lg:hidden">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-green-50 text-green-800 dark:bg-[#12301f] dark:text-green-300">
+                  <IconUsers size="1.3rem" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold leading-tight text-slate-900">Valinnat</span>
+                  <span className="block text-xs leading-snug text-slate-500">
+                    {[railById.players.summary, railById.interval.summary, formationNow].filter(Boolean).map((t, i) => (
+                      <span key={i}>
+                        {i > 0 && ' · '}
+                        <span className="whitespace-nowrap">{t}</span>
+                      </span>
+                    ))}
+                  </span>
+                </span>
+                <IconChevronDown size="1.1rem" className="shrink-0 text-slate-500" />
+              </button>
+            )}
+            <section className={`card scroll-thin p-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:p-5 ${phoneOpen ? '' : 'max-lg:hidden'} ${panelOpen ? '' : 'lg:hidden'}`} aria-label="Valinnat">
               <div className="mb-3 flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <h2 className="font-display text-lg font-semibold text-slate-900">Valinnat</h2>
@@ -619,6 +668,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     <IconHistory size="1rem" /> Pohja
                   </button>
                 )}
+                {plan && (
+                  <button type="button" onClick={showPlan} aria-expanded className="press grid size-9 shrink-0 place-items-center rounded-full bg-[var(--surface-sunk)] text-slate-600 hover:text-slate-900 lg:hidden" aria-label="Sulje valinnat" title="Sulje valinnat">
+                    <IconChevronDown size="1.15rem" className="rotate-180" />
+                  </button>
+                )}
                 <button type="button" onClick={() => setPanelOpen(false)} className="press hidden size-9 shrink-0 place-items-center rounded-full bg-[var(--surface-sunk)] text-slate-600 hover:text-slate-900 lg:grid" aria-label="Pienennä valinnat" title="Pienennä valinnat">
                   <IconChevronLeft size="1.15rem" />
                 </button>
@@ -635,20 +689,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   <p className="mt-1">Valinnat, taulukon vaihdot ja Pelipäivä-kortin Paikalla?-rivi eivät muuta suunnitelmaa, eikä pelikello tasaa sitä itsestään. Pelinaikaiset muutokset tehdään pelikellon Muutos-valikosta.</p>
                 </div>
               )}
-              {midDayNow && lineup && (
-                <DayRunning
-                  label={games[midDayNow.game]?.label ?? `Peli ${midDayNow.game + 1}`}
-                  onRestart={async () => {
-                    if (locked) return lockedNote();
-                    try {
-                      const undo = await restartDay(lineup);
-                      toast('Pelipäivä palautettiin alkuun', { label: 'Kumoa', run: () => void undo() });
-                    } catch (e) {
-                      toast(e instanceof Error ? e.message : String(e));
-                    }
-                  }}
-                />
-              )}
+              {dayRunning}
               {!entry.fixture?.format && !team.format && (
                 <div>
                   <div className="mb-1 text-sm font-medium text-slate-700">Pelimuoto</div>
@@ -662,7 +703,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 </div>
               )}
 
-              <PanelSection id="players" title="Pelaajat" summary={railById.players.summary} icon={railById.players.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
+              <PanelSection id="players" ready={wasReady} title="Pelaajat" summary={railById.players.summary} icon={railById.players.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
                 {/* Aina samassa kohdassa, ettei rivi hypi valintojen mukana. Ei kesken pelipäivän: silloin pois otettu merkitään lähteneeksi. */}
                 {!midDayNow && !locked && players.length > 1 && (
                   <div className="mb-2 flex flex-wrap gap-x-4">
@@ -703,18 +744,35 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                       {playerName(p, profile)}
                     </ToggleChip>
                   ))}
-                  <button type="button" onClick={() => setPlayersSheet('new')} className="press inline-flex min-h-8 items-center gap-1 rounded-full border border-dashed border-slate-400 px-2.5 text-xs font-semibold text-slate-700 hover:bg-[var(--surface-sunk)]">
-                    <IconPlus size="0.9rem" /> Lisää pelaaja
-                  </button>
-                  <button type="button" onClick={() => setPlayersSheet('list')} className="press inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]">
-                    <IconUsers size="0.95rem" /> Muokkaa pelaajia
-                  </button>
-                  <button type="button" onClick={() => setPlayersPanel(true)} className="press inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]">
-                    Kaikki pelaajat
-                  </button>
+                </div>
+                {/* Pelaajalistan toiminnot yhdellä rivillä valintojen alla (27.12.2026); kapeassa paneelissa lyhyet tekstit. */}
+                <div className="@container mt-2.5">
+                  <div className="flex gap-1.5">
+                    {(
+                      [
+                        ['Lisää', ' pelaaja', () => setPlayersSheet('new')],
+                        ['Muokkaa', ' pelaajia', () => setPlayersSheet('list')],
+                        ['Kaikki pelaajat', '', () => setPlayersPanel(true)],
+                      ] as const
+                    ).map(([short, rest, run]) => (
+                      <button
+                        key={short}
+                        type="button"
+                        onClick={run}
+                        aria-label={`${short}${rest}`}
+                        className="press inline-flex min-h-9 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]"
+                      >
+                        {short === 'Lisää' && <IconPlus size="0.9rem" />}
+                        <span>
+                          {short}
+                          {rest && <span className="hidden @min-[20.5rem]:inline">{rest}</span>}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </PanelSection>
-              <PanelSection id="weights" title="Peliaika" summary={railById.weights.summary} icon={railById.weights.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
+              <PanelSection id="weights" ready={wasReady} title="Peliaika" summary={railById.weights.summary} icon={railById.weights.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
                 <div className="space-y-1.5">
                     {presentPlayers.map((p) => (
                       <div key={p.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -735,7 +793,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     <p className="text-xs text-slate-500">Vähemmän ≈ 3/4 ja Enemmän ≈ 5/4 tasaosuudesta.</p>
                 </div>
               </PanelSection>
-              <PanelSection id="season" title="Kausi" summary={railById.season.summary} icon={railById.season.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
+              <PanelSection id="season" ready={wasReady} title="Kausi" summary={railById.season.summary} icon={railById.season.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
                 <SeasonPanel
                   rows={season}
                   count={seasonCount}
@@ -744,7 +802,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   onChange={(on) => change({ season: on || undefined })}
                 />
               </PanelSection>
-              <PanelSection id="interval" title="Vaihtoväli" summary={railById.interval.summary} icon={railById.interval.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
+              <PanelSection id="interval" ready={wasReady} title="Vaihtoväli" summary={railById.interval.summary} icon={railById.interval.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
                 <div className="flex flex-wrap gap-1.5">
                   <ToggleChip compact on={current.intervalMin === undefined} onChange={() => change({ intervalMin: undefined })}>
                     Ehdotus
@@ -798,7 +856,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 )}
               </PanelSection>
               {format && (
-                <PanelSection id="formation" title="Muodostelma" summary={railById.formation.summary} icon={railById.formation.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
+                <PanelSection id="formation" ready={wasReady} title="Muodostelma" summary={railById.formation.summary} icon={railById.formation.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
                   <p className="mb-1.5 text-xs text-slate-500">Puolustus–keskikenttä–hyökkäys</p>
                   <div className="flex flex-wrap gap-1.5">
                     <ToggleChip compact on={!current.formation} onChange={() => change({ formation: undefined })}>
@@ -815,7 +873,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 </PanelSection>
               )}
               {format && (
-                <PanelSection id="games" title="Pelit" summary={railById.games.summary} icon={railById.games.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
+                <PanelSection id="games" ready={wasReady} title="Pelit" summary={railById.games.summary} icon={railById.games.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
                   <div className="space-y-3">
                     {games.map((g, gi) => (
                       <div key={gi} className="space-y-1.5 rounded-xl bg-[var(--surface-sunk)] p-2.5">
@@ -892,7 +950,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 </PanelSection>
               )}
               {format && (
-                <PanelSection id="locks" title="Lukitut paikat" summary={railById.locks.summary} icon={railById.locks.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
+                <PanelSection id="locks" ready={wasReady} title="Lukitut paikat" summary={railById.locks.summary} icon={railById.locks.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
                   <LineupLocks
                     players={presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => ({ id: p.id, name: playerName(p, profile) }))}
                     games={games}
@@ -903,7 +961,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   />
                 </PanelSection>
               )}
-              <PanelSection id="notes" title="Muistiinpanot" summary={railById.notes.summary} icon={railById.notes.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
+              <PanelSection id="notes" ready={wasReady} title="Muistiinpanot" summary={railById.notes.summary} icon={railById.notes.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
                 {lineup ? (
                   <NotesPanel
                     players={presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile) }))}
@@ -925,6 +983,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
               <div className="border-t border-[var(--line)] px-1 pt-3">
                 <Switch on={current.develop} onChange={(develop) => change({ develop })} label="Kehityskohteet" text="Jokainen pelaa kerran turnauksessa linjalla, jonka taito on hänen kehityskohteensa." />
               </div>
+              {plan && (
+                <div className="sticky bottom-3 z-[2] mt-3 lg:hidden">
+                  <Button className="w-full shadow-lg" onClick={showPlan}>
+                    Näytä suunnitelma
+                  </Button>
+                </div>
+              )}
               {!plan && (
                 <Button className="mt-3 w-full" disabled={!format || !presentPlayers.length} onClick={() => void recompute(current)}>
                   Laske suunnitelma
@@ -947,6 +1012,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 <div className="card p-6 text-center text-sm text-slate-600">{format ? 'Valitse mukana olevat ja laske suunnitelma.' : 'Valitse ensin pelimuoto.'}</div>
               ) : (
                 <>
+                  {!phoneOpen && dayRunning && <div className="lg:hidden">{dayRunning}</div>}
                   <div className="card flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm text-slate-700">
                     <span>
                       Kenttäaika <strong className="tabular-nums text-slate-900">{Math.min(...fieldMins)}–{Math.max(...fieldMins)} min</strong>
@@ -993,12 +1059,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                         </button>
                       </span>
                     )}
-                    <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                    {/* Puhelimella näkymän valinta koko leveydellä ja painikkeet tasan sen alla (27.12.2026). */}
+                    <span className="ml-auto grid grid-cols-2 gap-2 max-sm:mt-2 max-sm:w-full sm:flex sm:flex-wrap sm:items-center sm:justify-end">
                       <button
                         type="button"
                         onClick={() => setWalkGame(shownGame)}
                         title="Aloituskokoonpano ja vaihdot pelikohtaisesti selkokielellä"
-                        className="press inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-green-700 px-3 text-xs font-semibold text-white"
+                        className="press inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-green-700 px-3 text-xs font-semibold text-white"
                       >
                         <IconRepeat size="0.95rem" /> Pelin kulku
                       </button>
@@ -1007,17 +1074,19 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                         onClick={() => void setLocked(!locked)}
                         aria-pressed={locked}
                         title={locked ? 'Avaa lukitus' : 'Lukitse suunnitelma, ettei vahingossa tehty napautus muuta sitä'}
-                        className={`press inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold ring-1 ${locked ? 'bg-green-700 text-white ring-green-700' : 'text-slate-700 ring-[var(--line)] hover:bg-[var(--surface-sunk)]'}`}
+                        className={`press inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold ring-1 ${locked ? 'bg-green-700 text-white ring-green-700' : 'text-slate-700 ring-[var(--line)] hover:bg-[var(--surface-sunk)]'}`}
                       >
                         <IconLock size="0.95rem" /> {locked ? 'Lukittu' : 'Lukitse'}
                       </button>
-                      <Segmented<'table' | 'pitch'> label="Näkymä" value={view} onChange={(v) => { setView(v); setSelected(null); }} options={[{ value: 'table', label: 'Taulukko' }, { value: 'pitch', label: 'Kenttä' }]} />
+                      <span className="max-sm:order-first max-sm:col-span-2">
+                        <Segmented<'table' | 'pitch'> label="Näkymä" value={view} onChange={(v) => { setView(v); setSelected(null); }} options={[{ value: 'table', label: 'Taulukko' }, { value: 'pitch', label: 'Kenttä' }]} />
+                      </span>
                     </span>
                   </div>
                   {view === 'table' ? (
                     <>
                   {plan.length > 1 && (
-                    <div className="scroll-thin -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Taulukon pelit">
+                    <div className="scroll-thin -mx-1 mb-1! flex gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-2 pt-0.5" role="group" aria-label="Taulukon pelit">
                       <ToggleChip compact on={tableMode === 'all'} onChange={() => { setTableMode('all'); setSelected(null); }}>
                         Kaikki pelit
                       </ToggleChip>
@@ -1465,6 +1534,7 @@ function PanelSection({
   summary,
   icon,
   defaultOpen = true,
+  ready,
   focus,
   onFocused,
   children,
@@ -1474,11 +1544,13 @@ function PanelSection({
   summary: string;
   icon: ReactNode;
   defaultOpen?: boolean;
+  /** Peluutus oli jo tehty avattaessa: osiot ovat oletuksena kiinni, ja avaukset muistetaan erikseen (27.12.2026). */
+  ready: boolean;
   focus: string | null;
   onFocused: () => void;
   children: ReactNode;
 }) {
-  const [open, toggle] = useCollapsible(`lineup-${id}`, defaultOpen);
+  const [open, toggle] = useCollapsible(ready ? `lineup-ready-${id}` : `lineup-${id}`, ready ? false : defaultOpen);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focus !== id) return;

@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.241',
+    date: '27.12.2026',
+    items: [
+      'Valmis peluutus avautuu puhelimella suoraan suunnitelmaan. Valinnat avautuvat yläreunan Valinnat-riviltä, ja Näytä suunnitelma vie takaisin.',
+      'Peluutuksen taulukossa on samat värit kuin kentällä ja pelikellossa: maalivahti keltainen, puolustus sininen, keskikenttä limenvihreä ja hyökkäys punainen.',
+      'Valmiissa peluutuksessa valintojen osiot ovat aluksi kiinni ja otsikossa näkyy, mitä on valittu. Pelaajien lisäys ja muokkaus ovat yhdellä rivillä.',
+    ],
+  },
+  {
     version: '1.1.240',
     date: '27.12.2026',
     items: [
