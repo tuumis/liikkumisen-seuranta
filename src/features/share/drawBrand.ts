@@ -5,7 +5,7 @@
 
 import { clockText } from '../../domain/clock';
 import { HOME_AWAY_LABEL, type GameOutcome } from '../../domain/football';
-import { previewBoxLabel, previewKicker, previewTimeBoxes, type PreviewBox, type PreviewCard } from '../../domain/previewCard';
+import { fieldLabel, previewBoxLabel, previewKicker, previewTimeBoxes, type PreviewBox, type PreviewCard } from '../../domain/previewCard';
 import { isResultList, OUTCOME_WORD, playedCount, resultKindLabel, resultListTitle, type ResultCard } from '../../domain/resultCard';
 import { drawFlag } from '../../ui/flags';
 import { formatDate } from '../../ui/format';
@@ -179,7 +179,7 @@ function title(ctx: Ctx, text: string, y: number, px: number, p: Palette): numbe
 /** Pelirivit (turnauksen ohjelma tai tulokset) ohuin viivoin; `right` piirtää rivin oikean reunan (tulos). */
 function listRows(
   ctx: Ctx,
-  rows: { opponent?: string; logo?: HTMLImageElement; lead?: string; sub: string[]; origin?: Origin }[],
+  rows: { opponent?: string; logo?: HTMLImageElement; lead?: string; sub: string[]; /** Paikkakunnan jälkeen (ennakon koti/vieras ja kenttä, 26.12.2026). */ after?: string[]; origin?: Origin }[],
   top: number,
   rowH: number,
   k: number,
@@ -206,17 +206,25 @@ function listRows(
     const rightW = right ? right(i, cy, rowH) : 0;
     const nw = PAD + maxW() - rightW - nx - Math.round(16 * k);
     const { main, rest } = splitName(r.opponent, 'Vastustaja selviää');
-    const sub = [...rest, ...r.sub, ...(r.origin?.city ? [r.origin.city] : [])];
-    const hasSub = sub.length > 0 || !!r.origin?.country;
-    const n = fitPx(ctx, main, nw, big(p), Math.min(rowH * 0.46, 74 * k), 26);
-    const subPx = Math.round(Math.min(24 * k, rowH * 0.17));
+    const first = [...rest, ...r.sub, ...(r.origin?.city ? [r.origin.city] : [])];
+    const after = r.after ?? [];
+    const all = [...first, ...after];
+    const hasSub = all.length > 0 || !!r.origin?.country;
+    const onePx = Math.round(Math.min(28 * k, rowH * 0.2));
+    // Pitkä rivi kahdelle riville (26.12.2026): yhdellä rivillä teksti kutistui lukukelvottomaksi ja kenttä katkesi pois.
+    ctx.font = small(p, 600)(onePx);
+    const split = first.length > 0 && after.length > 0 && rowH >= 90 && ctx.measureText(spaced(all.join(' · '))).width + (r.origin?.country ? onePx * 2 : 0) > nw;
+    const subPx = split ? Math.round(Math.min(24 * k, rowH * 0.17)) : onePx;
+    const lineH = subPx * (split ? 1.5 : 1.7);
+    const n = fitPx(ctx, main, nw, big(p), Math.min(rowH * (split ? 0.4 : 0.46), 74 * k), 26);
     const capH = n.px * CAP;
-    const blockH = capH + (hasSub ? subPx * 1.7 : 0);
+    const blockH = capH + (hasSub ? lineH * (split ? 2 : 1) : 0);
     const base = cy - blockH / 2 + capH;
     ctx.font = big(p)(n.px);
     ctx.fillStyle = r.opponent ? p.ink : p.soft;
     ctx.fillText(n.text, nx, base);
-    if (hasSub) subLine(ctx, sub, r.origin?.country, undefined, nx, base + subPx * 1.7, subPx, p, nw);
+    if (hasSub) subLine(ctx, split ? first : all, r.origin?.country, undefined, nx, base + lineH, subPx, p, nw);
+    if (split) subLine(ctx, after, undefined, undefined, nx, base + lineH * 2, subPx, p, nw);
   });
   hline(ctx, top + rows.length * rowH, p);
 }
@@ -272,7 +280,9 @@ export function drawBrandPreview(card: PreviewCard, opts: PreviewOptions): HTMLC
           opponent: g.opponent,
           logo: opts.logos.opponents[i],
           lead: g.time ? clockText(g.time) : `${i + 1}.`,
-          sub: [g.internal ? 'Sisäinen' : undefined, opts.homeAway !== false && g.homeAway ? HOME_AWAY_LABEL[g.homeAway] : undefined, g.location].filter((s): s is string => !!s),
+          sub: g.internal ? ['Sisäinen'] : [],
+          // Paikkakunta ensin, sitten koti/vieras ja kenttä: kentän tunnus ennen paikkakuntaa jäi epäselväksi.
+          after: [opts.homeAway !== false && g.homeAway ? HOME_AWAY_LABEL[g.homeAway] : undefined, g.location && !hidden.has('field') ? fieldLabel(g.location) : undefined].filter((s): s is string => !!s),
           origin: origins?.opponents[i],
         })),
         y,

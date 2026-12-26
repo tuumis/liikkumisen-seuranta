@@ -3,7 +3,7 @@
 // Turnaus: nimi, päivä, oma joukkue ja otteluohjelma (kellonaika, vastustaja, lippu, paikka).
 
 import { clockText } from '../../domain/clock';
-import { previewTimeBoxes, previewTitleOf, type PreviewBox, type PreviewCard } from '../../domain/previewCard';
+import { fieldLabel, previewTimeBoxes, previewTitleOf, type PreviewBox, type PreviewCard } from '../../domain/previewCard';
 import { HOME_AWAY_LABEL } from '../../domain/football';
 import { commentLayout, dateLabelOf, drawComment, drawLogo, drawMatchup, drawOrigin, fit, heavyOf, homeAwayTags, infoBoxes, levelBadges, nameFont, PAD, placeBox, rr, setup, spaced, W, wrap, type DrawOptions } from './drawResult';
 
@@ -123,7 +123,7 @@ export function drawPreviewCard(card: PreviewCard, opts: PreviewOptions): HTMLCa
         const o = origins?.opponents[k];
         // Kentän vieressä koti/vieras (18.11.2026).
         const ha = opts.homeAway !== false && g.homeAway ? HOME_AWAY_LABEL[g.homeAway] : undefined;
-        const extra = [g.internal ? 'Sisäinen' : undefined, ha, g.location].filter(Boolean).join(' · ');
+        const extra = [g.internal ? 'Sisäinen' : undefined, ha, g.location && !hidden.has('field') ? fieldLabel(g.location) : undefined].filter(Boolean).join(' · ');
         const hasSub = !!(o?.country || o?.city || extra);
         ctx.fillText(name, tx, hasSub ? top + rowH / 2 - 2 : top + rowH / 2 + namePx * 0.35);
         const subPx = Math.round(Math.min(29, rowH * 0.21));

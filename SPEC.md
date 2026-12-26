@@ -2379,3 +2379,6 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Jokainen peli omassa kortissaan (`FixtureSheet`): Peli N, Koti/Vieras ja poisto; aika ja kenttä; vastustaja koko leveydellä. Seuran sisäinen leveässä kortissa ylärivillä, kapeassa viimeisenä.
   - `TeamNameFields` `compact` jakaa kentät oman leveytensä (`@container`) eikä ikkunan leveyden mukaan: kapeassa seura omalla rivillään. Koskee myös tuloslomakkeen pelejä.
   - Koti/vieras-valikko (`HomeAwaySelect`) poistui, tilalla pienet Koti ja Vieras -painikkeet myös turnauksen tuloslomakkeella.
+- **26.12.2026 (1.1.239): Pelin kenttä ennakkokuvassa selkeämmin.** Käyttäjän toive: "C A2 · Turku" jäi epäselväksi.
+  - Rivin järjestys on lippu, ryhmä, paikkakunta, koti/vieras ja kenttä. Pelkän tunnuksen eteen tulee "Kenttä:" (`fieldLabel`); nimi, josta kenttä jo selviää (Kenttä 2, Harjun halli), näytetään sellaisenaan. Koskee kaikkia tyylejä ja videota.
+  - Kentät voi piilottaa: Tiedot kuvassa (ennen Laatikot kuvassa) → Pelien kentät. Valinta näkyy vain, kun peleillä on omia kenttiä, ja muistetaan laitteella muiden tietojen tapaan. Brändi-tyylin pientä riviä suurennettiin hieman, ja liian pitkä rivi jaetaan kahdelle riville, ettei kenttä katkea pois.

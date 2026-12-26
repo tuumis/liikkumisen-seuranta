@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availableBoxes, previewCard, previewKicker, previewTimeBoxes } from './previewCard';
+import { availableBoxes, fieldLabel, previewCard, previewKicker, previewTimeBoxes } from './previewCard';
 import type { Fixture } from './types';
 
 const fx = (f: Partial<Fixture>): Fixture => ({ plannedSessionId: 'p1', updatedAt: '2026-11-14T10:00:00.000Z', updatedBy: 'd', ...f }) as Fixture;
@@ -75,5 +75,26 @@ describe('harjoituspelin ennakko (17.11.2026)', () => {
     expect(c.games).toEqual([{}]);
     expect(availableBoxes(c)).toEqual([]);
     expect(previewCard({ activityTypeId: 't:football_friendly', date: '2026-11-25', startTime: '23:30', durationMin: 60 }, undefined).end).toBeUndefined();
+  });
+});
+
+describe('pelien kentät kuvassa (26.12.2026)', () => {
+  it('pelkkä kentän tunnus saa otsikon, selkeä nimi näytetään sellaisenaan', () => {
+    expect(fieldLabel('C A2')).toBe('Kenttä: C A2');
+    expect(fieldLabel('1')).toBe('Kenttä: 1');
+    expect(fieldLabel('Kenttä 2')).toBe('Kenttä 2');
+    expect(fieldLabel('Harjun halli')).toBe('Harjun halli');
+  });
+
+  it('valinta tarjotaan vain, kun peleillä on omia kenttiä, eikä se tee aikalaatikkoa', () => {
+    const plan = { activityTypeId: 't:football_tournament', date: '2026-12-28' };
+    const c = previewCard(plan, fx({ location: 'Messukeskus', games: [{ opponent: 'A', time: '10:30', location: 'C A2' }, { opponent: 'B', time: '13:00', location: 'C A1' }] }));
+    expect(availableBoxes(c)).toContain('field');
+    expect(previewTimeBoxes(c).map(([l]) => l)).toEqual(['Paikalla', '1. peli', 'Pelit']);
+    // Yhteinen kenttä ilman tapahtuman paikkaa siirtyy Paikka-kohtaan otsikkoineen eikä toistu riveillä.
+    const same = previewCard(plan, fx({ games: [{ opponent: 'A', location: 'C A2' }, { opponent: 'B', location: 'C A2' }] }));
+    expect(same.location).toBe('Kenttä: C A2');
+    expect(same.games.map((g) => g.location)).toEqual([undefined, undefined]);
+    expect(availableBoxes(same)).not.toContain('field');
   });
 });

@@ -163,8 +163,8 @@ export function PreviewShareSheet({ planId, onClose }: { planId: UUID | null; on
       {data === null && <p className="text-sm text-slate-600">Tapahtumaa ei löytynyt.</p>}
       {card && boxes.length > 0 && (
         <div>
-          <div className="mb-1.5 text-sm font-medium text-slate-700">Laatikot kuvassa</div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Laatikot kuvassa">
+          <div className="mb-1.5 text-sm font-medium text-slate-700">Tiedot kuvassa</div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Tiedot kuvassa">
             {boxes.map((b) => (
               <ToggleChip key={b} on={!hidden.has(b)} onChange={(on) => setHidden(b, !on)}>
                 {previewBoxLabel(b, card)}

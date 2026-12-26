@@ -40,18 +40,28 @@ export interface PreviewCard {
 }
 
 /** Ennakkokuvan laatikot, jotka käyttäjä voi piilottaa (17.11.2026). */
-export type PreviewBox = 'arrival' | 'kickoff' | 'end' | 'games' | 'place';
-export const PREVIEW_BOXES: readonly PreviewBox[] = ['arrival', 'kickoff', 'end', 'games', 'place'];
+export type PreviewBox = 'arrival' | 'kickoff' | 'end' | 'games' | 'place' | 'field';
+/** 'field' (26.12.2026) = otteluohjelman pelien kentät; ei oma laatikko vaan osa pelin riviä. */
+export const PREVIEW_BOXES: readonly PreviewBox[] = ['arrival', 'kickoff', 'end', 'games', 'place', 'field'];
+
+/**
+ * Pelin kenttä kuvan riville (26.12.2026): pelkkä tunnus ("C A2") jäi epäselväksi, joten sen eteen tulee "Kenttä:".
+ * Nimi, josta kenttä jo selviää ("Kenttä 2", "Harjun halli"), näytetään sellaisenaan.
+ */
+export function fieldLabel(location: string): string {
+  return /kentt|halli|nurmi|areena|arena|stadion|puisto|keskus/i.test(location) ? location : `Kenttä: ${location}`;
+}
 
 export function previewBoxLabel(box: PreviewBox, card: Pick<PreviewCard, 'kind'>): string {
   if (box === 'kickoff') return card.kind === 'tournament' ? '1. peli' : card.kind === 'friendly' ? 'Alkaa' : 'Peli alkaa';
+  if (box === 'field') return 'Pelien kentät';
   return box === 'arrival' ? 'Paikalla' : box === 'end' ? 'Päättyy' : box === 'games' ? 'Pelit' : 'Paikka';
 }
 
 /** Laatikot, joille kortilla on tieto (vain nämä tarjotaan valittaviksi). */
 export function availableBoxes(card: PreviewCard): PreviewBox[] {
   return PREVIEW_BOXES.filter((b) =>
-    b === 'arrival' ? !!card.arrival : b === 'kickoff' ? !!card.kickoff : b === 'end' ? !!card.end : b === 'games' ? card.kind === 'tournament' && card.games.length > 0 : !!card.location,
+    b === 'arrival' ? !!card.arrival : b === 'kickoff' ? !!card.kickoff : b === 'end' ? !!card.end : b === 'games' ? card.kind === 'tournament' && card.games.length > 0 : b === 'field' ? card.games.some((g) => !!g.location) : !!card.location,
   );
 }
 
@@ -60,7 +70,7 @@ export function availableBoxes(card: PreviewCard): PreviewBox[] {
 export function previewTimeBoxes(card: PreviewCard, hidden: ReadonlySet<PreviewBox> = new Set()): [string, string][] {
   const out: [string, string][] = [];
   for (const b of availableBoxes(card)) {
-    if (hidden.has(b) || b === 'place') continue;
+    if (hidden.has(b) || b === 'place' || b === 'field') continue;
     out.push([previewBoxLabel(b, card), b === 'arrival' ? clockText(card.arrival!) : b === 'kickoff' ? clockText(card.kickoff!) : b === 'end' ? clockText(card.end!) : String(card.games.length)]);
   }
   return out;
@@ -131,7 +141,8 @@ export function previewCard(
   const arrival = timed ? tournamentStart(f?.games ?? [], f?.warmupMin) : plan.startTime;
   // Paikka: tapahtuman paikka tai, jos kaikki pelit ovat samassa paikassa, se.
   const places = new Set(games.map((g) => g.location).filter(Boolean));
-  const location = base.location ?? (places.size === 1 ? [...places][0] : undefined);
+  const shared = base.location ?? (places.size === 1 ? [...places][0] : undefined);
+  const location = base.location ?? (shared && fieldLabel(shared));
   return {
     kind: 'tournament',
     ...base,
@@ -139,7 +150,7 @@ export function previewCard(
     ...(timed ? { kickoff: timed } : {}),
     ...(arrival ? { arrival } : {}),
     // Yhteinen paikka näytetään kerran; pelirivillä vain poikkeava paikka.
-    games: games.length ? games.map(({ location: l, ...g }) => (l && l !== location ? { ...g, location: l } : g)) : Array.from({ length: Math.min(12, Math.max(0, f?.gamesCount ?? 0)) }, () => ({})),
+    games: games.length ? games.map(({ location: l, ...g }) => (l && l !== shared ? { ...g, location: l } : g)) : Array.from({ length: Math.min(12, Math.max(0, f?.gamesCount ?? 0)) }, () => ({})),
   };
 }
 
