@@ -2368,3 +2368,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
 - **25.12.2026 (1.1.236): Emoji on kuvatyylin oletus.** Käyttäjän toive. Koskee kaikkia laitteita, joilla ei ole omaa valintaa, myös jo käytössä olevia; muu valittu tyyli säilyy. Emoji on valitsimessa ensimmäisenä.
   - Aiemmin Kaksivärisen valinta poisti tallennetun arvon, joten sen valinnutta ei voi erottaa valitsemattomasta. Nyt myös oletuksen valinta tallennetaan (`setArtStyle`).
   - Kaikki alkusivun ja asennusikkunan kuvat otettu uudelleen (`npm run shots`).
+- **26.12.2026 (1.1.237): Suunnitellun kerran poisto kahdella painalluksella.** Käyttäjän toive; ennen polku oli ✕ → Muut toiminnot → vieritys → Poista kokonaan.
+  - **Poista kerta** on suoraan syiden alla (`SkipReasons` `onRemove`): Viikon ✕-paneelissa, Kuittaa kerrat -listassa ja Jalkapallo-kalenterin Ei pelattu -valinnassa. Ei vahvistusta, Kumoa palauttaa. Päivän riville ei lisätä omaa poistopainiketta (tila ja vahinkopainallukset).
+  - Teksti kertoo eron: syyn valinta jättää merkinnän näkyviin, poisto hävittää kerran eikä vaikuta toteutumaan.
+  - Tuleva kerta: "jää väliin" ja "Miksi jää väliin?".
+  - Kumoaminen palauttaa kerran myös viikkorytmin seuraajaksi, jos sitä ei ollut muutettu (`restorePlanned` `overridden`). Aiemmin poisto ja kumoaminen jättivät merkinnän muutettu tälle kerralle.

@@ -51,6 +51,21 @@ export function usePlanActions(onOpenSession: (s: Session) => void, onConfirmed?
     });
   }
 
+  /**
+   * Poista kerta kokonaan (26.12.2026): ei vahvistuskysymystä, koska Kumoa palauttaa kerran ennalleen (SPEC 16).
+   * Palauttaa false, jos poisto ei onnistunut (esim. kerta ehdittiin kuitata toisella laitteella).
+   */
+  async function remove(plan: PlannedSession, name: string): Promise<boolean> {
+    try {
+      await repo.deletePlanned(plan.id);
+      toast(`Poistettu: ${name} ${dayLabel(plan.date)}`, { label: 'Kumoa', run: () => repo.restorePlanned(plan.id, !!plan.overridden) });
+      return true;
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+      return false;
+    }
+  }
+
   async function reopen(plan: PlannedSession) {
     await repo.reopenPlanned(plan.id);
   }
@@ -85,5 +100,5 @@ export function usePlanActions(onOpenSession: (s: Session) => void, onConfirmed?
     }
   }
 
-  return { confirm, skip, reopen, confirmAll, confirmDay };
+  return { confirm, skip, remove, reopen, confirmAll, confirmDay };
 }

@@ -1,7 +1,7 @@
 // "Kuittaa kerrat" (SPEC 12; aiemmin Käy viikko läpi): kaikki kuittaamattomat (open, päivä < tänään, sekä tämän päivän
 // jo päättyneet) ja viimeisten päivien vahvistamaton arkiliikunta päivittäin (25.12.2026). Päivän otsikon ✓ kuittaa
 // koko päivän; pelit ja turnaukset kuitataan omilta riveiltään tuloksen takia. Rivillä ✓ kuten suunniteltu, ✗ ei tehty →
-// valinnainen syy, ✎ kuittaa tiedoilla (24.11.2026). Ilmoituksesta avattaessa päättyneen kerran lomake on auki.
+// valinnainen syy tai kerran poisto (26.12.2026), ✎ kuittaa tiedoilla (24.11.2026). Ilmoituksesta avattaessa päättyneen kerran lomake on auki.
 
 import { clockText } from '../../domain/clock';
 import { TypeGlyph } from '../../ui/TypeGlyph';
@@ -232,7 +232,7 @@ function ReviewRow({
       {mode === 'skip' && (
         <div className="mt-2">
           <div className="mb-1 text-xs text-slate-600">Syy (valinnainen)</div>
-          <SkipReasons onPick={(r, note) => actions.skip(plan, r, note)} onCancel={() => setMode('idle')} />
+          <SkipReasons onPick={(r, note) => actions.skip(plan, r, note)} onCancel={() => setMode('idle')} onRemove={() => void actions.remove(plan, plan.label ?? type?.name ?? 'suunnitelma')} />
         </div>
       )}
       {mode === 'edit' && (

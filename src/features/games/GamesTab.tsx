@@ -25,6 +25,7 @@ import { monthAfterRollover } from '../../domain/dayRollover';
 import { FootballPanel } from '../football/FootballPanel';
 import { GamesView } from '../football/GamesView';
 import { SkipReasons } from '../review/SkipReasons';
+import { usePlanActions } from '../review/usePlanActions';
 import { GameClock, LineupView, PlayersPanel, TacticsBoard } from './lazyPanels';
 import { useLineupIds } from './lineupShared';
 import { FixtureSheet, fixtureKindOf, type FixtureDraft, type FixtureKind } from './FixtureSheet';
@@ -255,6 +256,7 @@ function CalendarView({ profile, onEdit, onAdd }: { profile: Profile; onEdit: (e
   const lineupIds = useLineupIds(profile);
   const [lineupOf, setLineupOf] = useState<FixtureEntry | null>(null);
   const [clockOf, setClockOf] = useState<FixtureEntry | null>(null);
+  const { remove: removePlan } = usePlanActions(setPanel);
   const teamById = useMemo(() => new Map((teams ?? []).map((t) => [t.id, t])), [teams]);
   const typeMap = useMemo(() => new Map<string, ActivityType>((types ?? []).map((t) => [t.id, t])), [types]);
   const gameHistory = useGameRows(profile.id);
@@ -306,6 +308,8 @@ function CalendarView({ profile, onEdit, onAdd }: { profile: Profile; onEdit: (e
                           toast('Merkitty pelaamattomaksi');
                         }}
                         onCancel={() => setSkipping(null)}
+                        onRemove={() => void removePlan(e.plan, e.plan.label ?? typeMap.get(e.plan.activityTypeId)?.name ?? 'peli').then(() => setSkipping(null))}
+                        removeHint="Poistettu peli häviää kokonaan myös pelikalenterista eikä vaikuta toteutumaan."
                       />
                     </div>
                   ) : (

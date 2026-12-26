@@ -6,8 +6,19 @@ import { SKIP_REASON_LABEL } from '../../ui/labels';
 /**
  * Ohituksen syyn valinta; "Ilman syytä" ohittaa valinnaisen syyn. "Loma" tulee lomajaksoista, ei valita käsin.
  * Vapaa kommentti (24.11.2026, käyttäjän toive): kirjoitetaan ennen syyn valintaa ja tallentuu sen mukana.
+ * `onRemove` (26.12.2026): kerran poisto kokonaan suoraan syiden alta; `removeHint` kertoo eron väliin jäämiseen.
  */
-export function SkipReasons({ onPick, onCancel }: { onPick: (r?: SkipReason, note?: string) => void; onCancel?: () => void }) {
+export function SkipReasons({
+  onPick,
+  onCancel,
+  onRemove,
+  removeHint = 'Poistettu kerta häviää kokonaan eikä vaikuta toteutumaan.',
+}: {
+  onPick: (r?: SkipReason, note?: string) => void;
+  onCancel?: () => void;
+  onRemove?: () => void;
+  removeHint?: string;
+}) {
   const [note, setNote] = useState('');
   const pick = (r?: SkipReason) => onPick(r, note.trim() || undefined);
   return (
@@ -18,7 +29,7 @@ export function SkipReasons({ onPick, onCancel }: { onPick: (r?: SkipReason, not
       onChange={(e) => setNote(e.target.value)}
       maxLength={200}
       placeholder="Kommentti (valinnainen), esim. kipeä kurkku"
-      aria-label="Kommentti: miksi kerta jäi väliin"
+      aria-label="Kommentti väliin jäämisestä"
     />
     <div className="flex flex-wrap gap-2">
       {(Object.keys(SKIP_REASON_LABEL) as SkipReason[]).filter((r) => r !== 'holiday').map((r) => (
@@ -44,6 +55,18 @@ export function SkipReasons({ onPick, onCancel }: { onPick: (r?: SkipReason, not
         </button>
       )}
     </div>
+    {onRemove && (
+      <div className="border-t border-[var(--line)] pt-3">
+        <button
+          type="button"
+          onClick={onRemove}
+          className="press min-h-11 w-full rounded-xl bg-[var(--surface-raised)] px-4 text-sm font-semibold text-red-700 shadow-xs ring-1 ring-red-200 hover:bg-red-50"
+        >
+          Poista kerta
+        </button>
+        <p className="mt-1.5 text-xs text-slate-500">{removeHint}</p>
+      </div>
+    )}
     </div>
   );
 }

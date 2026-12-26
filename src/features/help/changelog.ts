@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.237',
+    date: '26.12.2026',
+    items: [
+      'Suunnitellun kerran poisto on nyt lyhyempi: paina kerran ✕-painiketta ja valitse Poista kerta. Sama onnistuu myös Kuittaa kerrat -listasta ja tulosta odottavasta pelistä (Ei pelattu). Kumoa palauttaa kerran.',
+      'Tulevan kerran ✕ kysyy nyt, miksi kerta jää väliin, eikä puhu jo menneestä.',
+    ],
+  },
+  {
     version: '1.1.236',
     date: '25.12.2026',
     items: [

@@ -317,6 +317,25 @@ describe('suunnitellun kerran poisto kokonaan', () => {
     expect(await dates()).toContain('2026-11-12');
   });
 
+  it('kumoa palauttaa muuttamattoman kerran muuttamattomana ja muutetun muutettuna', async () => {
+    const item = await repo.createTemplateItem('p1', tueThu(), WED);
+    await repo.ensurePlanned('p1', defaultPlanningThrough(WED), WED);
+    const id = plannedSessionId(item.id, '2026-11-12');
+    const before = (await db.plannedSessions.get(id))!;
+    expect(before.overridden).toBeFalsy();
+    await repo.deletePlanned(id);
+    await repo.restorePlanned(id, !!before.overridden);
+    expect((await db.plannedSessions.get(id))!.overridden).toBeFalsy();
+    // Muuttamaton kerta seuraa taas viikkorytmiä.
+    await repo.updateTemplateItem(item.id, tueThu({ durationMin: 75 }), WED);
+    expect((await db.plannedSessions.get(id))!.durationMin).toBe(75);
+
+    await repo.updatePlannedOccurrence(id, { durationMin: 40 });
+    await repo.deletePlanned(id);
+    await repo.restorePlanned(id, true);
+    expect(await db.plannedSessions.get(id)).toMatchObject({ overridden: true, durationMin: 40 });
+  });
+
   it('kuitattua kertaa ei poisteta; pelikalenterin tiedot poistuvat kerran mukana', async () => {
     const item = await repo.createTemplateItem('p1', tueThu(), MON);
     await repo.ensurePlanned('p1', defaultPlanningThrough(MON), MON);

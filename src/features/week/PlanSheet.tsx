@@ -80,7 +80,6 @@ export function PlanSheet({
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
   const [error, setError] = useState<string>();
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [skipOnly, setSkipOnly] = useState(skipMode);
   // Lähtö kotoa (1.1.214), kun profiilissa on unen seuranta tai kerralla on jo lähtöaika (1.1.218).
   const sleepOn = useLiveQuery(async () => (plan ? !!(await repo.listProfiles({ includeArchived: true })).find((p) => p.id === plan.profileId)?.sleep : false), [plan?.profileId]);
@@ -95,7 +94,6 @@ export function PlanSheet({
     setEditing(false);
     setDetails(false);
     setError(undefined);
-    setConfirmDelete(false);
     setSkipOnly(skipMode);
   }, [plan, skipMode]);
   if (!plan) return null;
@@ -107,17 +105,11 @@ export function PlanSheet({
   };
 
   async function remove() {
-    // Ei vahvistuskysymystä: poisto on kumottavissa ilmoituksen "Kumoa"-painikkeella (SPEC 16).
-    try {
-      const id = plan!.id;
-      await repo.deletePlanned(id);
-      onClose();
-      toast(`Poistettu: ${type?.name ?? 'suunnitelma'} ${dayLabel(plan!.date)}`, { label: 'Kumoa', run: () => repo.restorePlanned(id) });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
+    if (await actions.remove(plan!, title)) onClose();
   }
 
+  const title = plan.label ?? type?.name ?? 'Suunnitelma';
+  const removeHint = `Poistettu kerta häviää kokonaan eikä vaikuta toteutumaan.${plan.templateItemId ? ' Viikkorytmi ja muut viikot pysyvät ennallaan.' : fixture ? ' Se poistuu myös pelikalenterista.' : ''}`;
   const canRepeat = !plan.templateItemId && !onEditFixture && !fixture && !type?.usesPlayedMinutes;
 
   async function saveOccurrence() {
@@ -133,26 +125,24 @@ export function PlanSheet({
     }
   }
 
-  const title = plan.label ?? type?.name ?? 'Suunnitelma';
   if (skipOnly && plan.status === 'open')
     return (
-      <Sheet open onClose={onClose} title={`${title} · ei tehty`} icon={type && <TypeGlyph t={type} />}>
+      <Sheet open onClose={onClose} title={`${title} · ${future ? 'jää väliin' : 'ei tehty'}`} icon={type && <TypeGlyph t={type} />}>
         <div className="space-y-4">
           <p className="text-sm text-slate-700">
             Suunniteltu {dayLabel(plan.date)}
             {plan.startTime && ` klo ${clockText(plan.startTime)}`}
             {plan.departTime && `, ${departText(plan.departTime)}`} · <strong>{plan.durationMin} min</strong>
           </p>
-          {error && <p className="text-sm text-red-700">{error}</p>}
           <div>
-            <div className="mb-1 text-sm font-medium text-slate-700">Miksi jäi väliin? (valinnainen)</div>
-            <SkipReasons onPick={(r, note) => void run(() => actions.skip(plan, r, note))()} />
-            <p className="mt-1.5 text-xs text-slate-500">
-              Valinta kuittaa kerran ei tehdyksi. Merkintä jää näkyviin, ja sen voi palauttaa avoimeksi.
+            <div className="text-sm font-medium text-slate-700">{future ? 'Miksi jää väliin?' : 'Miksi jäi väliin?'} (valinnainen)</div>
+            <p className="mb-2 text-xs text-slate-500">
+              Valinta merkitsee kerran ei tehdyksi. Merkintä jää näkyviin, ja sen voi palauttaa avoimeksi.
             </p>
+            <SkipReasons onPick={(r, note) => void run(() => actions.skip(plan, r, note))()} onRemove={() => void remove()} removeHint={removeHint} />
           </div>
           <button type="button" className="press w-full rounded-xl px-1 py-2 text-left text-sm font-medium text-green-800" onClick={() => setSkipOnly(false)}>
-            Muut toiminnot (kuittaus tehdyksi, muutos, poisto)
+            Muut toiminnot ({future ? 'muutos' : 'kuittaus tehdyksi, muutos'})
           </button>
         </div>
       </Sheet>
@@ -311,7 +301,7 @@ export function PlanSheet({
 
         {plan.status === 'open' ? (
           <div>
-            <div className="mb-1 text-sm font-medium text-slate-700">Ei tehty, syy (valinnainen)</div>
+            <div className="mb-1 text-sm font-medium text-slate-700">{future ? 'Jää väliin' : 'Ei tehty'}, syy (valinnainen)</div>
             <SkipReasons onPick={(r, note) => void run(() => actions.skip(plan, r, note))()} />
             {future && <p className="mt-1 text-xs text-slate-500">Tuleva kerta kuitataan tehdyksi sen päivänä tai myöhemmin; peruuntumisen voi merkitä jo nyt.</p>}
           </div>
@@ -323,26 +313,14 @@ export function PlanSheet({
 
         {plan.status !== 'done' && (
           <div className="border-t border-slate-200 pt-4">
-            {confirmDelete && (
-              <p className="mb-2 text-sm text-slate-700">
-                Poistetaanko tämä kerta kokonaan? Se ei näy viikolla eikä suunnitelman toteutumassa{plan.templateItemId ? '. Viikkorytmi ja muut viikot pysyvät ennallaan' : ''}.
-              </p>
-            )}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => void remove()}
-                className={`press min-h-11 flex-1 rounded-xl px-4 text-sm font-semibold ${confirmDelete ? 'bg-red-700 text-white hover:bg-red-800' : 'bg-[var(--surface-raised)] text-red-700 shadow-xs ring-1 ring-red-200 hover:bg-red-50'}`}
-              >
-                {confirmDelete ? 'Vahvista poisto' : 'Poista kokonaan'}
-              </button>
-              {confirmDelete && (
-                <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
-                  Peruuta
-                </Button>
-              )}
-            </div>
-            {!confirmDelete && <p className="mt-1.5 text-xs text-slate-500">Yleensä riittää "Ei tehty", jolloin merkintä jää näkyviin. Poista vain, jos kertaa ei pitänyt olla lainkaan.</p>}
+            <button
+              type="button"
+              onClick={() => void remove()}
+              className="press min-h-11 w-full rounded-xl bg-[var(--surface-raised)] px-4 text-sm font-semibold text-red-700 shadow-xs ring-1 ring-red-200 hover:bg-red-50"
+            >
+              Poista kerta
+            </button>
+            <p className="mt-1.5 text-xs text-slate-500">{removeHint}</p>
           </div>
         )}
       </div>

@@ -2873,12 +2873,14 @@ export function createRepositories(db: AppDB = defaultDb) {
     await db.calendarNotes.put(next);
   }
 
-  async function restorePlanned(planId: UUID): Promise<void> {
+  async function restorePlanned(planId: UUID, overridden = true): Promise<void> {
     await db.transaction('rw', [db.plannedSessions, db.fixtures, db.meta], async () => {
       const plan = await db.plannedSessions.get(planId);
       if (!plan?.deletedAt) return;
       const next = await stamp({ ...plan });
       delete next.deletedAt;
+      // Poisto merkitsi kerran muutetuksi; muuttamaton kerta palaa muuttamattomaksi (26.12.2026).
+      if (!overridden) delete next.overridden;
       await db.plannedSessions.put(next);
       const f = await db.fixtures.get(planId);
       if (f?.deletedAt) {
