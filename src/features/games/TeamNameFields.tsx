@@ -131,7 +131,8 @@ export function TeamNameFields({
     <label className={`block min-w-0 ${extra}`}>
       {!compact && <span className="mb-1 block text-xs font-semibold text-slate-600">{text}</span>}
       <input
-        className={inputClass}
+        // Tiiviissä rivissä selaimen luettelonuoli veisi tilaa tekstiltä; ehdotukset aukeavat silti kirjoittaessa.
+        className={`${inputClass} ${compact ? '[&::-webkit-calendar-picker-indicator]:hidden!' : ''}`}
         value={parts[key] ?? ''}
         onChange={(e) => set({ [key]: e.target.value })}
         maxLength={max}
@@ -152,17 +153,20 @@ export function TeamNameFields({
   const known = (parts.club.trim() && suggestions?.squads.get(k)) || [];
   const current = squadKey(parts);
   const chips = compact && (parts.group || parts.age) ? [] : known.slice(0, compact ? 6 : 12);
+  // Tiiviin rivin jako kentän omasta leveydestä (26.12.2026): kapeassa kortissa seura omalle rivilleen, ettei nimi katkea.
   const fields = (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-end gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
-      {field('club', 'Seura', compact ? 'Seura, esim. FC Honka' : 'esim. FC Honka', 40, suggestions?.clubOptions, 'col-span-2 sm:col-span-1')}
+    <div
+      className={`grid items-end gap-2 ${compact ? 'grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @md:grid-cols-[minmax(0,1.9fr)_minmax(0,1.35fr)_minmax(0,0.95fr)]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)]'}`}
+    >
+      {field('club', 'Seura', compact ? 'Vastustajan seura' : 'esim. FC Honka', 40, suggestions?.clubOptions, compact ? 'col-span-2 @md:col-span-1' : 'col-span-2 sm:col-span-1')}
       {field('group', 'Ryhmä', compact ? 'Ryhmä' : 'esim. Musta', 30, suggestions?.groups.get(k))}
       {/* Lyhyt otsikko: pitkä "Ikäluokka (syntymävuosi)" rivittyi ja laski kentän muita alemmas (17.11.2026). */}
-      {field('age', 'Ikäluokka', compact ? 'Syntymävuosi' : 'syntymävuosi, esim. 2018', 12, suggestions?.ages.get(k))}
+      {field('age', 'Ikäluokka', compact ? 'Ikäluokka' : 'syntymävuosi, esim. 2018', 12, suggestions?.ages.get(k))}
     </div>
   );
-  if (!chips.length) return fields;
+  if (!chips.length) return compact ? <div className="@container">{fields}</div> : fields;
   return (
-    <div>
+    <div className={compact ? '@container' : undefined}>
       {fields}
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label={`${label}: seuran ryhmät`}>
         {!compact && <span className="text-xs text-slate-500">Ryhmät:</span>}

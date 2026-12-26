@@ -281,6 +281,15 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   }
   const change = (patch: Partial<Settings>) => void recompute({ ...current, ...patch });
 
+  /** Kaikki pelaajat mukaan tai kaikki pois yhdellä painalluksella (26.12.2026); painotukset ja lukitukset säilyvät. */
+  async function selectPlayers(ids: UUID[], text: string) {
+    if (locked) return lockedNote();
+    const prev = lineup;
+    const before = current;
+    await recompute({ ...current, present: ids, left: undefined });
+    toast(text, { label: 'Kumoa', run: () => void (prev ? repo.saveLineup(prev) : recompute(before)) });
+  }
+
   /** Pohjaksi aiempi peluutus: pelaajat (jotka yhä joukkueessa), painotukset, vaihtoväli, muodostelma ja valinnat. */
   async function applyTemplate(t: Lineup, label: string) {
     const ids = new Set((players ?? []).map((p) => p.id));
@@ -635,6 +644,27 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
               )}
 
               <PanelSection id="players" title="Pelaajat" summary={railById.players.summary} icon={railById.players.icon} focus={focusSection} onFocused={() => setFocusSection(null)}>
+                {/* Aina samassa kohdassa, ettei rivi hypi valintojen mukana. Ei kesken pelipäivän: silloin pois otettu merkitään lähteneeksi. */}
+                {!midDayNow && !locked && players.length > 1 && (
+                  <div className="mb-2 flex flex-wrap gap-x-4">
+                    <button
+                      type="button"
+                      disabled={presentPlayers.length === 0}
+                      onClick={() => void selectPlayers([], 'Kaikki valinnat poistettu')}
+                      className="press hit min-h-8 text-xs font-semibold text-green-800 hover:underline disabled:opacity-40 disabled:no-underline"
+                    >
+                      Poista valinnat
+                    </button>
+                    <button
+                      type="button"
+                      disabled={presentPlayers.length === players.length}
+                      onClick={() => void selectPlayers(players.map((p) => p.id), 'Kaikki pelaajat valittu')}
+                      className="press hit min-h-8 text-xs font-semibold text-green-800 hover:underline disabled:opacity-40 disabled:no-underline"
+                    >
+                      Valitse kaikki
+                    </button>
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-1.5">
                   {players.map((p) => (
                     <ToggleChip

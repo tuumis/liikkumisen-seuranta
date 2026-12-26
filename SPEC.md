@@ -2373,3 +2373,9 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Teksti kertoo eron: syyn valinta jättää merkinnän näkyviin, poisto hävittää kerran eikä vaikuta toteutumaan.
   - Tuleva kerta: "jää väliin" ja "Miksi jää väliin?".
   - Kumoaminen palauttaa kerran myös viikkorytmin seuraajaksi, jos sitä ei ollut muutettu (`restorePlanned` `overridden`). Aiemmin poisto ja kumoaminen jättivät merkinnän muutettu tälle kerralle.
+- **26.12.2026 (1.1.238): Peluutuksen pelaajavalinnat kerralla.** Käyttäjän toive: kaikki ovat oletuksena mukana, ja isossa joukkueessa pois ottaminen vaati napautuksen jokaisesta. Pelaajat-osion alussa Poista valinnat ja Valitse kaikki (`LineupView` `selectPlayers`), molemmissa Kumoa.
+  - Pelaajakohtaiset painotukset ja lukitukset säilyvät ja ovat voimassa taas, kun pelaaja valitaan. Painikkeita ei näytetä lukitussa suunnitelmassa eikä pelipäivän ollessa käynnissä.
+- **26.12.2026 (1.1.238): Turnauksen otteluohjelma kortteina.** Käyttäjän kuva: ikäluokka, ryhmä ja koti/vieras katkesivat kapeissa kentissä, eivätkä pelit erottuneet toisistaan.
+  - Jokainen peli omassa kortissaan (`FixtureSheet`): Peli N, Koti/Vieras ja poisto; aika ja kenttä; vastustaja koko leveydellä. Seuran sisäinen leveässä kortissa ylärivillä, kapeassa viimeisenä.
+  - `TeamNameFields` `compact` jakaa kentät oman leveytensä (`@container`) eikä ikkunan leveyden mukaan: kapeassa seura omalla rivillään. Koskee myös tuloslomakkeen pelejä.
+  - Koti/vieras-valikko (`HomeAwaySelect`) poistui, tilalla pienet Koti ja Vieras -painikkeet myös turnauksen tuloslomakkeella.

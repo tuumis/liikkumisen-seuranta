@@ -8,7 +8,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import type { ActivityType, FieldPosition, FocusTag, GameFormat, GameLevel, GameResult, HomeAway, IntensityPreset, PlayedState, Session } from '../../domain/types';
 import { CONFIRM_INTENSITY } from '../review/ConfirmForm';
 import { TermInfo } from '../../ui/glossary';
-import { HomeAwayChips, HomeAwaySelect } from '../games/HomeAway';
+import { HomeAwayChips } from '../games/HomeAway';
 import { DEFAULT_GAME_WARMUP_MIN, DEFAULT_PLAY_SHARE } from '../../domain/intensity';
 import { goalsLabel } from '../../ui/labels';
 import { GAME_FORMATS, isClubTraining, withTrainingSelf, LEVEL_LABEL, POSITION_LABEL, POSITIONS } from '../../domain/football';
@@ -676,13 +676,14 @@ export function FootballPanel({ session, type, onClose, noteFirst = false }: { s
                   label={`Peli ${i + 1}: vastustaja`}
                   onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, opponent: v } : x)))}
                 />
-                <HomeAwaySelect
-                  value={g.homeAway ?? ''}
-                  label={`Peli ${i + 1}: koti vai vieras`}
-                  onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, homeAway: v } : x)))}
-                />
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <ToggleChip on={isInternal(g)} onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, internal: v } : x)))}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <HomeAwayChips
+                    compact
+                    value={g.homeAway ?? ''}
+                    label={`Peli ${i + 1}: koti vai vieras`}
+                    onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, homeAway: v } : x)))}
+                  />
+                  <ToggleChip compact on={isInternal(g)} onChange={(v) => setGames((cur) => cur.map((x, j) => (j === i ? { ...x, internal: v } : x)))}>
                     Seuran sisäinen
                   </ToggleChip>
                   {isInternal(g) && <span className="text-xs text-slate-500">Aika lasketaan, ei tuloksissa eikä tilastoissa</span>}

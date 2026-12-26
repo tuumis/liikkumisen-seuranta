@@ -10,7 +10,7 @@ import { isISODate } from '../../domain/dates';
 import { GAME_FORMATS, LEVEL_LABEL } from '../../domain/football';
 import { ARRIVAL_LEAD_MIN, DEFAULT_COOLDOWN_MIN, DEFAULT_WARMUP_MIN, defaultGameLength, firstGameMin, gameDaySchedule, sortGamesByTime, tournamentDuration, tournamentEndMin, tournamentStart } from '../../domain/tournamentTime';
 import type { GameFormat, GameLevel, HHmm, HomeAway, ISODate, Profile } from '../../domain/types';
-import { HomeAwayChips, HomeAwaySelect } from './HomeAway';
+import { HomeAwayChips } from './HomeAway';
 import { InStatsCheck } from './InStatsCheck';
 import { repo, type FixtureEntry, type FixtureInput } from '../../db/repositories';
 import { Button, Field, inputClass } from '../../ui/components';
@@ -376,7 +376,7 @@ export function FixtureSheet({
                 {opponents.length > 1 && (
                   <button
                     type="button"
-                    className="min-h-11 min-w-11 self-end rounded-xl text-slate-500 ring-1 ring-slate-300"
+                    className="grid min-h-11 min-w-11 place-items-center self-end rounded-xl text-slate-500 ring-1 ring-slate-300"
                     aria-label={`Poista vastustaja ${i + 1}`}
                     onClick={() => setOpponents((cur) => cur.filter((_, j) => j !== i))}
                   >
@@ -458,49 +458,57 @@ export function FixtureSheet({
             {schedule.length > 0 && (
               <ul className="mt-2 space-y-2">
                 {schedule.map((g, i) => (
-                  <li key={i} className="grid grid-cols-[7rem_1fr_auto] items-start gap-2">
-                    <div className="grid grid-cols-1 gap-1">
-                      <TimeField
-                        label={`Ottelu ${i + 1}: kello`}
-                        value={g.time}
-                        onChange={(t) => setSchedule((cur) => cur.map((x, j) => (j === i ? { ...x, time: t } : x)))}
-                      />
-                      <HomeAwaySelect
+                  // Pelin kortti (26.12.2026): ylhäällä numero ja valinnat, sitten aika ja kenttä, alla vastustaja koko leveydellä.
+                  <li key={i} className="@container rounded-2xl bg-[var(--surface-raised)] p-2.5 shadow-[inset_0_0_0_1px_var(--line)]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="pl-1 text-sm font-semibold text-slate-900">Peli {i + 1}</span>
+                      <HomeAwayChips
+                        compact
                         value={g.homeAway}
                         label={`Ottelu ${i + 1}: koti vai vieras`}
                         onChange={(v) => setSchedule((cur) => cur.map((x, j) => (j === i ? { ...x, homeAway: v } : x)))}
                       />
-                    </div>
-                    <div className="grid grid-cols-1 gap-1">
-                      <TeamNameFields
-                        compact
-                        value={g.opponent}
-                        suggestions={teamNames}
-                        label={`Ottelu ${i + 1}: vastustaja`}
-                        onChange={(v) => setSchedule((cur) => cur.map((x, j) => (j === i ? { ...x, opponent: v } : x)))}
-                      />
-                      <input
-                        className={inputClass}
-                        value={g.location}
-                        maxLength={40}
-                        placeholder="Kenttä"
-                        aria-label={`Ottelu ${i + 1}: kenttä`}
-                        onChange={(e) => setSchedule((cur) => cur.map((x, j) => (j === i ? { ...x, location: e.target.value } : x)))}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      className="min-h-11 min-w-11 rounded-xl text-slate-500 ring-1 ring-slate-300"
-                      aria-label={`Poista ottelu ${i + 1}`}
-                      onClick={() => setSchedule((cur) => cur.filter((_, j) => j !== i))}
-                    >
-                      <IconClose size="1.1rem" />
-                    </button>
-                    <div className="col-span-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <ToggleChip on={isInternal(g)} onChange={(v) => setSchedule((cur) => cur.map((x, j) => (j === i ? { ...x, internal: v } : x)))}>
-                        Seuran sisäinen
-                      </ToggleChip>
-                      {isInternal(g) && <span className="text-xs text-slate-500">Aika lasketaan, ei tuloksissa{g.internal === undefined ? ' · ehdotettu seuran perusteella' : ''}</span>}
+                      {/* Kapeassa kortissa viimeisenä, leveässä samalla rivillä koti/vieras-valinnan kanssa. */}
+                      <div className="order-last @md:order-none">
+                        <ToggleChip compact on={isInternal(g)} onChange={(v) => setSchedule((cur) => cur.map((x, j) => (j === i ? { ...x, internal: v } : x)))}>
+                          Seuran sisäinen
+                        </ToggleChip>
+                      </div>
+                      <button
+                        type="button"
+                        className="press hit ml-auto grid size-9 place-items-center rounded-full text-slate-500 hover:bg-[var(--surface-sunk)] hover:text-slate-900"
+                        aria-label={`Poista ottelu ${i + 1}`}
+                        title="Poista ottelu"
+                        onClick={() => setSchedule((cur) => cur.filter((_, j) => j !== i))}
+                      >
+                        <IconClose size="1.1rem" />
+                      </button>
+                      <div className="flex min-w-0 basis-full gap-2">
+                        <TimeField
+                          className="w-36 shrink-0"
+                          label={`Ottelu ${i + 1}: kello`}
+                          value={g.time}
+                          onChange={(t) => setSchedule((cur) => cur.map((x, j) => (j === i ? { ...x, time: t } : x)))}
+                        />
+                        <input
+                          className={`${inputClass} min-w-0`}
+                          value={g.location}
+                          maxLength={40}
+                          placeholder="Kenttä"
+                          aria-label={`Ottelu ${i + 1}: kenttä`}
+                          onChange={(e) => setSchedule((cur) => cur.map((x, j) => (j === i ? { ...x, location: e.target.value } : x)))}
+                        />
+                      </div>
+                      <div className="min-w-0 basis-full">
+                        <TeamNameFields
+                          compact
+                          value={g.opponent}
+                          suggestions={teamNames}
+                          label={`Ottelu ${i + 1}: vastustaja`}
+                          onChange={(v) => setSchedule((cur) => cur.map((x, j) => (j === i ? { ...x, opponent: v } : x)))}
+                        />
+                      </div>
+                      {isInternal(g) && <span className="order-last pl-1 text-xs text-slate-500">Aika lasketaan, ei tuloksissa{g.internal === undefined ? ' · ehdotettu seuran perusteella' : ''}</span>}
                     </div>
                   </li>
                 ))}

@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.238',
+    date: '26.12.2026',
+    items: ['Peluutuksen Pelaajat-kohdassa on nyt Poista valinnat ja Valitse kaikki. Isosta joukkueesta on helpompi valita pelipäivän pelaajat, kun kaikki valinnat saa pois yhdellä painalluksella. Kumoa palauttaa aiemmat valinnat.', 'Turnauksen otteluohjelma on siistimpi: jokaisella pelillä on oma numeroitu kortti, ja vastustajan nimi, ryhmä, ikäluokka ja kenttä näkyvät kokonaan. Koti, Vieras ja Seuran sisäinen valitaan pienillä painikkeilla, myös turnauksen tuloksia kirjatessa.'],
+  },
+  {
     version: '1.1.237',
     date: '26.12.2026',
     items: [
