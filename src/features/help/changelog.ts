@@ -9,6 +9,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.248',
+    date: '27.12.2026',
+    items: [
+      'Turnauksen pelien kentät näkyvät selityksen kanssa, esimerkiksi Kenttä: C A2, Pelit ja pelaajat -listassa, pelikalenterissa, kalenterin tulosteessa ja kalenteriviennissä. Aiemmin niissä luki pelkkä tunnus.',
+    ],
+  },
+  {
     version: '1.1.247',
     date: '27.12.2026',
     items: [

@@ -8,6 +8,7 @@ import { Sheet } from '../../ui/Sheet';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { GAME_FORMATS, HOME_AWAY_LABEL, LEVEL_LABEL } from '../../domain/football';
 import type { ActivityType, GameFormat, GameLevel, ISODate, Profile, Session, Team } from '../../domain/types';
+import { fieldLabel } from '../../domain/previewCard';
 import { gameDaySchedule } from '../../domain/tournamentTime';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import { clubKey, displayTeamName, parseTeamName } from '../../domain/opponent';
@@ -514,7 +515,7 @@ function FixtureSummary({ e, team, history }: { e: FixtureEntry; team?: Team; hi
             <li key={i}>
               {i + 1}. {g.time && `klo ${clockText(g.time)} · `}
               {g.opponent ?? 'vastustaja ?'}
-              {g.location && ` · ${g.location}`}
+              {g.location && ` · ${fieldLabel(g.location)}`}
               {g.homeAway && ` · ${HOME_AWAY_LABEL[g.homeAway]}`}
               {history?.(g.opponent) && <span className="block pl-3 text-slate-500">{history(g.opponent)}</span>}
             </li>

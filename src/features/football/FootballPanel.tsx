@@ -17,6 +17,7 @@ import { repo, type FootballDetailsInput } from '../../db/repositories';
 import { Avatar } from '../../ui/Avatar';
 import { Button, Field, inputClass } from '../../ui/components';
 import { normalizeLink } from '../../domain/link';
+import { fieldLabel } from '../../domain/previewCard';
 import { Segmented, ToggleChip } from '../../ui/controls';
 import { dayLabel } from '../../ui/format';
 import { ENJOYMENT_LABEL, FOCUS_TAG_LABEL, focusTagLabel, RATING_LABEL } from '../../ui/labels';
@@ -692,7 +693,7 @@ export function FootballPanel({ session, type, onClose, noteFirst = false, queue
                   <span className="text-sm font-medium text-slate-800">
                     Peli {i + 1}
                     {g.time && <span className="font-normal text-slate-500"> · klo {clockText(g.time)}</span>}
-                    {g.location && <span className="font-normal text-slate-500"> · {g.location}</span>}
+                    {g.location && <span className="font-normal text-slate-500"> · {fieldLabel(g.location)}</span>}
                   </span>
                   <button type="button" className="min-h-9 px-2 text-sm text-red-700" onClick={() => setGames((cur) => cur.filter((_, j) => j !== i))}>
                     Poista

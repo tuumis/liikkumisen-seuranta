@@ -12,6 +12,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
 import { addDays } from '../../domain/dates';
 import { HOME_AWAY_LABEL } from '../../domain/football';
+import { fieldLabel } from '../../domain/previewCard';
 import {
   clockText,
   eventsBetween,
@@ -523,7 +524,7 @@ function ProgramTable({
                       <div className="mt-0.5 text-[10px]" style={{ color: pal.soft }}>
                         {lines.map((g, i) => (
                           <div key={i}>
-                            {i + 1}. {[hhmm(g.time), g.opponent ? teamNameFor(g.opponent, 'compact') : 'vastustaja ?', g.homeAway && HOME_AWAY_LABEL[g.homeAway], opts.places && g.location, opts.results && g.result].filter(Boolean).join(' · ')}
+                            {i + 1}. {[hhmm(g.time), g.opponent ? teamNameFor(g.opponent, 'compact') : 'vastustaja ?', g.homeAway && HOME_AWAY_LABEL[g.homeAway], opts.places && g.location && fieldLabel(g.location), opts.results && g.result].filter(Boolean).join(' · ')}
                           </div>
                         ))}
                       </div>

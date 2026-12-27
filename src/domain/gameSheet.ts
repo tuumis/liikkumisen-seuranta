@@ -2,6 +2,7 @@
 // Sama sisältö tulosteena ja tekstinä viestiryhmään.
 
 import { clockText, fromMinutes, toMinutes } from './clock';
+import { fieldLabel } from './previewCard';
 import { timesOf, type CalKind } from './monthCalendar';
 import type { Fixture, PlannedSession } from './types';
 
@@ -68,7 +69,7 @@ export function gameSheet(i: GameSheetInput): GameSheet {
       : i.games.map((g) => ({
           name: g.name,
           time: clockText(g.time),
-          place: [g.location, g.homeAway].filter(Boolean).join(' · ') || undefined,
+          place: [g.location && fieldLabel(g.location), g.homeAway].filter(Boolean).join(' · ') || undefined,
           length: same ? undefined : g.length,
         })),
     players: i.players.map((p) => `${p.number !== undefined ? `${p.number} ` : ''}${p.name}${p.games ? ` (${p.games})` : ''}`),

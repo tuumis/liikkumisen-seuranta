@@ -6,6 +6,7 @@
 import { addDays } from './dates';
 import { HOME_AWAY_LABEL, LEVEL_LABEL } from './football';
 import { clockText, eventTitle, eventWindow, KIND_ICON, KIND_LABEL, teamNameFor, type CalEvent } from './monthCalendar';
+import { fieldLabel } from './previewCard';
 import type { ISODate } from './types';
 
 export const ICS_TZID = 'Europe/Helsinki';
@@ -108,7 +109,7 @@ export function icsDescription(e: CalEvent, opts: Pick<IcsOptions, 'results'>): 
   if (meta.length) lines.push(meta.join(' · '));
   for (const [i, g] of (e.games ?? []).entries()) {
     lines.push(
-      `${i + 1}. ${[clockText(g.time), g.opponent ? teamNameFor(g.opponent, 'compact') : 'vastustaja ?', g.homeAway && HOME_AWAY_LABEL[g.homeAway].toLowerCase(), g.location, opts.results && g.result]
+      `${i + 1}. ${[clockText(g.time), g.opponent ? teamNameFor(g.opponent, 'compact') : 'vastustaja ?', g.homeAway && HOME_AWAY_LABEL[g.homeAway].toLowerCase(), g.location && fieldLabel(g.location), opts.results && g.result]
         .filter(Boolean)
         .join(' · ')}`,
     );

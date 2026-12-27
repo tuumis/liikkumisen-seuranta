@@ -29,11 +29,11 @@ describe('pelit ja pelaajat', () => {
   it('turnaus: ajat, kentät ja yhteinen kesto', () => {
     const s = gameSheet({
       title: 'Talviturnaus', when: 'Su 10.1.', team: 'Järvikylä', format: '7v7', times: [['Paikalla', '9.00'], ['Päättyy noin', '11.09']], location: 'Halli',
-      games: [{ name: 'Peli 1 · Kisa', time: '09:30', location: 'Kenttä 2', length: '2 × 12 min' }, { name: 'Peli 2 · Pallo', time: '10:45', homeAway: 'Koti', length: '2 × 12 min' }],
+      games: [{ name: 'Peli 1 · Kisa', time: '09:30', location: 'Kenttä 2', length: '2 × 12 min' }, { name: 'Peli 2 · Pallo', time: '10:45', location: 'C A2', homeAway: 'Koti', length: '2 × 12 min' }],
       players,
     });
     expect(gameSheetText(s)).toBe(
-      ['Talviturnaus', 'Su 10.1. · Järvikylä', '', 'Paikalla: 9.00', 'Päättyy noin: 11.09', 'Paikka: Halli', 'Pelejä: 2', 'Pelien kesto: 2 × 12 min', 'Pelimuoto: 7v7', '', 'Pelit', '9.30 · Peli 1 · Kisa · Kenttä 2', '10.45 · Peli 2 · Pallo · Koti', '', 'Pelaajat (2)', '4 Aino', 'Eino'].join('\n'),
+      ['Talviturnaus', 'Su 10.1. · Järvikylä', '', 'Paikalla: 9.00', 'Päättyy noin: 11.09', 'Paikka: Halli', 'Pelejä: 2', 'Pelien kesto: 2 × 12 min', 'Pelimuoto: 7v7', '', 'Pelit', '9.30 · Peli 1 · Kisa · Kenttä 2', '10.45 · Peli 2 · Pallo · Kenttä: C A2 · Koti', '', 'Pelaajat (2)', '4 Aino', 'Eino'].join('\n'),
     );
   });
   it('yksi peli: ei pelilistaa; eri kestot pelien riveille; puuttuvat tiedot jäävät pois', () => {
