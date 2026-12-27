@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.245',
+    date: '27.12.2026',
+    items: ['Peluutuksen pelien valinta (Kaikki pelit, Peli 1, Peli 2…) jatkuu tarvittaessa toiselle riville. Vierityspalkkia ei enää ole, ja kaikki pelit näkyvät kerralla.'],
+  },
+  {
     version: '1.1.244',
     date: '27.12.2026',
     items: [

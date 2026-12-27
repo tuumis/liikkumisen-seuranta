@@ -1224,7 +1224,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   {view === 'table' ? (
                     <>
                   {plan.length > 1 && (
-                    <div className="scroll-thin -mx-1 mb-1! flex gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-2 pt-0.5" role="group" aria-label="Taulukon pelit">
+                    <div className="mb-2! flex flex-wrap gap-1.5" role="group" aria-label="Taulukon pelit">
                       <ToggleChip compact on={tableMode === 'all'} onChange={() => { setTableMode('all'); setSelected(null); }}>
                         Kaikki pelit
                       </ToggleChip>

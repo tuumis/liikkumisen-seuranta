@@ -138,7 +138,7 @@ export function LineupLocks({
         {multi ? ' Valitse ensin, koskeeko valinta kaikkia pelejä vai yhtä peliä.' : ''}
       </p>
       {multi && (
-        <div className="scroll-thin -mx-1 mb-1! flex gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-2 pt-0.5" role="group" aria-label="Peli, jota lukitukset koskevat">
+        <div className="mb-3! flex flex-wrap gap-1.5" role="group" aria-label="Peli, jota lukitukset koskevat">
           {[null, ...games.keys()].map((gi) => {
             const bad = gi !== null && issues.some((c) => c.games.includes(gi));
             const has = gi !== null && players.some((p) => own(gi, p.id));

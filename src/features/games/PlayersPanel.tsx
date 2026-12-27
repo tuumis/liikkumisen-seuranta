@@ -261,7 +261,7 @@ export function PlayersPanel({
           </button>
         </div>
         {ownTeams.length > 1 && (
-          <div className="scroll-thin flex gap-1.5 overflow-x-auto overflow-y-hidden px-4 pb-3 pt-0.5" role="radiogroup" aria-label="Joukkue">
+          <div className="flex flex-wrap gap-1.5 px-4 pb-3 pt-0.5" role="radiogroup" aria-label="Joukkue">
             {ownTeams.map((t) => {
               const on = t.id === team?.id;
               return (
@@ -271,7 +271,7 @@ export function PlayersPanel({
                   role="radio"
                   aria-checked={on}
                   onClick={() => setPickedTeam(t.id)}
-                  className={`press min-h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold ${on ? 'bg-[#ffffff] text-[#173c48]' : 'text-[#ffffff]/85 ring-1 ring-[#ffffff]/30 hover:bg-[#ffffff]/10'}`}
+                  className={`press min-h-9 max-w-full truncate rounded-full px-3.5 text-sm font-semibold ${on ? 'bg-[#ffffff] text-[#173c48]' : 'text-[#ffffff]/85 ring-1 ring-[#ffffff]/30 hover:bg-[#ffffff]/10'}`}
                 >
                   {displayTeamName(t.name)}
                 </button>
