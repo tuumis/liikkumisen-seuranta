@@ -565,10 +565,10 @@ export interface Lineup extends SyncFields {
   keepers2?: (UUID | 'auto' | null)[];
   /** Pelikuvion painotus pelikohtaisesti (1.12.2026); null = tasapainoinen. */
   emphasis?: ('defend' | 'attack' | null)[];
-  /** Lukitut pelipaikat kaikkiin peleihin (1.1.173): pelaaja sijoitetaan vain tälle paikalle. */
-  locks?: Partial<Record<UUID, FieldPosition>>;
+  /** Lukitut pelipaikat kaikkiin peleihin (1.1.173): pelaaja sijoitetaan vain näille paikoille; useampi taulukkona (27.12.2026). */
+  locks?: Partial<Record<UUID, FieldPosition | FieldPosition[]>>;
   /** Pelikohtaiset lukitukset (1.1.173): korvaavat kaikkien pelien lukituksen; 'free' = ei lukitusta tässä pelissä. */
-  gameLocks?: (Partial<Record<UUID, FieldPosition | 'free'>> | null)[];
+  gameLocks?: (Partial<Record<UUID, FieldPosition | FieldPosition[] | 'free'>> | null)[];
   /** Kehityskohteet mukaan laskentaan. */
   develop: boolean;
   /** Kaikki käyvät vaihdossa (8.12.2026): jokainen kenttäpelaaja on vaihdossa vähintään yhden jakson joka pelissä. */

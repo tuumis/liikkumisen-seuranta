@@ -25,6 +25,7 @@ import {
   limitIssues,
   lineupStats,
   lockConflicts,
+  lockCrowding,
   parseFormation,
   parseGameFormations,
   resolveLocks,
@@ -59,7 +60,7 @@ import { GameWalkthroughSheet } from './GameWalkthrough';
 import { TacticsBoard } from './TacticsBoard';
 import { PlayersSheet, type PlayersSheetStart } from './PlayersSheet';
 import { PlayersPanel } from './PlayersPanel';
-import { LineupLocks, lockedPlayers, lockIn } from './LineupLocks';
+import { LineupLocks, lockedPlayers, lockIn, lockIssueText, lockText } from './LineupLocks';
 import { IconBall, IconBoard, IconChart, IconChevronDown, IconHistory, IconLock, IconNotebook, IconChevronLeft, IconChevronRight, IconClock, IconPlus, IconRepeat, IconShare, IconStopwatch, IconTarget, IconUsers } from '../../ui/icons';
 import { Collapse, useCollapsible } from '../../ui/Collapse';
 import { Button } from '../../ui/components';
@@ -79,7 +80,6 @@ const ROLE_CLASS: Record<FieldPosition, string> = {
   fwd: 'bg-[#fdd5dc] text-[#8f1034] dark:bg-[#561a2b] dark:text-[#ffc2cd]',
 };
 const ROLE_NAME: Record<FieldPosition, string> = { gk: 'Maalivahti', def: 'Puolustus', mid: 'Keskikenttä', fwd: 'Hyökkäys' };
-const ROLE_IN: Record<FieldPosition, string> = { gk: 'maalissa', def: 'puolustuksessa', mid: 'keskikentällä', fwd: 'hyökkäyksessä' };
 
 type Selected = { game: number; seg: number; id: UUID };
 
@@ -510,10 +510,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const lockSummary = (() => {
     if (!lockedIds.length) return 'Ei lukituksia';
     const perGame = !!current.gameLocks?.some(Boolean);
-    if (lockedIds.length <= 2 && !perGame) return lockedIds.map((id) => `${name(id)} ${current.locks?.[id] ? POSITION_SHORT[current.locks[id]!] : ''}`.trim()).join(' · ');
+    if (lockedIds.length <= 2 && !perGame) return lockedIds.map((id) => `${name(id)} ${lockText(lockIn(current.locks, undefined, 0, id))}`.trim()).join(' · ');
     return `${lockedIds.length} ${lockedIds.length === 1 ? 'pelaaja' : 'pelaajaa'}${perGame ? ' · pelikohtaisia' : ''}`;
   })();
-  const lockIssues = plan ? lockConflicts(plan, resolveLocks(current.locks, current.gameLocks, plan.length)).filter((c) => present.includes(c.id) && !current.left?.includes(c.id) && (c.pos !== 'gk' || (format && hasKeeper(format)))) : [];
+  // Kesken päivän vain jäljellä oleva osa: pelattua ei voi enää muuttaa.
+  const lockable = (id: UUID) => present.includes(id) && !current.left?.includes(id);
+  const planLocks = plan ? resolveLocks(current.locks, current.gameLocks, plan.length)?.map((m) => m && Object.fromEntries(Object.entries(m).filter(([id]) => lockable(id)))) : undefined;
+  const lockIssues = plan ? lockConflicts(plan, planLocks, midDayNow).filter((c) => c.reason !== 'keeperTaken' || (format && hasKeeper(format))) : [];
   // Kaikki käyvät vaihdossa (8.12.2026): ketkä ovat silti kentällä koko pelin (vaihtopelaajia liian vähän tai käsin vaihdettu).
   // Kesken päivän lähteneet eivät kasvata vaihtopelaajien määrää (ei aiheetonta ilmoitusta).
   const restIssues = plan && current.restEach ? fullGamePlayers(plan, presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => p.id)) : [];
@@ -1033,7 +1036,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     keeper={hasKeeper(format)}
                     locks={current.locks}
                     gameLocks={current.gameLocks}
-                    onChange={(locks, gameLocks) => change({ locks, gameLocks })}
+                    issues={lockIssues}
+                    crowding={plan ? lockCrowding(plan, planLocks) : []}
+                    edited={!!lineup?.edited}
+                    disabled={locked}
+                    onChange={(locks, gameLocks) => recompute({ ...current, locks, gameLocks })}
                   />
                 </PanelSection>
               )}
@@ -1107,9 +1114,12 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     {lockIssues.length > 0 && (
                       <span className="basis-full text-xs text-amber-800 dark:text-amber-300">
                         <IconLock size="0.8rem" className="mr-1 inline -translate-y-px" />
-                        Lukitus ei toteutunut:{' '}
-                        {lockIssues.map((c) => `${name(c.id)} muualla kuin ${ROLE_IN[c.pos]} ${c.segments} jaksossa${plan.length > 1 ? ` (${c.games.length === 1 ? 'peli' : 'pelit'} ${c.games.map((g) => g + 1).join(', ')})` : ''}`).join(' · ')}
-                        . {lineup?.edited ? 'Syy: käsin tehty vaihto, maalivahdin valinta tai liian vähän paikkoja lukituille.' : 'Syy: maalivahdin valinta, tai linjalla on liian vähän paikkoja lukituille eikä vaihtopelaajia riitä vuorotteluun.'}
+                        <strong className="font-semibold">Ristiriita lukituissa paikoissa.</strong>
+                        {lockIssues.map((c) => (
+                          <span key={`${c.id}${c.reason}${c.allowed.join()}`} className="mt-0.5 block">
+                            {lockIssueText(c, name, plan.length, !!lineup?.edited)}
+                          </span>
+                        ))}
                       </span>
                     )}
                     {restIssues.length > 0 && (
@@ -1251,7 +1261,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                                 {lockedIds.includes(p.id) && (
                                   <span
                                     className="ml-1 inline-flex -translate-y-px align-middle text-slate-400"
-                                    title={`Lukittu: ${plan.map((_, gi) => lockIn(current.locks, current.gameLocks, gi, p.id)).map((v) => (v ? POSITION_SHORT[v] : 'vapaa')).join(' / ')}`}
+                                    title={`Lukittu: ${plan.map((_, gi) => lockIn(current.locks, current.gameLocks, gi, p.id)).map((v) => lockText(v) || 'vapaa').join(' · ')}`}
                                   >
                                     <IconLock size="0.8rem" />
                                     <span className="sr-only">lukittu paikka</span>

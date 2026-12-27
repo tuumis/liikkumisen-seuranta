@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.243',
+    date: '27.12.2026',
+    items: [
+      'Peluutuksen Lukitut paikat: pelaajalle voi valita useita paikkoja, esimerkiksi puolustus ja keskikenttä. Hänet sijoitetaan vain niille.',
+      'Paikat valitaan painikkeista pelaajan riviltä. Ylhäältä valitset, koskeeko valinta kaikkia pelejä vai yhtä peliä, ja pelikohtaisen valinnan voi palauttaa yhdellä painalluksella.',
+      'Ristiriidat kerrotaan lukitusten yhteydessä ja suunnitelman yläpuolella: missä pelissä, kuka, mihin hän päätyi ja miksi. Lisäksi näet, jos samoille paikoille lukitut joutuvat vuorottelemaan.',
+    ],
+  },
+  {
     version: '1.1.242',
     date: '27.12.2026',
     items: [

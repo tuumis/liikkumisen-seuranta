@@ -219,7 +219,7 @@ describe('lukitut paikat (1.1.173)', () => {
   const onField = (s: { def: string[]; mid: string[]; fwd: string[] }, id: string) => [...s.def, ...s.mid, ...s.fwd].includes(id);
 
   it('kaikkien pelien ja pelikohtaiset lukitukset; vapaa ja tuntemattomat ohitetaan', () => {
-    expect(resolveLocks({ a: 'def', x: 'zzz' }, [null, { a: 'free' }, { a: 'fwd', b: 'mid' }], 3)).toEqual([{ a: 'def' }, undefined, { a: 'fwd', b: 'mid' }]);
+    expect(resolveLocks({ a: 'def', x: 'zzz' }, [null, { a: 'free' }, { a: 'fwd', b: 'mid' }], 3)).toEqual([{ a: ['def'] }, undefined, { a: ['fwd'], b: ['mid'] }]);
     expect(resolveLocks(undefined, [{ a: 'free' }], 2)).toBeUndefined();
     expect(resolveLocks({}, undefined, 2)).toBeUndefined();
   });
@@ -269,7 +269,7 @@ describe('lukitut paikat (1.1.173)', () => {
     const games = planLineup({ ...base, players: five, games: [10], locks });
     const c = lockConflicts(games, locks);
     expect(c).toHaveLength(1);
-    expect(c[0].pos).toBe('def');
+    expect(c[0]).toMatchObject({ allowed: ['def'], reason: 'crowded' });
     expect(c[0].segments).toBe(games[0].segments.length);
     expect(c[0].games).toEqual([0]);
   });
