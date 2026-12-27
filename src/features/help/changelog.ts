@@ -9,6 +9,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.247',
+    date: '27.12.2026',
+    items: [
+      'Pelit ja pelaajat -listan ajat korjattu: turnauksessa näkyvät Paikalla ja Päättyy noin, ja loppu lasketaan viimeisestä pelistä. Aiemmin loppuaika oli liian aikainen, koska pelien väliset tauot puuttuivat siitä.',
+      'Sama korjaus koskee koko perheen päällekkäisten menojen varoitusta ja turnauksen loppuaikaa kalenteriviennissä. Jos olet jo vienyt turnauksen puhelimen kalenteriin, vie se uudelleen.',
+    ],
+  },
+  {
     version: '1.1.246',
     date: '27.12.2026',
     items: [

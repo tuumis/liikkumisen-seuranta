@@ -56,7 +56,8 @@ import { drawLineupImage, type LineupImage } from '../share/drawLineup';
 import { ShareImageSheet } from '../share/ShareSheet';
 import { usePrint } from '../share/PrintHost';
 import { currentInstallPlatform } from '../settings/install';
-import { gameSheet, gameSheetText } from '../../domain/gameSheet';
+import { gameSheet, gameSheetText, sheetTimes } from '../../domain/gameSheet';
+import { KIND_OF_TYPE } from '../../domain/monthCalendar';
 import { GameSheetPrint } from './GameSheetPrint';
 import { plannedChanges } from '../../domain/gameClock';
 import { actualAdjust, dayPointNow, loadSeasonRows, restartDay, saveReplan, seasonPriorOf } from './lineupEdit';
@@ -462,8 +463,12 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     team: team ? displayTeamName(team.name) : undefined,
     series: entry.fixture?.series,
     format,
-    start: entry.plan.startTime,
-    durationMin: entry.plan.durationMin,
+    times: sheetTimes(
+      KIND_OF_TYPE[entry.plan.activityTypeId] ?? 'game',
+      entry.plan,
+      entry.fixture,
+      games.map((_, i) => ({ time: entry.fixture?.games?.[i]?.time, minutes: plan?.[i] ? plan[i].segments.reduce((s, x) => s + x.minutes, 0) : gameLen })),
+    ),
     location: entry.fixture?.location,
     games: games.map((g, i) => {
       const row = entry.fixture?.games?.[i];

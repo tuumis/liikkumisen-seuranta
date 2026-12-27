@@ -98,12 +98,16 @@ export function tournamentEndMin(games: ScheduledGame[], gameLengthMin: number, 
   return s.length ? s[s.length - 1] + Math.max(0, gameLengthMin) + Math.max(0, cooldownMin) : undefined;
 }
 
+/** Otteluohjelman päättymisaika fixturen tiedoista (pelin pituus oletuksena pelimuodosta). */
+export const programEndMin = (games: ScheduledGame[], f: Pick<Fixture, 'gameLengthMin' | 'format' | 'cooldownMin'> | undefined): number | undefined =>
+  tournamentEndMin(games, f?.gameLengthMin ?? defaultGameLength(f?.format), f?.cooldownMin ?? DEFAULT_COOLDOWN_MIN);
+
 /** Kerran päättymisaika: turnauksella viimeinen peli + pituus + verryttely, muuten alku + kesto. */
 export function endOfWithFixtures(fixtures: Map<string, Fixture>): EndOf {
   return (p: PlannedSession) => {
     const f = fixtures.get(p.id);
     if (f?.games?.length) {
-      const end = tournamentEndMin(f.games, f.gameLengthMin ?? defaultGameLength(f.format), f.cooldownMin ?? DEFAULT_COOLDOWN_MIN);
+      const end = programEndMin(f.games, f);
       if (end !== undefined) return end;
     }
     return planEndMin(p);

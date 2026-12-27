@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, clockText, eventTitle, gridRange, monthEvents, monthGrid, recordText, seasonMonths, eventsBetween } from './monthCalendar';
+import { addMonths, clashes, clockText, eventTitle, eventWindow, windowText, gridRange, monthEvents, monthGrid, recordText, seasonMonths, eventsBetween } from './monthCalendar';
+import type { CalEvent } from './monthCalendar';
 import type { Fixture, PlannedSession } from './types';
 import type { GameRow } from './football';
 
@@ -62,6 +63,30 @@ describe('päivän tapahtumat', () => {
     });
     expect(ev.get('2026-11-28')![0]).toMatchObject({ kind: 'tournament', title: 'Syyscup', time: '09:00', arrival: '08:30' });
     expect(ev.get('2026-11-28')![0].games).toHaveLength(2);
+  });
+
+  it('turnauksen loppu on viimeisen pelin päättyminen, ei alku + liikuntaminuutit (27.12.2026)', () => {
+    const games = ['10:30', '13:00', '15:00', '16:00'].map((time) => ({ time }));
+    const f = fx('t', { eventName: 'Cup', games, gameLengthMin: 25 });
+    const p = { ...plan('t', '2026-11-28', 't:football_tournament'), startTime: '10:00', durationMin: 160 };
+    const e = monthEvents({ today, rows: [], fixtures: [{ plan: p, fixture: f }] }).get('2026-11-28')![0];
+    expect(eventWindow(e)).toEqual({ start: 600, end: 985 });
+    expect(windowText(e)).toBe('10.00–16.25');
+    // Toisen lapsen treeni kesken turnauksen on päällekkäinen; aiemmin varoitus jäi puuttumaan.
+    const training: CalEvent = { key: 'h', date: '2026-11-28', kind: 'training', state: 'planned', title: 'Treeni', time: '14:00', durationMin: 60, profileId: 'p2' };
+    expect(clashes([{ ...e, profileId: 'p1' }, training])).toHaveLength(1);
+    // Kirjattu turnaus vie kalenteriin saman lopun.
+    const done = monthEvents({
+      today,
+      rows: games.map((g, i) => ({ sessionId: 's', date: '2026-11-28', kind: 'tournament', eventName: 'Cup', index: i + 1, time: g.time, games: 1 }) as GameRow),
+      sessionStart: new Map([['s', '10:00']]),
+      sessionDuration: new Map([['s', 160]]),
+      fixtures: [{ plan: { ...p, status: 'done', sessionId: 's' }, fixture: f }],
+    }).get('2026-11-28')![0];
+    expect(eventWindow(done)?.end).toBe(985);
+    // Ilman pelien aikoja loppu on edelleen alku + kesto.
+    const plain = monthEvents({ today, rows: [], fixtures: [{ plan: p, fixture: fx('t', { games: [{ opponent: 'HJK' }] }) }] }).get('2026-11-28')![0];
+    expect(eventWindow(plain)).toEqual({ start: 600, end: 760 });
   });
 
   it('kirjattu: kuitattu suunnitelma näkyy kertana tuloksineen ja kalenterin paikkatiedolla', () => {

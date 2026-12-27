@@ -1,7 +1,9 @@
 // Pelit ja pelaajat (27.12.2026): yksinkertainen lista jaettavaksi ilman kokoonpanoa, vaihtoja ja arvioita.
 // Sama sisältö tulosteena ja tekstinä viestiryhmään.
 
-import { clockText } from './clock';
+import { clockText, fromMinutes, toMinutes } from './clock';
+import { timesOf, type CalKind } from './monthCalendar';
+import type { Fixture, PlannedSession } from './types';
 
 export interface GameSheetInput {
   title: string;
@@ -9,9 +11,8 @@ export interface GameSheetInput {
   team?: string;
   series?: string;
   format?: string;
-  /** Koko päivän alku "HH:mm" ja kesto minuutteina. */
-  start?: string;
-  durationMin?: number;
+  /** Päivän ajat valmiina riveinä (sheetTimes). */
+  times?: [string, string][];
   location?: string;
   games: { name: string; time?: string; location?: string; homeAway?: string; length: string }[];
   /** `games`: pelit, joissa pelaaja on, kun hän ei ole mukana kaikissa ("pelit 2–3"). */
@@ -26,18 +27,31 @@ export interface GameSheet {
   players: string[];
 }
 
-const plus = (t: string, min: number) => {
-  const [h, m] = t.split(':').map(Number);
-  const x = (h * 60 + m + min) % 1440;
-  return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
-};
+const clock = (min: number) => clockText(fromMinutes(min % 1440));
+
+/**
+ * Päivän ajat (27.12.2026): kerran kesto on liikunnan aika ilman pelien välisiä taukoja, joten turnauksen loppu
+ * lasketaan viimeisestä pelistä. Ilman pelien aikoja loppua ei arvata. Harjoituspelin alku ja loppu ovat varattu aika.
+ * `games`: pelien alkuajat ja pituudet peluutuksesta.
+ */
+export function sheetTimes(kind: CalKind, plan: Pick<PlannedSession, 'startTime' | 'durationMin'>, fixture: Fixture | undefined, games: { time?: string; minutes: number }[]): [string, string][] {
+  const { time, arrival } = timesOf(kind, plan, fixture);
+  const start = plan.startTime;
+  if (kind === 'friendly') return start ? [['Klo', `${clockText(start)}–${clock(toMinutes(start) + plan.durationMin)}`]] : [];
+  if (kind === 'game') return start ? [['Paikalla', clockText(arrival!)], ['Peli alkaa', clockText(start)]] : [];
+  const ends = games.flatMap((g) => (g.time ? [toMinutes(g.time) + g.minutes] : []));
+  return [
+    ...(arrival ? [['Paikalla', clockText(arrival)] as [string, string]] : time ? [['Alkaa', clockText(time)] as [string, string]] : []),
+    ...(ends.length ? [['Päättyy noin', clock(Math.max(...ends))] as [string, string]] : []),
+  ];
+}
 
 export function gameSheet(i: GameSheetInput): GameSheet {
   const lengths = new Set(i.games.map((g) => g.length));
   const same = lengths.size === 1;
   const single = i.games.length === 1;
   const facts: [string, string][] = [];
-  if (i.start) facts.push(['Klo', `${clockText(i.start)}${i.durationMin ? `–${clockText(plus(i.start, i.durationMin))}` : ''}`]);
+  if (i.times) facts.push(...i.times);
   const place = i.location ?? (single ? i.games[0].location : undefined);
   if (place) facts.push(['Paikka', place]);
   if (!single) facts.push(['Pelejä', String(i.games.length)]);

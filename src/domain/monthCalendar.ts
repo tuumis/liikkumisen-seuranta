@@ -6,7 +6,7 @@ import { clockText, fromMinutes, toMinutes } from './clock';
 import { addDays, datesBetween, endOfIsoWeek, isoWeek, lastDayOfMonth, startOfIsoWeek, toISODate } from './dates';
 import { OUTCOME_LABEL } from './football';
 import { displayTeamName, parseTeamName } from './opponent';
-import { gameDaySchedule } from './tournamentTime';
+import { gameDaySchedule, programEndMin } from './tournamentTime';
 import type { CalendarNote, Fixture, GameLevel, HHmm, HomeAway, ISODate, PlannedSession, UUID } from './types';
 import type { GameOutcome, GameRow } from './football';
 
@@ -105,6 +105,8 @@ export interface CalEvent {
   planId?: UUID;
   sessionId?: UUID;
   durationMin?: number;
+  /** Turnaus: viimeisen pelin päättyminen minuutteina (27.12.2026). Kesto on vain liikunnan aika ilman pelien välisiä taukoja. */
+  endMin?: number;
   /** Pelin tai turnauksen linkki. */
   link?: string;
   /** Perhekalenterissa: kenen tapahtuma (19.11.2026). */
@@ -142,7 +144,7 @@ export interface MonthEventsInput {
   notes?: CalendarNote[];
 }
 
-const KIND_OF_TYPE: Record<string, CalKind> = {
+export const KIND_OF_TYPE: Record<string, CalKind> = {
   't:football_game': 'game',
   't:football_tournament': 'tournament',
   't:football_friendly': 'friendly',
@@ -160,12 +162,18 @@ export function recordText(rows: Pick<GameRow, 'outcome'>[]): string | undefined
 }
 
 /** Suunnitelman aloitus- ja paikalla-aika lajin mukaan (sama kuin kalenterilistassa). */
-function timesOf(kind: CalKind, plan: Pick<PlannedSession, 'startTime'>, f?: Fixture): { time?: HHmm; arrival?: HHmm } {
+export function timesOf(kind: CalKind, plan: Pick<PlannedSession, 'startTime'>, f?: Fixture): { time?: HHmm; arrival?: HHmm } {
   const start = plan.startTime;
   if (!start) return kind === 'tournament' ? { time: f?.games?.find((g) => g.time)?.time } : {};
   if (kind === 'game') return { time: start, arrival: gameDaySchedule(start, f?.warmupMin).arrival };
   if (kind === 'tournament' && f?.games?.some((g) => g.time) && !f.durationManual) return { time: f.games.find((g) => g.time)?.time, arrival: start };
   return { time: start };
+}
+
+/** Turnauksen loppu otteluohjelman viimeisestä pelistä; muilla lajeilla kesto riittää. */
+function endOf(kind: CalKind, games: { time?: HHmm }[] | undefined, f?: Fixture): { endMin?: number } {
+  const end = kind === 'tournament' && games?.length ? programEndMin(games, f) : undefined;
+  return end === undefined ? {} : { endMin: end };
 }
 
 function titleOf(kind: CalKind, f?: Fixture): string {
@@ -235,6 +243,7 @@ export function monthEvents(input: MonthEventsInput): Map<ISODate, CalEvent[]> {
       games: games?.length ? games : undefined,
       planId: plan.id,
       durationMin: plan.durationMin,
+      ...endOf(kind, f?.games, f),
       link: f?.link,
     });
   }
@@ -271,6 +280,7 @@ export function monthEvents(input: MonthEventsInput): Map<ISODate, CalEvent[]> {
       games: kind === 'game' ? undefined : linesOf(kind, rows),
       sessionId,
       durationMin: input.sessionDuration?.get(sessionId),
+      ...endOf(kind, f?.games?.some((g) => g.time) ? f.games : rows, f),
       link: first.link ?? f?.link,
     });
   }
@@ -352,20 +362,20 @@ export function mergeProfileEvents(byProfile: { profileId: UUID; events: Readonl
 
 /**
  * Tapahtuman aikaikkuna minuutteina: alku = paikalla-aika tai aloitus, loppu = suunnitelman alku + kesto
- * (pelissä aloitus, turnauksessa paikalla-aika, kun otteluohjelmassa on ajat). Ilman aikaa undefined (koko päivä).
+ * (pelissä aloitus). Turnauksessa loppu = viimeisen pelin päättyminen, kun otteluohjelmassa on ajat. Ilman aikaa undefined (koko päivä).
  */
-export function eventWindow(e: Pick<CalEvent, 'kind' | 'time' | 'arrival' | 'durationMin'>): { start: number; end: number } | undefined {
+export function eventWindow(e: Pick<CalEvent, 'kind' | 'time' | 'arrival' | 'durationMin' | 'endMin'>): { start: number; end: number } | undefined {
   const first = e.arrival ?? e.time;
   if (!first) return undefined;
   const planStart = e.kind === 'tournament' && e.arrival ? e.arrival : (e.time ?? e.arrival)!;
   const start = toMinutes(first);
   // Kalenterimerkintä ilman päättymisaikaa: tunti.
-  const end = Math.max(start + 15, toMinutes(planStart) + (e.durationMin ?? (e.kind === 'note' ? 60 : 90)));
+  const end = Math.max(start + 15, e.endMin ?? toMinutes(planStart) + (e.durationMin ?? (e.kind === 'note' ? 60 : 90)));
   return { start, end };
 }
 
 /** Ikkuna tekstinä: "9.15–11.30"; ilman aikaa "aika auki". */
-export function windowText(e: Pick<CalEvent, 'kind' | 'time' | 'arrival' | 'durationMin'>): string {
+export function windowText(e: Pick<CalEvent, 'kind' | 'time' | 'arrival' | 'durationMin' | 'endMin'>): string {
   const w = eventWindow(e);
   if (!w) return 'aika auki';
   return `${clockText(fromMinutes(w.start))}–${clockText(fromMinutes(Math.min(w.end, 24 * 60 - 1)))}`;
