@@ -112,6 +112,12 @@ export const IconClock = (p: IconProps) => (
     <path d="M12 7.5V12l3 2" />
   </svg>
 );
+export const IconStopwatch = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="13.5" r="7.5" />
+    <path d="M12 9.5v4l2.5 1.5M9.5 3h5M12 3v3M18 6l1.5 1.5" />
+  </svg>
+);
 export const IconEye = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />

@@ -62,7 +62,8 @@ export function seasonRows(days: SeasonDay[]): Map<UUID, SeasonRow> {
           keepers.add(s.gk);
         }
       });
-      for (const id of keepers) row(id).gkGames++;
+      // Puoliajalla vaihtunut maalivahti: puolikas vuoro kummallekin.
+      for (const id of keepers) row(id).gkGames += g.half ? 1 / keepers.size : 1;
     });
     const share = total / d.present.length;
     for (const id of d.present) {

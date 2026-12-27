@@ -55,6 +55,16 @@ describe('updateLineup', () => {
     expect('locked' in opened).toBe(false);
   });
 
+  it('puoliaika: maalivahtivalinta poistuu, kun peli on taas yksi jakso (27.12.2026)', async () => {
+    const { repo, teamId, plan } = await setup();
+    const id = await plan('2026-12-01');
+    const l = await repo.saveLineup({ ...base(id, teamId), periods: 2, periodMin: 20, keepers2: ['auto'] });
+    expect(l).toMatchObject({ periods: 2, periodMin: 20, keepers2: ['auto'] });
+    expect('keepers2' in (await repo.saveLineup({ ...l, keepers2: [null] }))).toBe(false);
+    const one = await repo.saveLineup({ ...l, periods: undefined, periodMin: undefined });
+    expect('periods' in one || 'periodMin' in one || 'keepers2' in one).toBe(false);
+  });
+
   it('virhe muutoksessa ei kirjoita mitään', async () => {
     const { repo, teamId, plan } = await setup();
     const id = await plan('2026-12-01');

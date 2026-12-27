@@ -4,7 +4,7 @@
 // vaihtaa kaksi pelaajaa vain käynnissä olevan jakson loppuosaan.
 
 import type { ClockState } from './gameClock';
-import { LINES, planLineup, runningTimes, segmentLengths, swapInSegment, type Emphasis, type Formation, type LineupGame, type LineupPlayer, type LineupSegment, type PlayWeight, type PositionLocks } from './lineup';
+import { gameSegmentLengths, halfSegment, LINES, planLineup, runningTimes, swapInSegment, type Emphasis, type Formation, type LineupGame, type LineupPlayer, type LineupSegment, type PlayWeight, type PositionLocks } from './lineup';
 import type { GameFormat, UUID } from './types';
 
 export interface PlanPoint {
@@ -37,7 +37,7 @@ export function splitAt(plan: LineupGame[], at: PlanPoint): SplitResult {
       const played: LineupSegment = { ...s, minutes: m - start };
       const rest: LineupSegment = { ...s, minutes: end - m };
       const segs = [...g.segments.slice(0, k), played, rest, ...g.segments.slice(k + 1)];
-      return { games: plan.map((x, i) => (i === at.game ? { segments: segs } : x)), from: k + 1, split: true };
+      return { games: plan.map((x, i) => (i === at.game ? { ...x, segments: segs } : x)), from: k + 1, split: true };
     }
     start = end;
   }
@@ -62,6 +62,8 @@ export interface ReplanInput {
   formations: Formation[];
   /** Käsin valitut maalivahdit (koko päivälle). */
   keepers?: (UUID | null | undefined)[];
+  /** Toisen puoliajan maalivahdit (koko päivälle, 27.12.2026): pelaaja, 'auto' tai puuttuva = sama. */
+  keepers2?: (UUID | 'auto' | null | undefined)[];
   emphasis?: (Emphasis | null | undefined)[];
   /** Lukitut pelipaikat pelikohtaisesti (koko päivälle, 1.1.173). */
   locks?: (PositionLocks | undefined)[];
@@ -88,7 +90,7 @@ function playedBefore(games: LineupGame[], game: number, from: number) {
       if (s.gk) keepers.add(s.gk);
       for (const l of LINES) for (const id of s[l]) prior[id] = (prior[id] ?? 0) + s.minutes;
     }
-    if (gi < game) for (const id of keepers) priorGk[id] = (priorGk[id] ?? 0) + 1;
+    if (gi < game) for (const id of keepers) priorGk[id] = (priorGk[id] ?? 0) + (g.half ? 1 / keepers.size : 1);
   });
   return { prior, priorGk };
 }
@@ -147,7 +149,7 @@ export function replanRest(input: ReplanInput): SplitResult {
     const fixed = repairSegment(games[gi0].segments[from], input.players, before);
     const seg = fixed.seg;
     gkFrom = fixed.gkFrom;
-    games = games.map((g, gi) => (gi === gi0 ? { segments: g.segments.map((s, si) => (si === from ? seg : s)) } : g));
+    games = games.map((g, gi) => (gi === gi0 ? { ...g, segments: g.segments.map((s, si) => (si === from ? seg : s)) } : g));
     fixedFrom = from + 1;
   }
   const { prior, priorGk } = playedBefore(games, gi0, fixedFrom);
@@ -156,14 +158,21 @@ export function replanRest(input: ReplanInput): SplitResult {
   const cur = games[gi0];
   // Käynnissä olevan pelin maalivahti pysyy, jos hän on yhä mukana.
   const curGk = cur.segments[Math.max(0, fixedFrom - 1)]?.gk ?? cur.segments[0]?.gk;
+  // Puoliaika (27.12.2026): jos toinen puoliaika on vasta alkamassa, maalissa on sille valittu maalivahti.
+  const half0 = halfSegment(cur);
+  const atHalf = half0 !== undefined && fixedFrom === half0;
+  const playedMin = cur.segments.slice(0, fixedFrom).reduce((a, s) => a + s.minutes, 0);
+  const halfAt = games.slice(gi0).map((g, i) => (i > 0 ? g.half : half0 !== undefined && fixedFrom < half0 ? g.half! - playedMin : undefined));
   const restGames = games.slice(gi0);
   const segLens = restGames.map((g, i) => {
     const lens = (i === 0 ? g.segments.slice(fixedFrom) : g.segments).map((s) => s.minutes);
     if (input.relength === undefined) return lens;
     const total = lens.reduce((a, b) => a + b, 0);
-    return total > 0 ? segmentLengths(total, input.relength) : lens;
+    return total > 0 ? gameSegmentLengths(total, halfAt[i], input.relength) : lens;
   });
   const valid = (id: UUID | null | undefined) => (id && ids.has(id) ? id : undefined);
+  const second = input.keepers2?.[gi0];
+  const firstKeeper = !atHalf ? valid(curGk) : second === 'auto' ? (valid(cur.segments[fixedFrom]?.gk) ?? valid(curGk)) : (valid(second) ?? valid(curGk));
   const planned = planLineup({
     players: input.players,
     weights: input.weights,
@@ -173,7 +182,9 @@ export function replanRest(input: ReplanInput): SplitResult {
     intervalMin: input.intervalMin,
     formation: input.formations[gi0] ?? input.formations[0],
     formations: input.formations.slice(gi0),
-    keepers: restGames.map((_, i) => (i === 0 && fixedFrom > 0 ? valid(curGk) : valid(input.keepers?.[gi0 + i]))),
+    keepers: restGames.map((_, i) => (i === 0 && fixedFrom > 0 ? firstKeeper : valid(input.keepers?.[gi0 + i]))),
+    halfAt,
+    keepers2: restGames.map((_, i) => (input.keepers2?.[gi0 + i] === 'auto' ? 'auto' : valid(input.keepers2?.[gi0 + i]))),
     emphasis: input.emphasis?.slice(gi0).map((e) => e ?? undefined),
     locks: input.locks?.slice(gi0),
     develop: false,
@@ -185,14 +196,15 @@ export function replanRest(input: ReplanInput): SplitResult {
     maxStint: input.maxStint,
     maxBench: input.maxBench,
     // Käynnissä olevan pelin pelattu osa jatkuu: kesken olevat kenttä- ja vaihtoajat lasketaan rajoihin.
-    running: runningTimes(cur.segments.slice(0, fixedFrom), input.players.map((p) => p.id)),
+    // Puoliaikatauko katkaisee ne.
+    running: runningTimes(cur.segments.slice(half0 !== undefined && fixedFrom >= half0 ? half0 : 0, fixedFrom), input.players.map((p) => p.id)),
     prior,
     priorGk,
   });
   const out = games.map((g, gi) => {
     if (gi < gi0) return g;
     const fresh = planned[gi - gi0]?.segments ?? [];
-    return { segments: gi === gi0 ? [...g.segments.slice(0, fixedFrom), ...fresh] : fresh };
+    return { ...g, segments: gi === gi0 ? [...g.segments.slice(0, fixedFrom), ...fresh] : fresh };
   });
   return gkFrom ? { games: out, from, split, gkFrom } : { games: out, from, split };
 }
@@ -203,7 +215,7 @@ export function swapNow(plan: LineupGame[], at: PlanPoint, a: UUID, b: UUID): Sp
   const g = r.games[at.game];
   if (!g || r.from >= g.segments.length) return r;
   const segs = g.segments.map((s, i) => (i === r.from ? swapInSegment(s, a, b) : s));
-  return { ...r, games: r.games.map((x, i) => (i === at.game ? { segments: segs } : x)) };
+  return { ...r, games: r.games.map((x, i) => (i === at.game ? { ...x, segments: segs } : x)) };
 }
 
 /** Kellon kuittaus muutoksen jälkeen: nopea vaihto on jo tehty kentällä; loppupäivän muutos kuitataan erikseen. */

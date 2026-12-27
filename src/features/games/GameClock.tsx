@@ -9,8 +9,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
-import { ackChange, changePairs, clockView, gameSeconds, loadClock, mmss, newClock, pauseClock, roleOf, saveClock, segmentStarts, startClock, type ClockState } from '../../domain/gameClock';
-import { LINES, type LineupSegment } from '../../domain/lineup';
+import { ackChange, changePairs, clockView, gameSeconds, halfSeconds, loadClock, mmss, newClock, pauseClock, roleOf, saveClock, segmentStarts, startClock, startSecondHalf, toHalfTime, type ClockState } from '../../domain/gameClock';
+import { halfSegment, LINES, type LineupSegment } from '../../domain/lineup';
 import type { PlanPoint, SplitResult } from '../../domain/lineupReplan';
 import { ackAfter, rebalanceNeed, saveAck, saveProgress, saveReplan, saveRewind, saveSwapNow } from './lineupEdit';
 import { today } from '../../ui/today';
@@ -174,6 +174,14 @@ export function GameClock({
   // Hälytykset: ennakkovaroitus kerran, vaihtohetki kerran ja muistutus 20 s välein kuittaukseen asti.
   useEffect(() => {
     if (!view || !running) return;
+    // Puoliaika: kello pysähtyy, ja toinen puoliaika alkaa vasta painikkeesta.
+    if (view.atHalf && game) {
+      update((s) => toHalfTime(game, s, Date.now()));
+      if (lineup) void saveProgress(lineup, gi, view.t).catch(() => undefined);
+      vibrate([800]);
+      if (sound) playSound('subWarn', 0, { force: true, volume: 0.35 });
+      return;
+    }
     const c = view.change;
     if (c) {
       const k = `${gi}:${c.toSeg}`;
@@ -201,7 +209,7 @@ export function GameClock({
       if (sound) playSound('subWarn', 0, { force: true, volume: 0.35 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view?.warn, view?.due, view?.change?.toSeg, view?.ended, now, running, gi, sound]);
+  }, [view?.warn, view?.due, view?.change?.toSeg, view?.ended, view?.atHalf, now, running, gi, sound]);
 
   const name = (id: UUID) => {
     const p = byId.get(id);
@@ -248,17 +256,23 @@ export function GameClock({
   const pairs = c && game ? changePairs(game.segments[c.fromSeg], c.change) : [];
 
   // Tila: normaali / ennakko / vaihda nyt / ei vaihtoja / päättynyt.
-  const mode: 'next' | 'warn' | 'due' | 'none' | 'ended' = !view ? 'none' : view.ended ? 'ended' : view.due ? 'due' : c && view.warn ? 'warn' : c ? 'next' : 'none';
+  const mode: 'next' | 'warn' | 'due' | 'half' | 'none' | 'ended' = !view ? 'none' : view.atHalf ? 'half' : view.ended ? 'ended' : view.due ? 'due' : c && view.warn ? 'warn' : c ? 'next' : 'none';
   const tone = {
     next: { head: 'bg-white/[0.07] text-white', kicker: 'text-[#86efac]', bar: '#4ade80' },
     warn: { head: 'bg-[#f59e0b] text-[#1c1407]', kicker: 'text-[#1c1407]/75', bar: '#1c1407' },
     due: { head: 'anim-due bg-[#16a34a] text-white', kicker: 'text-white/85', bar: '#ffffff' },
+    half: { head: 'bg-[#0369a1] text-white', kicker: 'text-white/85', bar: '#ffffff' },
     none: { head: 'bg-white/[0.07] text-white', kicker: 'text-white/60', bar: '#4ade80' },
     ended: { head: 'bg-white/[0.07] text-white', kicker: 'text-white/60', bar: '#4ade80' },
   }[mode];
   // Ennakon edistyminen: edellisestä vaihtopisteestä tähän vaihtoon.
   const prevAt = c ? (starts[c.toSeg - 1] ?? 0) : 0;
   const changeProgress = c && view ? Math.min(1, Math.max(0, (view.t - prevAt) / Math.max(1, c.at - prevAt))) : 0;
+  const halfAt = game ? halfSeconds(game) : undefined;
+  const halfSeg = halfSegment(game);
+  // Seuraava vaihto tehdään puoliajalla.
+  const atBreak = !!c && !!view && view.period === 1 && c.at === halfAt;
+  const breakSec = state.breakFrom === undefined ? 0 : Math.max(0, (now - state.breakFrom) / 1000);
   const late = view?.untilChange !== undefined && view.untilChange < 0 ? -view.untilChange : 0;
 
   // Puhelimella kaikki tiedot mahtuvat ilman vieritystä (1.1.152): jos sisältö ei mahdu, näkymää tiivistetään
@@ -283,7 +297,7 @@ export function GameClock({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const status = !view ? '' : view.ended ? 'Päättyi' : running ? 'Käy' : view.t > 0 ? 'Tauko' : 'Valmis';
+  const status = !view ? '' : view.ended ? 'Päättyi' : view.atHalf ? 'Puoliaika' : running ? 'Käy' : view.t > 0 ? 'Tauko' : 'Valmis';
   const statusCls = running ? 'text-[#86efac]' : view?.ended ? 'text-white/60' : view && view.t > 0 ? 'text-[#fcd34d]' : 'text-white/70';
 
   const resetBtn = (
@@ -485,7 +499,7 @@ export function GameClock({
                     const len = sg.minutes * 60;
                     const f = Math.min(1, Math.max(0, (view.t - st) / len));
                     return (
-                      <div key={i} className="relative overflow-hidden rounded-full bg-white/[0.12]" style={{ flexGrow: sg.minutes, flexBasis: 0 }}>
+                      <div key={i} className={`relative overflow-hidden rounded-full bg-white/[0.12] ${i === halfSeg ? 'ml-3' : ''}`} style={{ flexGrow: sg.minutes, flexBasis: 0 }}>
                         <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${f * 100}%`, background: i === view.seg && !view.ended ? '#4ade80' : 'rgba(255,255,255,0.8)' }} />
                       </div>
                     );
@@ -493,9 +507,13 @@ export function GameClock({
                 </div>
                 <div className="mt-1.5 flex justify-between text-2xs font-semibold uppercase tracking-[0.16em] text-white/55 lg:text-xs">
                   <span>
-                    Jakso {view.seg + 1}/{game.segments.length}
+                    {view.period && halfSeg !== undefined
+                      ? view.atHalf
+                        ? 'Puoliaika'
+                        : `${view.period}. puoliaika · jakso ${view.period === 2 ? view.seg - halfSeg + 1 : view.seg + 1}/${view.period === 2 ? game.segments.length - halfSeg : halfSeg}`
+                      : `Jakso ${view.seg + 1}/${game.segments.length}`}
                   </span>
-                  <span className="tabular-nums">Peliaika {mmss(view.total)}</span>
+                  <span className="tabular-nums">{halfAt !== undefined && halfAt * 2 === view.total ? `2 × ${mmss(halfAt)}` : `Peliaika ${mmss(view.total)}`}</span>
                 </div>
               </div>
             </section>
@@ -507,10 +525,10 @@ export function GameClock({
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
                       <div className={`text-2xs font-bold uppercase tracking-[0.2em] lg:text-xs ${tone.kicker}`}>
-                        {mode === 'due' ? `Suunniteltu ${mmss(c?.at ?? 0)}` : mode === 'warn' ? 'Valmistele vaihto' : mode === 'next' ? 'Seuraava vaihto' : mode === 'ended' ? 'Peli' : 'Vaihdot'}
+                        {mode === 'due' ? `Suunniteltu ${mmss(c?.at ?? 0)}` : mode === 'warn' ? 'Valmistele vaihto' : mode === 'next' ? 'Seuraava vaihto' : mode === 'half' ? 'Puoliaika' : mode === 'ended' ? 'Peli' : 'Vaihdot'}
                       </div>
                       <div className="clock-face mt-1 text-[clamp(1.9rem,min(10vw,5.2dvh),3.75rem)] leading-none [overflow-wrap:anywhere]">
-                        {mode === 'due' ? 'Vaihda nyt' : mode === 'ended' ? 'Päättyi' : mode === 'none' ? 'Ei enää vaihtoja' : `Kello ${mmss(c?.at ?? 0)}`}
+                        {mode === 'due' ? 'Vaihda nyt' : mode === 'ended' ? 'Päättyi' : mode === 'none' ? 'Ei enää vaihtoja' : mode === 'half' ? `Tauko ${mmss(breakSec)}` : atBreak ? 'Puoliajalla' : `Kello ${mmss(c?.at ?? 0)}`}
                       </div>
                     </div>
                     {(mode === 'next' || mode === 'warn') && (
@@ -586,6 +604,7 @@ export function GameClock({
                     ))}
                   </div>
                 )}
+                {mode === 'half' && !c && <p className="px-4 py-3 text-sm text-white/70 lg:px-6">Ei vaihtoja puoliajalla: sama kokoonpano jatkaa.</p>}
                 {mode === 'none' && <p className="px-4 py-3 text-sm text-white/70 lg:px-6">Kokoonpano pysyy samana pelin loppuun.</p>}
                 {mode === 'ended' && <p className="px-4 py-3 text-sm text-white/70 lg:px-6">{gi + 1 < games.length ? 'Valitse seuraava peli alta.' : 'Turnauksen viimeinen peli on pelattu.'}</p>}
               </section>
@@ -593,7 +612,7 @@ export function GameClock({
               {/* Kentällä nyt: rivit hyökkäyksestä maalivahtiin, numerot pelipaikan väreillä */}
               {field && (
                 <section className={`rounded-3xl bg-white/[0.04] px-4 ring-1 ring-white/10 lg:px-6 lg:py-4 ${dense >= 3 ? 'py-1.5' : 'py-2.5'}`} aria-label="Kentällä nyt">
-                  <div className={`mb-1 text-2xs font-bold uppercase tracking-[0.2em] text-white/50 lg:mb-2 lg:block lg:text-xs ${dense >= 1 ? 'hidden' : ''}`}>Kentällä nyt</div>
+                  <div className={`mb-1 text-2xs font-bold uppercase tracking-[0.2em] text-white/50 lg:mb-2 lg:block lg:text-xs ${dense >= 1 ? 'hidden' : ''}`}>{mode === 'half' ? 'Toinen puoliaika alkaa' : 'Kentällä nyt'}</div>
                   <ul className={`lg:space-y-2 ${dense >= 3 ? 'space-y-0.5' : 'space-y-[0.6dvh]'}`}>
                     {dense < 4 && [...LINES].reverse().filter((l) => field[l].length).map((l) => (
                       <li key={l} className="flex min-w-0 items-center gap-2">
@@ -654,6 +673,22 @@ export function GameClock({
                   Vaihto tehty
                 </button>
               </>
+            ) : view.atHalf ? (
+              <>
+                {resetBtn}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const h = halfSegment(game);
+                    if (lineup && h !== undefined) void (state.acked < h ? saveAck(planId, gi, state.acked, h, view.t) : saveProgress(lineup, gi, view.t)).catch(() => toast('Puoliajan aloitusta ei saatu tallennettua'));
+                    update((s) => startSecondHalf(game, s, Date.now()));
+                  }}
+                  className="press flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[#22c55e] px-3 text-base font-extrabold leading-tight text-[#052e16] sm:text-lg"
+                >
+                  <IconPlay size="1.4rem" className="shrink-0 max-[359px]:hidden" />
+                  Aloita 2. puoliaika
+                </button>
+              </>
             ) : view.ended && gi + 1 < games.length ? (
               <>
                 {resetBtn}
@@ -676,7 +711,8 @@ export function GameClock({
               </>
             )}
             {changeBtn}
-            {soundBtn}
+            {/* Puoliajalla äänipainike pois puhelimelta, jotta aloituspainikkeen teksti mahtuu. */}
+            <span className={view.atHalf ? 'max-sm:hidden' : 'contents'}>{soundBtn}</span>
           </div>
         </>
       )}
@@ -696,6 +732,17 @@ export function GameClock({
             toast(msg, undefined, 'success');
           }}
           onError={(m) => toast(m)}
+          onHalf={
+            view && view.period === 1 && !view.atHalf && view.t > 0
+              ? () => {
+                  const prev = state;
+                  const wasRunning = running;
+                  update((s) => toHalfTime(game, s, Date.now(), true));
+                  setChangeOpen(false);
+                  toast('Ensimmäinen puoliaika päättyi', { label: 'Kumoa', run: () => update((s) => (s.game === prev.game && !s.second ? { ...prev, runningSince: wasRunning ? prev.runningSince : null } : s)) });
+                }
+              : undefined
+          }
         />
       )}
       {boardOpen && game && view && (
@@ -714,7 +761,7 @@ export function GameClock({
               <span className={`size-2 shrink-0 rounded-full bg-current ${running ? 'live-dot' : 'opacity-60'}`} />
               <span className="clock-face text-2xl leading-none">{mmss(view.t)}</span>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                {mode === 'due' ? 'Vaihto nyt!' : mode === 'warn' ? `Vaihto ${mmss(view.untilChange ?? 0)}` : mode === 'next' ? `Vaihtoon ${mmss(view.untilChange ?? 0)}` : view.ended ? 'Peli päättyi' : running ? 'Käy' : 'Tauko'}
+                {mode === 'half' ? 'Puoliaika' : mode === 'due' ? 'Vaihto nyt!' : mode === 'warn' ? `Vaihto ${mmss(view.untilChange ?? 0)}` : mode === 'next' ? `Vaihtoon ${mmss(view.untilChange ?? 0)}` : view.ended ? 'Peli päättyi' : running ? 'Käy' : 'Tauko'}
               </span>
               <span className="hidden shrink-0 text-2xs font-bold uppercase tracking-[0.14em] opacity-75 sm:inline">Kelloon</span>
             </button>
@@ -739,6 +786,7 @@ function ChangePanel({
   onClose,
   onDone,
   onError,
+  onHalf,
 }: {
   profile: Profile;
   lineup: Lineup;
@@ -749,6 +797,8 @@ function ChangePanel({
   onClose: () => void;
   onDone: (r: SplitResult, done: boolean, msg: string) => void;
   onError: (msg: string) => void;
+  /** Ensimmäinen puoliaika vihellettiin poikki ennen kellon täyttymistä. */
+  onHalf?: () => void;
 }) {
   const [step, setStep] = useState<Step>({ kind: 'menu' });
   const [busy, setBusy] = useState(false);
@@ -825,6 +875,7 @@ function ChangePanel({
 
         {step.kind === 'menu' && (
           <div className="grid gap-2">
+            {onHalf && <MenuItem title="Puoliaika nyt" text="Tuomari vihelsi puoliajan ennen kuin kello ehti täyteen. Kello siirtyy puoliaikaan ja tauko alkaa." onClick={onHalf} />}
             <MenuItem title="Vaihda nyt" text="Teit vaihdon, jota ei ollut suunnitelmassa. Muuttaa vain tämän jakson loppuosan; seuraavat vaihdot pysyvät." onClick={() => setStep({ kind: 'swapOut' })} />
             <MenuItem title="Pois loppupäiväksi" text="Loukkaantui tai lähti. Pelattu osa pysyy, ja loppupäivä lasketaan uudelleen muille tasan." onClick={() => setStep({ kind: 'leave' })} />
             <MenuItem title="Mukaan kesken päivän" text="Myöhästyi tai palasi. Loppupäivä lasketaan uudelleen hänet mukaan lukien." onClick={() => setStep({ kind: 'join' })} disabled={!joinable.length} />

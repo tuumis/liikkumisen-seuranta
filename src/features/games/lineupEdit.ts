@@ -1,7 +1,7 @@
 // Peluutuksen muutokset kesken päivän (1.1.153): yhteinen tallennus peluutukselle ja pelikellolle.
 
 import { repo } from '../../db/repositories';
-import { clockTime, lineupKeyPlan, loadClock, staleLineupKeys } from '../../domain/gameClock';
+import { gameTime, lineupKeyPlan, loadClock, staleLineupKeys } from '../../domain/gameClock';
 import { addDays } from '../../domain/dates';
 import { DEMO } from '../../demo/demoMode';
 import { computeLineup, FIELD_COUNT, parseFormation, parseGameFormations, resolveLocks } from '../../domain/lineup';
@@ -16,10 +16,10 @@ import type { GameFormat, ISODate, Lineup, Player, UUID } from '../../domain/typ
 export function dayPointNow(lineup: Lineup | undefined, planId: UUID, now = Date.now()): PlanPoint | undefined {
   if (!lineup?.games.length) return undefined;
   const c = loadClock(planId);
-  return dayPoint(lineup.games, lineup.progress, c ? { game: c.game, t: clockTime(c, now) } : undefined, today());
+  return dayPoint(lineup.games, lineup.progress, c && lineup.games[c.game] ? { game: c.game, t: gameTime(lineup.games[c.game], c, now) } : undefined, today());
 }
 
-type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'season' | 'restEach' | 'maxStint' | 'maxBench'>>;
+type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'keepers2' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'season' | 'restEach' | 'maxStint' | 'maxBench'>>;
 
 /** Kauden aiemmat peluutukset pelaajittain (1.1.153, vaihe 4c); peliaika mukana (1.1.166, B1). */
 export async function loadSeasonRows(planId: UUID, teamId: UUID): Promise<Map<UUID, PlayRow>> {
@@ -59,6 +59,8 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
       formation: parseFormation(next.formation, format),
       gameFormations: parseGameFormations(next.gameFormations, format),
       keepers: next.keepers?.map((k) => k ?? undefined),
+      halfAt: base.games.map((g) => g.half),
+      keepers2: next.keepers2?.map((k) => k ?? undefined),
       emphasis: next.emphasis?.map((e) => e ?? undefined),
       locks,
       develop: next.develop,
@@ -88,6 +90,7 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
       relength: 'intervalMin' in patch && patch.intervalMin !== base.intervalMin ? settings.intervalMin : undefined,
       formations: settings.formations,
       keepers: next.keepers,
+      keepers2: next.keepers2,
       emphasis: next.emphasis,
       locks,
       restEach: next.restEach,
@@ -122,6 +125,8 @@ export async function savePresent(lineup: Lineup, players: Player[], format: Gam
       formation,
       gameFormations: parseGameFormations(base.gameFormations, format),
       keepers: base.keepers?.map((k) => k ?? undefined),
+      halves: base.periods === 2,
+      keepers2: base.keepers2?.map((k) => k ?? undefined),
       emphasis: base.emphasis?.map((e) => e ?? undefined),
       locks: resolveLocks(base.locks, base.gameLocks, lengths.length),
       develop: base.develop,

@@ -5,7 +5,7 @@
 import { useState, type ReactNode } from 'react';
 import { clockText } from '../../domain/clock';
 import { gameWalkthrough, mmss, type ChangePair } from '../../domain/gameClock';
-import { LINES, type LineupGame } from '../../domain/lineup';
+import { gameLengthText, LINES, type LineupGame } from '../../domain/lineup';
 import type { FieldPosition, UUID } from '../../domain/types';
 import { ToggleChip } from '../../ui/controls';
 import { Sheet } from '../../ui/Sheet';
@@ -97,7 +97,7 @@ export function GameWalkthroughSheet({
   };
 
   const start = g?.segments[0];
-  const sub = g ? [times[gi] ? `klo ${clockText(times[gi]!)}` : undefined, formationOf(g) ? `muodostelma ${formationOf(g)}` : undefined, `${Math.round(w!.endSec / 60)} min`].filter(Boolean).join(' · ') : '';
+  const sub = g ? [times[gi] ? `klo ${clockText(times[gi]!)}` : undefined, formationOf(g) ? `muodostelma ${formationOf(g)}` : undefined, gameLengthText(g)].filter(Boolean).join(' · ') : '';
 
   return (
     <Sheet open onClose={onClose} title="Pelin kulku" layer="z-[75]">
@@ -170,16 +170,19 @@ export function GameWalkthroughSheet({
               </ul>
             </section>
 
-            {w.changes.length === 0 ? (
+            {w.changes.length === 0 && !w.half ? (
               <p className="text-sm text-slate-600">Tässä pelissä ei ole vaihtoja.</p>
             ) : (
               <ol className="space-y-3" aria-label="Vaihdot">
-                {w.changes.map((c) => (
-                  <li key={c.n} className="rounded-2xl p-3 ring-1 ring-[var(--line)]">
+                {[...w.changes, ...(w.half && !w.changes.some((c) => c.seg === w.half!.seg) ? [{ n: 0, seg: w.half.seg, sec: w.half.sec, pairs: [], moves: [] }] : [])]
+                  .sort((a, b) => a.seg - b.seg)
+                  .map((c) => (
+                  <li key={c.n} className={`rounded-2xl p-3 ring-1 ${c.seg === w.half?.seg ? 'bg-[var(--surface-sunk)] ring-slate-400' : 'ring-[var(--line)]'}`}>
                     <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                      <span className="text-sm font-bold uppercase tracking-wide text-slate-600">{c.n}. vaihto</span>
+                      <span className="text-sm font-bold uppercase tracking-wide text-slate-600">{c.seg === w.half?.seg ? `Puoliaika${c.n ? ` · ${c.n}. vaihto` : ''}` : `${c.n}. vaihto`}</span>
                       <span className="text-xl font-bold tabular-nums text-slate-900">{mmss(c.sec)}</span>
                     </div>
+                    {c.n === 0 && <p className="text-sm text-slate-600">Sama kokoonpano jatkaa toisella puoliajalla.</p>}
                     <ul className="space-y-1.5">
                       {c.pairs.map((p, i) => (
                         <li key={i} className="flex items-start gap-2">

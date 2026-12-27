@@ -13,7 +13,7 @@ import { clockText, toMinutes } from '../../domain/clock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
-import { gameSeconds, loadClock, mmss } from '../../domain/gameClock';
+import { gameSeconds, halfSeconds, loadClock, mmss } from '../../domain/gameClock';
 import { dayGameStatus, gameDayState, untilLabel, type DayState } from '../../domain/gameDay';
 import { HOME_AWAY_LABEL, OUTCOME_LABEL, outcomeOf } from '../../domain/football';
 import { DEFAULT_PLAY_SHARE } from '../../domain/intensity';
@@ -198,7 +198,7 @@ function DayCard({
   // Kellon tila vain, kun pelipäivä on tänään alkanut (auditoinnin H1): vanha kokeilu ei näy käynnissä olevana.
   const clock = tools && planId && tools.progress?.date === today ? loadClock(planId) : undefined;
   const byTime = gameDayState(
-    Array.from({ length: n }, (_, i) => ({ time: times[i], seconds: tools?.games[i] ? gameSeconds(tools.games[i]) : lengthMin * 60 })),
+    Array.from({ length: n }, (_, i) => ({ time: times[i], seconds: tools?.games[i] ? gameSeconds(tools.games[i]) : lengthMin * 60, half: tools?.games[i] ? halfSeconds(tools.games[i]) : undefined })),
     clock,
     Date.now(),
     nowMin(),
@@ -217,7 +217,7 @@ function DayCard({
   const gi = Math.min(state.current, n - 1);
   // Ilman pelikelloa: alkamisaika on ohi, mutta peli ei ole vielä päättynyt.
   const startedNoClock = state.phase === 'before' && !!times[gi] && toMinutes(times[gi]!) <= nowMin();
-  const running = state.phase === 'live' || state.phase === 'paused' || startedNoClock;
+  const running = state.phase === 'live' || state.phase === 'paused' || state.phase === 'half' || startedNoClock;
   const oppOf = (i: number) => results[i]?.opponent ?? (single ? fx?.opponent : fx?.games?.[i]?.opponent);
   const label = (i: number) => {
     const o = oppOf(i);
@@ -236,7 +236,9 @@ function DayCard({
   const headline =
     state.phase === 'live'
       ? `Käynnissä ${mmss(state.t ?? 0)}`
-      : state.phase === 'paused'
+      : state.phase === 'half'
+        ? 'Puoliaika'
+        : state.phase === 'paused'
         ? `Tauko ${mmss(state.t ?? 0)}`
         : state.phase === 'done'
           ? single && r0 && hasResult(r0)
@@ -346,7 +348,7 @@ function DayCard({
                       {o && <span className="text-xs font-bold text-[#86efac]">{OUTCOME_LABEL[o]}</span>}
                     </span>
                   ) : now ? (
-                    <span className="text-xs font-semibold text-[#86efac]">{state.phase === 'paused' ? 'Tauko' : 'Käynnissä'}</span>
+                    <span className="text-xs font-semibold text-[#86efac]">{state.phase === 'half' ? 'Puoliaika' : state.phase === 'paused' ? 'Tauko' : 'Käynnissä'}</span>
                   ) : single ? null : (
                     <span className="text-xs font-semibold text-[#ffffff]/65">{clockText(times[i]) ?? ''}</span>
                   )}

@@ -7,7 +7,7 @@
 
 import { clockText } from '../../domain/clock';
 import { plannedChanges, roleOf } from '../../domain/gameClock';
-import { LINES, segmentRanges, type LineupGame, type LineupSegment } from '../../domain/lineup';
+import { gameLengthText, halfSegment, LINES, segmentRanges, type LineupGame, type LineupSegment } from '../../domain/lineup';
 import { POSITION_SHORT } from '../../domain/players';
 import type { FieldPosition, UUID } from '../../domain/types';
 import type { ReportPalette } from '../analysis/reportPalette';
@@ -172,12 +172,12 @@ export function LineupPlanPrint({
         const first = g.segments[0];
         if (!first) return null;
         const changes = plannedChanges(g);
-        const total = g.segments.reduce((a, s) => a + s.minutes, 0);
+        const half = halfSegment(g);
         const ranges = segmentRanges(g);
         const pos = positionsFor(first, players, order);
         return (
           <section key={gi} className="lineup-sheet @container">
-            {header(multi ? `Peli ${gi + 1} / ${plan.length}` : 'Peluutussuunnitelma', multi ? `${labels[gi]}` : title, [times[gi] ? `Klo ${clockText(times[gi]!)}` : undefined, multi ? undefined : sub, `${total} min`].filter(Boolean).join(' · '))}
+            {header(multi ? `Peli ${gi + 1} / ${plan.length}` : 'Peluutussuunnitelma', multi ? `${labels[gi]}` : title, [times[gi] ? `Klo ${clockText(times[gi]!)}` : undefined, multi ? undefined : sub, gameLengthText(g)].filter(Boolean).join(' · '))}
             <div className="grid gap-[6mm] @3xl:grid-cols-[118mm_1fr]">
               <figure className="mx-auto w-full max-w-[125mm] break-inside-avoid @3xl:max-w-none">
                 <figcaption className="mb-[1.5mm] flex justify-between text-[8pt] font-bold uppercase tracking-[0.14em]" style={{ color: pal.soft }}>
@@ -202,7 +202,7 @@ export function LineupPlanPrint({
                 <span />
                 <div className="flex">
                   {g.segments.map((s, si) => (
-                    <span key={si} className="truncate" style={{ flexGrow: s.minutes, flexBasis: 0 }}>
+                    <span key={si} className={si === half ? 'truncate font-bold' : 'truncate'} style={{ flexGrow: s.minutes, flexBasis: 0, ...(si === half ? { marginLeft: '2mm' } : {}) }}>
                       {ranges[si].split('–')[0]}′
                     </span>
                   ))}
@@ -222,7 +222,7 @@ export function LineupPlanPrint({
                           <span
                             key={si}
                             className="grid place-items-center rounded-[0.8mm] text-[6.5pt] font-bold"
-                            style={{ flexGrow: s.minutes, flexBasis: 0, background: r ? col.bg : '#f1f5f9', color: r ? col.ink : '#94a3b8' }}
+                            style={{ flexGrow: s.minutes, flexBasis: 0, ...(si === half ? { marginLeft: '2mm' } : {}), background: r ? col.bg : '#f1f5f9', color: r ? col.ink : '#94a3b8' }}
                           >
                             {r ? POSITION_SHORT[r] : ''}
                           </span>
@@ -269,7 +269,7 @@ function ChangeTable({ changes, tag, pal }: { changes: Change[]; tag: (id: UUID)
       <tbody>
         {changes.map((c, ci) => (
           <tr key={ci} className="break-inside-avoid" style={{ borderBottom: `1px solid ${pal.line}` }}>
-            <td className={`${cell} clock-face text-[15pt] leading-none`}>{c.minute}′</td>
+            <td className={`${cell} clock-face text-[15pt] leading-none`}>{c.minute}′{c.half && <span className="mt-[0.5mm] block font-sans text-[6.5pt] font-bold uppercase leading-none tracking-[0.06em]" style={{ color: pal.soft }}>Puoliaika</span>}</td>
             <td className={cell}>
               {c.change.ins.map((x) => (
                 <span key={x.id} className="flex items-center gap-[1.5mm] whitespace-nowrap leading-[1.5]">

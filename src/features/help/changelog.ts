@@ -9,6 +9,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.242',
+    date: '27.12.2026',
+    items: [
+      'Peluutukseen voi valita kaksi puoliaikaa: Valinnat → Pelin pituus → 2 puoliaikaa ja puoliajan pituus. Vaihdot suunnitellaan puoliajoittain, ja puoliaika näkyy taulukossa, Pelin kulussa ja tulosteissa.',
+      'Maalivahti voi vaihtua puoliajalla: Pelit-osion 2. puoliaika -valinnasta sama maalivahti, toinen vuorotellen tai valittu pelaaja.',
+      'Pelikello pysähtyy itse puoliajalle, näyttää tauon keston ja puoliajalla tehtävät vaihdot ja jatkuu, kun painat Aloita 2. puoliaika. Jos tuomari viheltää puoliajan etuajassa, valitse Muutos → Puoliaika nyt.',
+      'Pelin pituuden voi nyt valita myös yksittäiselle sarjapelille.',
+    ],
+  },
+  {
     version: '1.1.241',
     date: '27.12.2026',
     items: [

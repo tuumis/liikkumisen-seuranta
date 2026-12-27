@@ -6,7 +6,7 @@
 // Seuraava vaihto -paneeli numeromerkein.
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { LINES, roleIn, type LineupGame, type LineupSegment } from '../../domain/lineup';
+import { halfSegment, LINES, roleIn, type LineupGame, type LineupSegment } from '../../domain/lineup';
 import type { FieldPosition, PlayerFoot, UUID } from '../../domain/types';
 import { ToggleChip } from '../../ui/controls';
 import { IconPause, IconPlay, IconRestart } from '../../ui/icons';
@@ -121,6 +121,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
   const total = (game?.segments ?? []).reduce((a, s) => a + s.minutes * 60, 0);
   const segIndex = Math.max(0, starts.findLastIndex((st) => st <= t));
   const seg = game?.segments[segIndex];
+  const half = halfSegment(game);
   const pos = useMemo(() => (seg ? positionsFor(seg, players, order) : new Map()), [seg, players, order]);
 
   // Aikalaskuri: requestAnimationFrame, nopeutettuna.
@@ -275,6 +276,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
               );
             })}
           </div>
+          {half !== undefined && <span className="absolute top-1/2 h-6 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-500" style={{ left: `${(starts[half] / total) * 100}%` }} aria-hidden />}
           <input
             type="range"
             min={0}
@@ -302,7 +304,7 @@ export function LineupSimulation({ games, labels, players }: { games: LineupGame
           {[...starts, total].map((st, i, all) => (
             <span
               key={st}
-              className={`absolute top-0 ${i === 0 ? '' : i === all.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
+              className={`absolute top-0 ${i === half ? 'font-extrabold text-slate-900' : ''} ${i === 0 ? '' : i === all.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
               style={{ left: `${total ? (st / total) * 100 : 0}%` }}
             >
               {Math.round(st / 60)}′

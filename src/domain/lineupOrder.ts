@@ -5,7 +5,7 @@
 import type { Lineup } from './types';
 
 /** `order[k]` = alkuperäinen indeksi, joka siirtyy kohtaan k. Pituuden on oltava sama kuin peluutuksen pelien. */
-export function permuteLineupGames<L extends Pick<Lineup, 'games' | 'gameLengths'> & Partial<Pick<Lineup, 'keepers' | 'emphasis' | 'gameFormations' | 'gameLocks' | 'actual' | 'progress'>>>(
+export function permuteLineupGames<L extends Pick<Lineup, 'games' | 'gameLengths'> & Partial<Pick<Lineup, 'keepers' | 'keepers2' | 'emphasis' | 'gameFormations' | 'gameLocks' | 'actual' | 'progress'>>>(
   l: L,
   order: readonly number[],
 ): L {
@@ -13,6 +13,7 @@ export function permuteLineupGames<L extends Pick<Lineup, 'games' | 'gameLengths
   const pick = <T,>(arr: T[] | undefined): T[] | undefined => (arr ? order.map((i) => arr[i]) : arr);
   const out: L = { ...l, games: pick(l.games)!, gameLengths: l.gameLengths.length === order.length ? pick(l.gameLengths)! : l.gameLengths };
   if (l.keepers) out.keepers = order.map((i) => l.keepers![i] ?? null);
+  if (l.keepers2) out.keepers2 = order.map((i) => l.keepers2![i] ?? null);
   if (l.emphasis) out.emphasis = order.map((i) => l.emphasis![i] ?? null);
   if (l.gameFormations) out.gameFormations = order.map((i) => l.gameFormations![i] ?? null);
   if (l.gameLocks) out.gameLocks = order.map((i) => l.gameLocks![i] ?? null);

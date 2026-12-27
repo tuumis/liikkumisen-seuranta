@@ -557,6 +557,12 @@ export interface Lineup extends SyncFields {
   gameFormations?: (string | null)[];
   /** Pelikohtainen maalivahti käsin; null = automaattinen. */
   keepers?: (UUID | null)[];
+  /** Kaksi puoliaikaa (27.12.2026); puuttuu = yksi jakso. Koskee kaikkia päivän pelejä. */
+  periods?: 2;
+  /** Puoliajan tai yhden jakson pituus (min) käsin; puuttuu = pelin tiedoista tai pelimuodon oletus. */
+  periodMin?: number;
+  /** Toisen puoliajan maalivahti pelikohtaisesti: pelaaja, 'auto' = vuorotellen joku muu, null = sama kuin ensimmäisellä. */
+  keepers2?: (UUID | 'auto' | null)[];
   /** Pelikuvion painotus pelikohtaisesti (1.12.2026); null = tasapainoinen. */
   emphasis?: ('defend' | 'attack' | null)[];
   /** Lukitut pelipaikat kaikkiin peleihin (1.1.173): pelaaja sijoitetaan vain tälle paikalle. */
@@ -580,7 +586,8 @@ export interface Lineup extends SyncFields {
   format?: GameFormat;
   /** Pelien pituudet (min) laskentahetkellä. */
   gameLengths: number[];
-  games: { segments: { minutes: number; gk?: UUID; def: UUID[]; mid: UUID[]; fwd: UUID[] }[] }[];
+  /** `half` = puoliaika (min pelin alusta), aina jakson raja. */
+  games: { segments: { minutes: number; gk?: UUID; def: UUID[]; mid: UUID[]; fwd: UUID[] }[]; half?: number }[];
   /** Kokoonpanoa on muokattu käsin laskennan jälkeen. */
   edited?: boolean;
   /** Kesken päivän pois lähteneet (1.1.153): pelatut minuutit pysyvät, loppupäivään heitä ei sijoiteta. */

@@ -9,9 +9,14 @@ export interface DayGame {
   time?: string;
   /** Pelin kesto sekunteina suunnitelmasta. */
   seconds: number;
+  /** Puoliaika sekunteina, kun peli pelataan kahdessa puoliajassa. */
+  half?: number;
 }
 
-export type DayPhase = 'before' | 'live' | 'paused' | 'between' | 'done';
+/** Puoliaikatauon arvio (min) kellonajoista pääteltäessä. */
+const HALF_BREAK_MIN = 10;
+
+export type DayPhase = 'before' | 'live' | 'paused' | 'half' | 'between' | 'done';
 
 export interface DayState {
   /** Käynnissä oleva tai seuraava peli. */
@@ -27,6 +32,8 @@ export function gameDayState(games: DayGame[], clock: ClockState | undefined, no
   if (clock) {
     const g = Math.min(Math.max(0, clock.game), n - 1);
     const t = clockTime(clock, nowMs);
+    const half = games[g].half;
+    if (half !== undefined && !clock.second && t >= half) return { current: g, phase: 'half', t: half };
     if (t >= games[g].seconds) return g + 1 < n ? { current: g + 1, phase: 'between' } : { current: g, phase: 'done' };
     if (clock.runningSince !== null) return { current: g, phase: 'live', t };
     if (t > 0) return { current: g, phase: 'paused', t };
@@ -44,7 +51,7 @@ function timeState(games: DayGame[], nowMin: number): DayState | undefined {
   const n = games.length;
   const timed = games.some((g) => g.time);
   if (!timed) return undefined;
-  const idx = games.findIndex((g) => g.time && toMinutes(g.time) + g.seconds / 60 > nowMin);
+  const idx = games.findIndex((g) => g.time && toMinutes(g.time) + g.seconds / 60 + (g.half ? HALF_BREAK_MIN : 0) > nowMin);
   return idx >= 0 ? { current: idx, phase: 'before' } : { current: n - 1, phase: 'done' };
 }
 
