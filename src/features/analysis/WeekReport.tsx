@@ -3,6 +3,7 @@
 // kuin jaksoraportissa (window.print, ei kirjastoja eikä verkkoliikennettä; index.css @media print).
 // Aina vaalea paperi myös tummassa teemassa; värit kuten sovelluksen kaavioissa (reportPalette.ts).
 
+import { printHint, usePrint } from '../share/PrintHost';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useBackClose } from '../../ui/backClose';
 import { createPortal } from 'react-dom';
@@ -79,17 +80,8 @@ export function WeekReport({ profile, weekStart, onClose }: { profile: Profile; 
     };
   }, [onClose]);
 
-  const print = () => {
-    // Tiedostonimi PDF-tallennukseen sivun otsikosta; palautetaan tulostuksen jälkeen.
-    const title = document.title;
-    document.title = `Viikkoraportti ${profile.name} vko ${wk.week}-${wk.year}`;
-    const restore = () => {
-      document.title = title;
-      window.removeEventListener('afterprint', restore);
-    };
-    window.addEventListener('afterprint', restore);
-    window.print();
-  };
+  const startPrint = usePrint();
+  const print = () => startPrint(`Viikkoraportti ${profile.name} vko ${wk.week}-${wk.year}`);
 
   const s = cur?.data.summary;
   const group = cur?.group ?? 'school_age';
@@ -110,7 +102,7 @@ export function WeekReport({ profile, weekStart, onClose }: { profile: Profile; 
         </button>
       </div>
       <p className="print-hide mx-auto max-w-[210mm] px-4 pt-3 text-xs text-[#33403a]">
-        Valitse tulostusikkunassa kohteeksi ”Tallenna PDF-muodossa”, jos haluat tiedoston. Raportti muodostetaan tällä laitteella.
+        {printHint()} Raportti muodostetaan tällä laitteella.
       </p>
 
       <article className="report-paper mx-auto my-4 max-w-[210mm] bg-[#ffffff] text-[12.5px] leading-snug shadow-xl" style={{ color: pal.ink }}>

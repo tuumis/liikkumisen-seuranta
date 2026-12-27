@@ -5,6 +5,7 @@ import { gameTime, lineupKeyPlan, loadClock, staleLineupKeys } from '../../domai
 import { addDays } from '../../domain/dates';
 import { DEMO } from '../../demo/demoMode';
 import { computeLineup, FIELD_COUNT, parseFormation, parseGameFormations, resolveLocks } from '../../domain/lineup';
+import { carrySides } from '../../domain/lineupSides';
 import { replanRest, swapNow, type PlanPoint, type SplitResult } from '../../domain/lineupReplan';
 export { ackAfter } from '../../domain/lineupReplan';
 import { advanceProgress, dayPoint, fieldMinutes, minuteAdjust, rebalanceSignature, recordAck, restartedDay, rewindProgress } from '../../domain/lineupActual';
@@ -98,7 +99,8 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
       maxBench: next.maxBench,
     });
     result = r;
-    return { ...advanceProgress(next, today(), at.game, at.sec), games: r.games, edited: true };
+    // Käsin asetetut laidat säilyvät, kun linjalla on samat pelaajat.
+    return { ...advanceProgress(next, today(), at.game, at.sec), games: carrySides(base.games, r.games).games, edited: true };
   });
   return result!;
 }
@@ -143,7 +145,7 @@ export async function savePresent(lineup: Lineup, players: Player[], format: Gam
       left: undefined,
       formation: formation ? base.formation : undefined,
       gameLengths: lengths,
-      games: r.games,
+      games: carrySides(base.games, r.games).games,
       edited: false,
       actual: undefined,
       progress: undefined,

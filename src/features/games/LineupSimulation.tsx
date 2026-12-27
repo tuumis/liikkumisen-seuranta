@@ -9,6 +9,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { halfSegment, LINES, roleIn, type LineupGame, type LineupSegment } from '../../domain/lineup';
 import type { FieldPosition, PlayerFoot, UUID } from '../../domain/types';
 import { ToggleChip } from '../../ui/controls';
+import { lineOf, spotAt, type SideSpot } from '../../domain/lineupSides';
 import { IconPause, IconPlay, IconRestart } from '../../ui/icons';
 
 export interface SimPlayer {
@@ -64,23 +65,18 @@ const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec %
 
 /** Linjan pelaajat vasemmalta oikealle (hyökkäyssuuntaan katsottuna). */
 export function lineOrder(s: LineupSegment, line: Exclude<FieldPosition, 'gk'>, byId: Map<UUID, SimPlayer>, order: Map<UUID, number>): UUID[] {
+  if (s.fixed?.includes(line)) return [...s[line]];
   return [...s[line]].sort((a, b) => sideRank(byId.get(a), line) - sideRank(byId.get(b), line) || (order.get(a) ?? 0) - (order.get(b) ?? 0));
 }
 
-export type SideSpot = 'left' | 'center' | 'right';
+export type { SideSpot };
 export const SIDE_SHORT: Record<SideSpot, string> = { left: 'V', center: 'K', right: 'O' };
 export const SIDE_TEXT: Record<SideSpot, string> = { left: 'vasen', center: 'keski', right: 'oikea' };
 
 /** Pelaajan kohta linjassa jaksossa (8.12.2026); undefined, kun linjalla on vain hän tai hän ei ole kentällä. */
 export function sideSpot(s: LineupSegment, id: UUID, byId: Map<UUID, SimPlayer>, order: Map<UUID, number>): SideSpot | undefined {
-  for (const line of LINES) {
-    if (!s[line].includes(id)) continue;
-    const ids = lineOrder(s, line, byId, order);
-    if (ids.length < 2) return undefined;
-    const i = ids.indexOf(id);
-    return i === 0 ? 'left' : i === ids.length - 1 ? 'right' : 'center';
-  }
-  return undefined;
+  const line = lineOf(s, id);
+  return line ? spotAt(lineOrder(s, line, byId, order), id) : undefined;
 }
 
 /** Pelaajien sijainnit jaksossa (% säiliöstä): kenttä linjoittain, muut penkillä. */

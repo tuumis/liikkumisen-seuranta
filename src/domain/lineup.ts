@@ -45,6 +45,8 @@ export interface LineupSegment {
   def: UUID[];
   mid: UUID[];
   fwd: UUID[];
+  /** Linjat, joiden laidat on asetettu käsin: järjestys on vasemmalta oikealle (27.12.2026, ks. lineupSides). */
+  fixed?: Line[];
 }
 export interface LineupGame {
   segments: LineupSegment[];
@@ -988,7 +990,7 @@ export function suggestFormation(input: Omit<LineupInput, 'formation'>, choices?
 /** Kaksi pelaajaa vaihtaa paikkaa jaksossa (kenttä, maali tai vaihto). */
 export function swapInSegment(s: LineupSegment, a: UUID, b: UUID): LineupSegment {
   const swap = (id: UUID) => (id === a ? b : id === b ? a : id);
-  return { minutes: s.minutes, ...(s.gk ? { gk: swap(s.gk) } : {}), def: s.def.map(swap), mid: s.mid.map(swap), fwd: s.fwd.map(swap) };
+  return { minutes: s.minutes, ...(s.gk ? { gk: swap(s.gk) } : {}), def: s.def.map(swap), mid: s.mid.map(swap), fwd: s.fwd.map(swap), ...(s.fixed ? { fixed: s.fixed } : {}) };
 }
 
 /** Pelaajan rooli jaksossa: maalivahti, linja tai vaihto (undefined). */

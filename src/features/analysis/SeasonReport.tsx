@@ -2,6 +2,7 @@
 // lisäkirjastoja eikä verkkoliikennettä. Raportti on vaalea "paperi" myös tummassa tilassa, ja
 // tulostuksessa näkyy vain se (index.css @media print).
 
+import { printHint, usePrint } from '../share/PrintHost';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useBackClose } from '../../ui/backClose';
 import { createPortal } from 'react-dom';
@@ -72,17 +73,8 @@ export function SeasonReport({ profile, s, p, onClose }: { profile: Profile; s: 
     };
   }, [onClose]);
 
-  const print = () => {
-    // Tiedostonimi PDF-tallennukseen sivun otsikosta; palautetaan tulostuksen jälkeen.
-    const title = document.title;
-    document.title = `Liikuntaraportti ${profile.name} ${name}`;
-    const restore = () => {
-      document.title = title;
-      window.removeEventListener('afterprint', restore);
-    };
-    window.addEventListener('afterprint', restore);
-    window.print();
-  };
+  const startPrint = usePrint();
+  const print = () => startPrint(`Liikuntaraportti ${profile.name} ${name}`);
 
   const comments = useMemo(() => extras?.hl.comments.slice(0, 6) ?? [], [extras]);
   const fb = extras?.fb;
@@ -102,7 +94,7 @@ export function SeasonReport({ profile, s, p, onClose }: { profile: Profile; s: 
         </button>
       </div>
       <p className="print-hide mx-auto max-w-[210mm] px-4 pt-3 text-xs text-[#33403a]">
-        Valitse tulostusikkunassa kohteeksi ”Tallenna PDF-muodossa”, jos haluat tiedoston. Raportti muodostetaan tällä laitteella.
+        {printHint()} Raportti muodostetaan tällä laitteella.
       </p>
 
       <article className="report-paper mx-auto my-4 max-w-[210mm] bg-[#ffffff] px-6 py-7 text-[13px] leading-relaxed text-[#26342e] shadow-xl sm:px-10">

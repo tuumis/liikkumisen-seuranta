@@ -9,6 +9,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.244',
+    date: '27.12.2026',
+    items: [
+      'Peluutuksessa laidan voi asettaa ruutu kerrallaan: napauta ruutua ja valitse Vasen, Keski tai Oikea. Valinta pysyy, ja linjan toinen pelaaja siirtyy vastapuolelle, vaikka kummallekin olisi aiemmin valittu sama laita.',
+      'Saman laidan voi viedä yhdellä napautuksella koko peliin tai kaikkiin peleihin, ja kaikki laidat voi palauttaa vahvemman jalan mukaan.',
+      'Käsin asetetut laidat säilyvät, kun suunnitelma lasketaan uudelleen ja linjalla on samat pelaajat.',
+      'Tulostus toimii nyt puhelimella: peluutuksen tulosteista, raporteista ja pelikalenterista tulee valmis PDF, jonka voi jakaa, tallentaa tai tulostaa jakovalikosta. Aiemmin painike ei tehnyt mitään iPhonen Koti-valikon sovelluksessa.',
+      'Peluutuksen Jaa ja tulosta -valikossa on uusi Pelit ja pelaajat: perustiedot, pelien ajat, kentät ja kesto sekä pelaajalista ilman kokoonpanoa. Sen saa PDF:nä tai tekstinä viestiryhmään.',
+    ],
+  },
+  {
     version: '1.1.243',
     date: '27.12.2026',
     items: [

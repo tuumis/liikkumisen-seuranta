@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { AccessGate } from './features/landing/AccessGate';
 import { AppUpdateProvider } from './features/update/appUpdate';
+import { PrintProvider } from './features/share/PrintHost';
 import { ArtDefs } from './ui/Art';
 import { ToastProvider } from './ui/Toast';
 import { ErrorBoundary } from './ui/ErrorBoundary';
@@ -20,7 +21,9 @@ createRoot(document.getElementById('root')!).render(
       <ToastProvider>
         <AppUpdateProvider>
           <AccessGate>
-            <App />
+            <PrintProvider>
+              <App />
+            </PrintProvider>
           </AccessGate>
         </AppUpdateProvider>
       </ToastProvider>

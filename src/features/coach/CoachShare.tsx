@@ -2,6 +2,7 @@
 // PDF-tulostus. Kooste lasketaan laitteella kirjatuista kerroista (domain/coachSummary); sovellus ei lähetä
 // mitään itse, vaan jako tehdään puhelimen jakovalikosta tai tallennetusta tiedostosta.
 
+import { printHint, usePrint } from '../share/PrintHost';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -291,16 +292,8 @@ function CoachPrint({ profile, data, onClose }: { profile: Profile; data: CoachD
     };
   }, [onClose]);
 
-  const print = () => {
-    const title = document.title;
-    document.title = `Liikkuminen ${profile.name} ${data.title}`;
-    const restore = () => {
-      document.title = title;
-      window.removeEventListener('afterprint', restore);
-    };
-    window.addEventListener('afterprint', restore);
-    window.print();
-  };
+  const startPrint = usePrint();
+  const print = () => startPrint(`Liikkuminen ${profile.name} ${data.title}`);
 
   return createPortal(
     <div className="print-report fixed inset-0 z-[80] overflow-y-auto bg-[#d9d6cc]/95 [color-scheme:light]" role="dialog" aria-modal="true" aria-label="Kooste valmentajalle">
@@ -314,7 +307,7 @@ function CoachPrint({ profile, data, onClose }: { profile: Profile; data: CoachD
         </button>
       </div>
       <p className="print-hide mx-auto max-w-[210mm] px-4 pt-3 text-xs text-[#33403a]">
-        Valitse tulostusikkunassa kohteeksi ”Tallenna PDF-muodossa”, jos haluat tiedoston. Kooste muodostetaan tällä laitteella.
+        {printHint()} Kooste muodostetaan tällä laitteella.
       </p>
 
       <article className="report-paper mx-auto my-4 max-w-[210mm] bg-[#ffffff] text-[13px] leading-snug shadow-xl" style={{ color: pal.ink }}>

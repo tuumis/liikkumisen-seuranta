@@ -57,7 +57,9 @@ export function basisKey(game: number, seg: number, s: LineupSegment | undefined
   if (!s) return `${game}:${seg}:-`;
   const key = `${game}:${seg}:${[s.gk ?? '', s.def.join(','), s.mid.join(','), s.fwd.join(',')].join('|')}`;
   const inv = inverted?.size ? [...s.mid, ...s.fwd].filter((id) => inverted.has(id)) : [];
-  return inv.length ? `${key}|inv:${inv.join(',')}` : key;
+  // Käsin asetetut laidat (27.12.2026): merkit siirtyvät myös, kun järjestys muuttuu automaattiseksi tai takaisin.
+  const fixed = s.fixed?.length ? `|fix:${s.fixed.join(',')}` : '';
+  return `${key}${inv.length ? `|inv:${inv.join(',')}` : ''}${fixed}`;
 }
 
 export interface OwnStart {

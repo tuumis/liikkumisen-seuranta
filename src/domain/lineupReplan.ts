@@ -110,7 +110,7 @@ function repairSegment(s: LineupSegment, players: LineupPlayer[], prior: Record<
     return bench.splice(i, 1)[0]?.id;
   };
   const fix = (id: UUID | undefined, gk = false) => (id && ids.has(id) ? id : take(gk));
-  const out: LineupSegment = { minutes: s.minutes, def: [], mid: [], fwd: [] };
+  const out: LineupSegment = { minutes: s.minutes, def: [], mid: [], fwd: [], ...(s.fixed ? { fixed: s.fixed } : {}) };
   if (s.gk) {
     const gk = fix(s.gk, true);
     if (gk) out.gk = gk;

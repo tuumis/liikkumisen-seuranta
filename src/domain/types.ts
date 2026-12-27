@@ -579,7 +579,7 @@ export interface Lineup extends SyncFields {
   maxBench?: number;
   /**
    * Laita käsin (8.12.2026): pelaaja sijoitetaan linjallaan vasemmalle tai oikealle kaikissa tämän päivän peleissä.
-   * Puuttuva = vahvemman jalan ja käänteisen laiturin mukaan.
+   * Puuttuva = vahvemman jalan ja käänteisen laiturin mukaan. Jakson käsin asetettu järjestys (segments[].fixed) menee edelle.
    */
   sides?: Partial<Record<UUID, 'left' | 'right'>>;
   /** Pelimuoto, jos pelille tai joukkueelle ei ole merkitty pelimuotoa. */
@@ -587,7 +587,7 @@ export interface Lineup extends SyncFields {
   /** Pelien pituudet (min) laskentahetkellä. */
   gameLengths: number[];
   /** `half` = puoliaika (min pelin alusta), aina jakson raja. */
-  games: { segments: { minutes: number; gk?: UUID; def: UUID[]; mid: UUID[]; fwd: UUID[] }[]; half?: number }[];
+  games: { segments: { minutes: number; gk?: UUID; def: UUID[]; mid: UUID[]; fwd: UUID[]; fixed?: ('def' | 'mid' | 'fwd')[] }[]; half?: number }[];
   /** Kokoonpanoa on muokattu käsin laskennan jälkeen. */
   edited?: boolean;
   /** Kesken päivän pois lähteneet (1.1.153): pelatut minuutit pysyvät, loppupäivään heitä ei sijoiteta. */

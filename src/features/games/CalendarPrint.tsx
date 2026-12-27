@@ -3,6 +3,7 @@
 // verkkoliikennettä; aina vaalea paperi kiintein värein. Otsikossa joukkueen nimi ja logo; lapsen nimi vain,
 // jos käyttäjä valitsee sen.
 
+import { printHint, usePrint } from '../share/PrintHost';
 import { Art, EmojiArt } from '../../ui/Art';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useBackClose } from '../../ui/backClose';
@@ -159,16 +160,8 @@ export function CalendarPrint({ profile, today, startMonth, onClose }: { profile
     </div>
   );
 
-  const print = () => {
-    const title = document.title;
-    document.title = `${kicker} ${who} ${period}`.replace(/[\\/:*?"<>|]/g, '-');
-    const restore = () => {
-      document.title = title;
-      window.removeEventListener('afterprint', restore);
-    };
-    window.addEventListener('afterprint', restore);
-    window.print();
-  };
+  const startPrint = usePrint();
+  const print = () => startPrint(`${kicker} ${who} ${period}`);
 
   const header = (sub: ReactNode) => (
     <header className="flex items-center gap-4 rounded-xl px-5 py-3 text-[#ffffff]" style={{ background: pal.header }}>
@@ -266,7 +259,7 @@ export function CalendarPrint({ profile, today, startMonth, onClose }: { profile
             </ToggleChip>
           </div>
           <p className="text-xs text-slate-500">
-            Valitse tulostusikkunassa kohteeksi ”Tallenna PDF-muodossa”, jos haluat tiedoston.{' '}
+            {printHint()}{' '}
             {family && !opts.childName && 'Perheen tulosteessa lapset erottuvat väreistä ja joukkueista; nimet näkyvät vain valittaessa. '}
             {opts.format === 'month' ? 'Kuukausikalenteri tulostuu vaakasivuille, kuukausi per sivu.' : 'Otteluohjelma tulostuu pystysivulle.'}
           </p>

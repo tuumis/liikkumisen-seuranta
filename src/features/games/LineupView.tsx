@@ -38,18 +38,23 @@ import {
   type LineupGame,
   type PlayWeight,
 } from '../../domain/lineup';
+import { allPlaced, carrySides, clearSides, hasFixedSides, lineOf, placeSides, swapSides, type ShownOrder, type SideScope } from '../../domain/lineupSides';
 import { displayTeamName } from '../../domain/opponent';
 import { playerName, playerNumber, POSITION_SHORT, sortPlayers } from '../../domain/players';
 import { defaultGameLength } from '../../domain/tournamentTime';
-import { GAME_FORMATS } from '../../domain/football';
+import { GAME_FORMATS, HOME_AWAY_LABEL } from '../../domain/football';
 import type { FieldPosition, GameFormat, ISODate, Lineup, Player, Profile, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
 import { useStoredChoice } from '../../ui/storedPref';
 import { today } from '../../ui/today';
-import { LineupSimulation, positionsFor, SIDE_SHORT, SIDE_TEXT, sideSpot, type SideSpot, type SimPlayer } from './LineupSimulation';
+import { lineOrder, LineupSimulation, positionsFor, SIDE_SHORT, SIDE_TEXT, sideSpot, type SideSpot, type SimPlayer } from './LineupSimulation';
 import { LineupPlanPrint } from './LineupPrint';
 import { drawLineupImage, type LineupImage } from '../share/drawLineup';
 import { ShareImageSheet } from '../share/ShareSheet';
+import { usePrint } from '../share/PrintHost';
+import { currentInstallPlatform } from '../settings/install';
+import { gameSheet, gameSheetText } from '../../domain/gameSheet';
+import { GameSheetPrint } from './GameSheetPrint';
 import { plannedChanges } from '../../domain/gameClock';
 import { actualAdjust, dayPointNow, loadSeasonRows, restartDay, saveReplan, seasonPriorOf } from './lineupEdit';
 import { playPercent, type PlayRow } from '../../domain/lineupSeason';
@@ -134,7 +139,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const [playersPanel, setPlayersPanel] = useState(false);
   // Jaa ja tulosta (1.1.153): PDF-suunnitelma, penkkilista ja jakokuva pelistä.
   const [outOpen, setOutOpen] = useState(false);
-  const [printMode, setPrintMode] = useState<'bench' | 'plan'>('bench');
+  const [printMode, setPrintMode] = useState<'bench' | 'plan' | 'list'>('bench');
   const [shareGame, setShareGame] = useState<number | null>(null);
   // Jakokuvan nimet oletuksena pois; valinta muistetaan laitteella (auditoinnin L4).
   const [shareNames, setShareNamesState] = useState(() => {
@@ -300,6 +305,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       ...(next.season && season ? seasonPriorOf(season, ps.map((p) => p.id), lengths, fmt) : {}),
     });
     const prev = lineup;
+    const kept = carrySides(prev?.games ?? [], r.games);
     try {
       // Tuoreimman rivin päälle: muistiinpanot säilyvät; päivä ei ole alkanut, joten toteumaa ja edistymistä ei ole.
       const teamId = team.id;
@@ -310,12 +316,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         ...next,
         formation: formation ? next.formation : undefined,
         gameLengths: lengths,
-        games: r.games,
+        games: kept.games,
         edited: false,
         actual: undefined,
         progress: undefined,
       }));
       if (prev?.edited) toast('Suunnitelma laskettiin uudelleen; käsin tehdyt vaihdot korvautuivat', { label: 'Kumoa', run: () => void repo.saveLineup(prev) });
+      else if (prev && kept.lost) toast('Suunnitelma laskettiin uudelleen; osa käsin valituista laidoista palautui automaattisiksi', { label: 'Kumoa', run: () => void repo.saveLineup(prev) });
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
     }
@@ -401,10 +408,12 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   async function swap(sel: Selected, other: UUID) {
     if (!lineup) return;
     if (locked) return lockedNote();
+    const sameLine = (s: LineupGame['segments'][number] | undefined) => !!s && !!lineOf(s, sel.id) && lineOf(s, sel.id) === lineOf(s, other);
     await repo.updateLineup(planId, (cur) => {
       const base = cur ?? lineup;
-      const games = base.games.map((g, gi) => (gi !== sel.game ? g : { ...g, segments: g.segments.map((s, si) => (si !== sel.seg ? s : swapInSegment(s, sel.id, other))) }));
-      return { ...base, games, edited: true };
+      const games = base.games.map((g, gi) => (gi !== sel.game ? g : { ...g, segments: g.segments.map((s, si) => (si !== sel.seg ? s : sameLine(s) ? swapSides(s, sel.id, other, shownOrder(base)) : swapInSegment(s, sel.id, other))) }));
+      // Saman linjan pelaajat vaihtavat vain laitaa: kokoonpano ei muutu.
+      return { ...base, games, edited: base.edited || !sameLine(base.games[sel.game]?.segments[sel.seg]) };
     });
     setSelected(null);
   }
@@ -417,27 +426,52 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   const when = dayLabel(entry.plan.date);
   // Tulosteisiin ja jakokuvaan suunnitelman muutosaika, jotta vanhentunut paperi huomataan (auditoinnin L9).
   const stamp = lineup ? updatedLabel(lineup.updatedAt) : undefined;
-  const print = async (mode: 'bench' | 'plan') => {
+  const startPrint = usePrint();
+  const print = async (mode: 'bench' | 'plan' | 'list') => {
     setOutOpen(false);
     setPrintMode(mode);
     // Numerot Bebas-fontilla: ladataan ennen tulostusta, ja sivu piirretään valitulla sisällöllä.
     await document.fonts?.load('1em "Bebas Neue"').catch(() => undefined);
     await new Promise((r) => setTimeout(r, 350));
-    const old = document.title;
-    document.title = `Peluutus ${title} ${entry.plan.date}`.replace(/[\\/:*?"<>|]/g, '-');
-    const restore = () => {
-      document.title = old;
-      // Selaimen oma tulostus (Ctrl+P) tulostaa jatkossa taas penkkilistan (auditoinnin L5).
-      setPrintMode('bench');
-      window.removeEventListener('afterprint', restore);
-    };
-    window.addEventListener('afterprint', restore);
-    window.print();
+    // Selaimen oma tulostus (Ctrl+P) tulostaa jatkossa taas penkkilistan (auditoinnin L5).
+    startPrint(`${mode === 'list' ? 'Pelit ja pelaajat' : 'Peluutus'} ${title} ${entry.plan.date}`, () => setPrintMode('bench'));
   };
 
   const formations = format ? formationsFor(format) : [];
   const times = games.map((_, i) => entry.fixture?.games?.[i]?.time ?? (i === 0 ? entry.plan.startTime : undefined));
   const simPlayers: SimPlayer[] = presentPlayers.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted, side: lineup?.sides?.[p.id] }));
+  // Pelit ja pelaajat (27.12.2026): perustiedot ja pelaajalista ilman kokoonpanoa.
+  const sheet = gameSheet({
+    title,
+    when,
+    team: team ? displayTeamName(team.name) : undefined,
+    series: entry.fixture?.series,
+    format,
+    start: entry.plan.startTime,
+    durationMin: entry.plan.durationMin,
+    location: entry.fixture?.location,
+    games: games.map((g, i) => {
+      const row = entry.fixture?.games?.[i];
+      const ha = row?.homeAway ?? (games.length === 1 ? entry.fixture?.homeAway : undefined);
+      return { name: g.label, time: times[i], location: row?.location, homeAway: ha && HOME_AWAY_LABEL[ha], length: plan?.[i] ? gameLengthText(plan[i]) : lengthText };
+    }),
+    players: simPlayers,
+  });
+  const onPhone = currentInstallPlatform() !== 'desktop';
+  // Ei odotuksia ennen jakoa: iPhone vaatii jaon suoraan napautuksesta.
+  const shareText = () => {
+    const text = gameSheetText(sheet);
+    const copy = () =>
+      navigator.clipboard
+        ?.writeText(text)
+        .then(() => toast('Lista kopioitu', undefined, 'success'))
+        .catch(() => toast('Kopiointi ei onnistunut'));
+    if (onPhone && navigator.share) {
+      navigator.share({ text }).catch((e: unknown) => {
+        if (!(e instanceof DOMException && e.name === 'AbortError')) void copy();
+      });
+    } else void copy();
+  };
   const simById = new Map(simPlayers.map((p) => [p.id, p]));
   const simOrder = new Map(simPlayers.map((p, i) => [p.id, i]));
   // Yhden pelin taulukko: valittu peli tai pelipäivänä käynnissä oleva peli.
@@ -450,17 +484,35 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     if (!p?.foot || p.foot === 'both') return p?.foot === 'both' ? 'molemmat jalat' : undefined;
     return `${p.foot === 'left' ? 'vasen' : 'oikea'} jalka${p.inverted ? ', käänteinen laituri' : ''}`;
   };
-  /** Laita käsin (8.12.2026): koskee kaikkia tämän päivän pelejä; ei muuta suunnitelmaa eikä merkitse sitä muokatuksi. */
-  async function setSide(id: UUID, v: 'left' | 'right' | undefined) {
+  /** Linjan järjestys vasemmalta oikealle peluutuksen laidoilla (päivän laidat ja jaksojen käsin asetetut). */
+  const shownOrder = (l: Pick<Lineup, 'sides'>): ShownOrder => {
+    const by = new Map(simPlayers.map((p) => [p.id, { ...p, side: l.sides?.[p.id] }]));
+    return (s, line) => lineOrder(s, line, by, simOrder);
+  };
+  /**
+   * Laita käsin (27.12.2026): napautettu jakso, koko peli tai kaikki pelit. Linjan toinen pelaaja siirtyy vastapuolelle.
+   * Kaikki pelit muistetaan myös päivän laitana (Lineup.sides), joten se pysyy uudelleenlaskennassa. Ei muuta kokoonpanoja.
+   */
+  async function setSide(id: UUID, spot: SideSpot, scope: SideScope) {
     if (!lineup) return;
+    if (locked) return lockedNote();
     await repo.updateLineup(planId, (cur) => {
       const base = cur ?? lineup;
+      const games = placeSides(base.games, id, spot, scope, shownOrder(base));
+      if (scope.game !== undefined) return { ...base, games };
       const sides = { ...(base.sides ?? {}) };
-      if (v) sides[id] = v;
-      else delete sides[id];
-      return { ...base, sides };
+      if (spot === 'center') delete sides[id];
+      else sides[id] = spot;
+      return { ...base, games, sides };
     });
-    toast(v ? `${name(id)}: ${v === 'left' ? 'vasen' : 'oikea'} laita kaikissa peleissä` : `${name(id)}: laita jalan mukaan`, undefined, 'success');
+    if (scope.seg === undefined) toast(`${name(id)}: ${SIDE_TEXT[spot]} ${scope.game === undefined ? 'kaikissa peleissä' : 'koko pelissä'}`, undefined, 'success');
+  }
+  async function resetSides() {
+    if (!lineup) return;
+    if (locked) return lockedNote();
+    const prev = lineup;
+    await repo.updateLineup(planId, (cur) => ({ ...(cur ?? prev), games: clearSides((cur ?? prev).games), sides: undefined }));
+    toast('Kaikki laidat ovat taas vahvemman jalan mukaan', { label: 'Kumoa', run: () => void repo.saveLineup(prev) });
   }
   const lineupImageOf = (g: LineupGame, gi: number): LineupImage => {
     const order = new Map(simPlayers.map((p, i) => [p.id, i]));
@@ -621,7 +673,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
           <button type="button" onClick={() => setBoardOpen(true)} disabled={!plan} className="press inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-[#ffffff] ring-1 ring-[#ffffff]/40 hover:bg-[#ffffff]/10 disabled:opacity-60" aria-label="Taktiikkataulu" title="Taktiikkataulu">
             <IconBoard size="1.15rem" /> Taulu
           </button>
-          <button type="button" onClick={() => setOutOpen(true)} disabled={!plan} aria-label="Jaa ja tulosta" className="press min-h-10 flex-1 rounded-xl bg-[#ffffff] px-4 text-sm font-bold disabled:opacity-60 sm:flex-none" style={{ color: pal.header }}>
+          <button type="button" onClick={() => setOutOpen(true)} disabled={!plan && !presentPlayers.length} aria-label="Jaa ja tulosta" className="press min-h-10 flex-1 rounded-xl bg-[#ffffff] px-4 text-sm font-bold disabled:opacity-60 sm:flex-none" style={{ color: pal.header }}>
             Jaa<span className="max-sm:hidden"> ja tulosta</span>
           </button>
           <button type="button" onClick={onClose} className="min-h-10 rounded-xl px-3 text-sm font-semibold text-[#ffffff]/90 ring-1 ring-[#ffffff]/30 hover:bg-[#ffffff]/10">
@@ -1193,9 +1245,16 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                       onCancel={() => setSelected(null)}
                       label={games[selected.game]?.label ?? ''}
                       spot={plan[selected.game]?.segments[selected.seg] ? sideSpot(plan[selected.game].segments[selected.seg], selected.id, simById, simOrder) : undefined}
-                      side={lineup?.sides?.[selected.id]}
+                      hasCenter={(() => {
+                        const s = plan[selected.game]?.segments[selected.seg];
+                        const line = s && lineOf(s, selected.id);
+                        return !!line && s[line].length > 2;
+                      })()}
                       footText={footText(selected.id)}
-                      onSide={(v) => void setSide(selected.id, v)}
+                      placed={(spot, scope) => allPlaced(plan, selected.id, spot, scope, shownOrder(lineup!))}
+                      games={plan.length}
+                      onSide={(spot, scope) => void setSide(selected.id, spot, scope)}
+                      onReset={hasFixedSides(plan) || Object.keys(lineup?.sides ?? {}).length ? () => void resetSides() : undefined}
                     />
                   )}
                   <div className="card overflow-x-auto p-0">
@@ -1289,7 +1348,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                                             {SIDE_SHORT[spot]}
                                           </span>
                                         )}
-                                        {spot && lineup?.sides?.[p.id] && <span className="ml-px align-super text-[9px] opacity-80" aria-hidden>•</span>}
+                                        {spot && (s.fixed?.includes(role as (typeof LINES)[number]) || lineup?.sides?.[p.id]) && <span className="ml-px align-super text-[9px] opacity-80" aria-hidden>•</span>}
                                       </button>
                                     </td>
                                   );
@@ -1399,6 +1458,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
           ))}
         </article>
       )}
+      {printMode === 'list' && <GameSheetPrint sheet={sheet} pal={pal} />}
       {plan && printMode === 'plan' && (
         <LineupPlanPrint title={title} when={when} teamName={team ? displayTeamName(team.name) : undefined} format={format} labels={games.map((g) => g.label)} times={times} plan={plan} players={simPlayers} pal={pal} stamp={stamp} />
       )}
@@ -1438,9 +1498,19 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       </Sheet>
       <Sheet open={outOpen} onClose={() => setOutOpen(false)} title="Jaa ja tulosta" layer="z-[75]">
         <div className="space-y-3">
-          <OutRow title="Suunnitelma PDF:nä" text={`A4 vaaka: ${games.length > 1 ? 'etusivulla pelit ja minuutit, sitten ' : ''}jokaisesta pelistä oma sivu: aloituskokoonpano kentällä, vaihdot taulukkona ja aikajana pelaajittain. Valitse tulostuksessa Tallenna PDF:nä.`} action="Tee PDF" onClick={() => void print('plan')} />
-          <OutRow title="Penkkilista" text="Yksi sivu: jaksot taulukkona, numerot, nimet ja paikat." action="Tulosta" onClick={() => void print('bench')} />
+          {plan && <OutRow title="Suunnitelma PDF:nä" text={`A4 vaaka: ${games.length > 1 ? 'etusivulla pelit ja minuutit, sitten ' : ''}jokaisesta pelistä oma sivu: aloituskokoonpano kentällä, vaihdot taulukkona ja aikajana pelaajittain.${onPhone ? '' : ' Valitse tulostuksessa Tallenna PDF:nä.'}`} action="Tee PDF" onClick={() => void print('plan')} />}
+          {plan && <OutRow title="Penkkilista" text="Yksi sivu: jaksot taulukkona, numerot, nimet ja paikat." action={onPhone ? 'Tee PDF' : 'Tulosta'} onClick={() => void print('bench')} />}
           <div className="rounded-2xl bg-[var(--surface-sunk)] p-3">
+            <div className="text-sm font-semibold text-slate-900">Pelit ja pelaajat</div>
+            <p className="mt-0.5 text-xs text-slate-600">Perustiedot, pelien ajat, kentät ja kesto sekä mukana olevat pelaajat. Ei kokoonpanoa eikä vaihtoja. Listassa on pelaajien nimet.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button onClick={() => void print('list')}>{onPhone ? 'Tee PDF' : 'Tulosta'}</Button>
+              <Button variant="secondary" onClick={shareText}>
+                {onPhone ? 'Jaa tekstinä' : 'Kopioi teksti'}
+              </Button>
+            </div>
+          </div>
+          {plan && <div className="rounded-2xl bg-[var(--surface-sunk)] p-3">
             <div className="text-sm font-semibold text-slate-900">Jakokuva</div>
             <p className="mt-0.5 text-xs text-slate-600">Kuva pelistä joukkueen viestiryhmään: aloituskokoonpano ja vaihdot. Ei taitotietoja.</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1458,7 +1528,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
         </div>
       </Sheet>
       {plan && shareGame !== null && plan[shareGame] && (
@@ -1673,9 +1743,12 @@ function SwapPanel({
   onCancel,
   label,
   spot,
-  side,
+  hasCenter,
   footText,
+  placed,
+  games,
   onSide,
+  onReset,
 }: {
   sel: Selected;
   game: LineupGame;
@@ -1686,10 +1759,15 @@ function SwapPanel({
   label: string;
   /** Kohta linjassa tässä jaksossa (laita näytetään, kun linjalla on useampi). */
   spot?: SideSpot;
-  /** Käsin valittu laita. */
-  side?: 'left' | 'right';
+  /** Linjalla on kolme tai useampi: myös keskikohta on valittavissa. */
+  hasCenter: boolean;
   footText?: string;
-  onSide: (v: 'left' | 'right' | undefined) => void;
+  /** Onko pelaaja jo tässä kohdassa kaikissa laajuuden jaksoissa? */
+  placed: (spot: SideSpot, scope: SideScope) => boolean;
+  games: number;
+  onSide: (spot: SideSpot, scope: SideScope) => void;
+  /** Kaikki laidat automaattisiksi; puuttuu, kun mitään ei ole valittu käsin. */
+  onReset?: () => void;
 }) {
   const seg = game.segments[sel.seg];
   if (!seg) return null;
@@ -1700,42 +1778,57 @@ function SwapPanel({
     <div className="card sticky top-[4.5rem] z-[2] space-y-2 p-3" role="region" aria-label="Vaihda pelaaja">
       <div className="flex items-start gap-2 text-sm">
         <div className="min-w-0 flex-1 text-slate-700">
-          {label}, {segmentRanges(game)[sel.seg]} min: <strong className="text-slate-900">{name(sel.id)}</strong> ({roleText(mine)}). Vaihda paikkaa:
+          {label}, {segmentRanges(game)[sel.seg]} min: <strong className="text-slate-900">{name(sel.id)}</strong> ({roleText(mine)})
         </div>
         <button type="button" className="text-sm font-medium text-slate-600 hover:underline" onClick={onCancel}>
           Peruuta
         </button>
       </div>
+      {spot && (
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--line)] pb-2">
+          <span className="mr-1 text-sm text-slate-700">Laita tässä:</span>
+          {(hasCenter ? (['left', 'center', 'right'] as const) : (['left', 'right'] as const)).map((v) => (
+            <ToggleChip compact key={v} on={spot === v} onChange={() => (spot === v ? undefined : onSide(v, { game: sel.game, seg: sel.seg }))}>
+              {v === 'left' ? 'Vasen' : v === 'center' ? 'Keski' : 'Oikea'}
+            </ToggleChip>
+          ))}
+          {(game.segments.length > 1 || games > 1) && (
+            <span className="flex flex-wrap items-center gap-1.5 max-sm:basis-full sm:ml-3">
+              <span className="mr-1 text-sm text-slate-700">{SIDE_TEXT[spot][0].toLocaleUpperCase('fi') + SIDE_TEXT[spot].slice(1)} myös:</span>
+              {game.segments.length > 1 && (
+                <ToggleChip compact on={placed(spot, { game: sel.game })} onChange={() => (placed(spot, { game: sel.game }) ? undefined : onSide(spot, { game: sel.game }))}>
+                  Koko peliin
+                </ToggleChip>
+              )}
+              {games > 1 && (
+                <ToggleChip compact on={placed(spot, {})} onChange={() => (placed(spot, {}) ? undefined : onSide(spot, {}))}>
+                  Kaikkiin peleihin
+                </ToggleChip>
+              )}
+            </span>
+          )}
+          <span className="basis-full text-xs text-slate-500">
+            {footText ? `${name(sel.id)}: ${footText}. ` : ''}Linjan toinen pelaaja siirtyy vastapuolelle. Valitsemattomat laidat menevät vahvemman jalan mukaan.
+            {onReset && (
+              <button type="button" className="hit ml-1.5 font-semibold text-slate-700 underline decoration-dotted underline-offset-2" onClick={onReset}>
+                Palauta kaikki laidat jalan mukaan
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+      <div className="text-sm text-slate-700">Vaihda paikkaa:</div>
       <div className="flex flex-wrap gap-1.5">
         {others.map((id) => {
           const r = roleIn(seg, id);
           if (!r && !mine) return null; // kaksi vaihtopelaajaa: ei muutosta
           return (
-            <button key={id} type="button" onClick={() => onSwap(id)} className={`press min-h-9 rounded-full px-3 text-sm font-semibold ${r ? ROLE_CLASS[r] : 'bg-[var(--surface-sunk)] text-slate-700 ring-1 ring-[var(--line)]'}`}>
+            <button key={id} type="button" onClick={() => onSwap(id)} className={`press min-h-9 rounded-full px-3 text-sm font-semibold max-sm:min-h-8 max-sm:px-2.5 max-sm:text-xs ${r ? ROLE_CLASS[r] : 'bg-[var(--surface-sunk)] text-slate-700 ring-1 ring-[var(--line)]'}`}>
               {name(id)} · {roleText(r)}
             </button>
           );
         })}
       </div>
-      {spot && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] pt-2">
-          <span className="mr-1 text-sm text-slate-700">
-            Laita nyt <strong className="text-slate-900">{SIDE_TEXT[spot]}</strong>:
-          </span>
-          <ToggleChip compact on={!side} onChange={() => onSide(undefined)}>
-            Jalan mukaan
-          </ToggleChip>
-          <ToggleChip compact on={side === 'left'} onChange={() => onSide(side === 'left' ? undefined : 'left')}>
-            Vasen
-          </ToggleChip>
-          <ToggleChip compact on={side === 'right'} onChange={() => onSide(side === 'right' ? undefined : 'right')}>
-            Oikea
-          </ToggleChip>
-          <span className="basis-full text-xs text-slate-500">
-            {footText ? `${name(sel.id)}: ${footText}. ` : ''}Valinta koskee kaikkia tämän päivän pelejä ja näkyy Kenttä-näkymässä, Pelipäivä-kortissa, tulosteessa ja taktiikkataululla.
-          </span>
-        </div>
-      )}
     </div>
   );
 }
