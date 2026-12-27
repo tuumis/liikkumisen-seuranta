@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import { ackChange, changePairs, clockView, gameSeconds, halfSeconds, loadClock, mmss, newClock, pauseClock, roleOf, saveClock, segmentStarts, startClock, startSecondHalf, toHalfTime, type ClockState } from '../../domain/gameClock';
-import { halfSegment, LINES, type LineupSegment } from '../../domain/lineup';
+import { halfSegment, isAway, LINES, type LineupSegment } from '../../domain/lineup';
 import type { PlanPoint, SplitResult } from '../../domain/lineupReplan';
 import { ackAfter, rebalanceNeed, saveAck, saveProgress, saveReplan, saveRewind, saveSwapNow } from './lineupEdit';
 import { today } from '../../ui/today';
@@ -248,7 +248,7 @@ export function GameClock({
   };
 
   const field = game && view ? game.segments[view.fieldSeg] : undefined;
-  const benchIds = field && lineup ? lineup.present.filter((id) => byId.has(id) && !lineup.left?.includes(id) && ![field.gk, ...field.def, ...field.mid, ...field.fwd].includes(id)) : [];
+  const benchIds = field && lineup ? lineup.present.filter((id) => byId.has(id) && !lineup.left?.includes(id) && !isAway(lineup.gameAway, gi, id) && ![field.gk, ...field.def, ...field.mid, ...field.fwd].includes(id)) : [];
   const c = view?.change;
   const starts = game ? segmentStarts(game) : [];
 
@@ -816,8 +816,10 @@ function ChangePanel({
   const left = new Set(lineup.left ?? []);
   const onField = field ? ([field.gk, ...field.def, ...field.mid, ...field.fwd].filter(Boolean) as UUID[]) : [];
   const active = lineup.present.filter((id) => byId.has(id) && !left.has(id));
-  const bench = active.filter((id) => !onField.includes(id));
-  const joinable = players.filter((p) => !lineup.present.includes(p.id) || left.has(p.id)).map((p) => p.id);
+  // Tästä pelistä poissa olevaksi merkityt (27.12.2026) eivät ole vaihdossa, mutta voivat tulla mukaan.
+  const awayNow = (id: UUID) => isAway(lineup.gameAway, at.game, id);
+  const bench = active.filter((id) => !onField.includes(id) && !awayNow(id));
+  const joinable = players.filter((p) => !lineup.present.includes(p.id) || left.has(p.id) || awayNow(p.id)).map((p) => p.id);
 
   const run = async (fn: () => Promise<void>) => {
     if (busy) return;
@@ -921,10 +923,10 @@ function ChangePanel({
                 () =>
                   run(async () => {
                     const present = lineup.present.includes(id) ? lineup.present : [...lineup.present, id];
-                    const r = await saveReplan(lineup, players, needFormat(), at, { present, left: [...left].filter((x) => x !== id) });
+                    const r = await saveReplan(lineup, players, needFormat(), at, { present, left: [...left].filter((x) => x !== id), gameAway: lineup.gameAway?.map((g, i) => (i === at.game ? (g?.filter((x) => x !== id) ?? null) : g)) });
                     onDone(r, false, `${label(id)} mukaan; loppupäivä laskettiin uudelleen`);
                   }),
-                left.has(id) ? 'Lähti' : 'Ei mukana',
+                left.has(id) ? 'Lähti' : awayNow(id) ? 'Ei tässä pelissä' : 'Ei mukana',
               ),
             )}
           </div>

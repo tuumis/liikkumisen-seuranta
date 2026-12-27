@@ -2,7 +2,7 @@
 // Jakson todellinen kesto = seuraavan jakson toteutunut alku − oma alku; kirjaamaton alku = suunniteltu.
 // Pelatuista peleistä lasketaan todelliset kenttäminuutit, ero suunnitelmaan ja seuraavan pelin tasaus.
 
-import { LINES, type LineupGame } from './lineup';
+import { isAway, LINES, type GameAway, type LineupGame } from './lineup';
 import type { ISODate, UUID } from './types';
 
 /** Toteutuneet jaksojen alut: avain "peli:jakso" → pelin sekunti. */
@@ -63,9 +63,9 @@ export function fieldMinutes(plan: LineupGame[], actual: ActualStarts | undefine
  * täysinä minuutteina. Pelikellon kuittaukset (toteuma) korvaavat suunnitelman jaksojen kestot. `undefined`, kun
  * pelaaja ei ollut pelin suunnitelmassa mukana kentällä eikä vaihdossa.
  */
-export function gamePlayedMinutes(plan: LineupGame[], actual: ActualStarts | undefined, game: number, id: UUID, present: UUID[]): { min: number; fromClock: boolean } | undefined {
+export function gamePlayedMinutes(plan: LineupGame[], actual: ActualStarts | undefined, game: number, id: UUID, present: UUID[], away?: GameAway): { min: number; fromClock: boolean } | undefined {
   const g = plan[game];
-  if (!g || !present.includes(id)) return undefined;
+  if (!g || !present.includes(id) || isAway(away, game, id)) return undefined;
   const dur = actualDurations(g, game, actual);
   let sec = 0;
   g.segments.forEach((s, k) => {

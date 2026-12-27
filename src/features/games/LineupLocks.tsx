@@ -3,7 +3,7 @@
 // kaikkia pelejä; peli valitaan ylhäältä, ja sen valinta korvaa kaikkien pelien valinnan ('free' = vapaa siinä pelissä).
 
 import { useRef, useState } from 'react';
-import { lockList, type LockConflict, type LockCrowding } from '../../domain/lineup';
+import { isAway, lockList, type GameAway, type LockConflict, type LockCrowding } from '../../domain/lineup';
 import { POSITION_SHORT } from '../../domain/players';
 import type { FieldPosition, Lineup, UUID } from '../../domain/types';
 import { ToggleChip } from '../../ui/controls';
@@ -60,6 +60,7 @@ export function LineupLocks({
   gameLocks: savedGameLocks,
   issues,
   crowding,
+  away,
   edited,
   disabled,
   onChange,
@@ -72,6 +73,8 @@ export function LineupLocks({
   /** Ristiriidat ja vuorottelut nykyisessä suunnitelmassa. */
   issues: LockConflict[];
   crowding: LockCrowding[];
+  /** Pelikohtaiset poissaolot: valitun pelin luettelossa vain siinä mukana olevat. */
+  away?: GameAway;
   edited: boolean;
   /** Lukittu suunnitelma: valintoja ei voi muuttaa. */
   disabled: boolean;
@@ -168,7 +171,7 @@ export function LineupLocks({
         <p className="text-sm text-slate-600">Valitse ensin mukana olevat pelaajat.</p>
       ) : (
         <ul>
-          {players.map((p) => {
+          {players.filter((p) => game === null || !isAway(away, game, p.id)).map((p) => {
             const list = game === null ? lockList(locks?.[p.id]) : lockIn(locks, gameLocks, game, p.id);
             const mine = game !== null && own(game, p.id);
             const others = game === null ? games.map((_, gi) => gi).filter((gi) => own(gi, p.id)) : [];

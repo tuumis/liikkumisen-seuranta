@@ -20,12 +20,12 @@ export function dayPointNow(lineup: Lineup | undefined, planId: UUID, now = Date
   return dayPoint(lineup.games, lineup.progress, c && lineup.games[c.game] ? { game: c.game, t: gameTime(lineup.games[c.game], c, now) } : undefined, today());
 }
 
-type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'keepers2' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'season' | 'restEach' | 'maxStint' | 'maxBench'>>;
+type Patch = Partial<Pick<Lineup, 'present' | 'left' | 'gameAway' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'keepers2' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'season' | 'restEach' | 'maxStint' | 'maxBench'>>;
 
 /** Kauden aiemmat peluutukset pelaajittain (1.1.153, vaihe 4c); peliaika mukana (1.1.166, B1). */
 export async function loadSeasonRows(planId: UUID, teamId: UUID): Promise<Map<UUID, PlayRow>> {
   const rows = await repo.listSeasonLineups(planId, teamId, today());
-  return playRows(rows.map((r) => ({ games: r.lineup.games, actual: r.lineup.actual, present: r.lineup.present, left: r.lineup.left, playedTo: r.lineup.progress?.game })));
+  return playRows(rows.map((r) => ({ games: r.lineup.games, actual: r.lineup.actual, present: r.lineup.present, left: r.lineup.left, away: r.lineup.gameAway, playedTo: r.lineup.progress?.game })));
 }
 
 /** Kauden tasauksen lähtöminuutit ja maalivahtivuorot päivän pelaajille. */
@@ -53,6 +53,7 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
     const locks = resolveLocks(next.locks, next.gameLocks, gameMin.length);
     const settings = computeLineup({
       players: available,
+      away: next.gameAway,
       weights: next.weights,
       games: gameMin,
       format,
@@ -85,6 +86,7 @@ export async function saveReplan(lineup: Lineup, players: Player[], format: Game
       priorAdjust,
       priorGkAdjust,
       players: available,
+      away: next.gameAway,
       format,
       weights: next.weights,
       intervalMin: settings.intervalMin,
@@ -120,6 +122,7 @@ export async function savePresent(lineup: Lineup, players: Player[], format: Gam
     const formation = parseFormation(base.formation, format);
     const r = computeLineup({
       players: ps,
+      away: base.gameAway,
       weights: base.weights,
       games: lengths,
       format,

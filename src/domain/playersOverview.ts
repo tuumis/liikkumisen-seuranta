@@ -15,7 +15,7 @@ export interface OverviewEvent {
   opponent?: string;
   skipped: boolean;
   played: boolean;
-  lineup: Pick<Lineup, 'games' | 'actual' | 'present' | 'left' | 'progress' | 'notes'>;
+  lineup: Pick<Lineup, 'games' | 'actual' | 'present' | 'left' | 'gameAway' | 'progress' | 'notes'>;
 }
 
 export interface OverviewNote {
@@ -34,7 +34,7 @@ export function teamSeason(events: OverviewEvent[], today: ISODate): Map<UUID, O
   return playRows(
     events
       .filter((e) => e.played && !e.skipped && e.date >= from && e.date <= today)
-      .map((e) => ({ games: e.lineup.games, actual: e.lineup.actual, present: e.lineup.present, left: e.lineup.left, playedTo: e.lineup.progress?.game })),
+      .map((e) => ({ games: e.lineup.games, actual: e.lineup.actual, present: e.lineup.present, left: e.lineup.left, away: e.lineup.gameAway, playedTo: e.lineup.progress?.game })),
   );
 }
 

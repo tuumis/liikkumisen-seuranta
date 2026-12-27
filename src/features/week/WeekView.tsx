@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, datesBetween, isoWeek, isoWeekday, startOfIsoWeek, weekPeriod } from '../../domain/dates';
@@ -6,7 +6,7 @@ import { dayGoalMet } from '../../domain/dayTarget';
 import { planAdherence } from '../../domain/adherence';
 import { farWeekPlanning, planningThroughForWeek } from '../../domain/planning';
 import { RECOMMENDATIONS } from '../../domain/recommendations';
-import type { ActivityType, CalendarNote, DayFlag, Fixture, ISODate, PlannedSession, Profile, RecommendationGroup, Session } from '../../domain/types';
+import type { ActivityType, CalendarNote, DayFlag, Fixture, FocusTag, ISODate, PlannedSession, Profile, RecommendationGroup, Session } from '../../domain/types';
 import { teamNameResolver } from '../../domain/teamName';
 import { repo } from '../../db/repositories';
 import { Button, Card } from '../../ui/components';
@@ -60,7 +60,7 @@ import { FamilyWeek } from './FamilyWeek';
 import type { MonthItem } from '../../domain/monthView';
 import { FAMILY_WEEK_MAX } from '../../domain/familyLimit';
 import { useFamilyShown } from '../../ui/FamilyPicker';
-import { useFootballEnabled, useTypesFor } from '../football/useFootballEnabled';
+import { FootballStatusContext, useFootballEnabled, useTypesFor } from '../football/useFootballEnabled';
 import { FixtureSheet, fixtureKindOf, isFixtureType, type FixtureDraft } from '../games/FixtureSheet';
 import type { SettingsSectionId } from '../settings/sections';
 import { DaySheet } from './DaySheet';
@@ -143,12 +143,18 @@ export function WeekView({
   const [planSkipMode, setPlanSkipMode] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewFocus, setReviewFocus] = useState<string>();
-  const [football, setFootball] = useState<Session | null>(null);
+  // Lisätietopaneeli: yksi kerta, tai yhteisen kerran jälkeen jokainen lapsi vuorollaan (27.12.2026).
+  const [footballFlow, setFootballFlow] = useState<{ list: Session[]; i: number; tags?: FocusTag[] } | null>(null);
+  const football = footballFlow?.list[footballFlow.i] ?? null;
+  const setFootball = (s: Session | null) => setFootballFlow(s ? { list: [s], i: 0 } : null);
+  const footballStatus = useContext(FootballStatusContext);
   // Jalkapallo pois käytöstä (SPEC 16): ei lisätietopaneelia, "Lisää tiedot" -painiketta eikä jalkapallosaraketta.
   const footballOn = useFootballEnabled(profile);
   // Jalkapallon lisätietopaneeli yksittäisen kirjauksen tai kuittauksen jälkeen (vahvistettu tulkinta).
-  const openFootballIfAny = (s: Session) => {
-    if (footballOn && !s.linkedTo && typeMap.get(s.activityTypeId)?.sport === 'football') setFootball(s);
+  const openFootballIfAny = (s: Session, others: Session[] = []) => {
+    // Jalkapallo voi olla käytössä vain osalla lapsista: paneeli avautuu niille, joilla se on.
+    const list = [s, ...others].filter((x) => !x.linkedTo && typeMap.get(x.activityTypeId)?.sport === 'football' && (x.profileId === profile?.id ? footballOn : !!footballStatus?.get(x.profileId)));
+    if (list.length) setFootballFlow({ list, i: 0 });
   };
   const planActions = usePlanActions(setEditing, (s) => openFootballIfAny(s));
 
@@ -961,6 +967,18 @@ export function WeekView({
           {/* Viimeisenä, jotta muokkaus aukeaa muiden paneelien päälle (toinen kuittaus avaa kerran). */}
           <SessionEditor session={editing} onClose={() => setEditing(null)} onFootball={footballOn ? setFootball : undefined} />
           <FootballPanel
+            key={football?.id}
+            queue={
+              footballFlow && footballFlow.list.length > 1
+                ? {
+                    index: footballFlow.i,
+                    count: footballFlow.list.length,
+                    next: footballFlow.list[footballFlow.i + 1],
+                    tags: footballFlow.tags,
+                    onNext: (tags) => setFootballFlow((f) => (f && f.i + 1 < f.list.length ? { ...f, i: f.i + 1, tags } : null)),
+                  }
+                : undefined
+            }
             session={football}
             type={football ? typeMap.get(football.activityTypeId) : undefined}
             onClose={() => setFootball(null)}

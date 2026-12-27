@@ -83,7 +83,8 @@ export function QuickAdd({
   profile: Profile;
   initialDate?: ISODate;
   /** Tallennuksen jälkeen (esim. jalkapallon lisätietopaneeli). */
-  onSaved?: (s: Session) => void;
+  /** `others`: samalla tallennetut muiden lasten kerrat (Mukana myös). */
+  onSaved?: (s: Session, others?: Session[]) => void;
   /** Pysäytetyn sekuntikellon kirjaus (25.11.2026): päivä, alkamisaika, kesto ja laji valmiina. */
   timer?: { stopwatch: Stopwatch; seconds: number };
   /** Muu kuin liikunta: avaa kalenterimerkinnän päivälle (27.11.2026). */
@@ -329,7 +330,7 @@ export function QuickAdd({
         if (timer) await repo.saveStopwatch(timer.stopwatch);
       };
       toast(`Tallennettu: ${type.name}${label.trim() ? ` (${label.trim()})` : ''} ${dur.data} min${timed}${who}`, { label: 'Kumoa', run: undo }, 'success');
-      onSaved?.(s);
+      onSaved?.(s, extra);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

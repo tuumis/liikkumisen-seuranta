@@ -547,6 +547,11 @@ export interface Lineup extends SyncFields {
    * muuta suunnitelmaa. Pelikellon Muutos-valikko (pelinaikaiset vaihdot) toimii yhä.
    */
   locked?: true;
+  /**
+   * Poissa yksittäisistä peleistä (27.12.2026): pelaaja on päivässä mukana (`present`), mutta ei näissä peleissä, esim.
+   * tulee vasta toiseen peliin. Peliaika lasketaan osuutena niistä peleistä, joissa hän on.
+   */
+  gameAway?: (UUID[] | null)[];
   /** Peliajan painotus; puuttuva pelaaja = tasan. */
   weights?: Partial<Record<UUID, 'less' | 'more'>>;
   /** Vaihtoväli (min); 0 = ei vaihtoja; puuttuu = sovelluksen ehdotus. */

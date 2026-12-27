@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import { roleOf, segmentStarts } from '../../domain/gameClock';
-import { FIELD_COUNT } from '../../domain/lineup';
+import { FIELD_COUNT, isAway } from '../../domain/lineup';
 import { displayTeamName } from '../../domain/opponent';
 import { playerName, playerNumber, sortPlayers } from '../../domain/players';
 import {
@@ -153,8 +153,8 @@ export function TacticsBoard({
   const si = start ? start.seg : pick !== null && pick !== auto.game ? 0 : auto.seg;
   const game = lineup?.games[Math.min(gi, Math.max(0, (lineup?.games.length ?? 1) - 1))];
   const pool = useMemo(
-    () => (playersRaw ? (free ? sortPlayers(playersRaw, profile) : lineup ? playersRaw.filter((p) => lineup.present.includes(p.id) && !lineup.left?.includes(p.id)) : []) : []),
-    [free, lineup, playersRaw, profile],
+    () => (playersRaw ? (free ? sortPlayers(playersRaw, profile) : lineup ? playersRaw.filter((p) => lineup.present.includes(p.id) && !lineup.left?.includes(p.id) && !isAway(lineup.gameAway, gi, p.id)) : []) : []),
+    [free, lineup, playersRaw, profile, gi],
   );
   const format = entry?.fixture?.format ?? teamRow?.format ?? lineup?.format ?? (free ? '7v7' : undefined);
   const freeSeg = useMemo(() => (free && format ? freeSegment(pool, format) : undefined), [free, format, pool]);

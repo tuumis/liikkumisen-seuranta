@@ -14,6 +14,7 @@ import { goalsLabel } from '../../ui/labels';
 import { GAME_FORMATS, isClubTraining, withTrainingSelf, LEVEL_LABEL, POSITION_LABEL, POSITIONS } from '../../domain/football';
 import { parseSelfMin, TrainingSelfFields } from './TrainingSelf';
 import { repo, type FootballDetailsInput } from '../../db/repositories';
+import { Avatar } from '../../ui/Avatar';
 import { Button, Field, inputClass } from '../../ui/components';
 import { normalizeLink } from '../../domain/link';
 import { Segmented, ToggleChip } from '../../ui/controls';
@@ -100,15 +101,27 @@ const toNum = (s: string) => (s.trim() === '' ? undefined : Number.isInteger(Num
 const str = (n?: number) => (n === undefined ? '' : String(n));
 
 /** `noteFirst`: kommentti paneelin alkuun (päiväkirjasta avattaessa, 1.1.219). */
-export function FootballPanel({ session, type, onClose, noteFirst = false }: { session: Session | null; type?: ActivityType; onClose: () => void; noteFirst?: boolean }) {
+/** Useamman lapsen yhteinen kerta (27.12.2026): paneeli avautuu vuorotellen jokaiselle, ettei toisen lapsen tiedot unohdu. */
+export interface PanelQueue {
+  index: number;
+  count: number;
+  /** Seuraavan lapsen kerta; puuttuu viimeisellä. */
+  next?: Session;
+  /** Tallenna tai Myöhemmin: seuraavaan lapseen. Yhteisen kerran sisältö ehdotetaan valmiiksi. */
+  onNext: (tags?: FocusTag[]) => void;
+  /** Edellisen lapsen kerralle valittu treenin sisältö. */
+  tags?: FocusTag[];
+}
+
+export function FootballPanel({ session, type, onClose, noteFirst = false, queue }: { session: Session | null; type?: ActivityType; onClose: () => void; noteFirst?: boolean; queue?: PanelQueue }) {
   const toast = useToast();
   const kind = type?.footballKind;
   const names = useLiveQuery(() => (session ? repo.footballNameSuggestions(session.profileId) : undefined), [session?.profileId]);
   const teamNames = useTeamNameSuggestions(session?.profileId);
-  const playerName = useLiveQuery(
-    async () => (session ? (await repo.listProfiles({ includeArchived: true })).find((p) => p.id === session.profileId)?.name : undefined),
-    [session?.profileId],
-  );
+  const people = useLiveQuery(async () => (session ? repo.listProfiles({ includeArchived: true }) : undefined), [session?.profileId]);
+  const player = people?.find((p) => p.id === session?.profileId);
+  const playerName = player?.name;
+  const nextName = queue?.next && people?.find((p) => p.id === queue.next!.profileId)?.name;
 
   const [attendance, setAttendance] = useState<'full' | 'partial'>('full');
   const [enjoyment, setEnjoyment] = useState<1 | 2 | 3 | undefined>();
@@ -159,7 +172,7 @@ export function FootballPanel({ session, type, onClose, noteFirst = false }: { s
     setAttendance(d?.attendance ?? 'full');
     setEnjoyment(d?.enjoyment);
     setRating(d?.parentRating);
-    setTags(d?.focusTags ?? []);
+    setTags(d?.focusTags ?? queue?.tags ?? []);
     setNote(d?.ratingNote ?? '');
     setTeam(d?.team ?? '');
     setTeamId(d?.teamId ?? '');
@@ -296,8 +309,9 @@ export function FootballPanel({ session, type, onClose, noteFirst = false }: { s
       const scored = (a?: number, b?: number) => a !== undefined && b !== undefined;
       const hasResult = kind === 'game' ? scored(nums.gf, nums.ga) : (kind === 'tournament' || kind === 'friendly') && rows.some((r) => scored(r.goalsFor, r.goalsAgainst));
       const id = session!.id;
-      toast('Lisätiedot tallennettu', hasResult ? { label: 'Jaa tulos', run: () => openResultShare(id) } : undefined, 'success');
-      onClose();
+      toast(queue && playerName ? `Lisätiedot tallennettu: ${playerName}` : 'Lisätiedot tallennettu', hasResult ? { label: 'Jaa tulos', run: () => openResultShare(id) } : undefined, 'success');
+      if (queue?.next) queue.onNext(tags);
+      else onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -329,7 +343,22 @@ export function FootballPanel({ session, type, onClose, noteFirst = false }: { s
           void save();
         }}
       >
-        <p className="text-xs text-slate-500">Kaikki tiedot ovat valinnaisia. Kerta on jo tallennettu.</p>
+        {queue && player && (
+          <div className="flex items-center gap-3 rounded-2xl bg-[var(--surface-sage)] p-3">
+            <Avatar name={player.name} photo={player.photo} color={player.color} size="sm" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-base font-semibold text-slate-900">{player.name}</div>
+              <div className="text-xs text-slate-600 [overflow-wrap:anywhere]">
+                {nextName ? `Seuraavaksi ${nextName}.` : 'Viimeinen.'}
+                {queue.tags?.length ? ' Treenin sisältö on valmiina samana, voit muuttaa sitä.' : ''}
+              </div>
+            </div>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-600">
+              {queue.index + 1}/{queue.count}
+            </span>
+          </div>
+        )}
+        <p className="text-xs text-slate-500">{queue ? 'Kaikki tiedot ovat valinnaisia. Kerrat on jo tallennettu kaikille.' : 'Kaikki tiedot ovat valinnaisia. Kerta on jo tallennettu.'}</p>
         {noteFirst && noteField}
 
         {showTeam && <TrainingTeamField profileId={session.profileId} value={trainingTeam} onChange={setTrainingTeam} inPanel />}
@@ -776,10 +805,10 @@ export function FootballPanel({ session, type, onClose, noteFirst = false }: { s
         <div className="sticky bottom-0 z-10 -mx-5 space-y-2 bg-[linear-gradient(to_top,var(--surface)_75%,transparent)] px-5 pb-1 pt-5 lg:-mx-7 lg:px-7">
           {error && <p className="text-sm text-red-700">{error}</p>}
           <div className="flex gap-2">
-            <Button type="submit" disabled={saving} className="flex-1">
-              Tallenna
+            <Button type="submit" disabled={saving} className="min-w-0 flex-1">
+              {queue?.next ? 'Tallenna ja seuraava' : 'Tallenna'}
             </Button>
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="secondary" onClick={() => (queue?.next ? queue.onNext(queue.tags) : onClose())}>
               Myöhemmin
             </Button>
           </div>

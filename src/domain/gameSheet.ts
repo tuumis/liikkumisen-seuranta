@@ -14,7 +14,8 @@ export interface GameSheetInput {
   durationMin?: number;
   location?: string;
   games: { name: string; time?: string; location?: string; homeAway?: string; length: string }[];
-  players: { name: string; number?: number }[];
+  /** `games`: pelit, joissa pelaaja on, kun hän ei ole mukana kaikissa ("pelit 2–3"). */
+  players: { name: string; number?: number; games?: string }[];
 }
 
 export interface GameSheet {
@@ -56,7 +57,7 @@ export function gameSheet(i: GameSheetInput): GameSheet {
           place: [g.location, g.homeAway].filter(Boolean).join(' · ') || undefined,
           length: same ? undefined : g.length,
         })),
-    players: i.players.map((p) => (p.number !== undefined ? `${p.number} ${p.name}` : p.name)),
+    players: i.players.map((p) => `${p.number !== undefined ? `${p.number} ` : ''}${p.name}${p.games ? ` (${p.games})` : ''}`),
   };
 }
 

@@ -55,6 +55,15 @@ describe('updateLineup', () => {
     expect('locked' in opened).toBe(false);
   });
 
+  it('pelikohtaiset poissaolot: tuntemattomat ja tuplat pois, tyhjä poistuu, Paikalla?-rivillä pois merkityn säilyvät (27.12.2026)', async () => {
+    const { repo, teamId, plan } = await setup();
+    const id = await plan('2026-12-01');
+    const l = await repo.saveLineup({ ...base(id, teamId, ['a', 'b', 'c']), away: ['d'], gameAway: [['a', 'a', 'x'], ['d'], []] });
+    expect(l.gameAway).toEqual([['a'], ['d'], null]);
+    const none = await repo.saveLineup({ ...l, away: undefined, gameAway: [['x'], null, []] });
+    expect('gameAway' in none).toBe(false);
+  });
+
   it('puoliaika: maalivahtivalinta poistuu, kun peli on taas yksi jakso (27.12.2026)', async () => {
     const { repo, teamId, plan } = await setup();
     const id = await plan('2026-12-01');

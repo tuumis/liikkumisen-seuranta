@@ -7,7 +7,7 @@
 
 import { clockText } from '../../domain/clock';
 import { plannedChanges, roleOf } from '../../domain/gameClock';
-import { gameLengthText, halfSegment, LINES, segmentRanges, type LineupGame, type LineupSegment } from '../../domain/lineup';
+import { gameLengthText, halfSegment, inGameOf, isAway, LINES, segmentRanges, type GameAway, type LineupGame, type LineupSegment } from '../../domain/lineup';
 import { POSITION_SHORT } from '../../domain/players';
 import type { FieldPosition, UUID } from '../../domain/types';
 import type { ReportPalette } from '../analysis/reportPalette';
@@ -36,6 +36,7 @@ export function LineupPlanPrint({
   times,
   plan,
   players,
+  away,
   pal,
   stamp,
 }: {
@@ -47,6 +48,8 @@ export function LineupPlanPrint({
   times: (string | undefined)[];
   plan: LineupGame[];
   players: SimPlayer[];
+  /** Pelikohtaiset poissaolot. */
+  away?: GameAway;
   pal: ReportPalette;
   /** Suunnitelman muutosaika ("Päivitetty …"), jokaisen sivun otsikkoon (auditoinnin L9). */
   stamp?: string;
@@ -143,7 +146,7 @@ export function LineupPlanPrint({
                         {per.map((m, gi) => (
                           <td key={gi} className="whitespace-nowrap py-[1mm] pr-2 text-right tabular-nums">
                             {/* Pelkkä maalivahtivuoro: "MV 25"; kenttä ja maali samassa pelissä: "10 + MV 15". */}
-                            {m.gk && !m.field ? null : m.field}
+                            {isAway(away, gi, p.id) ? <span style={{ color: pal.soft }}>–</span> : m.gk && !m.field ? null : m.field}
                             {m.gk ? (
                               <span className="font-semibold" style={{ color: '#a16207' }}>
                                 {m.field ? ' + ' : ''}MV {m.gk}
@@ -161,7 +164,7 @@ export function LineupPlanPrint({
                 </tbody>
               </table>
               <p className="mt-[2mm] text-[8pt]" style={{ color: pal.soft }}>
-                Minuutit kentällä; MV = maalivahtina pelatut minuutit, joita ei lasketa kenttäaikaan.
+                Minuutit kentällä; MV = maalivahtina pelatut minuutit, joita ei lasketa kenttäaikaan.{away?.some((a) => a?.length) ? ' – = ei mukana pelissä.' : ''}
               </p>
             </div>
           </div>
@@ -174,7 +177,8 @@ export function LineupPlanPrint({
         const changes = plannedChanges(g);
         const half = halfSegment(g);
         const ranges = segmentRanges(g);
-        const pos = positionsFor(first, players, order);
+        const here = inGameOf(players, away, gi);
+        const pos = positionsFor(first, here, order);
         return (
           <section key={gi} className="lineup-sheet @container">
             {header(multi ? `Peli ${gi + 1} / ${plan.length}` : 'Peluutussuunnitelma', multi ? `${labels[gi]}` : title, [times[gi] ? `Klo ${clockText(times[gi]!)}` : undefined, multi ? undefined : sub, gameLengthText(g)].filter(Boolean).join(' · '))}
@@ -184,7 +188,7 @@ export function LineupPlanPrint({
                   <span>Aloituskokoonpano · {formationOf(first)}</span>
                   <span>Hyökkäyssuunta →</span>
                 </figcaption>
-                <PitchBoard players={players} pos={pos} className="!rounded-[3mm] !shadow-none" />
+                <PitchBoard players={here} pos={pos} className="!rounded-[3mm] !shadow-none" />
               </figure>
               <div>
                 <h2 className="mb-[1.5mm] text-[11pt] font-semibold">Vaihdot</h2>
@@ -209,7 +213,7 @@ export function LineupPlanPrint({
                 </div>
                 <span className="text-right">Minuutit</span>
               </div>
-              {players.map((p) => {
+              {here.map((p) => {
                 const m = minutesIn(g, p.id);
                 return (
                   <div key={p.id} className="grid grid-cols-[34mm_1fr_18mm] items-center gap-x-[2mm] py-[0.5mm]">

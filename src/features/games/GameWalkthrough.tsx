@@ -5,7 +5,7 @@
 import { useState, type ReactNode } from 'react';
 import { clockText } from '../../domain/clock';
 import { gameWalkthrough, mmss, type ChangePair } from '../../domain/gameClock';
-import { gameLengthText, LINES, type LineupGame } from '../../domain/lineup';
+import { gameLengthText, isAway, LINES, type GameAway, type LineupGame } from '../../domain/lineup';
 import type { FieldPosition, UUID } from '../../domain/types';
 import { ToggleChip } from '../../ui/controls';
 import { Sheet } from '../../ui/Sheet';
@@ -32,7 +32,8 @@ export function GameWalkthroughSheet({
   labels,
   times,
   players,
-  present,
+  present: everyone,
+  away,
   onClose,
 }: {
   plan: LineupGame[];
@@ -45,13 +46,15 @@ export function GameWalkthroughSheet({
   /** Mukana olevat pelaajat järjestyksessä (nimi ja numero). */
   players: SimPlayer[];
   present: UUID[];
+  /** Pelikohtaiset poissaolot. */
+  away?: GameAway;
   onClose: () => void;
 }) {
   const [gi, setGi] = useState(() => Math.min(plan.length - 1, Math.max(0, first)));
   const g = plan[gi];
   const byId = new Map(players.map((p) => [p.id, p]));
   const order = new Map(players.map((p, i) => [p.id, i]));
-  const w = g ? gameWalkthrough(g, present) : undefined;
+  const w = g ? gameWalkthrough(g, everyone.filter((id) => !isAway(away, gi, id))) : undefined;
 
   const who = (id: UUID) => {
     const p = byId.get(id);

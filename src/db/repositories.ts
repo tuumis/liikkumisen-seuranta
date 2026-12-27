@@ -2396,6 +2396,16 @@ export function createRepositories(db: AppDB = defaultDb) {
     if (!row.gameFormations || row.gameFormations.every((f) => !f)) delete row.gameFormations;
     if (!row.locks || !Object.values(row.locks).some(Boolean)) delete row.locks;
     if (!row.gameLocks || row.gameLocks.every((g) => !g || !Object.values(g).some(Boolean))) delete row.gameLocks;
+    if (row.gameAway) {
+      // Poistetun pelaajan merkinnät pois; Paikalla?-rivillä pois merkityn säilyvät, jos hän tulee takaisin.
+      const known = new Set([...row.present, ...(row.away ?? [])]);
+      const gameAway = row.gameAway.map((g) => {
+        const ids = [...new Set(g ?? [])].filter((id) => known.has(id));
+        return ids.length ? ids : null;
+      });
+      if (gameAway.some(Boolean)) row.gameAway = gameAway;
+      else delete row.gameAway;
+    }
     if (!row.left?.length) delete row.left;
     if (row.away) {
       const present = new Set(row.present);

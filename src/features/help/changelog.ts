@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.246',
+    date: '27.12.2026',
+    items: [
+      'Peluutukseen voi merkitä, missä peleissä pelaaja on mukana: uusi Mukana peleissä -osio, kun päivässä on monta peliä. Osan päivästä mukana oleva saa oman osuutensa omista peleistään.',
+      'Kun pelaaja ei ole pelissä, taulukossa lukee Ei mukana, eikä hän näy vaihtopelaajissa pelikellossa, tulosteissa eikä kentällä. Pelit ja pelaajat -listassa ja Paikalla?-rivillä näkyvät hänen pelinsä, esimerkiksi pelit 2 ja 3.',
+      'Kun kirjaat jalkapallon omatoimisen ja toinen lapsi oli mukana, lisätiedot avautuvat vuorotellen kummallekin. Treenin sisältö on toisella lapsella valmiina samana.',
+    ],
+  },
+  {
     version: '1.1.245',
     date: '27.12.2026',
     items: ['Peluutuksen pelien valinta (Kaikki pelit, Peli 1, Peli 2…) jatkuu tarvittaessa toiselle riville. Vierityspalkkia ei enää ole, ja kaikki pelit näkyvät kerralla.'],

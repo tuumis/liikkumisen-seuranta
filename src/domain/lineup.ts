@@ -117,6 +117,8 @@ export interface LineupInput {
   prior?: Partial<Record<UUID, number>>;
   /** Jo pelatut maalivahtivuorot pelaajittain. */
   priorGk?: Partial<Record<UUID, number>>;
+  /** Poissa yksittäisistä peleistä (27.12.2026). Osuus lasketaan vain niistä peleistä, joissa pelaaja on. */
+  away?: GameAway;
   /** Lukitut pelipaikat pelikohtaisesti (1.1.173, ks. resolveLocks). */
   locks?: (PositionLocks | undefined)[];
   /**
@@ -134,6 +136,20 @@ export interface LineupInput {
   running?: RunningTimes;
   /** Laskennan sisäinen muisti: sama peli samoilla lähtötiedoilla lasketaan kerran (muodostelmien vertailu). */
   limitCache?: Map<string, UUID[][]>;
+}
+
+/** Pelikohtaiset poissaolot: pelin indeksi → pelaajat, jotka eivät ole mukana juuri siinä pelissä. */
+export type GameAway = readonly (readonly UUID[] | null | undefined)[];
+export const isAway = (away: GameAway | undefined, game: number, id: UUID): boolean => !!away?.[game]?.includes(id);
+/** Pelissä mukana olevat. */
+export const inGameOf = <T extends { id: UUID }>(list: T[], away: GameAway | undefined, game: number): T[] => (away?.[game]?.length ? list.filter((p) => !isAway(away, game, p.id)) : list);
+/** Pelit, joissa pelaaja on mukana, tekstinä: "peli 2", "pelit 2–3" tai "pelit 1 ja 3"; undefined = kaikki pelit. */
+export function partGamesText(away: GameAway | undefined, count: number, id: UUID): string | undefined {
+  const on = Array.from({ length: count }, (_, i) => i + 1).filter((n) => !isAway(away, n - 1, id));
+  if (on.length === count || !on.length) return on.length ? undefined : 'ei pelejä';
+  if (on.length === 1) return `peli ${on[0]}`;
+  const row = on.at(-1)! - on[0] === on.length - 1;
+  return `pelit ${row && on.length > 2 ? `${on[0]}–${on.at(-1)}` : `${on.slice(0, -1).join(', ')} ja ${on.at(-1)}`}`;
 }
 
 /** Yhtäjaksoinen aika (min) kentällä ja vaihdossa pelaajittain; maalissa olo katkaisee molemmat. */
@@ -239,14 +255,14 @@ export interface LockCrowding {
 }
 
 /** Linjat, joilla lukitut joutuvat vuorottelemaan (ei rike, mutta voi viedä peliaikaa); suppein joukko riittää. */
-export function lockCrowding(games: LineupGame[], locks: (PositionLocks | undefined)[] | undefined): LockCrowding[] {
+export function lockCrowding(games: LineupGame[], locks: (PositionLocks | undefined)[] | undefined, away?: GameAway): LockCrowding[] {
   const out = new Map<string, LockCrowding>();
   games.forEach((g, gi) => {
     const lk = locks?.[gi];
     if (!lk || !g.segments.length) return;
     const slots = { def: 0, mid: 0, fwd: 0 };
     for (const l of LINES) slots[l] = Math.max(...g.segments.map((s) => s[l].length));
-    const masks = (Object.entries(lk) as [UUID, FieldPosition[]][]).filter(([id]) => !g.segments.every((s) => s.gk === id)).map(([id, a]) => ({ id, mask: lineMask(a, slots) }));
+    const masks = (Object.entries(lk) as [UUID, FieldPosition[]][]).filter(([id]) => !isAway(away, gi, id) && !g.segments.every((s) => s.gk === id)).map(([id, a]) => ({ id, mask: lineMask(a, slots) }));
     const found: number[] = [];
     for (const set of [1, 2, 4, 3, 5, 6]) {
       const ids = masks.filter((m) => (m.mask & ~set) === 0).map((m) => m.id);
@@ -330,7 +346,7 @@ export function segmentLengths(gameMin: number, intervalMin: number): number[] {
   return Array.from({ length: k }, (_, i) => base + (i < rest ? 1 : 0));
 }
 
-const factor = (w: PlayWeight | undefined) => WEIGHT_FACTOR[w ?? 'even'];
+export const factor = (w: PlayWeight | undefined) => WEIGHT_FACTOR[w ?? 'even'];
 
 /** Taitojen osuus linjalle (vahvuudet ja kehityskohteet). */
 function skillScore(p: LineupPlayer, line: Line): number {
@@ -408,10 +424,11 @@ export interface LineupStats {
  * Kaikki käyvät vaihdossa -valinnan toteutuminen (8.12.2026): pelaajat, jotka olivat kentällä pelin jokaisessa
  * jaksossa (maalivahti ei kuulu joukkoon). Pelit, joissa on vain yksi jakso tai ei vaihtopelaajia, ohitetaan.
  */
-export function fullGamePlayers(games: LineupGame[], present: UUID[]): { id: UUID; games: number[] }[] {
+export function fullGamePlayers(games: LineupGame[], everyone: UUID[], away?: GameAway): { id: UUID; games: number[] }[] {
   const out = new Map<UUID, number[]>();
   games.forEach((g, gi) => {
     if (g.segments.length < 2) return;
+    const present = everyone.filter((id) => !isAway(away, gi, id));
     const onAll = (id: UUID) => g.segments.every((s) => LINES.some((l) => s[l].includes(id)));
     const fieldIds = new Set(g.segments.flatMap((s) => LINES.flatMap((l) => s[l])));
     const keepers = new Set(g.segments.map((s) => s.gk).filter(Boolean));
@@ -447,7 +464,7 @@ export interface LimitIssue {
 }
 
 /** Rajojen ylitykset suunnitelmassa (myös käsin muokatussa). Yhden jakson peleissä rajoja ei voi noudattaa: ohitetaan. */
-export function limitIssues(games: LineupGame[], present: UUID[], maxStint: number | undefined, maxBench: number | undefined): LimitIssue[] {
+export function limitIssues(games: LineupGame[], present: UUID[], maxStint: number | undefined, maxBench: number | undefined, away?: GameAway): LimitIssue[] {
   const out: LimitIssue[] = [];
   for (const id of present)
     for (const kind of ['field', 'bench'] as const) {
@@ -456,7 +473,7 @@ export function limitIssues(games: LineupGame[], present: UUID[], maxStint: numb
       let minutes = 0;
       const over: number[] = [];
       games.forEach((g, gi) => {
-        if (g.segments.length < 2) return;
+        if (g.segments.length < 2 || isAway(away, gi, id)) return;
         let run = 0;
         let top = 0;
         const half = halfSegment(g);
@@ -655,21 +672,33 @@ function planWithLimits(q: LimitPlan): UUID[][] {
 
 /** Laskee suunnitelman. Pelaajia vähemmän kuin paikkoja → kaikki pelaavat koko ajan (tyhjät paikat jäävät). */
 export function planLineup(input: LineupInput): LineupGame[] {
-  const players = input.players;
-  const byId = new Map(players.map((p) => [p.id, p]));
+  const everyone = input.players;
+  const byId = new Map(everyone.map((p) => [p.id, p]));
   const keeperOn = hasKeeper(input.format);
   const n = FIELD_COUNT[input.format];
-  const field = new Map<UUID, number>(players.map((p) => [p.id, input.prior?.[p.id] ?? 0]));
-  const gkGames = new Map<UUID, number>(players.map((p) => [p.id, input.priorGk?.[p.id] ?? 0]));
+  const field = new Map<UUID, number>(everyone.map((p) => [p.id, input.prior?.[p.id] ?? 0]));
+  const gkGames = new Map<UUID, number>(everyone.map((p) => [p.id, input.priorGk?.[p.id] ?? 0]));
   const devDone = new Set<UUID>();
-  const totalW = players.reduce((s, p) => s + factor(input.weights?.[p.id]), 0) || 1;
-  const priorSum = players.reduce((s, p) => s + (input.prior?.[p.id] ?? 0), 0);
-  const totalField = input.games.reduce((s, g) => s + g, 0) * Math.min(n, players.length) + priorSum;
+  const weigh = (list: LineupPlayer[]) => list.reduce((s, p) => s + factor(input.weights?.[p.id]), 0);
+  const totalW = weigh(everyone) || 1;
+  const priorSum = everyone.reduce((s, p) => s + (input.prior?.[p.id] ?? 0), 0);
+  // Pelikohtaiset poissaolot (27.12.2026): poissa olevalle lasketaan pelin aikana sama osuus kuin mukana oleville,
+  // joten hän ei ole jäljessä eikä edellä palatessaan. Pelin minuutit painavat siksi kertoimella `scales`.
+  const scales = input.games.map((_, gi) => {
+    const w = weigh(inGameOf(everyone, input.away, gi));
+    return w ? totalW / w : 0;
+  });
+  const gamesAway = (id: UUID) => input.games.filter((_, gi) => isAway(input.away, gi, id)).length;
+  const totalField = input.games.reduce((s, g, gi) => s + g * Math.min(n, inGameOf(everyone, input.away, gi).length) * scales[gi], 0) + priorSum;
   let elapsed = priorSum;
   const target = (id: UUID) => (totalField * factor(input.weights?.[id])) / totalW;
-  const order = new Map(players.map((p, i) => [p.id, i]));
+  const order = new Map(everyone.map((p, i) => [p.id, i]));
 
   return input.games.map((gameMin, gi) => {
+    const players = inGameOf(everyone, input.away, gi);
+    const absent = everyone.filter((p) => isAway(input.away, gi, p.id));
+    const scale = scales[gi];
+    const here = new Set(players.map((p) => p.id));
     const lk = input.locks?.[gi] ?? {};
     // Vain maaliin lukittu on maalivahti; maalin ja muita paikkoja sallinut on mukana maalivahtivuoroissa.
     const gkLocked = players.filter((p) => lk[p.id]?.join() === 'gk');
@@ -677,7 +706,7 @@ export function planLineup(input: LineupInput): LineupGame[] {
     // Maalivahti: käsin valittu, maaliin lukittu tai vuorojen mukaan (kentälle lukittuja ei valita maaliin).
     // `not` = ensimmäisen puoliajan maalivahti, kun toiselle puoliajalle haetaan toinen (jos muita on).
     const pickKeeper = (manual: UUID | undefined, not?: UUID): UUID | undefined => {
-      if (manual && byId.has(manual)) return manual;
+      if (manual && here.has(manual)) return manual;
       if (players.length > n) {
         const free = players.filter(mayKeep);
         const pool = free.filter((p) => p.positions.includes('gk') || lk[p.id]);
@@ -687,6 +716,8 @@ export function planLineup(input: LineupInput): LineupGame[] {
           (a, b) =>
             gkGames.get(a.id)! - gkGames.get(b.id)! ||
             (b.skills.goalkeeping === 'strength' ? 1 : 0) - (a.skills.goalkeeping === 'strength' ? 1 : 0) ||
+            // Tasatilanteessa mieluummin se, joka on mukana useammassa pelissä (muuten kenttäaika jäisi vähiin).
+            gamesAway(a.id) - gamesAway(b.id) ||
             order.get(a.id)! - order.get(b.id)!,
         )[0].id;
       }
@@ -699,14 +730,14 @@ export function planLineup(input: LineupInput): LineupGame[] {
     const halves = cut < lens.length;
     const gk1 = keeperOn && players.length ? pickKeeper(input.keepers?.[gi]) : undefined;
     const k2 = input.keepers2?.[gi];
-    const gk2 = !halves || !k2 || !gk1 || (k2 !== 'auto' && !byId.has(k2)) ? gk1 : k2 === 'auto' ? pickKeeper(undefined, gk1) : k2;
+    const gk2 = !halves || !k2 || !gk1 || (k2 !== 'auto' && !here.has(k2)) ? gk1 : k2 === 'auto' ? pickKeeper(undefined, gk1) : k2;
     if (players.length > n) for (const id of new Set([gk1, gk2])) if (id) gkGames.set(id, gkGames.get(id)! + (gk1 === gk2 ? 1 : 0.5));
     let prev: Map<UUID, Line> | undefined;
     // Kaikki käyvät vaihdossa: pelissä vielä vaihdossa olemattomat (pelatun osan vaihdossa olleet pois).
     // Puoliajan maalissa oleva ei tarvitse lepovuoroa.
     const rested = new Set<UUID>([...(gi === 0 ? (input.rested ?? []) : []), ...[gk1, gk2].filter((x): x is UUID => !!x)]);
     // Toisen puoliajan maalivahti saa pelin kenttäaikansa ensimmäisellä puoliajalla: tavoite pelin lopun mukaan.
-    const gameEnd = elapsed + lens.reduce((a, b) => a + b, 0) * Math.min(n, players.length - (gk1 ? 1 : 0));
+    const gameEnd = elapsed + lens.reduce((a, b) => a + b, 0) * Math.min(n, players.length - (gk1 ? 1 : 0)) * scale;
     const early = (id: UUID, si: number) => halves && si < cut && id === gk2 && gk2 !== gk1;
     // Rajat (27.12.2026): koko pelin (tai puoliajan) kentälliset kerralla; ilman rajoja jakso kerrallaan kuten ennen.
     const limitPlan = (from: number, avail: LineupPlayer[], gk: UUID | undefined): UUID[][] | undefined => {
@@ -714,7 +745,7 @@ export function planLineup(input: LineupInput): LineupGame[] {
       if (!(input.maxStint || input.maxBench) || !(lens.length > 1 || (gi === 0 && input.running && lens.length)) || avail.length <= n) return undefined;
       const f = fitFormation(input.formations?.[gi] ?? input.formation, n);
       const slots: Record<Line, number> = { def: f[0], mid: f[1], fwd: f[2] };
-      const ends = part.map((_, i) => part.slice(0, i + 1).reduce((a, b) => a + b, 0) * n);
+      const ends = part.map((_, i) => part.slice(0, i + 1).reduce((a, b) => a + b, 0) * n * scale);
       const before = elapsed;
       const key = input.limitCache && !Object.keys(lk).length ? JSON.stringify([gi, from, gk, before, part, avail.map((p) => [field.get(p.id), rested.has(p.id)])]) : undefined;
       const limited = (key && input.limitCache?.get(key)) || planWithLimits({
@@ -743,7 +774,7 @@ export function planLineup(input: LineupInput): LineupGame[] {
         partStart = si;
         limited = limitPlan(si, avail, gk);
       }
-      const progress = totalField ? (elapsed + len * Math.min(n, avail.length)) / totalField : 1;
+      const progress = totalField ? (elapsed + len * Math.min(n, avail.length) * scale) / totalField : 1;
       const deficit = (id: UUID) => target(id) * (totalField && early(id, si) ? gameEnd / totalField : progress) - field.get(id)!;
       const size = Math.min(n, avail.length);
       // Pakollinen vaihto: jos vaihdossa olemattomia on enemmän kuin myöhempiin jaksoihin mahtuu vaihtoon, eniten
@@ -803,7 +834,8 @@ export function planLineup(input: LineupInput): LineupGame[] {
         }
       prev = now;
       for (const p of avail) if (!now.has(p.id)) rested.add(p.id);
-      elapsed += len * on.length;
+      elapsed += len * on.length * scale;
+      for (const p of absent) field.set(p.id, field.get(p.id)! + (len * on.length * scale * factor(input.weights?.[p.id])) / totalW);
       return { minutes: len, ...(gk ? { gk } : {}), ...lines };
     });
     return halves ? { segments, half: input.halfAt![gi] } : { segments };
@@ -841,13 +873,13 @@ export function maxFieldMinutes(lens: number[], maxStint: number | undefined): n
 }
 
 /** Tilastot suunnitelmasta (myös käsin muokatusta). */
-export function lineupStats(games: LineupGame[], players: LineupPlayer[], weights?: Partial<Record<UUID, PlayWeight>>, restEach?: boolean, maxStint?: number): LineupStats {
+export function lineupStats(games: LineupGame[], players: LineupPlayer[], weights?: Partial<Record<UUID, PlayWeight>>, restEach?: boolean, maxStint?: number, away?: GameAway): LineupStats {
   const totals = new Map<UUID, PlayerTotals>(players.map((p) => [p.id, { field: 0, gk: 0, bench: 0, lines: { def: 0, mid: 0, fwd: 0 } }]));
   const byId = new Map(players.map((p) => [p.id, p]));
   let changes = 0;
   let good = 0;
   let all = 0;
-  for (const g of games) {
+  games.forEach((g, gi) => {
     let prevOn: Set<UUID> | undefined;
     for (const s of g.segments) {
       const on = new Set<UUID>();
@@ -867,12 +899,19 @@ export function lineupStats(games: LineupGame[], players: LineupPlayer[], weight
           const p = byId.get(id);
           if (p && (p.positions.length === 0 || p.positions.includes(line))) good++;
         }
-      for (const [id, t] of totals) if (!on.has(id)) t.bench++;
+      for (const [id, t] of totals) if (!on.has(id) && !isAway(away, gi, id)) t.bench++;
       if (prevOn) for (const id of on) if (!prevOn.has(id)) changes++;
       prevOn = on;
     }
-  }
-  const gameTotal = games.reduce((s, g) => s + g.segments.reduce((a, x) => a + x.minutes, 0), 0);
+  });
+  const gameTotal = (id: UUID) => games.reduce((s, g, gi) => s + (isAway(away, gi, id) ? 0 : g.segments.reduce((a, x) => a + x.minutes, 0)), 0);
+  // Poissa olevan osuus pelistä: sama kuin mukana olleiden keskimäärin, jotta ero vertaa osuuksia omista peleistä.
+  const missed = (id: UUID) =>
+    games.reduce((s, g, gi) => {
+      if (!isAway(away, gi, id)) return s;
+      const w = inGameOf(players, away, gi).reduce((a, p) => a + factor(weights?.[p.id]), 0);
+      return s + (w ? g.segments.reduce((a, x) => a + x.minutes * LINES.reduce((b, l) => b + x[l].length, 0), 0) / w : 0);
+    }, 0);
   // Ero: suurin kenttäaika – pienin. Pienimmästä jätetään pois pelaajat, jotka pelasivat kentällä kaiken
   // maalivahtivuoroilta vapaan ajan (enempää ei voinut saada).
   // Kaikki käyvät vaihdossa: kenttäpelaajan pelissä enintään pelin pituus − lyhin jakso (8.12.2026).
@@ -885,12 +924,13 @@ export function lineupStats(games: LineupGame[], players: LineupPlayer[], weight
   // Puoliajat (27.12.2026): raja lasketaan puoliajoittain, eikä maalissa ollut puoliaika vähennä kenttäaikaa toisesta.
   const restLoss = (id: UUID) =>
     games.reduce((a, g, gi) => {
+      if (isAway(away, gi, id)) return a;
       const parts = gameParts(g);
       const free = parts.filter((p) => !p.some((s) => s.gk === id));
       const sum = free.reduce((b, p) => b + lostIn(p, g.segments.length), 0);
       return a + (free.length === parts.length ? Math.max(shortest[gi], sum) : sum);
     }, 0);
-  const all2 = [...totals].map(([id, t]) => ({ v: t.field / factor(weights?.[id]), capped: t.field >= gameTotal - t.gk - restLoss(id) }));
+  const all2 = [...totals].map(([id, t]) => ({ v: t.field / factor(weights?.[id]) + missed(id), capped: t.field >= gameTotal(id) - t.gk - restLoss(id) }));
   const low = all2.filter((x) => !x.capped);
   const spread = all2.length > 1 ? Math.max(0, Math.round(Math.max(...all2.map((x) => x.v)) - Math.min(...(low.length ? low : all2).map((x) => x.v)))) : 0;
   return { totals, spread, changesPerGame: games.length ? changes / games.length : 0, fit: { good, all } };
@@ -916,10 +956,10 @@ export function suggestInterval(input: Omit<LineupInput, 'intervalMin'>): Sugges
   // Pisimmästä alkaen: tasatilanteessa vähemmän katkoja (esim. kun kaikki mahtuvat kentälle).
   for (const i of [...intervalCandidates(longest)].reverse()) {
     const games = planLineup({ ...input, intervalMin: i });
-    const st = lineupStats(games, input.players, input.weights, input.restEach, input.maxStint);
+    const st = lineupStats(games, input.players, input.weights, input.restEach, input.maxStint, input.away);
     // Jokainen vaihto per peli maksaa puoli minuuttia eroa: vähemmän katkoja, jos tasaisuus on lähes sama.
     // Yhtäjaksoisten aikojen rajan ylitys maksaa selvästi enemmän (27.12.2026); ilman vaihtoja raja ei voi toteutua.
-    const over = limitIssues(games, input.players.map((p) => p.id), input.maxStint, input.maxBench).reduce((a, x) => a + (x.minutes - (x.kind === 'field' ? input.maxStint! : input.maxBench!)) * x.games.length, 0);
+    const over = limitIssues(games, input.players.map((p) => p.id), input.maxStint, input.maxBench, input.away).reduce((a, x) => a + (x.minutes - (x.kind === 'field' ? input.maxStint! : input.maxBench!)) * x.games.length, 0);
     const score = st.spread + 0.5 * st.changesPerGame + (over ? 100 + over : 0) + (!i && !halves && (input.maxStint || input.maxBench) ? 1000 : 0);
     if (!best || score < best.score - 1e-9) best = { i, score, spread: st.spread, changes: st.changesPerGame };
   }
@@ -946,12 +986,13 @@ export function formationsForEmphasis(format: GameFormat, em: Emphasis | undefin
 function lockedOverflow(input: Omit<LineupInput, 'formation'>, f: Formation): number {
   if (!input.locks?.some(Boolean)) return 0;
   const n = FIELD_COUNT[input.format];
-  const ids = new Set(input.players.map((p) => p.id));
   let loss = 0;
   input.games.forEach((gameMin, gi) => {
     const lk = input.locks?.[gi];
     if (!lk) return;
-    const field = input.players.length - (hasKeeper(input.format) && input.players.length > n ? 1 : 0);
+    const here = inGameOf(input.players, input.away, gi);
+    const ids = new Set(here.map((p) => p.id));
+    const field = here.length - (hasKeeper(input.format) && here.length > n ? 1 : 0);
     const fair = field > 0 ? Math.min(1, n / field) : 1;
     const slots: Record<Line, number> = { def: f[0], mid: f[1], fwd: f[2] };
     const masks = Object.entries(lk).filter(([id]) => ids.has(id)).map(([, v]) => lineMask(v, slots));
@@ -980,7 +1021,7 @@ export function suggestFormation(input: Omit<LineupInput, 'formation'>, choices?
       for (const s of g.segments) for (const line of LINES) for (const id of s[line]) score += (fitScore(byId.get(id)!, line) - (lk?.[id]?.some((x) => x !== 'gk') && !lk[id]!.includes(line) ? 10 : 0)) * s.minutes;
     });
     score -= lockedOverflow(input, f) * 5;
-    const st = lineupStats(games, input.players, input.weights, input.restEach, input.maxStint);
+    const st = lineupStats(games, input.players, input.weights, input.restEach, input.maxStint, input.away);
     if (!best || score > best.score) best = { f, score, good: st.fit.good, all: st.fit.all };
   }
   if (!best) return { value: [1, 1, 1], reason: '' };

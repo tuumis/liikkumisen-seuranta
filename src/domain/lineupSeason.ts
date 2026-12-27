@@ -3,7 +3,7 @@
 // olleiden määrällä, joten eri kokoiset ryhmät ovat vertailukelpoisia. Maalivahtiaikaa ei lasketa kenttäaikaan.
 // Tasaus on maltillinen: kauden aikana eniten pelannut aloittaa päivän enintään 30 % tasaosuudesta "edellä".
 
-import type { LineupGame } from './lineup';
+import { isAway, type GameAway, type LineupGame } from './lineup';
 import { actualDurations, fieldMinutes, type ActualStarts } from './lineupActual';
 import type { UUID } from './types';
 
@@ -13,6 +13,8 @@ export interface SeasonDay {
   present: UUID[];
   /** Kesken päivän lähteneet: päivä ei ole heille vertailukelpoinen, joten se jätetään pois (auditoinnin M4). */
   left?: UUID[];
+  /** Poissa yksittäisistä peleistä (27.12.2026): tasaosuus vain niistä peleistä, joissa pelaaja oli. */
+  away?: GameAway;
   /** Pisimmälle pelattu peli pelikellon mukaan; myöhemmät (pelaamatta jääneet) pelit eivät tule mukaan. */
   playedTo?: number;
 }
@@ -28,6 +30,24 @@ export interface SeasonRow {
   gkGames: number;
   /** Tasaosuus: päivän kenttäminuutit / mukana olleet, summattuna. */
   fair: number;
+}
+
+/**
+ * Päivän tasaosuus pelaajittain: kaikki päivän pelit tasan, tai pelikohtaisten poissaolojen kanssa peli kerrallaan
+ * mukana olleiden kesken. Kaikista peleistä poissa ollut ei ollut mukana.
+ */
+function fairShares(d: Pick<SeasonDay, 'games' | 'present' | 'away'>, inGame: (gi: number) => number, total: number): Map<UUID, number> {
+  const out = new Map<UUID, number>();
+  if (!d.away?.some((a) => a?.length)) {
+    for (const id of d.present) out.set(id, total / d.present.length);
+    return out;
+  }
+  d.games.forEach((_, gi) => {
+    const here = d.present.filter((id) => !isAway(d.away, gi, id));
+    const share = here.length ? inGame(gi) / here.length : 0;
+    for (const id of here) out.set(id, (out.get(id) ?? 0) + share);
+  });
+  return out;
 }
 
 /** Kauden rivit pelaajittain. */
@@ -65,8 +85,12 @@ export function seasonRows(days: SeasonDay[]): Map<UUID, SeasonRow> {
       // Puoliajalla vaihtunut maalivahti: puolikas vuoro kummallekin.
       for (const id of keepers) row(id).gkGames += g.half ? 1 / keepers.size : 1;
     });
-    const share = total / d.present.length;
-    for (const id of d.present) {
+    const shares = fairShares(d, (gi) => {
+      let sum = 0;
+      for (const [id, m] of fieldMinutes(d.games, d.actual, [gi])) if (!gone.has(id)) sum += m.actual;
+      return sum;
+    }, total);
+    for (const [id, share] of shares) {
       const r = row(id);
       r.days++;
       r.fair += share;
@@ -98,12 +122,21 @@ export function playRows(days: SeasonDay[]): Map<UUID, PlayRow> {
   for (const d of days) {
     const counted = [...seasonRows([d]).entries()].filter(([, r]) => r.days > 0);
     if (!counted.length) continue;
-    const share = counted.reduce((a, [, r]) => a + r.field + r.gk, 0) / counted.length;
+    const games = d.playedTo === undefined ? d.games : d.games.slice(0, d.playedTo + 1);
+    const ids = new Set(counted.map(([id]) => id));
+    const shares = fairShares({ games, present: [...ids], away: d.away }, (gi) => {
+      let sum = 0;
+      const dur = actualDurations(games[gi], gi, d.actual);
+      games[gi].segments.forEach((s, k) => {
+        sum += ([s.gk, ...s.def, ...s.mid, ...s.fwd].filter((id) => id && ids.has(id)).length * dur[k]) / 60;
+      });
+      return sum;
+    }, counted.reduce((a, [, r]) => a + r.field + r.gk, 0));
     for (const [id, r] of counted) {
       const o = out.get(id);
       if (!o) continue;
       o.play += r.field + r.gk;
-      o.fairPlay += share;
+      o.fairPlay += shares.get(id) ?? 0;
     }
   }
   for (const o of out.values()) o.fairPlay = Math.round(o.fairPlay);

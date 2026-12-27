@@ -4,7 +4,7 @@
 // vaihtaa kaksi pelaajaa vain käynnissä olevan jakson loppuosaan.
 
 import type { ClockState } from './gameClock';
-import { gameSegmentLengths, halfSegment, LINES, planLineup, runningTimes, swapInSegment, type Emphasis, type Formation, type LineupGame, type LineupPlayer, type LineupSegment, type PlayWeight, type PositionLocks } from './lineup';
+import { factor, gameSegmentLengths, halfSegment, inGameOf, isAway, LINES, planLineup, runningTimes, swapInSegment, type Emphasis, type Formation, type GameAway, type LineupGame, type LineupPlayer, type LineupSegment, type PlayWeight, type PositionLocks } from './lineup';
 import type { GameFormat, UUID } from './types';
 
 export interface PlanPoint {
@@ -72,14 +72,19 @@ export interface ReplanInput {
   /** Enintään yhtäjaksoisesti kentällä / vaihdossa (min, 27.12.2026). */
   maxStint?: number;
   maxBench?: number;
+  /** Poissa yksittäisistä peleistä (koko päivälle, 27.12.2026). */
+  away?: GameAway;
   /** Toteuman ero suunnitelmaan pelatuista peleistä (min); lisätään pelattuihin minuutteihin tasauksessa. */
   priorAdjust?: Partial<Record<UUID, number>>;
   /** Maalivahtivuorojen lisä (kauden kierto, 1.1.153). */
   priorGkAdjust?: Partial<Record<UUID, number>>;
 }
 
-/** Pelatut kenttäminuutit ja maalivahtivuorot ennen kohtaa `from` pelissä `game`. */
-function playedBefore(games: LineupGame[], game: number, from: number) {
+/**
+ * Pelatut kenttäminuutit ja maalivahtivuorot ennen kohtaa `from` pelissä `game`. Pelistä poissa olleelle (`away`)
+ * lasketaan mukana olleiden osuus, jottei hän ole palatessaan muita jäljessä.
+ */
+function playedBefore(games: LineupGame[], game: number, from: number, input: Pick<ReplanInput, 'players' | 'weights' | 'away'>) {
   const prior: Record<UUID, number> = {};
   const priorGk: Record<UUID, number> = {};
   games.forEach((g, gi) => {
@@ -89,6 +94,12 @@ function playedBefore(games: LineupGame[], game: number, from: number) {
     for (const s of segs) {
       if (s.gk) keepers.add(s.gk);
       for (const l of LINES) for (const id of s[l]) prior[id] = (prior[id] ?? 0) + s.minutes;
+    }
+    if (input.away?.[gi]?.length) {
+      const total = segs.reduce((a, s) => a + s.minutes * LINES.reduce((b, l) => b + s[l].length, 0), 0);
+      const here = new Set([...inGameOf(input.players, input.away, gi).map((p) => p.id), ...segs.flatMap((s) => [s.gk, ...s.def, ...s.mid, ...s.fwd].filter((x): x is UUID => !!x))]);
+      const w = [...here].reduce((a, id) => a + factor(input.weights?.[id]), 0);
+      if (w) for (const p of input.players) if (isAway(input.away, gi, p.id)) prior[p.id] = (prior[p.id] ?? 0) + (total * factor(input.weights?.[p.id])) / w;
     }
     if (gi < game) for (const id of keepers) priorGk[id] = (priorGk[id] ?? 0) + (g.half ? 1 / keepers.size : 1);
   });
@@ -145,14 +156,14 @@ export function replanRest(input: ReplanInput): SplitResult {
   let fixedFrom = from;
   let gkFrom: UUID | undefined;
   if (split && games[gi0].segments[from]) {
-    const before = playedBefore(games, gi0, from).prior;
-    const fixed = repairSegment(games[gi0].segments[from], input.players, before);
+    const before = playedBefore(games, gi0, from, input).prior;
+    const fixed = repairSegment(games[gi0].segments[from], inGameOf(input.players, input.away, gi0), before);
     const seg = fixed.seg;
     gkFrom = fixed.gkFrom;
     games = games.map((g, gi) => (gi === gi0 ? { ...g, segments: g.segments.map((s, si) => (si === from ? seg : s)) } : g));
     fixedFrom = from + 1;
   }
-  const { prior, priorGk } = playedBefore(games, gi0, fixedFrom);
+  const { prior, priorGk } = playedBefore(games, gi0, fixedFrom, input);
   for (const [id, d] of Object.entries(input.priorAdjust ?? {})) if (d) prior[id] = Math.max(0, (prior[id] ?? 0) + d);
   for (const [id, d] of Object.entries(input.priorGkAdjust ?? {})) if (d) priorGk[id] = (priorGk[id] ?? 0) + d;
   const cur = games[gi0];
@@ -187,6 +198,7 @@ export function replanRest(input: ReplanInput): SplitResult {
     keepers2: restGames.map((_, i) => (input.keepers2?.[gi0 + i] === 'auto' ? 'auto' : valid(input.keepers2?.[gi0 + i]))),
     emphasis: input.emphasis?.slice(gi0).map((e) => e ?? undefined),
     locks: input.locks?.slice(gi0),
+    away: input.away?.slice(gi0),
     develop: false,
     restEach: input.restEach,
     // Käynnissä olevan pelin pelatussa osassa vaihdossa olleet ovat jo levänneet.

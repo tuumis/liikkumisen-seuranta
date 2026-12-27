@@ -37,6 +37,9 @@ import {
   type Formation,
   type LineupGame,
   type PlayWeight,
+  inGameOf,
+  isAway,
+  partGamesText,
 } from '../../domain/lineup';
 import { allPlaced, carrySides, clearSides, hasFixedSides, lineOf, placeSides, swapSides, type ShownOrder, type SideScope } from '../../domain/lineupSides';
 import { displayTeamName } from '../../domain/opponent';
@@ -65,8 +68,9 @@ import { GameWalkthroughSheet } from './GameWalkthrough';
 import { TacticsBoard } from './TacticsBoard';
 import { PlayersSheet, type PlayersSheetStart } from './PlayersSheet';
 import { PlayersPanel } from './PlayersPanel';
+import { LineupAttendance } from './LineupAttendance';
 import { LineupLocks, lockedPlayers, lockIn, lockIssueText, lockText } from './LineupLocks';
-import { IconBall, IconBoard, IconChart, IconChevronDown, IconHistory, IconLock, IconNotebook, IconChevronLeft, IconChevronRight, IconClock, IconPlus, IconRepeat, IconShare, IconStopwatch, IconTarget, IconUsers } from '../../ui/icons';
+import { IconBall, IconBoard, IconCalendarClock, IconChart, IconChevronDown, IconHistory, IconLock, IconNotebook, IconChevronLeft, IconChevronRight, IconClock, IconPlus, IconRepeat, IconShare, IconStopwatch, IconTarget, IconUsers } from '../../ui/icons';
 import { Collapse, useCollapsible } from '../../ui/Collapse';
 import { Button } from '../../ui/components';
 import { Segmented, ToggleChip } from '../../ui/controls';
@@ -225,10 +229,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     return p ? playerNumber(p, profile) : undefined;
   };
 
-  type Settings = Pick<Lineup, 'present' | 'left' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'keepers2' | 'periods' | 'periodMin' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'format' | 'season' | 'restEach' | 'maxStint' | 'maxBench'>;
+  type Settings = Pick<Lineup, 'present' | 'left' | 'gameAway' | 'weights' | 'intervalMin' | 'formation' | 'gameFormations' | 'keepers' | 'keepers2' | 'periods' | 'periodMin' | 'emphasis' | 'locks' | 'gameLocks' | 'develop' | 'format' | 'season' | 'restEach' | 'maxStint' | 'maxBench'>;
   const current: Settings = {
     present,
     left: lineup?.left,
+    gameAway: lineup?.gameAway,
     weights: lineup?.weights,
     intervalMin: lineup?.intervalMin,
     formation: lineup?.formation,
@@ -287,6 +292,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     const formation = parseFormation(next.formation, fmt);
     const r = computeLineup({
       players: ps,
+      away: next.gameAway,
       weights: next.weights,
       games: lengths,
       format: fmt,
@@ -356,6 +362,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       ...current,
       present: present.length ? present : current.present,
       left: undefined,
+      gameAway: undefined,
       weights: Object.keys(weights).length ? weights : undefined,
       intervalMin: interval,
       formation,
@@ -383,6 +390,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
     if (!format || !presentPlayers.length) return undefined;
     return computeLineup({
       players: presentPlayers,
+      away: current.gameAway,
       weights: current.weights,
       games: games.map(() => gameLen),
       format,
@@ -402,8 +410,15 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   }, [format, presentPlayers.map((p) => p.id).join(), JSON.stringify(current), gameLen, games.length]);
 
   const plan: LineupGame[] | undefined = lineup?.games;
-  const stats = plan ? lineupStats(plan, presentPlayers, current.weights, current.restEach, current.maxStint) : undefined;
-  const fieldMins = stats ? presentPlayers.map((p) => stats.totals.get(p.id)!.field) : [];
+  // Pelikohtaiset poissaolot (27.12.2026): kuka on mukana missäkin pelissä.
+  const gameAway = games.length > 1 ? current.gameAway : undefined;
+  const awayIn = (gi: number, id: UUID) => isAway(gameAway, gi, id);
+  const partText = (id: UUID) => partGamesText(gameAway, games.length, id);
+  const partPlayers = presentPlayers.filter((p) => partText(p.id));
+  const stats = plan ? lineupStats(plan, presentPlayers, current.weights, current.restEach, current.maxStint, gameAway) : undefined;
+  // Vaihteluväli koko päivän mukana olevista; osan päivää mukana olevat kerrotaan erikseen.
+  const wholeDay = partPlayers.length < presentPlayers.length ? presentPlayers.filter((p) => !partPlayers.includes(p)) : presentPlayers;
+  const fieldMins = stats ? wholeDay.map((p) => stats.totals.get(p.id)!.field) : [];
 
   async function swap(sel: Selected, other: UUID) {
     if (!lineup) return;
@@ -455,7 +470,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       const ha = row?.homeAway ?? (games.length === 1 ? entry.fixture?.homeAway : undefined);
       return { name: g.label, time: times[i], location: row?.location, homeAway: ha && HOME_AWAY_LABEL[ha], length: plan?.[i] ? gameLengthText(plan[i]) : lengthText };
     }),
-    players: simPlayers,
+    players: simPlayers.map((p) => ({ ...p, games: partText(p.id) })),
   });
   const onPhone = currentInstallPlatform() !== 'desktop';
   // Ei odotuksia ennen jakoa: iPhone vaatii jaon suoraan napautuksesta.
@@ -516,7 +531,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   }
   const lineupImageOf = (g: LineupGame, gi: number): LineupImage => {
     const order = new Map(simPlayers.map((p, i) => [p.id, i]));
-    const pos = g.segments[0] ? positionsFor(g.segments[0], simPlayers, order) : new Map();
+    const here = inGameOf(simPlayers, gameAway, gi);
+    const pos = g.segments[0] ? positionsFor(g.segments[0], here, order) : new Map();
     const byPid = new Map(simPlayers.map((p) => [p.id, p]));
     const tag = (id: UUID) => {
       const p = byPid.get(id);
@@ -529,7 +545,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       sub: [when, times[gi] ? `klo ${clockText(times[gi]!)}` : undefined, team ? displayTeamName(team.name) : undefined].filter(Boolean).join(' · '),
       formation: g.segments[0] ? formationOf(g) : '',
       stamp,
-      tokens: simPlayers.flatMap((p) => {
+      tokens: here.flatMap((p) => {
         const at = pos.get(p.id);
         return at ? [{ label: p.number !== undefined ? String(p.number) : p.name.slice(0, 1), name: shareNames ? p.name : undefined, role: at.role, x: at.x, y: at.y }] : [];
       }),
@@ -567,13 +583,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
   })();
   // Kesken päivän vain jäljellä oleva osa: pelattua ei voi enää muuttaa.
   const lockable = (id: UUID) => present.includes(id) && !current.left?.includes(id);
-  const planLocks = plan ? resolveLocks(current.locks, current.gameLocks, plan.length)?.map((m) => m && Object.fromEntries(Object.entries(m).filter(([id]) => lockable(id)))) : undefined;
+  const planLocks = plan ? resolveLocks(current.locks, current.gameLocks, plan.length)?.map((m, gi) => m && Object.fromEntries(Object.entries(m).filter(([id]) => lockable(id) && !awayIn(gi, id)))) : undefined;
   const lockIssues = plan ? lockConflicts(plan, planLocks, midDayNow).filter((c) => c.reason !== 'keeperTaken' || (format && hasKeeper(format))) : [];
   // Kaikki käyvät vaihdossa (8.12.2026): ketkä ovat silti kentällä koko pelin (vaihtopelaajia liian vähän tai käsin vaihdettu).
   // Kesken päivän lähteneet eivät kasvata vaihtopelaajien määrää (ei aiheetonta ilmoitusta).
-  const restIssues = plan && current.restEach ? fullGamePlayers(plan, presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => p.id)) : [];
+  const restIssues = plan && current.restEach ? fullGamePlayers(plan, presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => p.id), gameAway) : [];
   // Rajat (27.12.2026): pisimmät yhtäjaksoiset ajat, jotka silti ylittävät rajan. Ilman vaihtoja raja ei ole käytössä.
-  const limitOver = plan && current.intervalMin !== 0 ? limitIssues(plan, presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => p.id), current.maxStint, current.maxBench) : [];
+  const limitOver = plan && current.intervalMin !== 0 ? limitIssues(plan, presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => p.id), current.maxStint, current.maxBench, gameAway) : [];
   const limitWorst = (['field', 'bench'] as const)
     .map((kind) => ({ kind, min: Math.max(0, ...limitOver.filter((r) => r.kind === kind).map((r) => r.minutes)) }))
     .filter((x) => x.min)
@@ -590,6 +606,17 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       summary: `${present.length - (current.left?.length ?? 0)}/${players?.length ?? 0} mukana${current.left?.length ? ` · ${current.left.length} lähti` : ''}`,
       icon: <IconUsers size={ICON} />,
     },
+    ...(games.length > 1
+      ? [
+          {
+            id: 'attendance',
+            title: 'Mukana peleissä',
+            short: 'Mukana',
+            summary: !partPlayers.length ? 'Kaikki joka pelissä' : partPlayers.length <= 2 ? partPlayers.map((p) => `${playerName(p, profile)} ${partText(p.id)}`).join(' · ') : `${partPlayers.length} pelaajaa osan päivästä`,
+            icon: <IconCalendarClock size={ICON} />,
+          },
+        ]
+      : []),
     { id: 'length', title: 'Pelin pituus', short: 'Pituus', summary: halves ? `2 puoliaikaa · ${lengthText}` : `Yksi jakso · ${lengthText}`, icon: <IconStopwatch size={ICON} /> },
     { id: 'weights', title: 'Peliaika', short: 'Peliaika', summary: weighted ? `Painotettu · ${weighted}` : 'Tasan kaikille', icon: <IconClock size={ICON} /> },
     {
@@ -857,6 +884,23 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                   </div>
                 </div>
               </PanelSection>
+              {games.length > 1 && (
+                <PanelSection id="attendance" ready={wasReady} title="Mukana peleissä" summary={railById.attendance.summary} icon={railById.attendance.icon} defaultOpen={false} focus={focusSection} onFocused={() => setFocusSection(null)}>
+                  <LineupAttendance
+                    players={presentPlayers.filter((p) => !current.left?.includes(p.id)).map((p) => ({ id: p.id, name: playerName(p, profile) }))}
+                    games={games}
+                    away={current.gameAway}
+                    closedTo={midDayNow ? midDayNow.game + (midDayNow.sec > 0 ? 1 : 0) : 0}
+                    disabled={locked}
+                    onChange={(next, gi, id) => {
+                      // Käsin valittu maalivahti, joka ei ole pelissä: vuoro palaa sovelluksen valittavaksi.
+                      const drop = <T,>(list: (T | null)[] | undefined) => (isAway(next, gi, id) ? list?.map((k, i) => (i === gi && k === id ? null : k)) : list);
+                      return recompute({ ...current, gameAway: next, keepers: drop(current.keepers), keepers2: drop(current.keepers2) });
+                    }}
+                    onLast={(id) => toast(`${name(id)} on enää yhdessä pelissä. Jos hän ei tule lainkaan, poista hänet Pelaajat-kohdasta.`)}
+                  />
+                </PanelSection>
+              )}
               <PanelSection id="length" ready={wasReady} title="Pelin pituus" summary={railById.length.summary} icon={railById.length.icon} defaultOpen={games.length === 1} focus={focusSection} onFocused={() => setFocusSection(null)}>
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="Jaksot">
                   {([undefined, 2] as const).map((p) => (
@@ -1040,7 +1084,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           }}
                         >
                           <option value="">Vuorotellen{plan?.[gi]?.segments[0]?.gk ? ` (${name(plan[gi].segments[0].gk!)})` : ''}</option>
-                          {presentPlayers.map((p) => (
+                          {inGameOf(presentPlayers, gameAway, gi).map((p) => (
                             <option key={p.id} value={p.id}>
                               {playerName(p, profile)}
                             </option>
@@ -1063,7 +1107,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                             >
                               <option value="">Sama maalivahti</option>
                               <option value="auto">Toinen vuorotellen{current.keepers2?.[gi] === 'auto' && plan?.[gi]?.segments.at(-1)?.gk ? ` (${name(plan[gi].segments.at(-1)!.gk!)})` : ''}</option>
-                              {presentPlayers.map((p) => (
+                              {inGameOf(presentPlayers, gameAway, gi).map((p) => (
                                 <option key={p.id} value={p.id}>
                                   {playerName(p, profile)}
                                 </option>
@@ -1089,7 +1133,8 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     locks={current.locks}
                     gameLocks={current.gameLocks}
                     issues={lockIssues}
-                    crowding={plan ? lockCrowding(plan, planLocks) : []}
+                    crowding={plan ? lockCrowding(plan, planLocks, gameAway) : []}
+                    away={gameAway}
                     edited={!!lineup?.edited}
                     disabled={locked}
                     onChange={(locks, gameLocks) => recompute({ ...current, locks, gameLocks })}
@@ -1158,6 +1203,11 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     <span>
                       Vaihtoja noin <strong className="tabular-nums text-slate-900">{Math.round(stats!.changesPerGame)}</strong> per peli
                     </span>
+                    {partPlayers.length > 0 && (
+                      <span className="basis-full text-xs text-slate-600">
+                        Mukana osan päivästä: {partPlayers.map((p) => `${playerName(p, profile)} (${partText(p.id)}, kentällä ${stats!.totals.get(p.id)!.field} min)`).join(', ')}. Aika on osuus omista peleistä{partPlayers.length < presentPlayers.length ? ', eikä se näy kenttäajan vaihteluvälissä' : ''}.
+                      </span>
+                    )}
                     {Object.keys(adjust).length > 0 && (
                       <span className="basis-full text-xs text-slate-600" title="Pelikellon Vaihto tehty -kuittausten mukaan">
                         Toteuma: {Object.keys(adjust).length} pelaajan kenttäaika poikkesi pelatuissa peleissä suunnitelmasta (luku Kenttä-sarakkeessa). {locked ? 'Suunnitelma on lukittu, joten erot eivät tasaudu itsestään.' : 'Loppupäivä tasaa erot, kun pelikellossa siirrytään seuraavaan peliin.'}
@@ -1239,7 +1289,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     <SwapPanel
                       sel={selected}
                       game={plan[selected.game]}
-                      presentIds={presentPlayers.map((p) => p.id)}
+                      presentIds={inGameOf(presentPlayers, gameAway, selected.game).map((p) => p.id)}
                       name={name}
                       onSwap={(o) => void swap(selected, o)}
                       onCancel={() => setSelected(null)}
@@ -1329,7 +1379,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                                 {current.left?.includes(p.id) && <span className="ml-1 text-[11px] font-normal text-slate-500">lähti</span>}
                               </th>
                               {shownIdx.map((gi) =>
-                                plan[gi].segments.map((s, si) => {
+                                awayIn(gi, p.id) ? (
+                                  <td key={gi} colSpan={plan[gi].segments.length} className="border-l border-[var(--line)] px-0.5 py-1 text-center">
+                                    <span className={`flex items-center justify-center truncate rounded-md bg-[var(--surface-sunk)] text-slate-500 ${wide ? 'min-h-9 text-xs' : 'min-h-8 text-[11px]'}`} title={`Ei mukana: ${games[gi]?.label ?? ''}`}>
+                                      {wide || plan[gi].segments.length > 2 ? 'Ei mukana' : <><span aria-hidden className="lg:hidden">✕</span><span className="max-lg:sr-only">Ei mukana</span></>}
+                                    </span>
+                                  </td>
+                                ) : plan[gi].segments.map((s, si) => {
                                   const g = plan[gi];
                                   const role = roleIn(s, p.id);
                                   const spot = wide && role && role !== 'gk' ? sideSpot(s, p.id, simById, simOrder) : undefined;
@@ -1355,7 +1411,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                                 }),
                               )}
                               {wide && plan.length > 1 && (
-                                <td className="border-l border-[var(--line)] px-2 text-right tabular-nums font-semibold text-slate-900">{gameField(plan[shownIdx[0]], p.id)}</td>
+                                <td className="border-l border-[var(--line)] px-2 text-right tabular-nums font-semibold text-slate-900">{awayIn(shownIdx[0], p.id) ? '–' : gameField(plan[shownIdx[0]], p.id)}</td>
                               )}
                               <td className={`${wide && plan.length > 1 ? 'text-slate-600' : 'border-l border-[var(--line)] font-semibold text-slate-900'} px-2 text-right tabular-nums`}>
                                 {t.field}
@@ -1374,13 +1430,13 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                     </table>
                   </div>
                   <p className="text-xs text-slate-500">
-                    Napauta ruutua vaihtaaksesi pelaajan paikkaa tai laitaa. MV = maalivahti, P = puolustus, KK = keskikenttä, H = hyökkäys, – = vaihdossa.
+                    Napauta ruutua vaihtaaksesi pelaajan paikkaa tai laitaa. MV = maalivahti, P = puolustus, KK = keskikenttä, H = hyökkäys, – = vaihdossa.{partPlayers.length > 0 && <span className="lg:hidden"> ✕ = ei mukana pelissä.</span>}
                     {wide ? ' Laita hyökkäyssuuntaan katsottuna: V = vasen, K = keski, O = oikea; • = valittu käsin.' : plan.length > 1 ? ' Laidat näkyvät, kun valitset yhden pelin.' : ''}
                     {plan.some((g) => halfSegment(g) !== undefined) ? ' Paksu pystyviiva = puoliaika.' : ''}
                   </p>
                     </>
                   ) : (
-                    <LineupSimulation games={plan} labels={games.map((g) => g.label)} players={simPlayers} />
+                    <LineupSimulation games={plan} labels={games.map((g) => g.label)} players={simPlayers} away={gameAway} />
                   )}
                   <details className="card p-3 text-sm text-slate-700">
                     <summary className="cursor-pointer font-medium text-slate-900">Miten suunnitelma lasketaan?</summary>
@@ -1389,6 +1445,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                       <li>Kun peli on kahdessa puoliajassa, kumpikin jaetaan jaksoihin erikseen, joten vaihdot osuvat myös puoliajalle.</li>
                       <li>Maalivahti pysyy samana koko pelin, ellei toiselle puoliajalle valita toista (Pelit-osio). Vuorotellen-valinnalla maalivahdiksi sopivat kiertävät: vähiten vuoroja saanut ensin, tasatilanteessa maalivahtipelin vahvuus.</li>
                       <li>Jakson kentälle valitaan ne, joiden kenttäaika on eniten jäljessä omasta tavoitteestaan koko turnauksen ajalta (tasan tai painotettuna). Maalivahtiaikaa ei lasketa kenttäaikaan.</li>
+                      {games.length > 1 && <li>Pelaaja, joka on mukana vain osassa peleistä (Mukana peleissä -osio), saa osuutensa niistä peleistä, joissa hän on. Poissa oltua peliä ei hyvitetä muissa peleissä.</li>}
                       <li>Pelipaikat jaetaan niin, että pelaajat ovat mahdollisimman paljon heille sopivilla paikoilla ja vahvuudet omilla linjoillaan; sama linja kuin edellisessä jaksossa on pieni etu.</li>
                       <li>Jos yhtäjaksoiselle ajalle on valittu raja, koko pelin vaihdot suunnitellaan kerralla: ensin rajat, sitten tasainen kenttäaika ja viimeisenä mahdollisimman vähän vaihtoja. Lukitut paikat menevät rajojen edelle.</li>
                       <li>Kehityskohteet: jokainen pelaa kerran linjalla, jonka taito on hänen kehityskohteensa.</li>
@@ -1447,7 +1504,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
                           </td>
                         ))}
                         <td className="py-1" style={{ color: pal.soft }}>
-                          {present.filter((id) => !onIds.has(id)).map(label).join(', ')}
+                          {present.filter((id) => !onIds.has(id) && !awayIn(gi, id)).map(label).join(', ')}
                         </td>
                       </tr>
                     );
@@ -1460,7 +1517,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
       )}
       {printMode === 'list' && <GameSheetPrint sheet={sheet} pal={pal} />}
       {plan && printMode === 'plan' && (
-        <LineupPlanPrint title={title} when={when} teamName={team ? displayTeamName(team.name) : undefined} format={format} labels={games.map((g) => g.label)} times={times} plan={plan} players={simPlayers} pal={pal} stamp={stamp} />
+        <LineupPlanPrint title={title} when={when} teamName={team ? displayTeamName(team.name) : undefined} format={format} labels={games.map((g) => g.label)} times={times} plan={plan} players={simPlayers} away={gameAway} pal={pal} stamp={stamp} />
       )}
       <Sheet open={templateOpen} onClose={() => setTemplateOpen(false)} title="Käytä pohjana" layer="z-[75]">
         <p className="mb-3 text-sm text-slate-600">
@@ -1548,7 +1605,7 @@ export function LineupView({ profile, entry, onClose }: { profile: Profile; entr
         </ShareImageSheet>
       )}
       {plan && walkGame !== null && (
-        <GameWalkthroughSheet plan={plan} first={walkGame} labels={games.map((x) => x.label)} times={times} players={simPlayers} present={simPlayers.map((p) => p.id)} onClose={() => setWalkGame(null)} />
+        <GameWalkthroughSheet plan={plan} first={walkGame} labels={games.map((x) => x.label)} times={times} players={simPlayers} present={simPlayers.map((p) => p.id)} away={gameAway} onClose={() => setWalkGame(null)} />
       )}
       {clockOpen && <GameClock profile={profile} entry={entry} onClose={() => setClockOpen(false)} onLineup={() => setClockOpen(false)} />}
       {boardOpen && <TacticsBoard profile={profile} entry={entry} onClose={() => setBoardOpen(false)} />}

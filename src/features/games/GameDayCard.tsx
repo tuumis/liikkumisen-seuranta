@@ -27,6 +27,7 @@ import { IconBoard, IconCheck, IconLock, IconPlus, IconUsers } from '../../ui/ic
 import { InfoLink } from '../../ui/InfoLink';
 import { logoFor, TeamLogo, useClubLogos } from '../../ui/TeamLogo';
 import { today as todayFn } from '../../ui/today';
+import { isAway, partGamesText } from '../../domain/lineup';
 import { useToast } from '../../ui/Toast';
 import { subscribeGameEntry } from '../desktop/settings';
 import { FriendlyEntry, useTodayFriendlies, type FriendlyEntryData } from './FriendlyDay';
@@ -258,7 +259,7 @@ function DayCard({
   // Ehdotus tarkoiksi minuuteiksi peluutuksesta (8.12.2026): oman lapsen kenttä- ja maalivahtiaika, pelikellon
   // kuittausten mukaan, jos kelloa käytettiin.
   const ownId = playersRaw?.find((p) => p.self && !p.deletedAt)?.id;
-  const suggestion = (i: number) => (lineup && ownId ? gamePlayedMinutes(lineup.games, lineup.actual, i, ownId, lineup.present) : undefined);
+  const suggestion = (i: number) => (lineup && ownId ? gamePlayedMinutes(lineup.games, lineup.actual, i, ownId, lineup.present, lineup.gameAway) : undefined);
   const gameLen = (i: number) => lineup?.games[i]?.segments.reduce((a, s) => a + s.minutes, 0);
   const share = `~${Math.round((entry?.playShare ?? DEFAULT_PLAY_SHARE) * 100)} %`;
   /** Pelattu peli (ajan tai kellon mukaan); ilman aikoja kaikki pelit. */
@@ -296,7 +297,7 @@ function DayCard({
   // Valmentajan työkalut ja aloituskokoonpano.
   const players: SimPlayer[] = tools
     ? (playersRaw ?? [])
-        .filter((p) => tools.present.includes(p.id))
+        .filter((p) => tools.present.includes(p.id) && !isAway(tools.gameAway, gi, p.id))
         .map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted, side: tools.sides?.[p.id] }))
     : [];
   const seg = tools?.games[gi]?.segments[0];
@@ -544,6 +545,7 @@ function PresentRow({ profile, lineup, players, format }: { profile: Profile; li
           const on = present.has(p.id);
           const n = playerNumber(p, profile);
           const nm = playerName(p, profile);
+          const part = on ? partGamesText(lineup.gameAway, lineup.games.length, p.id) : undefined;
           return (
             <button
               key={p.id}
@@ -551,7 +553,7 @@ function PresentRow({ profile, lineup, players, format }: { profile: Profile; li
               onClick={() => void toggle(p.id)}
               disabled={busy}
               aria-pressed={on}
-              aria-label={`${nm}: ${on ? 'paikalla, merkitse poissa olevaksi' : 'poissa, merkitse paikalla olevaksi'}`}
+              aria-label={`${nm}: ${on ? `paikalla${part ? ` (${part})` : ''}, merkitse poissa olevaksi` : 'poissa, merkitse paikalla olevaksi'}`}
               className={`press flex h-9 items-center gap-1.5 rounded-full pl-0.5 pr-2.5 text-sm font-semibold ring-1 disabled:opacity-60 ${
                 on ? 'bg-[#ffffff]/[0.08] text-[#f8fafc] ring-[#ffffff]/15' : 'bg-[#f87171]/[0.12] text-[#f8fafc]/55 line-through ring-[#f87171]/45'
               }`}
@@ -560,6 +562,7 @@ function PresentRow({ profile, lineup, players, format }: { profile: Profile; li
                 {n ?? nm.slice(0, 1)}
               </span>
               {nm}
+              {part && <span className="text-xs font-medium text-[#ffffff]/65">{part}</span>}
             </button>
           );
         })}

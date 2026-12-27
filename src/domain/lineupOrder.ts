@@ -5,7 +5,7 @@
 import type { Lineup } from './types';
 
 /** `order[k]` = alkuperäinen indeksi, joka siirtyy kohtaan k. Pituuden on oltava sama kuin peluutuksen pelien. */
-export function permuteLineupGames<L extends Pick<Lineup, 'games' | 'gameLengths'> & Partial<Pick<Lineup, 'keepers' | 'keepers2' | 'emphasis' | 'gameFormations' | 'gameLocks' | 'actual' | 'progress'>>>(
+export function permuteLineupGames<L extends Pick<Lineup, 'games' | 'gameLengths'> & Partial<Pick<Lineup, 'keepers' | 'keepers2' | 'emphasis' | 'gameFormations' | 'gameLocks' | 'gameAway' | 'actual' | 'progress'>>>(
   l: L,
   order: readonly number[],
 ): L {
@@ -17,6 +17,7 @@ export function permuteLineupGames<L extends Pick<Lineup, 'games' | 'gameLengths
   if (l.emphasis) out.emphasis = order.map((i) => l.emphasis![i] ?? null);
   if (l.gameFormations) out.gameFormations = order.map((i) => l.gameFormations![i] ?? null);
   if (l.gameLocks) out.gameLocks = order.map((i) => l.gameLocks![i] ?? null);
+  if (l.gameAway) out.gameAway = order.map((i) => l.gameAway![i] ?? null);
   if (l.actual) {
     const to = new Map(order.map((from, k) => [from, k]));
     const actual: Record<string, number> = {};

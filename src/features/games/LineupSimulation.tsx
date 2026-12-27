@@ -6,7 +6,7 @@
 // Seuraava vaihto -paneeli numeromerkein.
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { halfSegment, LINES, roleIn, type LineupGame, type LineupSegment } from '../../domain/lineup';
+import { halfSegment, inGameOf, LINES, roleIn, type GameAway, type LineupGame, type LineupSegment } from '../../domain/lineup';
 import type { FieldPosition, PlayerFoot, UUID } from '../../domain/types';
 import { ToggleChip } from '../../ui/controls';
 import { lineOf, spotAt, type SideSpot } from '../../domain/lineupSides';
@@ -95,8 +95,9 @@ export function positionsFor(s: LineupSegment, players: SimPlayer[], order: Map<
   return out;
 }
 
-export function LineupSimulation({ games, labels, players }: { games: LineupGame[]; labels: string[]; players: SimPlayer[] }) {
+export function LineupSimulation({ games, labels, players: everyone, away }: { games: LineupGame[]; labels: string[]; players: SimPlayer[]; away?: GameAway }) {
   const [gi, setGi] = useState(0);
+  const players = useMemo(() => inGameOf(everyone, away, gi), [everyone, away, gi]);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(8);
   const [running, setRunning] = useState(false);
   const [t, setT] = useState(0); // pelin sekunnit
