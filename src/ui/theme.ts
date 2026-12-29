@@ -22,7 +22,13 @@ export function applyTheme(choice: ThemeChoice = getThemeChoice()): void {
   const root = document.documentElement;
   root.classList.toggle('dark', dark);
   root.style.colorScheme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0f1613' : '#f6f5f0');
+  syncThemeColor();
+}
+
+/** Selaimen ja ikkunan yläpalkin väri = sivun taustaväri (Teeman sävy vaihtaa sen väriteeman mukaan). */
+function syncThemeColor(): void {
+  const dark = document.documentElement.classList.contains('dark');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', cssVar('--bg', dark ? '#0f1613' : '#f6f5f0'));
 }
 
 export function setThemeChoice(choice: ThemeChoice): void {
@@ -195,6 +201,7 @@ export function applyAccent(a: AccentTheme = getAccent()): void {
   const root = document.documentElement;
   if (a === 'forest') root.removeAttribute('data-accent');
   else root.setAttribute('data-accent', a);
+  syncThemeColor();
 }
 
 export function useAccent(): [AccentTheme, (a: AccentTheme) => void] {
@@ -234,9 +241,10 @@ export const cssVar = (name: string, fallback = '') =>
  * (localStorage); oma kuva ei siirry synkronoinnissa eikä varmuuskopiossa. public/theme-init.js asettaa
  * taustan ennen käynnistystä.
  */
-export type BackgroundId = 'default' | 'grass' | 'fjord' | 'forest' | 'snow' | 'paper' | 'aurora' | 'floodlight' | 'photo';
+export type BackgroundId = 'tint' | 'default' | 'grass' | 'fjord' | 'forest' | 'snow' | 'paper' | 'aurora' | 'floodlight' | 'photo';
 export const BACKGROUNDS: { id: Exclude<BackgroundId, 'photo'>; label: string }[] = [
-  { id: 'default', label: 'Oletus' },
+  { id: 'tint', label: 'Teeman sävy' },
+  { id: 'default', label: 'Hiekka' },
   { id: 'grass', label: 'Nurmi' },
   { id: 'fjord', label: 'Vuono' },
   { id: 'forest', label: 'Metsä' },
@@ -245,11 +253,13 @@ export const BACKGROUNDS: { id: Exclude<BackgroundId, 'photo'>; label: string }[
   { id: 'aurora', label: 'Revontulet' },
   { id: 'floodlight', label: 'Kenttävalot' },
 ];
+/** Oletustausta kaikille laitteille, joilla taustaa ei ole valittu (29.12.2026; aiemmin Revontulet tai Hiekka). */
+const DEFAULT_BG: BackgroundId = 'tint';
 const BG_KEY = 'background';
 const BG_PHOTO_KEY = 'bgPhoto';
 const BG_DIM_KEY = 'bgDim';
 export const DEFAULT_BG_DIM = 65;
-const BG_IDS: readonly BackgroundId[] = ['default', 'grass', 'fjord', 'forest', 'snow', 'paper', 'aurora', 'floodlight', 'photo'];
+const BG_IDS: readonly BackgroundId[] = ['tint', 'default', 'grass', 'fjord', 'forest', 'snow', 'paper', 'aurora', 'floodlight', 'photo'];
 
 function read(key: string): string | null {
   try {
@@ -261,16 +271,16 @@ function read(key: string): string | null {
 
 /**
  * Oletusten sukupolvi (27.11.2026, public/theme-init.js): '1' = ennen 1.1.86 käytössä ollut laite (vanhat oletukset),
- * '2' = uusi laite (Revontulet-tausta ja uusi Viikko-näkymän asettelu).
+ * '2' = uusi laite (uusi Viikko-näkymän asettelu).
  */
 export const legacyDefaults = (): boolean => read('defaultsGen') === '1';
 /** Uuden profiilin tumman tilan pääkortti (27.11.2026): Hiili. */
 export const DEFAULT_HERO_DARK = 'graphite' as const;
 
 export function getBackground(): BackgroundId {
-  const v = read(BG_KEY) ?? (legacyDefaults() ? null : 'aurora');
-  if (v === 'photo' && !read(BG_PHOTO_KEY)) return 'default';
-  return BG_IDS.includes(v as BackgroundId) ? (v as BackgroundId) : 'default';
+  const v = read(BG_KEY);
+  if (v === 'photo' && !read(BG_PHOTO_KEY)) return DEFAULT_BG;
+  return BG_IDS.includes(v as BackgroundId) ? (v as BackgroundId) : DEFAULT_BG;
 }
 export const getBackgroundPhoto = (): string | undefined => read(BG_PHOTO_KEY) ?? undefined;
 export function getBackgroundDim(): number {
@@ -287,6 +297,7 @@ export function applyBackground(): void {
   if (photo) root.style.setProperty('--bg-photo', `url("${photo}")`);
   else root.style.removeProperty('--bg-photo');
   root.style.setProperty('--bg-dim', `${getBackgroundDim()}%`);
+  syncThemeColor();
 }
 
 function write(key: string, value: string | undefined): void {
@@ -305,8 +316,7 @@ export function useBackground() {
     ...state,
     setBackground(bg: BackgroundId) {
       try {
-        // Myös "Oletus" tallennetaan: uuden laitteen oletus on Revontulet (27.11.2026).
-        write(BG_KEY, bg === 'default' && legacyDefaults() ? undefined : bg);
+        write(BG_KEY, bg);
       } catch {
         /* ei tallennusta */
       }
@@ -319,7 +329,7 @@ export function useBackground() {
       } else {
         try {
           write(BG_PHOTO_KEY, undefined);
-          if (read(BG_KEY) === 'photo') write(BG_KEY, legacyDefaults() ? undefined : 'default');
+          if (read(BG_KEY) === 'photo') write(BG_KEY, undefined);
         } catch {
           /* ei tallennusta */
         }

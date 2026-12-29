@@ -33,7 +33,7 @@
     }
   } catch (e) {}
   if (font === 'sport' || font === 'modern') root.setAttribute('data-font', font);
-  // Oletukset 1.1.86 (27.11.2026): uusi laite saa Revontulet-taustan ja uuden Viikko-näkymän asettelun; jo käytössä
+  // Oletukset 1.1.86 (27.11.2026): uusi laite saa uuden Viikko-näkymän asettelun; jo käytössä
   // oleva laite (kutsu hyväksytty) pitää entiset oletukset. Sukupolvi tallennetaan heti (sama kuin src/ui/theme.ts).
   var gen = '2';
   try {
@@ -46,15 +46,17 @@
   root.style.colorScheme = dark ? 'dark' : 'light';
   // Yläpalkin väri heti (sama kuin src/ui/theme.ts), ettei tumman teeman ikkunapalkki välähdä vaaleana (17.11.2026).
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta && dark) meta.setAttribute('content', '#0f1613');
   // Tausta (17.11.2026, sama kuin src/ui/theme.ts applyBackground): piirretty tai oma kuva himmennettynä.
   try {
     var bg = localStorage.getItem('background');
-    if (bg === null && gen === '2') bg = 'aurora';
     var photo = localStorage.getItem('bgPhoto');
     var dim = Number(localStorage.getItem('bgDim'));
-    if (bg === 'photo' && !photo) bg = null;
-    if (bg === 'grass' || bg === 'fjord' || bg === 'forest' || bg === 'snow' || bg === 'paper' || bg === 'aurora' || bg === 'floodlight' || bg === 'photo') root.setAttribute('data-bg', bg);
+    if (bg === null || (bg === 'photo' && !photo)) bg = 'tint';
+    // Teeman sävy: samat värit kuin src/index.css --tint-bg (vaalea, tumma).
+    var tints = { forest: ['#e6ede4', '#0e1a14'], fjord: ['#e3ecef', '#0d1a20'], heather: ['#ede6ef', '#17111c'], graphite: ['#e6e9ea', '#12171a'] };
+    var tint = bg === 'tint' && (tints[accent] || tints.fjord)[dark ? 1 : 0];
+    if (meta && (tint || dark)) meta.setAttribute('content', tint || '#0f1613');
+    if (bg === 'tint' || bg === 'grass' || bg === 'fjord' || bg === 'forest' || bg === 'snow' || bg === 'paper' || bg === 'aurora' || bg === 'floodlight' || bg === 'photo') root.setAttribute('data-bg', bg);
     if (photo) root.style.setProperty('--bg-photo', 'url("' + photo + '")');
     root.style.setProperty('--bg-dim', (dim >= 20 && dim <= 95 ? dim : 65) + '%');
   } catch (e) {}

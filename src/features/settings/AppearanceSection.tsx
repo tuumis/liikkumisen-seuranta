@@ -226,7 +226,7 @@ function BackgroundCard() {
   const choose = (id: BackgroundId) => b.setBackground(id);
   return (
     <Card title="Tausta">
-      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-7" role="radiogroup" aria-label="Tausta">
+      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5" role="radiogroup" aria-label="Tausta">
         {BACKGROUNDS.map((t) => {
           const on = b.bg === t.id;
           return (

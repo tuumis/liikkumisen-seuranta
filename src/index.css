@@ -304,10 +304,31 @@ html[data-bg] body::before {
   background: var(--bg-art, var(--bg));
 }
 [data-bg-sample='default'] {
-  --bg-art: radial-gradient(240px 120px at 0% -10%, rgb(var(--glow) / 0.7), transparent 60%), radial-gradient(180px 100px at 100% 0%, rgb(243 227 204 / 0.45), transparent 55%), var(--bg);
+  --bg-art: radial-gradient(240px 120px at 0% -10%, rgb(var(--glow) / 0.7), transparent 60%), radial-gradient(180px 100px at 100% 0%, rgb(243 227 204 / 0.45), transparent 55%), #f6f5f0;
 }
 .dark [data-bg-sample='default'] {
-  --bg-art: radial-gradient(240px 120px at 0% -10%, rgb(var(--glow) / 0.3), transparent 60%), radial-gradient(180px 100px at 100% 0%, rgb(221 169 110 / 0.07), transparent 55%), var(--bg);
+  --bg-art: radial-gradient(240px 120px at 0% -10%, rgb(var(--glow) / 0.3), transparent 60%), radial-gradient(180px 100px at 100% 0%, rgb(221 169 110 / 0.07), transparent 55%), #0f1613;
+}
+/* Teeman sävy (29.12.2026, oletus): yksi tasainen väri väriteeman mukaan. Myös --bg vaihtuu, jotta yläpalkit sopivat taustaan. */
+html[data-bg='tint'] {
+  --bg: var(--tint-bg);
+}
+/* Vaaleassa teemassa upotetut pinnat ja viivat saavat saman sävyn (beige ei sovi siniharmaalle), ja himmeä teksti on hieman
+   tummempi, jotta kontrasti taustalla on vähintään 5:1. */
+html[data-bg='tint']:not(.dark) {
+  --surface-sunk: color-mix(in oklab, var(--tint-bg) 85%, #fff);
+  --line: color-mix(in oklab, var(--tint-bg) 94%, #000);
+  --line-strong: color-mix(in oklab, var(--tint-bg) 86%, #000);
+  --ink-muted: #59625c;
+  --color-slate-50: var(--tint-bg);
+  --color-slate-100: color-mix(in oklab, var(--tint-bg) 85%, #fff);
+  --color-slate-200: color-mix(in oklab, var(--tint-bg) 94%, #000);
+  --color-slate-300: color-mix(in oklab, var(--tint-bg) 86%, #000);
+  --color-slate-500: #59625c;
+}
+[data-bg='tint'],
+[data-bg-sample='tint'] {
+  --bg-art: var(--tint-bg);
 }
 [data-bg='grass'],
 [data-bg-sample='grass'] {
@@ -1165,6 +1186,7 @@ html[data-bg] body::before {
   --side-ink-soft: #c9dccb;
   --side-muted: #9fbaa8;
   --glow: 220 232 220;
+  --tint-bg: #e6ede4;
   --viz-logged: #127a4e;
   --band-1: #e3ede2;
   --band-2: #c3d8c6;
@@ -1193,6 +1215,7 @@ html[data-bg] body::before {
   --dark-tint-ring: #2a4a38;
   --on-dark-accent: #9fd4b4;
   --glow: 36 76 59;
+  --tint-bg: #0e1a14;
   --viz-logged: #3ba878;
   --band-1: #1d2d25;
   --band-2: #244232;
@@ -1231,6 +1254,7 @@ html[data-bg] body::before {
   --side-ink-soft: #c4dbe3;
   --side-muted: #93b5c2;
   --glow: 214 232 238;
+  --tint-bg: #e3ecef;
   --viz-logged: #00779c;
   --band-1: #e2eef2;
   --band-2: #b7d3de;
@@ -1259,6 +1283,7 @@ html[data-bg] body::before {
   --dark-tint-ring: #264a5a;
   --on-dark-accent: #9fd0e0;
   --glow: 31 74 91;
+  --tint-bg: #0d1a20;
   --viz-logged: #3e9ec0;
   --band-1: #172a33;
   --band-2: #1e3e4c;
@@ -1297,6 +1322,7 @@ html[data-bg] body::before {
   --side-ink-soft: #dcc9e2;
   --side-muted: #b49dbd;
   --glow: 235 224 238;
+  --tint-bg: #ede6ef;
   --viz-logged: #7b4b94;
   --band-1: #f0e8f2;
   --band-2: #d9c6de;
@@ -1325,6 +1351,7 @@ html[data-bg] body::before {
   --dark-tint-ring: #47304f;
   --on-dark-accent: #dcc0e6;
   --glow: 74 47 85;
+  --tint-bg: #17111c;
   --viz-logged: #a57cc0;
   --band-1: #26192c;
   --band-2: #3a2643;
@@ -1363,6 +1390,7 @@ html[data-bg] body::before {
   --side-ink-soft: #cfd6da;
   --side-muted: #9eabb2;
   --glow: 227 231 233;
+  --tint-bg: #e6e9ea;
   --viz-logged: #2a64a3;
   --band-1: #e9ecee;
   --band-2: #cbd2d6;
@@ -1391,6 +1419,7 @@ html[data-bg] body::before {
   --dark-tint-ring: #364248;
   --on-dark-accent: #cdd6db;
   --glow: 47 58 64;
+  --tint-bg: #12171a;
   --viz-logged: #4c8fd6;
   --band-1: #1c2327;
   --band-2: #283238;
@@ -1534,6 +1563,16 @@ html[data-bg] body::before {
    sovelluksen valittu tausta (oletus Revontulet), kuten aloituksen seuraavissa vaiheissa. */
 html[data-bg] .lp-page {
   background: transparent;
+}
+/* Teeman sävy myös etusivulla ja aloituksessa: yläpalkki, osioiden pohjat ja viivat samasta sävystä (29.12.2026). */
+html[data-bg='tint'] .lp-page {
+  --lp-paper: var(--tint-bg);
+}
+html[data-bg='tint']:not(.dark) .lp-page {
+  --lp-paper-2: color-mix(in oklab, var(--tint-bg) 97%, #000);
+  --lp-line: color-mix(in oklab, var(--tint-bg) 92%, #000);
+  --lp-line-strong: color-mix(in oklab, var(--tint-bg) 84%, #000);
+  --lp-ink-3: #56605d;
 }
 /* Pikatestin tuloskortti (QuickTest): tumma liukuväri ohjelman teemaväreistä. */
 .lp-hero {

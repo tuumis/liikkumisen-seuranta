@@ -105,6 +105,9 @@ const story = async (cards) => {
 };
 
 const DONE = new Error('valmis');
+// Osat (PC, puhelin, valmentaja) voi kuvata erikseen ja rinnakkain: osa ohitetaan, jos siitä ei pyydetty yhtään kuvaa.
+const COACH = ['pc-coach', 'phone-clock', 'phone-board'];
+const wants = (test) => !ONLY || ONLY.some((n) => n && test(n));
 let left = ONLY;
 
 /** `png`: lisäksi asennusikkunan kuva tiedostoon public/<png>.png (CSS-pikselikoko, PNG). */
@@ -158,6 +161,7 @@ try {
   const role = (r) => evaluate(`(async () => { const { repo } = await import('/src/db/repositories.ts'); ${r ? `await repo.setDeviceRole('${r}')` : `await repo.db.meta.delete('deviceRole')`}; return 1; })()`);
 
   // ---------- PC ----------
+  if (wants((n) => n.startsWith('pc-') && !COACH.includes(n))) {
   await role('pc');
   await open(1280, 800, false, 'week');
   await shot('pc-week', 'screenshot-wide');
@@ -191,8 +195,10 @@ try {
   // Jalkapallo PC:llä: kausikortti (seuraava peli laskurilla, tulevat pelit, tilastot), välilehdet ja päiväkirja.
   await open(1280, 800, false, 'games');
   await shot('pc-football');
+  }
 
   // ---------- puhelin (ei laiteroolia: puhelimen asettelu) ----------
+  if (wants((n) => n.startsWith('phone-') && !COACH.includes(n))) {
   await role(undefined);
   await open(390, 844, true, 'week');
   await shot('phone-week', 'screenshot-narrow');
@@ -228,6 +234,7 @@ try {
   await toGrid(-170);
   await sleep(600);
   await shot('phone-family');
+  }
 
   // ---------- valmentajan kuvat (turnaus kuvauspäivälle) ----------
   // Valmentajan kuvat (2.12.2026): esimerkin turnaus siirretään kuvauspäivälle (pelit tunnin päästä alkaen, tasavarttiin), jotta

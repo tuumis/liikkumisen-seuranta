@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.252',
+    date: '29.12.2026',
+    uutta: [
+      'Uusi oletustausta Teeman sävy: yksi rauhallinen väri, joka vaihtuu väriteeman mukaan. Se on käytössä myös etusivulla ja aloituksessa.',
+    ],
+    parannukset: [
+      'Jos valitsit taustan itse, se pysyy. Muuten aiemman taustan saa takaisin kohdasta Asetukset → Ulkoasu ja äänet → Tausta: Revontulet tai Hiekka (ennen nimellä Oletus).',
+    ],
+  },
+  {
     version: '1.1.251',
     date: '29.12.2026',
     parannukset: ['Etusivun kuvat Viikosta, Analyysista ja Jalkapallosta on otettu uudelleen, ja viikon huomioista on oma kuvansa.'],

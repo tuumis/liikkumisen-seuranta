@@ -2434,3 +2434,7 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
 - **29.12.2026 (1.1.251): Etusivun kuvat ajan tasalle.** Käyttäjän pyyntö 1.1.250:n jälkeen.
   - Uusittu: pc-week, pc-analysis, pc-football, phone-analysis, phone-football ja asennusikkunan screenshot-wide. Uusi kuva pc-insights (viime viikon kooste avattuna) esittelyn kohtaan Viikko ja huomiot.
   - `scripts/landing-shots.mjs`: kuvauspäivän voi antaa ympäristömuuttujassa `SHOT_DATE` (nämä kuvat 2026-12-25T10:00), kun kuluva viikko on vasta alussa.
+- **29.12.2026 (1.1.252): Teeman sävy oletustaustaksi.** Käyttäjä valitsi neljästä ehdotuksesta vaihtoehdon B: rauhallinen, yksivärinen tausta.
+  - Uusi tausta `tint`: yksi väri väriteeman ja vaalean tai tumman tilan mukaan (`--tint-bg`). Se vaihtaa myös muuttujan `--bg`, joten yläpalkit, paneelit ja selaimen yläpalkin väri sopivat taustaan. Vaaleassa teemassa upotetut pinnat ja viivat saavat saman sävyn, ja himmeä teksti on hieman tummempi.
+  - Oletus kaikille laitteille, joilla taustaa ei ole valittu (aiemmin Revontulet tai Oletus). Itse valittu tausta säilyy. Entinen Oletus on nimeltään Hiekka.
+  - Etusivu ja aloitus: tausta, yläpalkki ja osioiden pohjat samasta sävystä. Alkusivun kuvat otettu uudelleen.
