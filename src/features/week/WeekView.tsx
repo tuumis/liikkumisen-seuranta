@@ -713,7 +713,7 @@ export function WeekView({
     />
   );
   const oneDayCard = profile && (
-    <section className="space-y-2.5" aria-label="Päivä kerrallaan">
+    <section className="space-y-5" aria-label="Päivä kerrallaan">
       <DayStrip days={stripDays} today={today} selected={cardDay} onSelect={setSelDay} />
       <ol aria-label="Valittu päivä">{dayRow(cardDay, dates.indexOf(cardDay), 0)}</ol>
     </section>

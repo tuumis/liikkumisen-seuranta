@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.257',
+    date: '30.12.2026',
+    korjaukset: [
+      'Päivä kerrallaan -kortin väli on nyt sama kuin muiden korttien välit.',
+      'Valitun päivän merkki viikon päivien rivissä näkyy vaaleana myös tummassa teemassa.',
+    ],
+  },
+  {
     version: '1.1.256',
     date: '30.12.2026',
     uutta: [

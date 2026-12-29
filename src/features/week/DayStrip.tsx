@@ -99,13 +99,13 @@ export function DayStrip({
               <span className={`stat text-lg font-semibold ${d.name?.pub && !on ? 'text-red-700' : ''}`}>{Number(d.date.slice(8, 10))}</span>
               <span className="flex h-4 items-center" aria-hidden>
                 {d.state === 'met' ? (
-                  <span className={`flex size-4 items-center justify-center rounded-full ${on ? 'bg-white/25' : 'bg-green-700'} text-white`}>
+                  <span className={`flex size-4 items-center justify-center rounded-full ${on ? 'bg-[#ffffff40]' : 'bg-green-700'} text-white`}>
                     <IconCheck size="0.6rem" strokeWidth={3.4} />
                   </span>
                 ) : d.state === 'some' ? (
-                  <span className={`size-2 rounded-full ${on ? 'bg-white' : 'bg-green-700'} opacity-55`} />
+                  <span className={`size-2 rounded-full ${on ? 'bg-[#ffffff] opacity-80' : 'bg-green-700 opacity-55'}`} />
                 ) : d.state === 'plan' ? (
-                  <span className={`size-2 rounded-full border-2 ${on ? 'border-white' : 'border-slate-400'}`} />
+                  <span className={`size-2 rounded-full border-2 ${on ? 'border-[#ffffff]' : 'border-slate-400'}`} />
                 ) : null}
               </span>
               {d.pending > 0 && (
