@@ -508,7 +508,8 @@ html[data-bg='tint']:not(.dark) {
   position: relative;
   overflow: hidden;
   color: var(--hero-ink);
-  background: radial-gradient(120% 140% at 100% 0%, rgb(221 169 110 / 0.18), transparent 50%), linear-gradient(155deg, var(--hero-from), var(--hero-to));
+  /* Tasainen pinta ilman hehkua ja kaaria (29.12.2026); Kauden koosteen tarinakortilla on edelleen oma pohjansa. */
+  background: color-mix(in oklab, var(--hero-from) 60%, var(--hero-to));
   border-radius: var(--radius-3xl);
   box-shadow: var(--shadow-lg), inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
@@ -527,8 +528,12 @@ html[data-bg='tint']:not(.dark) {
   background: var(--hero-glass-strong);
   box-shadow: inset 0 0 0 1px var(--hero-glass);
 }
-.hero::after {
-  /* hienovarainen ääriviivakuvio (korkeuskäyrät) syvyyden tunteeksi */
+.hero.story-card {
+  background: radial-gradient(120% 140% at 100% 0%, rgb(221 169 110 / 0.18), transparent 50%), linear-gradient(155deg, var(--hero-from), var(--hero-to));
+}
+.hero.story-card::after,
+.hero[data-hero='pitch']::after {
+  /* tarinakortin ääriviivakuvio (korkeuskäyrät); Nurmi-teema piirtää tähän keskiympyrän */
   content: '';
   position: absolute;
   inset: 0;
@@ -2064,9 +2069,6 @@ html[data-bg='tint']:not(.dark) .lp-page {
   --hero-line: rgb(29 51 64 / 0.35);
   --hero-accent-ink: #f6f1e7;
   box-shadow: var(--shadow-lg), inset 0 0 0 1px rgb(60 50 30 / 0.08);
-}
-.hero[data-hero='morning']::after {
-  background: repeating-radial-gradient(circle at 110% -10%, transparent 0 22px, rgb(31 74 91 / 0.05) 22px 23px);
 }
 :root.dark .hero[data-hero='morning'] {
   /* tummassa tilassa hillitympi vaalea, ettei kortti häikäise */

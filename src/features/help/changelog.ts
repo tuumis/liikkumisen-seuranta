@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.253',
+    date: '29.12.2026',
+    parannukset: [
+      'Viikon pääkortti ja jalkapallon kausikortti ovat rauhallisempia: tasainen väri ilman hehkua ja kaaria. Tila, esimerkiksi Tahdissa, lukee kortissa vain kerran.',
+      'Uuden profiilin pääkortti on tummassa teemassa sovelluksen värinen. Nykyisen kortin väri ei vaihdu itsestään: valitse kortin alakulman paletista Sovelluksen väri.',
+    ],
+  },
+  {
     version: '1.1.252',
     date: '29.12.2026',
     uutta: [

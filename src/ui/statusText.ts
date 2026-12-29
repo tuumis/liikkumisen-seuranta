@@ -33,6 +33,12 @@ export function paceSentence(m: Measure, shortfallText: string): string {
   return 'Alle suosituksen tahdin';
 }
 
+/** Kortin alaotsikko: tavoite ja tarvittaessa puuttuva määrä. Tila itse lukee kortin merkissä (statusShort), joten sitä ei toisteta. */
+export function targetLine(m: Measure, target: string, shortfallText: string, inProgress: boolean): string {
+  const t = target.charAt(0).toUpperCase() + target.slice(1);
+  return m.status === 'near' ? `${t} · ${inProgress ? 'puuttuu' : 'puuttui'} ${shortfallText}` : t;
+}
+
 /** Lyhyt tila merkkiin: valmis jakso "Suositus täyttyi", kesken oleva tahtina. */
 export function statusShort(m: Measure, inProgress: boolean): string {
   if (inProgress) return m.status === 'met' ? 'Tahdissa' : m.status === 'near' ? 'Lähellä tahtia' : 'Alle tahdin';

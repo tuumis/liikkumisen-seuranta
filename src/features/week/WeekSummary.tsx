@@ -8,7 +8,7 @@ import type { PeriodReport } from '../../domain/report';
 import type { DualMeasure, Measure, Profile, Settings } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { groupLabel } from '../../ui/labels';
-import { aboutMinutes, num1, statusShort, statusSentence } from '../../ui/statusText';
+import { aboutMinutes, num1, statusShort, targetLine } from '../../ui/statusText';
 import { today as todayFn } from '../../ui/today';
 import { CountUp } from '../../ui/CountUp';
 import { ProgressRing } from '../../ui/ProgressRing';
@@ -181,17 +181,14 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
               </ProgressRing>
               <div className="min-w-0 @xl:hidden">
                 <div className="text-sm font-semibold leading-snug">{main.label}</div>
-                <div className="mt-1 text-xs text-[var(--hero-ink-soft)]">{main.target}</div>
-                <div className="mt-2 text-xs leading-snug text-[var(--hero-ink-soft)]">{statusSentence(main.m, main.shortfall, report.period.kind, inProgress)}</div>
+                <div className="mt-1 text-sm leading-snug text-[var(--hero-ink-soft)]">{targetLine(main.m, main.target, main.shortfall, inProgress)}</div>
               </div>
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="hidden @xl:block">
                 <div className="font-display text-xl font-semibold leading-snug lg:text-2xl">{main.label}</div>
-                <div className="mt-1 text-sm text-[var(--hero-ink-soft)]">
-                  {statusSentence(main.m, main.shortfall, report.period.kind, inProgress)} · {main.target}
-                </div>
+                <div className="mt-1 text-sm text-[var(--hero-ink-soft)]">{targetLine(main.m, main.target, main.shortfall, inProgress)}</div>
               </div>
               <dl className="grid grid-cols-3 gap-2 @xl:mt-5 @xl:gap-3">
                 {tiles.map((t, i) => (

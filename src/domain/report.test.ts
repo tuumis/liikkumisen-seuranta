@@ -6,7 +6,7 @@ import { weekPeriod } from './dates';
 import { activityTypeId } from './ids';
 import { DEFAULT_SETTINGS } from './recommendations';
 import { estimate, planned, profile, session, typesMap } from './test-helpers';
-import { aboutMinutes, num1, percent, statusSentence, statusShort } from '../ui/statusText';
+import { aboutMinutes, num1, percent, statusSentence, statusShort, targetLine } from '../ui/statusText';
 import { measure } from './aggregate';
 
 const WEEK = weekPeriod('2026-11-11'); // ma 9.11. – su 15.11.
@@ -123,6 +123,11 @@ describe('tilan sanoitus (7.7)', () => {
     const near = measure(52, 60);
     expect(statusSentence(near, aboutMinutes(near, 'min/pv'), 'week', true)).toBe('Lähellä tahtia – puuttuu noin 8 min/pv');
     expect(statusSentence(measure(30, 60), '', 'week', true)).toBe('Alle suosituksen tahdin');
+    // Pääkortin alaotsikko: tavoite ja puuttuva määrä, ei tilaa toiseen kertaan (lukee merkissä).
+    expect(targetLine(measure(60, 60), 'tavoite 60 min/pv', '', true)).toBe('Tavoite 60 min/pv');
+    expect(targetLine(measure(30, 60), 'tavoite 60 min/pv', 'noin 30 min/pv', true)).toBe('Tavoite 60 min/pv');
+    expect(targetLine(near, 'tavoite 60 min/pv', aboutMinutes(near, 'min/pv'), true)).toBe('Tavoite 60 min/pv · puuttuu noin 8 min/pv');
+    expect(targetLine(near, 'tavoite 60 min/pv', aboutMinutes(near, 'min/pv'), false)).toBe('Tavoite 60 min/pv · puuttui noin 8 min/pv');
     expect(statusShort(measure(60, 60), true)).toBe('Tahdissa');
     expect(statusShort(measure(60, 60), false)).toBe('Suositus täyttyi');
     expect(statusShort(measure(30, 60), true)).toBe('Alle tahdin');

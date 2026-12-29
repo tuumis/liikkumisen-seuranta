@@ -2438,3 +2438,7 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Uusi tausta `tint`: yksi väri väriteeman ja vaalean tai tumman tilan mukaan (`--tint-bg`). Se vaihtaa myös muuttujan `--bg`, joten yläpalkit, paneelit ja selaimen yläpalkin väri sopivat taustaan. Vaaleassa teemassa upotetut pinnat ja viivat saavat saman sävyn, ja himmeä teksti on hieman tummempi.
   - Oletus kaikille laitteille, joilla taustaa ei ole valittu (aiemmin Revontulet tai Oletus). Itse valittu tausta säilyy. Entinen Oletus on nimeltään Hiekka.
   - Etusivu ja aloitus: tausta, yläpalkki ja osioiden pohjat samasta sävystä. Alkusivun kuvat otettu uudelleen.
+- **29.12.2026 (1.1.253): Pääkortin väri ja pinta.** Käyttäjä valitsi ehdotuksen A: Hiili ei sopinut Teeman sävy -taustaan.
+  - Uuden profiilin ja esimerkin pääkortti on tummassa teemassa Sovelluksen väri (`DEFAULT_HERO_DARK = 'app'`, aiemmin Hiili). Tallennettuja valintoja ei muuteta.
+  - Kaikki kortin teemat (Viikko ja jalkapallon kausikortti): tasainen pinta ilman hehkua ja kaaria. Nurmi pitää kentän raidat, ja Kauden koosteen tarinakortti on ennallaan.
+  - Alaotsikossa on tavoite ja tarvittaessa puuttuva määrä (`targetLine`); tila lukee vain merkissä.

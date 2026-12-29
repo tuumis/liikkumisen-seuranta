@@ -19,16 +19,16 @@ export function heroThemeProps(profile: Profile, dark: boolean): { 'data-hero'?:
   return { 'data-hero': t && t !== 'app' ? t : undefined, style: { '--hero-profile': profile.color } };
 }
 
-/** Teeman näyte: profiilin värille liukuväri profiilin väristä. */
+/** Teeman näyte: profiilin värille tummennettu profiilin väri. */
 export function swatchStyle(id: HeroTheme, profile: Profile): React.CSSProperties {
   const t = HERO_THEMES.find((x) => x.id === id)!;
   if (id === 'profile') {
-    return { background: `linear-gradient(155deg, color-mix(in oklab, ${profile.color} 64%, #0b1015), color-mix(in oklab, ${profile.color} 34%, #0b1015))` };
+    return { background: `color-mix(in oklab, ${profile.color} 52%, #0b1015)` };
   }
   if (id === 'app') {
     // Kortin sisällä --hero-from on valitun teeman arvo, joten näyte tehdään väriteeman väristä.
     const c = (ACCENT_THEMES.find((a) => a.id === getAccent()) ?? ACCENT_THEMES[0]).swatch[0];
-    return { background: `linear-gradient(155deg, color-mix(in oklab, ${c} 85%, #ffffff), color-mix(in oklab, ${c} 70%, #000000))` };
+    return { background: c };
   }
   return { background: t.swatch, boxShadow: id === 'morning' ? 'inset 0 0 0 1px rgb(60 50 30 / 0.2)' : undefined };
 }
