@@ -2082,3 +2082,14 @@ html[data-bg] .lp-page {
     --stat-max: 40px;
   }
 }
+
+/* Mitä uutta (29.12.2026): muutoksen laji. Kiinteät värit, jotta kolme lajia erottuu kaikissa väriteemoissa. */
+.rel-new { --rel-bg: #dcefe2; --rel-ink: #1d5a37; --rel-dot: #2f9e62; }
+.rel-better { --rel-bg: #e8e6fb; --rel-ink: #443d96; --rel-dot: #7a70e0; }
+.rel-fix { --rel-bg: #fae9c8; --rel-ink: #6b4708; --rel-dot: #d9930d; }
+.dark .rel-new { --rel-bg: #16372a; --rel-ink: #8adbab; --rel-dot: #55c486; }
+.dark .rel-better { --rel-bg: #2f2b55; --rel-ink: #bdb7f7; --rel-dot: #a79ff5; }
+.dark .rel-fix { --rel-bg: #45360f; --rel-ink: #f4c95c; --rel-dot: #f2b92e; }
+.rel-tag { background: var(--rel-bg); color: var(--rel-ink); }
+.rel-dot { background: var(--rel-dot); }
+.rel-line { background: color-mix(in oklab, var(--rel-dot) 50%, transparent); }

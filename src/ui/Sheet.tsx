@@ -38,7 +38,7 @@ export function unlockScroll() {
  * PC:llä (lg, 27.11.2026) sivupaneeli ruudun oikeassa reunassa koko korkeudelta: näkymä jää vasemmalle
  * näkyviin kevyemmän taustan alle.
  */
-export function Sheet({ open, onClose, title, icon, children, layer }: { open: boolean; onClose: () => void; title: string; /** Kuva otsikon edessä (lajin kuvake). */ icon?: ReactNode; children: ReactNode; /** z-luokka koko ruudun näkymän päälle (oletus z-50). */ layer?: string }) {
+export function Sheet({ open, onClose, title, icon, children, layer, wide = false }: { open: boolean; onClose: () => void; title: string; /** Kuva otsikon edessä (lajin kuvake). */ icon?: ReactNode; children: ReactNode; /** z-luokka koko ruudun näkymän päälle (oletus z-50). */ layer?: string; /** Leveä paneeli PC:llä (kaksi palstaa, esim. Mitä uutta). */ wide?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -153,7 +153,7 @@ export function Sheet({ open, onClose, title, icon, children, layer }: { open: b
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`relative flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] bg-[var(--surface)] shadow-xl focus:outline-none lg:max-h-none lg:rounded-[1.75rem]`}
+        className={`relative flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] bg-[var(--surface)] shadow-xl focus:outline-none lg:max-h-none lg:rounded-[1.75rem] ${wide ? 'lg:max-w-4xl' : ''}`}
       >
         {/* Otsikko pysyy paikallaan; vain sisältö vierii (ohut palkki pyöristettyjen kulmien sisällä). */}
         <div className="shrink-0 touch-none px-5 pt-3 lg:touch-auto lg:px-7 lg:pt-6" onTouchStart={onDragStart} onTouchMove={onDragMove} onTouchEnd={onDragEnd} onTouchCancel={onDragEnd}>

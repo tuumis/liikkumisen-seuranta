@@ -10,6 +10,7 @@ import { CHANGELOG } from './changelog';
 import { INSTALL_GUIDE, INSTALL_ORDER } from '../settings/install';
 import { openFeedback } from './feedback';
 import { PrivacyContent } from './Privacy';
+import { ReleaseNotes } from './ReleaseNotes';
 
 const TOPICS: { q: string; a: string[] }[] = [
   {
@@ -196,29 +197,14 @@ export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => voi
   };
   const latest = CHANGELOG[0];
   return (
-    <Sheet open={open} onClose={close} title={VIEW_TITLE[view]}>
+    <Sheet open={open} onClose={close} title={VIEW_TITLE[view]} wide={view === 'news'}>
       {view !== 'help' && (
         <button type="button" onClick={() => setView('help')} className="mb-3 min-h-9 rounded-lg px-1 text-sm font-semibold text-green-800 hover:underline">
           Takaisin ohjeeseen
         </button>
       )}
       {view === 'privacy' && <PrivacyContent />}
-      {view === 'news' && (
-        <ol className="space-y-5">
-          {CHANGELOG.map((r) => (
-            <li key={r.version}>
-              <div className="text-sm font-semibold text-slate-900">
-                Versio {r.version} <span className="font-normal text-slate-500">{r.date}</span>
-              </div>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-700">
-                {r.items.map((it) => (
-                  <li key={it}>{it}</li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ol>
-      )}
+      {view === 'news' && <ReleaseNotes />}
       {view === 'help' && (
       <>
       {/* Anna palautetta (3.12.2026): sähköposti valmiilla rungolla, ks. feedback.ts. */}
