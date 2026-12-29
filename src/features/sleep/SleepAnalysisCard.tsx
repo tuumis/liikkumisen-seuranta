@@ -1,14 +1,13 @@
 // Analyysin unikortti (15.12.2026, unen seurannan vaihe 2): valitun viikon yöt suositusta vasten, jaksaminen ja
-// neljän edellisen viikon keskiarvot; lisäksi jaksaminen ja liikunta samalla aika-akselilla (1.1.218). Näkyy vain, kun profiilissa unen seuranta.
+// neljän edellisen viikon keskiarvot. Jaksaminen ja liikunta on omana korttinaan (EnergyActivityCard, 29.12.2026). Näkyy vain,
+// kun profiilissa unen seuranta.
 
-import { EnergyActivityChart } from './EnergyActivity';
 import { EnergyIcon } from './EnergyIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, datesBetween, isoWeek } from '../../domain/dates';
 import {
   clockFi,
   durationText,
-  energyActivity,
   ENERGY_LABEL,
   recText,
   sleepMinutes,
@@ -17,10 +16,10 @@ import {
   sleepSummary,
   tracksNaps,
 } from '../../domain/sleep';
-import { isEstimateConfirmation } from '../../domain/hours';
 import type { ISODate, Profile } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { Card } from '../../ui/components';
+import { HowTip } from '../../ui/InfoTip';
 import { formatDate } from '../../ui/format';
 import { today as todayFn } from '../../ui/today';
 
@@ -31,7 +30,6 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
   const end = addDays(weekStart, 6);
   const from = addDays(weekStart, -28);
   const logs = useLiveQuery(() => repo.sleepInRange(profile.id, from, end), [profile.id, from, end]);
-  const sessions = useLiveQuery(() => repo.sessionsInRange(profile.id, addDays(end, -27), end), [profile.id, end]);
   if (!profile.sleep) return null;
   const rec = sleepRecommendation(profile, end);
   const naps = tracksNaps(profile, end);
@@ -42,14 +40,10 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
     const start = addDays(weekStart, -7 * k);
     return { start, s: sleepSummary(logs, start, addDays(start, 6), rec, naps) };
   });
-  // Jaksaminen ja liikunta (1.1.218): omat kirjatut kerrat, ei arkiliikunnan vahvistuksia eikä valmennusta.
-  const minutesOn = new Map<ISODate, number>();
-  for (const x of sessions ?? []) if (!x.coaching && !isEstimateConfirmation(x)) minutesOn.set(x.date, (minutesOn.get(x.date) ?? 0) + x.durationMin);
-  const energy = energyActivity(logs, (d) => minutesOn.get(d) ?? 0, addDays(end, -27), end, today);
   const rated = s.energy[1] + s.energy[2] + s.energy[3];
 
   return (
-    <Card title={`Uni · ${profile.name}`} eyebrow="Viikon yöt">
+    <Card title={`Uni · ${profile.name}`} eyebrow="Viikon yöt" action={<HowTip label="Kuka näkee?">Uni näkyy vain tässä sovelluksessa. Se ei ole mukana jaettavissa koosteissa eikä raporteissa.</HowTip>}>
       {s.nights === 0 ? (
         <p className="text-sm text-slate-600">Tältä viikolta ei ole kirjattuja öitä. Yön voi kirjata aamulla Viikko-näkymän kortista tai päivän valikosta (pitkä painallus päivään).</p>
       ) : (
@@ -57,12 +51,12 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
           <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
             <div>
               <div className="stat text-3xl font-semibold text-slate-900">{durationText(round5(s.avgMin!))}</div>
-              <div className="text-xs text-slate-500">keskimäärin vuorokaudessa · {s.nights}/7 yötä</div>
+              <div className="text-sm text-slate-500">keskimäärin vuorokaudessa · {s.nights}/7 yötä</div>
             </div>
             {rec && (
               <div className="text-sm text-slate-700">
                 <span className={s.below.length ? 'font-semibold text-amber-700' : 'font-semibold text-slate-900'}>{s.below.length}</span> alle suosituksen
-                <span className="block text-xs text-slate-500">
+                <span className="block text-sm text-slate-500">
                   Suositus {rec.label}: {recText(rec)}
                   {rec.withNaps ? ' päiväunet mukaan lukien' : ''}
                 </span>
@@ -83,7 +77,7 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
                       <>
                         <span className={`min-w-0 flex-1 ${st === 'below' ? 'text-amber-700' : 'text-slate-900'}`}>
                           <strong className="font-semibold">{durationText(min)}</strong>
-                          <span className="ml-1.5 text-xs text-slate-500">
+                          <span className="ml-1.5 text-sm text-slate-500">
                             {clockFi(l!.bedtime!)}–{clockFi(l!.wake!)}
                             {naps && l?.napMin ? ` + päiväunet ${durationText(l.napMin)}` : ''}
                           </span>
@@ -135,8 +129,6 @@ export function SleepAnalysisCard({ profile, weekStart, onEdit }: { profile: Pro
           </ul>
         </div>
       )}
-      {sessions && <EnergyActivityChart data={energy} />}
-      <p className="mt-3 text-xs leading-relaxed text-slate-500">Uni näkyy vain tässä sovelluksessa; se ei ole mukana jaettavissa koosteissa eikä raportissa.</p>
     </Card>
   );
 }

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Rectangle, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type BarShapeProps } from 'recharts';
 import type { DayTotals } from '../../domain/types';
 import { dayLabel } from '../../ui/format';
+import { HowTip } from '../../ui/InfoTip';
 import { cssVar, useIsDark, useThemeVersion } from '../../ui/theme';
 
 /** Div-elementeille (CSS-muuttujat vaihtuvat teeman mukana). */
@@ -178,7 +179,7 @@ export function DailyMvpaChart({
         </div>
       )}
       <div className="mt-1 flex items-center justify-between gap-2">
-        <span className="text-xs text-slate-500">Minuutit ovat tehomallin arvioita. Haalea palkki: päivä ei ole mukana vertailussa.</span>
+        <HowTip align="left">Minuutit ovat arvioita lajin tyypillisestä tehosta, eivät mittauksia. Haalea palkki: päivä ei ole mukana vertailussa.</HowTip>
         <button type="button" className="hit min-h-9 shrink-0 rounded-lg px-2 text-xs font-medium text-green-800 active:bg-green-50" onClick={() => setTable(!table)}>
           {table ? 'Kaavio' : 'Taulukko'}
         </button>

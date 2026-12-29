@@ -92,14 +92,14 @@ export function GoalOverview({ report }: { report: PeriodReport }) {
         <div className="min-w-0 flex-1 space-y-1.5">
           <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUS_CLASS[m.main.status]}`}>{statusShort(m.main, inProgress)}</span>
           <p className="text-sm font-semibold leading-snug text-slate-900">{m.label}</p>
-          <p className="text-xs leading-snug text-slate-600">
+          <p className="text-sm leading-snug text-slate-600">
             {line && <span className="block">{line}</span>}
             {m.target}
           </p>
         </div>
       </div>
       {m.legend.length > 0 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700">
           {m.legend.map((l) => (
             <li key={l.tone} className="flex items-center gap-1.5">
               <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: TONE[l.tone] }} aria-hidden />
@@ -117,7 +117,7 @@ export function GoalOverview({ report }: { report: PeriodReport }) {
       {group.changedOn && <p className="text-xs text-amber-800">Suositusryhmä vaihtui {formatDate(group.changedOn, 'd.M.yyyy')}</p>}
       <div>
         <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 text-xs text-slate-600">
+          <p className="min-w-0 text-sm text-slate-600">
             {groupLabel(group.group, group.over64)}
             {report.period.kind === 'week' && ev.n < 7 && ` · ${ev.n}/7 päivää mukana`}
           </p>
@@ -126,7 +126,7 @@ export function GoalOverview({ report }: { report: PeriodReport }) {
           </button>
         </div>
         <Collapse open={open}>
-          <ul className="space-y-1.5 pt-3 text-xs leading-relaxed text-slate-600">
+          <ul className="space-y-1.5 pt-3 text-sm leading-relaxed text-slate-600">
             {m.how.map((h) => (
               <li key={h}>{h}</li>
             ))}

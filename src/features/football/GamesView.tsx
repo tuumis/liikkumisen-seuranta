@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import { sessionIdFromPlanned } from '../../domain/ids';
+import { playerCardSeasonDate } from '../../domain/playerCard';
 import { LineupView } from '../games/lazyPanels';
 import { useLineupIds } from '../games/lineupShared';
 import {
@@ -127,6 +128,9 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
   // Tilastot: pelit ja tilastoihin valitut harjoituspelit (28.11.2026).
   const statRows = [...rows, ...friendlies.filter((r) => r.inStats)];
   const total = summarizeGames(statRows);
+  // Samat pelit kuin pelaajakortissa (29.12.2026): pelit, V–T–H ja omat maalit näkyvät jo siinä.
+  const cardSeason = data ? seasonKey(playerCardSeasonDate(data, season || undefined)) : undefined;
+  const onCard = year === ALL && team === ALL && opponent === ALL && statRows.every((r) => seasonKey(r.date) === cardSeason);
   const byTeam = summarizeBy(statRows, (r) => r.team);
   const byOpponent = summarizeBy(statRows, (r) => r.opponent);
   const byEvent = summarizeBy(
@@ -199,8 +203,8 @@ export function GamesView({ profile, onBack }: { profile: Profile; onBack?: () =
       {data && <PlayerCard profile={profile} data={data} season={season} />}
 
       <div className="space-y-4 lg:col-span-5 @4xl:col-span-4">
-      <Card title="Kokonaisuus">
-        <SummaryBlock s={total} name={profile.name} />
+      <Card title={onCard ? 'Maalit ja peliaika' : 'Kokonaisuus'}>
+        <SummaryBlock s={total} name={profile.name} brief={onCard} />
       </Card>
       <PlayCard rows={statRows} />
       {byLevel.length > 0 && <GroupCard title="Taso (Elite · Kilpa · Haaste)" groups={byLevel} />}
@@ -372,15 +376,19 @@ function ShareButton({ sessionId }: { sessionId: string }) {
   );
 }
 
-function SummaryBlock({ s, name }: { s: ReturnType<typeof summarizeGames>; name: string }) {
+function SummaryBlock({ s, name, brief }: { s: ReturnType<typeof summarizeGames>; name: string; /** Vain se, mitä pelaajakortissa ei ole. */ brief: boolean }) {
   return (
     <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
-      <dt className="text-slate-600">Pelit</dt>
-      <dd className="text-right tabular-nums">{s.games}</dd>
-      <dt className="text-slate-600">Voitot–tasapelit–häviöt</dt>
-      <dd className="text-right tabular-nums">
-        {s.wins}–{s.draws}–{s.losses}
-      </dd>
+      {!brief && (
+        <>
+          <dt className="text-slate-600">Pelit</dt>
+          <dd className="text-right tabular-nums">{s.games}</dd>
+          <dt className="text-slate-600">Voitot–tasapelit–häviöt</dt>
+          <dd className="text-right tabular-nums">
+            {s.wins}–{s.draws}–{s.losses}
+          </dd>
+        </>
+      )}
       <dt className="text-slate-600">Maalit (tehdyt–päästetyt)</dt>
       <dd className="text-right tabular-nums">
         {s.goalsFor}–{s.goalsAgainst} ({s.goalDiff > 0 ? '+' : s.goalDiff < 0 ? '−' : '±'}
@@ -392,7 +400,7 @@ function SummaryBlock({ s, name }: { s: ReturnType<typeof summarizeGames>; name:
           <dd className="text-right tabular-nums">{s.noResult}</dd>
         </>
       )}
-      {s.playerGoalsGames > 0 && (
+      {!brief && s.playerGoalsGames > 0 && (
         <>
           <dt className="text-slate-600">{goalsLabel(name)}</dt>
           <dd className="text-right tabular-nums">

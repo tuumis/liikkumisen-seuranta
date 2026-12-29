@@ -3,9 +3,15 @@
 // valmentajalle: sovellus ei tulkitse syytä eikä laske vireystilaa.
 
 import { useState } from 'react';
-import { isoWeek } from '../../domain/dates';
-import { ENERGY_LABEL, type EnergyActivity } from '../../domain/sleep';
-import type { Energy } from '../../domain/types';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { addDays, isoWeek } from '../../domain/dates';
+import { isEstimateConfirmation } from '../../domain/hours';
+import { ENERGY_LABEL, energyActivity, type EnergyActivity } from '../../domain/sleep';
+import type { Energy, ISODate, Profile } from '../../domain/types';
+import { repo } from '../../db/repositories';
+import { Card } from '../../ui/components';
+import { HowTip } from '../../ui/InfoTip';
+import { today as todayFn } from '../../ui/today';
 import { dayLabel } from '../../ui/format';
 import { EnergyIcon } from './EnergyIcon';
 
@@ -16,7 +22,19 @@ const LEVEL_MIN_DAYS = 3;
 
 const LEVELS: Energy[] = [3, 2, 1];
 
-export function EnergyActivityChart({ data }: { data: EnergyActivity }) {
+/** Neljä viikkoa valittuun viikkoon asti; omat kirjatut kerrat, ei arkiliikunnan vahvistuksia eikä valmennusta. */
+export function EnergyActivityCard({ profile, weekStart }: { profile: Profile; weekStart: ISODate }) {
+  const end = addDays(weekStart, 6);
+  const from = addDays(end, -27);
+  const logs = useLiveQuery(() => repo.sleepInRange(profile.id, from, end), [profile.id, from, end]);
+  const sessions = useLiveQuery(() => repo.sessionsInRange(profile.id, from, end), [profile.id, from, end]);
+  if (!profile.sleep || !logs || !sessions) return null;
+  const minutesOn = new Map<ISODate, number>();
+  for (const x of sessions) if (!x.coaching && !isEstimateConfirmation(x)) minutesOn.set(x.date, (minutesOn.get(x.date) ?? 0) + x.durationMin);
+  return <EnergyActivityChart data={energyActivity(logs, (d) => minutesOn.get(d) ?? 0, from, end, todayFn())} />;
+}
+
+function EnergyActivityChart({ data }: { data: EnergyActivity }) {
   const [active, setActive] = useState<string | null>(null);
   const [table, setTable] = useState(false);
   if (data.rated < ENERGY_CHART_MIN) return null;
@@ -27,13 +45,7 @@ export function EnergyActivityChart({ data }: { data: EnergyActivity }) {
   const weekStart = (i: number) => i % 7 === 0;
 
   return (
-    <section className="mt-4 border-t border-slate-100 pt-3" aria-label="Jaksaminen ja liikunta">
-      <div className="mb-1 flex items-baseline justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Jaksaminen ja liikunta</h3>
-        <button type="button" onClick={() => setTable((v) => !v)} className="press hit shrink-0 text-xs font-medium text-green-800" aria-pressed={table}>
-          {table ? 'Näytä kaaviona' : 'Näytä taulukkona'}
-        </button>
-      </div>
+    <Card title="Jaksaminen ja liikunta" eyebrow="Neljä viikkoa">
       {table ? (
         <table className="w-full text-sm">
           <thead>
@@ -58,7 +70,7 @@ export function EnergyActivityChart({ data }: { data: EnergyActivity }) {
       ) : (
         <div onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}>
           {/* Lukema kaavion yllä: kosketuksella ja hiirellä sama paikka, ei peittävää laatikkoa. */}
-          <p className="min-h-5 text-xs text-slate-700" aria-live="polite">
+          <p className="min-h-5 text-sm text-slate-700" aria-live="polite">
             {day ? (
               <>
                 <strong className="font-semibold text-slate-900">{dayLabel(day.date)}</strong>: {day.energy ? `${ENERGY_LABEL[day.energy].toLowerCase()}, ` : ''}
@@ -142,7 +154,14 @@ export function EnergyActivityChart({ data }: { data: EnergyActivity }) {
           </ul>
         </div>
       )}
-      <p className="mt-1 text-xs leading-relaxed text-slate-500">Neljä viikkoa: ylhäällä merkitty jaksaminen, alla saman päivän kirjattu liikunta. Havainto teidän merkinnöistänne; se ei kerro syytä.</p>
-    </section>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <HowTip label="Mitä tämä kertoo?" align="left">
+          Ylhäällä on merkitty jaksaminen ja alla saman päivän kirjattu liikunta. Se on havainto teidän merkinnöistänne eikä kerro syytä.
+        </HowTip>
+        <button type="button" onClick={() => setTable((v) => !v)} className="press hit min-h-9 shrink-0 rounded-lg px-2 text-xs font-medium text-green-800" aria-pressed={table}>
+          {table ? 'Kaavio' : 'Taulukko'}
+        </button>
+      </div>
+    </Card>
   );
 }

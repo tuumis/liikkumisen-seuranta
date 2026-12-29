@@ -391,7 +391,8 @@ function CalendarView({ profile, onEdit, onAdd }: { profile: Profile; onEdit: (e
         />
       )}
       <IcsExport profile={profile} today={today} startMonth={mode === 'month' ? month : monthKeyOf(today)} open={exporting} onClose={() => setExporting(false)} />
-    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+    {/* Lista saa kaksi kolmasosaa, kun mikään ei odota tulosta (29.12.2026). */}
+    <div className={`space-y-4 lg:grid ${mode === 'list' && entries && pending.length === 0 ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'lg:grid-cols-2'} lg:items-start lg:gap-6 lg:space-y-0`}>
       {mode === 'list' && (
       <Card title={`Tulevat pelit ja turnaukset (${upcoming.length})`}>
         {!entries ? (
@@ -472,23 +473,20 @@ function FixtureSummary({ e, team, history }: { e: FixtureEntry; team?: Team; hi
   const endText = e.plan.startTime ? endOf(e.plan.startTime, e.plan.durationMin) : undefined;
   return (
     <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <span aria-hidden><Art name={tournament ? 'cup' : friendly ? 'friendly' : 'ball'} /></span>
-        {friendly && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-2xs font-bold uppercase tracking-wide text-sky-950 ring-1 ring-sky-200">Harjoituspeli</span>}
-        {/* Vastustaja ensin, oma joukkue perään himmeämpänä: puhelimella pitkä joukkueen nimi katkaisi vastustajan (1.1.181). */}
-        <span className="min-w-0 truncate font-medium text-slate-900">
-          {tournament ? (
-            f?.eventName ?? 'Turnaus'
-          ) : (
-            <>
-              vs {(friendly ? opponentsText : f?.opponent) || 'vastustaja ?'}
-              <span className="font-normal text-slate-500"> · {team ? displayTeamName(team.name) : 'Oma joukkue'}</span>
-            </>
-          )}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {/* Kuvake ja vastustaja samalla rivillä, oma joukkue omallaan (29.12.2026): pitkä nimi siirsi vastustajan
+            kuvakkeen alle ja katkesi. */}
+        <span className="flex min-w-0 max-w-full items-start gap-2">
+          <span aria-hidden className="shrink-0"><Art name={tournament ? 'cup' : friendly ? 'friendly' : 'ball'} /></span>
+          <span className="min-w-0 break-words font-medium text-slate-900">
+            {tournament ? (f?.eventName ?? 'Turnaus') : `vs ${(friendly ? opponentsText : f?.opponent) || 'vastustaja ?'}`}
+          </span>
         </span>
+        {friendly && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-2xs font-bold uppercase tracking-wide text-sky-950 ring-1 ring-sky-200">Harjoituspeli</span>}
         <LevelBadge level={level} />
         <MissingBadge f={f} />
       </div>
+      <div className="text-sm leading-snug text-slate-500">{team ? displayTeamName(team.name) : 'Oma joukkue'}</div>
       <div className="mt-0.5 text-xs text-slate-600">
         {dayLabel(e.plan.date)}
         {e.plan.startTime &&
@@ -501,7 +499,6 @@ function FixtureSummary({ e, team, history }: { e: FixtureEntry; team?: Team; hi
               : ` klo ${clockText(e.plan.startTime)} (paikalla ${clockText(gameDaySchedule(e.plan.startTime, f?.warmupMin).arrival)})`)}
         {e.plan.departTime && ` · ${departText(e.plan.departTime)}`}{' '}
         · {e.plan.durationMin} min
-        {tournament && team && ` · ${team.name}`}
         {tournament && f?.gamesCount && ` · ${f.gamesCount} peliä`}
         {f?.series && ` · ${f.series}`}
         {(f?.format ?? team?.format) && ` · ${f?.format ?? team?.format}`}
@@ -548,8 +545,8 @@ function FixtureRow({
   const days = Math.round((Date.parse(e.plan.date) - Date.parse(today)) / 86_400_000);
   return (
     <li className="relative">
-      <button type="button" onClick={onClick} className="press card-sunk flex w-full items-center gap-3 p-3 pb-12 text-left hover:bg-slate-100">
-        <div className="w-12 shrink-0 text-center">
+      <button type="button" onClick={onClick} className="press card-sunk flex w-full items-center gap-2 p-3 pb-12 text-left hover:bg-slate-100 sm:gap-3">
+        <div className="w-8 shrink-0 text-center sm:w-12">
           <div className="text-lg font-semibold leading-none text-slate-900">{Number(e.plan.date.slice(8, 10))}</div>
           <div className="text-2xs uppercase text-slate-500">{formatDate(e.plan.date, 'EEEEEE')}</div>
         </div>
@@ -560,7 +557,7 @@ function FixtureRow({
       </button>
       <div className="absolute bottom-2 right-2 flex items-center gap-2">
         {onLineup && (
-          <button type="button" onClick={onLineup} className="press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-green-700 px-3 text-xs font-bold text-white" title={lineupLabel === 'Pelikello' ? 'Avaa pelikello' : 'Avaa peluutussuunnitelma'}>
+          <button type="button" onClick={onLineup} className={lineupLabel === 'Pelikello' ? 'press hit inline-flex min-h-9 items-center gap-1.5 rounded-full bg-green-700 px-3 text-xs font-semibold text-white' : `${SHARE_PILL} min-h-9`} title={lineupLabel === 'Pelikello' ? 'Avaa pelikello' : 'Avaa peluutussuunnitelma'}>
             <IconUsers size="0.9rem" /> {lineupLabel}
           </button>
         )}

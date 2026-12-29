@@ -233,7 +233,7 @@ export function FootballHero({
             <button
               type="button"
               onClick={() => dispatchCommand({ kind: 'story' })}
-              className="press hit inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--hero-accent)] px-3 text-xs font-bold text-[var(--hero-accent-ink)] shadow-md hover:brightness-105 sm:gap-2 sm:px-3.5"
+              className="press hit hero-glass-strong inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-bold hover:brightness-110 sm:gap-2 sm:px-3.5"
             >
               <IconSparkle size="0.95rem" /> Kauden kooste
             </button>
@@ -310,7 +310,7 @@ export function FootballHero({
                     </button>
                   )}
                   {lineupIds?.has(next.plan.id) && (
-                    <button type="button" onClick={() => setLineupOpen({ entry: next, mode: next.plan.date === todayFn() ? 'clock' : 'lineup' })} title={next.plan.date === todayFn() ? 'Avaa pelikello' : 'Peluutus tehty: avaa suunnitelma'} className="press hit inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-[var(--hero-accent)] px-2.5 text-[11.5px] font-bold text-[var(--hero-accent-ink)] hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
+                    <button type="button" onClick={() => setLineupOpen({ entry: next, mode: next.plan.date === todayFn() ? 'clock' : 'lineup' })} title={next.plan.date === todayFn() ? 'Avaa pelikello' : 'Peluutus tehty: avaa suunnitelma'} className={`press hit ${next.plan.date === todayFn() ? 'bg-[var(--hero-accent)] text-[var(--hero-accent-ink)]' : 'hero-glass'} inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-bold hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0`}>
                       {next.plan.date === todayFn() ? <IconUsers size="0.85rem" /> : <IconCheck size="0.85rem" />} <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">{next.plan.date === todayFn() ? 'Pelikello' : 'Peluutus'}</span>
                     </button>
                   )}

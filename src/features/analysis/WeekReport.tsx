@@ -91,7 +91,7 @@ export function WeekReport({ profile, weekStart, onClose }: { profile: Profile; 
 
   // Tyylit kiinteinä väreinä (ei Tailwindin teemaväriluokkia, jotka tumma tila muuttaa).
   return createPortal(
-    <div className="print-report fixed inset-0 z-[80] overflow-y-auto bg-[#d9d6cc]/95 [color-scheme:light]" role="dialog" aria-modal="true" aria-label={`Viikkoraportti, viikko ${wk.week}`}>
+    <div className="print-report fixed inset-0 z-[80] overflow-y-auto bg-[#d9d6cc] [color-scheme:light]" role="dialog" aria-modal="true" aria-label={`Viikkoraportti, viikko ${wk.week}`}>
       <div className="print-hide sticky top-0 z-10 flex flex-wrap items-center gap-2 px-4 py-3 text-[#ffffff] shadow-lg" style={{ background: pal.header }}>
         <div className="min-w-0 flex-1 text-sm font-semibold">Viikkoraportti · viikko {wk.week}</div>
         <button type="button" onClick={print} disabled={!cur} className="press min-h-10 rounded-xl bg-[#ffffff] px-4 text-sm font-bold disabled:opacity-60" style={{ color: pal.header }}>

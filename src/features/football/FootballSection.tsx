@@ -15,7 +15,9 @@ import type { FocusTag, Period, SkipReason } from '../../domain/types';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo } from '../../db/repositories';
 import { shortTeamName, teamBreakdown } from '../../domain/teamBreakdown';
+import type { ReactNode } from 'react';
 import { Button, Card, EmptyState } from '../../ui/components';
+import { HowTip } from '../../ui/InfoTip';
 import { ENJOYMENT_LABEL, FOCUS_TAG_LABEL, focusTagLabel, RATING_LABEL, SKIP_REASON_LABEL } from '../../ui/labels';
 import { num1, percent } from '../../ui/statusText';
 import { today as todayFn } from '../../ui/today';
@@ -100,14 +102,14 @@ export function FootballSection({ profileId, week, onOpenGames }: { profileId: s
             )}
           </dl>
           {(reasons.length > 0 || p.skippedByReason.unspecified > 0) && (
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-sm text-slate-600">
               Poissaolot:{' '}
               {[...reasons.map((r) => `${SKIP_REASON_LABEL[r].toLowerCase()} ${p.skippedByReason[r]}`), p.skippedByReason.unspecified > 0 && `ei syytä ${p.skippedByReason.unspecified}`]
                 .filter(Boolean)
                 .join(', ')}
             </p>
           )}
-          {sum.withoutDetails > 0 && <p className="mt-1 text-xs text-slate-500">{sum.withoutDetails} kerralta puuttuvat lisätiedot.</p>}
+          {sum.withoutDetails > 0 && <p className="mt-1 text-sm text-slate-500">{sum.withoutDetails} kerralta puuttuvat lisätiedot.</p>}
         </section>
 
         {tb && teams && tbRows.length > 0 && (
@@ -143,26 +145,35 @@ export function FootballSection({ profileId, week, onOpenGames }: { profileId: s
         </section>
 
         <section>
-          <h3 className="mb-1 text-sm font-semibold text-slate-800">Vanhemman arvio suorituksesta</h3>
+          <TipHeading title="Vanhemman arvio suorituksesta">Vanhemman arvio, ei mittaus. Asteikko on suhteessa lapsen omaan tavalliseen tasoon.</TipHeading>
           <TrendLine trend={rating} format={(m) => RATING_LABEL[Math.round(m) as 1 | 2 | 3 | 4 | 5].toLowerCase()} scale="1–5" season={seasonKey(ref)} />
-          <p className="text-xs text-slate-500">Vanhemman arvio, ei mittaus. Suhteessa lapsen omaan tavalliseen tasoon.</p>
         </section>
 
         <section>
-          <h3 className="mb-1 text-sm font-semibold text-slate-800">Harjoittelun sisältö · {seasonKey(ref)}</h3>
+          <TipHeading title={`Harjoittelun sisältö · ${seasonKey(ref)}`}>
+            Osuus {seasonTags.tags.tagged} kerrasta, joille on merkitty treenin sisältö. Samalla kerralla voi olla useita merkintöjä, joten osuuksien summa voi olla yli 100 %.
+          </TipHeading>
           <TagBars tagged={seasonTags.tags.tagged} counts={seasonTags.tags.counts} />
         </section>
 
         <section>
-          <h3 className="mb-1 text-sm font-semibold text-slate-800">Pelitulokset</h3>
+          <TipHeading title="Pelitulokset">Joukkueen tuloksia. Ne eivät vaikuta muihin lukuihin.</TipHeading>
           <p className="text-sm text-slate-800">{resultLine(sum.games)}</p>
-          <p className="text-xs text-slate-500">Joukkueen tuloksia; eivät vaikuta muihin mittareihin.</p>
           <Button variant="secondary" className="mt-2 w-full" onClick={onOpenGames}>
             Pelit ja tulokset
           </Button>
         </section>
       </div>
     </Card>
+  );
+}
+
+function TipHeading({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mb-1 flex items-center justify-between gap-2">
+      <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+      <HowTip label="Selitys">{children}</HowTip>
+    </div>
   );
 }
 
@@ -180,7 +191,7 @@ function TrendLine({ trend, format, scale, declineText, season }: { trend: Trend
         Viimeisten {Math.min(8, trend.count)} kerran mediaani <strong className="tabular-nums">{num1(trend.median)}</strong> ({scale}) – {format(trend.median)}
       </p>
       {trend.declined && declineText && <p className="text-sm text-slate-700">{declineText}</p>}
-      <p className="text-xs text-slate-500">
+      <p className="text-sm text-slate-500">
         Kausi {season}, {trend.count} arviota.
       </p>
     </>
@@ -215,7 +226,6 @@ function TagBars({ tagged, counts }: { tagged: number; counts: Partial<Record<Fo
           );
         })}
       </ul>
-      <p className="mt-1 text-xs text-slate-500">Osuus {tagged} tagitetusta kerrasta (kerralla voi olla useita tageja).</p>
     </>
   );
 }

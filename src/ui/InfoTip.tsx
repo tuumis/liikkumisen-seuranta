@@ -6,8 +6,17 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-const WIDTH = 256;
+const WIDTH = 280;
 const GAP = 8;
+
+/** Kortin selitys napautuksen takana (29.12.2026): pienet selitysrivit eivät vie tilaa luvuilta. */
+export function HowTip({ children, label = 'Miten lasketaan?', align = 'right' }: { children: ReactNode; label?: string; align?: 'left' | 'right' }) {
+  return (
+    <InfoTip tip={children} align={align} className="shrink-0 whitespace-nowrap text-xs font-semibold text-green-800">
+      {label}
+    </InfoTip>
+  );
+}
 
 export function InfoTip({ children, tip, className = '', align = 'right' }: { children: ReactNode; tip: ReactNode; className?: string; align?: 'left' | 'right' }) {
   const [open, setOpen] = useState(false);
@@ -83,7 +92,7 @@ export function InfoTip({ children, tip, className = '', align = 'right' }: { ch
             id={id}
             role="tooltip"
             style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: WIDTH }}
-            className="anim-pop pointer-events-auto fixed z-[70] block rounded-2xl bg-[var(--toast-bg)] p-3 text-left text-xs font-medium normal-case leading-relaxed tracking-normal text-[#f6f5f0] shadow-xl ring-1 ring-white/10"
+            className="anim-pop pointer-events-auto fixed z-[70] block rounded-2xl bg-[var(--toast-bg)] p-3 text-left text-sm font-medium normal-case leading-relaxed tracking-normal text-[#f6f5f0] shadow-xl ring-1 ring-white/10"
           >
             {tip}
           </span>,

@@ -182,7 +182,7 @@ export function CalendarPrint({ profile, today, startMonth, onClose }: { profile
   );
 
   return createPortal(
-    <div className="print-report fixed inset-0 z-[80] overflow-y-auto bg-[#d9d6cc]/95 [color-scheme:light]" role="dialog" aria-modal="true" aria-label={`${kicker} – tulostus`}>
+    <div className="print-report fixed inset-0 z-[80] overflow-y-auto bg-[#d9d6cc] [color-scheme:light]" role="dialog" aria-modal="true" aria-label={`${kicker} – tulostus`}>
       <div className="print-hide sticky top-0 z-10 shadow-lg" style={{ background: pal.header }}>
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-[#ffffff]">
           <div className="min-w-0 flex-1 text-sm font-semibold">Tulosta pelikalenteri</div>

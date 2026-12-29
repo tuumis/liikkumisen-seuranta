@@ -2424,3 +2424,10 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Tiedot (`changelog.ts`): `items` jaettiin ryhmiin `uutta`, `parannukset` ja `korjaukset`. Kaikki 250 aiempaa versiota luokiteltiin, tekstit pysyivät ennallaan.
   - PC: leveä paneeli (`Sheet wide`), versiolista pysyy paikallaan ja seuraa vieritystä. Puhelin ja tabletti: listan tilalla valikko, joka pysyy yläreunassa. Ylhäällä linkki palautteeseen.
   - Lajien värit ovat kiinteät, jotta ne erottuvat kaikissa väriteemoissa; laji lukee aina myös tekstinä.
+- **29.12.2026 (1.1.250): Ulkoasun selkeytys, kohdat 1–8.** Käyttäjä pyysi kriittisen arvion ilmeestä ja valitsi kaikki ehdotukset.
+  - Viikko PC:llä: `LastWeekCard` on aina yhtenä rivinä (pääluku, tunnit ja jalkapallotreenit), joka aukeaa napauttamalla. Kuittaa kerrat siirtyi omasta palkistaan Päivät-otsikon riville; sivupalkin painike ennallaan. Puhelin ennallaan.
+  - Painikkeet: Peluutus on vaalea (`SHARE_PILL` tai kausikortissa lasi). Täytetty väri vain seuraavalle tehtävälle: Tee peluutus, pelipäivän Pelikello ja Kirjaa tulos. Kauden kooste on kausikortissa vaalea.
+  - Pelikalenterin lista: kuvake ja vastustaja samalla rivillä, oma joukkue omalla rivillään. Listalla kaksi kolmasosaa leveydestä, kun mikään ei odota tulosta.
+  - Tulokset: kun valittuna on samat pelit kuin pelaajakortissa, Kokonaisuus-kortin tilalla on Maalit ja peliaika (maalit, ei tulosta, peliaika). Rajattuna tai usealta kaudelta kaikki luvut kuten ennen.
+  - Analyysi: toiminnot `ToolMenu`-osassa (puhelimella … ja alapaneeli, muuten painikkeet). Jaksaminen ja liikunta on oma kortti (`EnergyActivityCard`) unen perässä ja kuuluu samaan Uni-valintaan. Pienet selitysrivit siirtyivät `HowTip`-selitteiden taakse, ja luettavat pienet tekstit (suosituskortti, uni, selitteet) suurenivat 12 → 14 px; arkiliikunnan osuus lukee rivillä vain, kun lajissa on myös kirjattuja kertoja.
+  - Raporttien, pelikalenterin ja valmentajan koosteen esikatselun tausta on peittävä.

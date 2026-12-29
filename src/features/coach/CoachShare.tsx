@@ -296,7 +296,7 @@ function CoachPrint({ profile, data, onClose }: { profile: Profile; data: CoachD
   const print = () => startPrint(`Liikkuminen ${profile.name} ${data.title}`);
 
   return createPortal(
-    <div className="print-report fixed inset-0 z-[80] overflow-y-auto bg-[#d9d6cc]/95 [color-scheme:light]" role="dialog" aria-modal="true" aria-label="Kooste valmentajalle">
+    <div className="print-report fixed inset-0 z-[80] overflow-y-auto bg-[#d9d6cc] [color-scheme:light]" role="dialog" aria-modal="true" aria-label="Kooste valmentajalle">
       <div className="print-hide sticky top-0 z-10 flex flex-wrap items-center gap-2 px-4 py-3 text-[#ffffff] shadow-lg" style={{ background: pal.header }}>
         <div className="min-w-0 flex-1 text-sm font-semibold">Kooste valmentajalle · {data.title}</div>
         <button type="button" onClick={print} className="press min-h-10 rounded-xl bg-[#ffffff] px-4 text-sm font-bold" style={{ color: pal.header }}>

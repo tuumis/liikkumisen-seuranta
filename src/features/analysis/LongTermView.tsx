@@ -25,7 +25,8 @@ import { LONG_TOPICS, fullWidthSegments, useLongTermLayout, type LongCardId } fr
 import { HighlightsCard } from './HighlightsCard';
 import { useFootballEnabled, useTypesFor } from '../football/useFootballEnabled';
 import { EditLayoutSheet } from '../../ui/EditLayoutSheet';
-import { IconSettings, IconShare } from '../../ui/icons';
+import { IconReport, IconSettings, IconShare } from '../../ui/icons';
+import { ToolMenu } from '../../ui/ToolMenu';
 import { openCoachShare } from '../coach/CoachShare';
 
 const KIND_TEXT: Record<LongKind, { this: string; prev: string; bucket: string }> = {
@@ -130,13 +131,13 @@ export function LongTermView({ profile, kind }: { profile: Profile; kind: LongKi
   return (
     <div className="space-y-5">
       <div className="anim-fade flex flex-wrap items-center gap-2">
-        <div className="flex flex-1 items-center gap-1 rounded-2xl bg-[var(--surface)] p-1 shadow-sm sm:flex-none">
+        <div className="flex min-w-[12.5rem] flex-1 items-center gap-1 rounded-2xl bg-[var(--surface)] p-1 shadow-sm sm:flex-none">
           <button type="button" onClick={() => setAnchor(prev.start)} className="press flex size-10 items-center justify-center rounded-xl text-slate-600 hover:bg-[var(--surface-sunk)]" aria-label="Edellinen jakso">
             <IconChevronLeft />
           </button>
           <div className="min-w-0 flex-1 px-2 text-center sm:w-56 sm:flex-none">
             <div className="text-2xs font-bold uppercase tracking-[0.14em] text-slate-500">{periodName(period)}</div>
-            <div className="truncate text-sm font-bold text-slate-900">
+            <div className="truncate text-sm font-bold text-slate-900 max-[350px]:text-xs">
               {formatDate(period.start, 'd.M.')} – {formatDate(period.end, 'd.M.yyyy')}
             </div>
           </div>
@@ -151,25 +152,17 @@ export function LongTermView({ profile, kind }: { profile: Profile; kind: LongKi
           </button>
         </div>
         {!isCurrent && (
-          <Button variant="secondary" onClick={() => setAnchor(today)}>
+          <Button variant="secondary" className="max-sm:order-last" onClick={() => setAnchor(today)}>
             {texts.this}
           </Button>
         )}
-        <span className="ml-auto flex flex-wrap gap-2">
-          {s && s.validDays > 0 && (
-            <Button variant="secondary" onClick={() => setReportOpen(true)}>
-              Raportti (PDF)
-            </Button>
-          )}
-          {footballOn && (
-            <Button variant="secondary" onClick={() => openCoachShare(profile.id)}>
-              <IconShare size="1rem" /> Jaa valmentajalle
-            </Button>
-          )}
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            <IconSettings size="1rem" /> Muokkaa näkymää
-          </Button>
-        </span>
+        <ToolMenu
+          items={[
+            ...(s && s.validDays > 0 ? [{ key: 'report', icon: <IconReport size="1.1rem" />, label: 'Raportti (PDF)', hint: 'Jakso tiiviisti PDF-tiedostona', onClick: () => setReportOpen(true) }] : []),
+            ...(footballOn ? [{ key: 'coach', icon: <IconShare size="1rem" />, label: 'Jaa valmentajalle', hint: 'Kooste koko liikunnasta', onClick: () => openCoachShare(profile.id) }] : []),
+            { key: 'edit', icon: <IconSettings size="1rem" />, label: 'Muokkaa näkymää', hint: 'Valitse, mitä kortteja näytetään', onClick: () => setEditing(true) },
+          ]}
+        />
       </div>
       {reportOpen && s && <SeasonReport profile={profile} s={s} p={p} onClose={() => setReportOpen(false)} />}
 

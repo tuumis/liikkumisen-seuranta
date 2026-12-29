@@ -543,6 +543,19 @@ export function WeekView({
             {coachingCount > 0 && ` · valmennus ${coachingCount}`}
           </span>
         </div>
+        {/* PC:llä Kuittaa kerrat on otsikon rivillä (29.12.2026): oma palkki työnsi päivät ruudun alapuolelle. */}
+        {!familyWeek && (unconfirmed?.length ?? 0) > 0 && (
+          <button
+            type="button"
+            onClick={() => setReviewOpen(true)}
+            className="press inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-amber-100 px-3 text-sm font-semibold text-amber-950 ring-1 ring-amber-200 hover:bg-amber-200"
+          >
+            <IconCalendarClock size="1.05rem" /> Kuittaa kerrat
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-2xs font-bold tabular-nums text-amber-950" aria-label={`${unconfirmed!.length} odottaa`}>
+              {unconfirmed!.length}
+            </span>
+          </button>
+        )}
         {canFamilyWeek && (
           <ToggleChip on={weekFamilyPref} onChange={setWeekFamily}>
             Koko perhe
@@ -763,7 +776,7 @@ export function WeekView({
 
       {!isLg && profile && !monthMode && dayStrip}
       {!isLg && profile && !monthMode && dayCard}
-      {/* Puhelimella heti päiväkortin alla (25.12.2026); PC:llä yhteenvedon alla ja sivupalkissa. */}
+      {/* Puhelimella heti päiväkortin alla (25.12.2026); PC:llä Päivät-otsikon rivillä ja sivupalkissa (29.12.2026). */}
       {!isLg && !monthMode && reviewButton}
       {profile && monthMode ? (
         <MonthView
@@ -807,7 +820,7 @@ export function WeekView({
       {/* PC:llä unikortti tiiviinä sivupalstan yläosassa (1.1.214–1.1.215). */}
       {profile && sleepHere && !sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} />}
       {profile && sleepHere && !sleepSide && <BedtimeCard profile={profile} today={today} types={typeMap} />}
-      {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} compact={!isLg && isoWeekday(today) > 2} />}
+      {profile && isCurrent && !monthMode && !familyWeek && <LastWeekCard profile={profile} today={today} onOpenWeek={setWeekStart} compact={isLg || isoWeekday(today) > 2} />}
 
       <div ref={weekBody} className="settle empty:hidden">
       {profile && report && !monthMode && (() => {
@@ -836,9 +849,8 @@ export function WeekView({
               return <WeekDetails report={report} isCurrentWeek={isCurrent} />;
           }
         };
-        const render = (list: WeekCardId[], withReview: boolean) => {
+        const render = (list: WeekCardId[]) => {
           const out = [];
-          if (isLg && withReview && !list.includes('hero') && reviewButton) out.push(<div key="review">{reviewButton}</div>);
           for (let k = 0; k < list.length; k++) {
             const id = list[k];
             // Kaavio ja rytmi rinnakkain hyvin leveällä näytöllä, kun ne ovat peräkkäin.
@@ -857,7 +869,6 @@ export function WeekView({
                 {card(id)}
               </div>,
             );
-            if (isLg && id === 'hero' && reviewButton) out.push(<div key="review">{reviewButton}</div>);
           }
           return out;
         };
@@ -868,13 +879,13 @@ export function WeekView({
           <>
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
             <div className={`min-w-0 space-y-5 ${sideIds.length ? 'lg:col-span-7 @4xl:col-span-8' : 'lg:col-span-12'}`}>
-              {render(mainIds, true)}
+              {render(mainIds)}
             </div>
             {sideIds.length > 0 && (
               <aside className="min-w-0 space-y-5 lg:col-span-5 @4xl:col-span-4" aria-label="Viikon yhteenveto">
                 {sleepSide && <SleepCard profile={profile} today={today} onEdit={setSleepDay} side />}
                 {sleepSide && <BedtimeCard profile={profile} today={today} types={typeMap} side />}
-                {render(sideIds, false)}
+                {render(sideIds)}
               </aside>
             )}
           </div>

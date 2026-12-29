@@ -71,7 +71,7 @@ export function LastWeekCard({
   profile: Profile;
   today: ISODate;
   onOpenWeek: (weekStart: ISODate) => void;
-  /** Yhtenä rivinä, josta kooste avautuu (puhelin keskiviikosta alkaen, 24.12.2026): kuluva viikko näkyy ylempänä. */
+  /** Yhtenä rivinä, josta kooste avautuu (puhelin keskiviikosta alkaen 24.12.2026, PC aina 29.12.2026): kuluva viikko näkyy ylempänä. */
   compact?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -173,6 +173,8 @@ export function LastWeekCard({
 
   if (compact && !expanded) {
     const line = showMain ? `${Math.round(main.value)} ${main.unit} · ${STATUS_TEXT[main.m.status].toLowerCase()}` : `${tiles[0].value} h liikuntaa`;
+    const fb = footballOn ? tiles[1] : undefined;
+    const more = [showMain && `${tiles[0].value} h liikuntaa`, fb && `${fb.value} ${fb.value === '1' ? 'jalkapallotreeni' : 'jalkapallotreeniä'}`].filter(Boolean);
     return (
       <section className="card anim-rise flex items-center gap-1 py-1.5 pl-1.5 pr-1.5" aria-label="Viime viikko lyhyesti">
         <button type="button" onClick={() => setExpanded(true)} aria-expanded={false} className="press flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-[1.1rem] px-2.5 text-left">
@@ -181,7 +183,11 @@ export function LastWeekCard({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-slate-900">Viime viikon kooste</span>
-            <span className="block text-xs leading-snug text-slate-600">{line}</span>
+            <span className="block text-xs leading-snug text-slate-600">
+              {line}
+              {/* Leveällä rivillä myös muut pääluvut. */}
+              <span className="hidden lg:inline">{more.map((m) => ` · ${m}`)}</span>
+            </span>
           </span>
           <IconChevronDown size="1.1rem" className="shrink-0 text-slate-500" />
         </button>

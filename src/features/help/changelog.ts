@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.250',
+    date: '29.12.2026',
+    parannukset: [
+      'Viikko-näkymä PC:llä: päivät näkyvät ylempänä. Viime viikon kooste on yhtenä rivinä, joka aukeaa napauttamalla, ja Kuittaa kerrat on Päivät-otsikon rivillä.',
+      'Peluutus-painike on kaikkialla samannäköinen. Täytetty väri jää sille, mitä seuraavaksi kannattaa tehdä, esimerkiksi Tee peluutus tai pelipäivänä Pelikello.',
+      'Pelikalenterin lista: vastustaja on kuvakkeen vieressä ja oma joukkue omalla rivillään, joten nimet eivät katkea. PC:llä lista on leveämpi, kun mikään peli ei odota tulosta.',
+      'Tulokset-sivulla samat luvut eivät toistu: Maalit ja peliaika -kortti näyttää vain sen, mitä pelaajakortissa ei ole.',
+      'Analyysi puhelimella: raportti, jakaminen ja näkymän muokkaus ovat …-painikkeen takana, joten tulokset alkavat heti. Selitykset aukeavat napauttamalla (esimerkiksi Miten lasketaan?), ja osa pienestä tekstistä on suurempaa.',
+      'Analyysi PC:llä: Jaksaminen ja liikunta on oma korttinsa, ja palstat täyttyvät tasaisemmin.',
+    ],
+    korjaukset: ['Raporttien ja tulosteiden taustalta ei enää näy sovelluksen sivua läpi.'],
+  },
+  {
     version: '1.1.249',
     date: '29.12.2026',
     parannukset: [

@@ -1,5 +1,5 @@
 /** Sovelluksen versio varmuuskopio- ja synkronointitiedostoihin (pidä samana kuin package.json). */
-export const APP_VERSION = '1.1.249';
+export const APP_VERSION = '1.1.250';
 
 export const BACKUP_FORMAT = 'liikkumisseuranta-backup';
 export const SYNC_FORMAT = 'liikkumisseuranta-sync';

@@ -21,12 +21,15 @@ import { FootballSection } from '../football/FootballSection';
 import { GamesView } from '../football/GamesView';
 import { useFootballEnabled } from '../football/useFootballEnabled';
 import { HighlightsCard } from './HighlightsCard';
-import { IconChevronLeft, IconChevronRight, IconSettings, IconShare, IconSparkle } from '../../ui/icons';
+import { IconChevronLeft, IconChevronRight, IconReport, IconSettings, IconShare, IconSparkle } from '../../ui/icons';
 import { dispatchCommand } from '../desktop/commands';
 import { EditLayoutSheet } from '../../ui/EditLayoutSheet';
-import { ANALYSIS_TOPICS, LEVEL_INTRO, fullWidthSegments, useAnalysisLayout } from './layout';
+import { ANALYSIS_TOPICS, LEVEL_INTRO, fullWidthSegments, useAnalysisLayout, type AnalysisCardId } from './layout';
 import { LongTermView } from './LongTermView';
-import { WeekReportButton } from './WeekReport';
+import { WeekReport } from './WeekReport';
+import { ToolMenu } from '../../ui/ToolMenu';
+import { HowTip } from '../../ui/InfoTip';
+import { EnergyActivityCard } from '../sleep/EnergyActivity';
 import { openCoachShare } from '../coach/CoachShare';
 import { HeatmapCard } from './HeatmapCard';
 import { SleepAnalysisCard } from '../sleep/SleepAnalysisCard';
@@ -70,6 +73,7 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
     }
   };
   const [editing, setEditing] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const fullLayout = useAnalysisLayout();
   // Jalkapallo pois käytöstä: jalkapallo- ja kohokohtakortit (arviot, harjoitellut asiat) piiloon myös muokkauksesta.
   const footballOn = useFootballEnabled(profile);
@@ -90,7 +94,7 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
     <div className="anim-fade flex flex-wrap items-end gap-3">
       <div className="w-full max-w-md">
         <Segmented<Mode> label="Jakso" value={mode} onChange={setMode} options={MODES} />
-        <p className="mt-2 text-sm text-slate-600">{LEVEL_INTRO[mode]}</p>
+        <p className="mt-2 text-sm text-slate-600 max-sm:hidden">{LEVEL_INTRO[mode]}</p>
       </div>
       {!footballOn && (
         <button
@@ -118,13 +122,13 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
       {profile && modePicker}
       {/* Jakson valinta */}
       <div className="anim-fade flex flex-wrap items-center gap-2">
-        <div className="flex flex-1 items-center gap-1 rounded-2xl bg-[var(--surface)] p-1 shadow-sm sm:flex-none">
+        <div className="flex min-w-[12.5rem] flex-1 items-center gap-1 rounded-2xl bg-[var(--surface)] p-1 shadow-sm sm:flex-none">
           <button type="button" onClick={() => setWeekStart(addDays(weekStart, -7))} className="press hit flex size-10 items-center justify-center rounded-xl text-slate-600 hover:bg-[var(--surface-sunk)]" aria-label="Edellinen viikko">
             <IconChevronLeft />
           </button>
           <div className="min-w-0 flex-1 px-2 text-center sm:w-56 sm:flex-none">
             <div className="text-2xs font-bold uppercase tracking-[0.14em] text-slate-500">Viikko {wk.week}</div>
-            <div className="truncate text-sm font-bold text-slate-900">
+            <div className="truncate text-sm font-bold text-slate-900 max-[350px]:text-xs">
               {formatDate(period.start, 'd.M.')} – {formatDate(period.end, 'd.M.yyyy')}
             </div>
           </div>
@@ -133,22 +137,19 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
           </button>
         </div>
         {!isCurrent && (
-          <Button variant="secondary" onClick={() => setWeekStart(startOfIsoWeek(today))}>
+          <Button variant="secondary" className="max-sm:order-last" onClick={() => setWeekStart(startOfIsoWeek(today))}>
             Tämä viikko
           </Button>
         )}
-        <span className="ml-auto flex flex-wrap gap-2">
-          {profile && <WeekReportButton profile={profile} weekStart={weekStart} />}
-          {profile && footballOn && (
-            <Button variant="secondary" onClick={() => openCoachShare(profile.id)}>
-              <IconShare size="1rem" /> Jaa valmentajalle
-            </Button>
-          )}
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            <IconSettings size="1rem" /> Muokkaa näkymää
-          </Button>
-        </span>
+        <ToolMenu
+          items={[
+            ...(profile && period.start <= today ? [{ key: 'report', icon: <IconReport size="1.1rem" />, label: 'Viikkoraportti', hint: 'Viikko tiiviisti PDF-tiedostona', onClick: () => setReportOpen(true) }] : []),
+            ...(profile && footballOn ? [{ key: 'coach', icon: <IconShare size="1rem" />, label: 'Jaa valmentajalle', hint: 'Kooste koko liikunnasta', onClick: () => openCoachShare(profile.id) }] : []),
+            { key: 'edit', icon: <IconSettings size="1rem" />, label: 'Muokkaa näkymää', hint: 'Valitse, mitä kortteja näytetään', onClick: () => setEditing(true) },
+          ]}
+        />
       </div>
+      {reportOpen && profile && <WeekReport profile={profile} weekStart={weekStart} onClose={() => setReportOpen(false)} />}
 
       {!profile && <Card>Lisää profiili Asetukset-välilehdellä.</Card>}
 
@@ -175,7 +176,8 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
               </div>
             ) : (
           <div key={seg[0]} className="columns-1 gap-5 lg:columns-2 lg:gap-6 @min-[68rem]:columns-3">
-            {seg.map((id) => {
+            {/* Jaksaminen omana korttinaan unen perässä (29.12.2026): pitkä unikortti jätti viereensä tyhjän alueen. */}
+            {seg.flatMap((id): (AnalysisCardId | 'energy')[] => (id === 'sleep' ? ['sleep', 'energy'] : [id])).map((id) => {
               const card =
                 id === 'goals' ? (
                   <Card title={`Suositus · ${profile.name}`} eyebrow="Täyttyikö suositus">
@@ -185,6 +187,8 @@ export function AnalysisView({ profile }: { profile?: Profile }) {
                   <InsightsCard profile={profile} weekStart={weekStart} />
                 ) : id === 'sleep' ? (
                   <SleepAnalysisCard profile={profile} weekStart={weekStart} onEdit={setSleepDay} />
+                ) : id === 'energy' ? (
+                  <EnergyActivityCard profile={profile} weekStart={weekStart} />
                 ) : id === 'days' ? (
                   <DaysCard report={report} />
                 ) : id === 'hours' ? (
@@ -243,7 +247,10 @@ function DaysCard({ report }: { report: PeriodReport }) {
         target={DAY_BAR_TARGET[g]}
         targetLabel={g === 'adult' ? `tahti ${Math.round(DAY_BAR_TARGET.adult)} min/pv (150 min/vko)` : `suositus ${DAY_BAR_TARGET[g]} min/pv`}
       />
-      <h3 className="mb-1 mt-5 border-t border-slate-100 pt-4 text-sm font-semibold text-slate-800">Mistä liikunta kertyi</h3>
+      <div className="mb-1 mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
+        <h3 className="text-sm font-semibold text-slate-800">Mistä liikunta kertyi</h3>
+        <HowTip>Luku on reipas ja rasittava liikunta minuutteina arviolta, ja suluissa on kaikki liikunta kestona. Mukana ovat vertailtavat päivät. Raidallinen palkki on arkiliikunnan arviota.</HowTip>
+      </div>
       <CategoryRows report={report} />
     </Card>
   );
@@ -261,7 +268,6 @@ function CategoryRows({ report }: { report: PeriodReport }) {
         </EmptyState>
       ) : (
         <>
-          <p className="mb-2 text-xs text-slate-600">Reipas ja rasittava arviolta, min (kaikki liikunta kestona suluissa). Vertailtavilta päiviltä.</p>
           <ul className="space-y-2">
             {rows.map((r) => {
               const logged = r.logged.moderate + r.logged.vigorous;
@@ -278,7 +284,7 @@ function CategoryRows({ report }: { report: PeriodReport }) {
                     {logged > 0 && <div className="h-full rounded-l-sm" style={{ width: `${(logged / max) * 100}%`, background: SERIES.logged, borderRadius: est > 0 ? '2px 0 0 2px' : '2px' }} />}
                     {est > 0 && <div className="h-full" style={{ width: `${(est / max) * 100}%`, background: SERIES.estimate, borderRadius: logged > 0 ? '0 2px 2px 0' : '2px' }} />}
                   </div>
-                  {est > 0 && <div className="mt-0.5 text-xs text-slate-500">josta arkiliikunnan arviota {est} min</div>}
+                  {est > 0 && logged > 0 && <div className="mt-0.5 text-sm text-slate-500">josta arkiliikunnan arviota {est} min</div>}
                 </li>
               );
             })}
@@ -307,7 +313,7 @@ function QualityCard({ report }: { report: PeriodReport }) {
         <dt className="text-slate-600">Arkiliikunnan arvion osuus reippaasta ja rasittavasta</dt>
         <dd className="text-right tabular-nums text-slate-900">{report.evaluation.n ? percent(q.estimateShare) : '–'}</dd>
       </dl>
-      {out.length > 0 && <p className="mt-2 text-xs text-slate-500">Pois vertailusta: {out.join(', ')}.</p>}
+      {out.length > 0 && <p className="mt-2 text-sm text-slate-500">Pois vertailusta: {out.join(', ')}.</p>}
       {q.lowData && <p className="mt-2 text-sm text-slate-700">Liian vähän kirjauksia luotettavaan vertailuun.</p>}
       <p className="mt-2 text-xs text-slate-500">Reippaan ja rasittavan minuutit ovat tehomallin arvioita, eivät mittauksia.</p>
     </Card>
@@ -319,7 +325,7 @@ function AdherenceCard({ report }: { report: PeriodReport }) {
   if (a.planned === 0) return null;
   const reasons = (Object.keys(SKIP_REASON_LABEL) as SkipReason[]).filter((r) => a.skippedByReason[r] > 0);
   return (
-    <Card title="Suunnitelma ja toteuma">
+    <Card title="Suunnitelma ja toteuma" action={<HowTip label="Mitä tämä kertoo?">Kuinka moni suunnitelluista kerroista toteutui. Suunnitelmat eivät vaikuta liikuntamääriin.</HowTip>}>
       <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
         <dt className="text-slate-600">Suunniteltuja</dt>
         <dd className="text-right tabular-nums">{a.planned}</dd>
@@ -341,14 +347,13 @@ function AdherenceCard({ report }: { report: PeriodReport }) {
         )}
       </dl>
       {(reasons.length > 0 || a.skippedByReason.unspecified > 0) && (
-        <p className="mt-2 text-xs text-slate-600">
+        <p className="mt-2 text-sm text-slate-600">
           Syyt:{' '}
           {[...reasons.map((r) => `${SKIP_REASON_LABEL[r].toLowerCase()} ${a.skippedByReason[r]}`), a.skippedByReason.unspecified > 0 && `ei syytä ${a.skippedByReason.unspecified}`]
             .filter(Boolean)
             .join(', ')}
         </p>
       )}
-      <p className="mt-2 text-xs text-slate-500">Suunnitelmat eivät vaikuta liikuntamääriin.</p>
     </Card>
   );
 }
