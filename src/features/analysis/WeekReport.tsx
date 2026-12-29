@@ -515,16 +515,16 @@ function Compare({ pal, label, a, b, hours = false }: { pal: ReportPalette; labe
 }
 
 /** Viikkoraportin avaus. `fullOnly`: näkyy vain täydelle (päättyneelle) viikolle. */
-export function WeekReportButton({ profile, weekStart, fullOnly = false, compact = false }: { profile: Profile; weekStart: ISODate; fullOnly?: boolean; compact?: boolean }) {
+export function WeekReportButton({ profile, weekStart, fullOnly = false, compact = false, labelClass }: { profile: Profile; weekStart: ISODate; fullOnly?: boolean; compact?: boolean; /** Tekstin näkyvyys leveyden mukaan. */ labelClass?: string }) {
   const [open, setOpen] = useState(false);
   const today = todayFn();
   const period = weekPeriod(weekStart);
   if (period.start > today || (fullOnly && period.end >= today)) return null;
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)} aria-label="Viikkoraportti (PDF)" className="shrink-0">
+      <Button variant="secondary" onClick={() => setOpen(true)} aria-label="Viikkoraportti (PDF)" title="Viikkoraportti (PDF)" className="shrink-0 whitespace-nowrap">
         <IconReport size="1.1rem" />
-        <span className={compact ? 'hidden sm:inline' : ''}>Viikkoraportti</span>
+        <span className={labelClass ?? (compact ? 'hidden sm:inline' : '')}>Viikkoraportti</span>
       </Button>
       {open && <WeekReport profile={profile} weekStart={weekStart} onClose={() => setOpen(false)} />}
     </>

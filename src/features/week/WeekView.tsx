@@ -41,7 +41,7 @@ import { DayStrip, type StripDay } from './DayStrip';
 import { DayTable, fmtUnit, type MinuteUnit } from './DayTable';
 import { WeekDetails, WeekHero } from './WeekSummary';
 import { DailyChart, RecentCard, RhythmCard, UpcomingCard } from './Dashboard';
-import { IconCalendarClock, IconChevronLeft, IconChevronRight, IconPlus, IconSettings } from '../../ui/icons';
+import { IconCalendarClock, IconChevronRight, IconPlus, IconSettings } from '../../ui/icons';
 import { useMediaQuery } from '../../ui/cardLayout';
 import { EditLayoutSheet } from '../../ui/EditLayoutSheet';
 import { isEstimateConfirmation } from '../../domain/hours';
@@ -53,6 +53,7 @@ import { useGestureHint } from './gestureHint';
 import { PlanOnceSheet } from './PlanOnceSheet';
 import { CalendarNoteSheet, type NoteDraft } from './CalendarNoteSheet';
 import { MonthView } from './MonthView';
+import { PeriodNav } from './PeriodNav';
 import { monthKeyOf, type MonthKey } from '../../domain/monthCalendar';
 import { useStoredChoice, useStoredFlag } from '../../ui/storedPref';
 import { ToggleChip } from '../../ui/controls';
@@ -81,12 +82,15 @@ export function WeekView({
   profile,
   onOpenSettings,
   titleSlot,
+  navSlot,
   onSelectProfile,
 }: {
   profile?: Profile;
   onOpenSettings: (section?: SettingsSectionId) => void;
   /** Sivun otsikkorivin paikka Viikko / Kuukausi -valinnalle (27.11.2026). */
   titleSlot?: HTMLElement | null;
+  /** PC:n otsikkorivin paikka viikon tai kuukauden valinnalle. */
+  navSlot?: HTMLElement | null;
   /** Profiilin vaihto (Koko perheen viikko: toisen profiilin rivi). */
   onSelectProfile?: (id: string) => void;
 }) {
@@ -463,49 +467,45 @@ export function WeekView({
 
   // Puhelimella Viikko / Kuukausi -valinnan rivillä (24.12.2026): aiemmin yksin omalla rivillään päivän alla.
   const editButton = profile && (
-    <Button variant="secondary" onClick={() => setEditingLayout(true)} aria-label="Muokkaa näkymää" className="shrink-0 max-lg:min-h-10! max-lg:px-3">
+    <Button variant="secondary" onClick={() => setEditingLayout(true)} aria-label="Muokkaa näkymää" title="Muokkaa näkymää" className="shrink-0 whitespace-nowrap max-lg:min-h-10! max-lg:px-3">
       <IconSettings size="1.1rem" />
       <span className="lg:hidden">Muokkaa</span>
-      <span className="hidden lg:inline">Muokkaa näkymää</span>
+      <span className="hidden @min-[84rem]/title:inline">Muokkaa näkymää</span>
     </Button>
   );
 
-  const weekSwitcher = (
-    // Puhelimella (18.11.2026) viikon valitsin on omalla rivillään ja painikkeet sen alla: muuten "Tämä viikko"
-    // työnsi Muokkaa näkymää -painikkeen ruudun ulkopuolelle, ja nuolet siirtyivät viikkoa vaihdettaessa.
+  const addButton = profile && (
+    <Button className="shrink-0 whitespace-nowrap" onClick={() => setQuickAdd({ date: plusDay.current() })}>
+      <IconPlus size="1.1rem" /> Lisää kerta
+    </Button>
+  );
+  const thisWeekButton = !isCurrent && (
+    <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={() => setWeekStart(startOfIsoWeek(today))}>
+      Tämä viikko
+    </Button>
+  );
+  // PC: jakson valinta otsikkorivillä (29.12.2026). Viikkoraportti on pelkkä kuvake, kun kaikki on yhdellä kapealla rivillä.
+  const weekNav = (
+    <div className="flex items-center gap-2">
+      <PeriodNav
+        caption={`Viikko ${wk.week}`}
+        label={`${formatDate(period.start, 'd.M.')} – ${formatDate(period.end, 'd.M.yyyy')}`}
+        prevLabel="Edellinen viikko"
+        nextLabel="Seuraava viikko"
+        onPrev={() => go(-1)}
+        onNext={() => go(1)}
+      />
+      {thisWeekButton}
+      {profile && <WeekReportButton profile={profile} weekStart={weekStart} fullOnly labelClass="@min-[63rem]/title:hidden @min-[84rem]/title:inline" />}
+    </div>
+  );
+  // Puhelimella viikkoa vaihdetaan päivänauhasta; tässä vain muun viikon painikkeet.
+  const weekSwitcher = !isLg && (
     <div className="anim-fade flex flex-wrap items-center gap-2 not-has-[button]:hidden sm:flex-nowrap">
-      {isLg && (
-      <div className="flex flex-1 basis-full items-center gap-1 rounded-2xl bg-[var(--surface)] p-1 shadow-sm sm:basis-auto lg:flex-none">
-        <button type="button" onClick={() => go(-1)} className="press hit flex size-10 items-center justify-center rounded-xl text-slate-600 hover:bg-[var(--surface-sunk)] hover:text-slate-900" aria-label="Edellinen viikko">
-          <IconChevronLeft />
-        </button>
-        <div className="min-w-0 flex-1 px-2 text-center lg:w-56 lg:flex-none">
-          <div className="text-2xs font-bold uppercase tracking-[0.14em] text-slate-500">Viikko {wk.week}</div>
-          <div className="truncate text-sm font-bold text-slate-900">
-            {formatDate(period.start, 'd.M.')} – {formatDate(period.end, 'd.M.yyyy')}
-          </div>
-        </div>
-        <button type="button" onClick={() => go(1)} className="press hit flex size-10 items-center justify-center rounded-xl text-slate-600 hover:bg-[var(--surface-sunk)] hover:text-slate-900" aria-label="Seuraava viikko">
-          <IconChevronRight />
-        </button>
-      </div>
-      )}
-      {!isCurrent && (
-        <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={() => setWeekStart(startOfIsoWeek(today))}>
-          Tämä viikko
-        </Button>
-      )}
+      {thisWeekButton}
       {profile && (
-        <span className="ml-auto shrink-0 sm:ml-0 lg:ml-auto">
+        <span className="ml-auto shrink-0 sm:ml-0">
           <WeekReportButton profile={profile} weekStart={weekStart} fullOnly compact />
-        </span>
-      )}
-      {isLg && editButton}
-      {profile && (
-        <span className="hidden lg:block">
-          <Button onClick={() => setQuickAdd({ date: plusDay.current() })}>
-            <IconPlus size="1.1rem" /> Lisää kerta
-          </Button>
         </span>
       )}
     </div>
@@ -762,11 +762,15 @@ export function WeekView({
     <div className="space-y-5">
       {profile && titleSlot && createPortal(
         <>
+          {/* PC:llä Muokkaa näkymää on valinnan vasemmalla puolella: se puuttuu kuukaudelta, eikä muu silti siirry. */}
+          {isLg && !monthMode && editButton}
           {modeToggle}
           {!isLg && !monthMode && editButton}
+          {isLg && addButton}
         </>,
         titleSlot,
       )}
+      {profile && isLg && !monthMode && navSlot && createPortal(weekNav, navSlot)}
       <div className="space-y-3 empty:hidden">
         <UpdateBanner />
         {/* Puhelimella synkronointi on yläpalkin kuvakkeessa (19.11.2026). */}
@@ -788,13 +792,7 @@ export function WeekView({
           teamName={teamName}
           footballOn={footballOn}
           onSelected={onMonthDay}
-          header={
-            isLg ? (
-              <Button onClick={() => setQuickAdd({ date: plusDay.current() })}>
-                <IconPlus size="1.1rem" /> Lisää kerta
-              </Button>
-            ) : undefined
-          }
+          navSlot={isLg ? navSlot : undefined}
           actions={{
             onAdd: (date) => setQuickAdd({ date }),
             onPlan: (date) => setQuickAdd({ date }),

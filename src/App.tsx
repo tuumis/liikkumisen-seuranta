@@ -96,6 +96,7 @@ export default function App() {
   const [rawTab, setTabState] = useState<Tab>(() => (store.get('tab') as Tab) ?? 'week');
   const [settingsSection, setSettingsSection] = useState<SettingsSectionId | undefined>();
   const [weekTitleSlot, setWeekTitleSlot] = useState<HTMLElement | null>(null);
+  const [weekNavSlot, setWeekNavSlot] = useState<HTMLElement | null>(null);
   // Kerran avatut välilehdet (pysyvät muistissa, ei uutta latausta palatessa).
   const [visited, setVisited] = useState<Set<Tab>>(() => new Set());
   useEffect(() => setVisited((v) => (v.has(rawTab) ? v : new Set(v).add(rawTab))), [rawTab]);
@@ -575,23 +576,29 @@ export default function App() {
             <DemoBanner />
           </div>
         )}
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2.5 lg:mb-8">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{dateLine}</div>
-            <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-slate-900 lg:text-4xl">
+        {/* PC:n Viikko-näkymässä otsikko, jakson valinta ja painikkeet ovat yhdellä rivillä (29.12.2026); alle 63rem
+            leveällä sisältöalueella jakson valinta siirtyy toiselle riville. WeekView ja MonthView piirtävät ne tähän. */}
+        <div className="lg:@container/title">
+        <div className={`mb-5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2.5 ${tab === 'week' ? 'lg:items-center lg:gap-x-5 lg:gap-y-3 @min-[63rem]/title:flex-nowrap @min-[63rem]/title:gap-x-3 @min-[84rem]/title:gap-x-5' : 'lg:mb-8'}`}>
+          <div className={`min-w-0 ${tab === 'week' ? 'lg:flex-1 @min-[63rem]/title:flex-initial' : ''}`}>
+            <div className={`text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 ${tab === 'week' ? 'lg:truncate @min-[63rem]/title:tracking-wide @min-[84rem]/title:tracking-[0.14em]' : ''}`}>{dateLine}</div>
+            <h1 className={`font-display text-3xl font-semibold leading-tight tracking-tight text-slate-900 ${tab === 'week' ? 'lg:truncate @min-[84rem]/title:text-4xl' : 'lg:text-4xl'}`}>
               {tab === 'week' && selected ? `Viikko · ${selected.name}` : TAB_TITLE[tab]}
             </h1>
           </div>
-          <div className={`flex items-center gap-3 ${tab === 'week' ? 'max-sm:w-full' : ''}`}>
+          {tab === 'week' && <div ref={setWeekNavSlot} className="order-last hidden basis-full empty:hidden lg:flex @min-[63rem]/title:order-none @min-[63rem]/title:shrink-0 @min-[63rem]/title:basis-auto" />}
+          <div className={`flex items-center gap-3 ${tab === 'week' ? 'max-sm:w-full lg:ml-auto lg:shrink-0' : ''}`}>
             {/* Viikko-näkymän Viikko / Kuukausi -valinta otsikkorivillä (27.11.2026): WeekView piirtää sen tähän. */}
             {tab === 'week' && <div ref={setWeekTitleSlot} className="flex items-center justify-between gap-2 empty:hidden max-sm:w-full" />}
-            {selected && (
+            {/* Viikko-näkymässä nimi on jo otsikossa. */}
+            {selected && tab !== 'week' && (
               <span className="hidden items-center gap-2 rounded-full bg-[var(--surface)] py-1 pl-1 pr-3.5 text-sm font-semibold text-slate-700 shadow-sm lg:flex">
                 <Avatar name={selected.name} photo={selected.photo} color={selected.color} size="sm" />
                 {selected.name}
               </span>
             )}
           </div>
+        </div>
         </div>
         {/* Avatut välilehdet pidetään muistissa (piilotettuina, laskenta pysäytettynä), jotta palatessa sisältö näkyy heti. */}
         {/* PC (27.11.2026): sisältöalue on kyselysäiliö, joten asettelut seuraavat sisällön leveyttä eivätkä ikkunaa
@@ -603,7 +610,7 @@ export default function App() {
             tabs.filter((t) => mounted.has(t.id)).map((t) => (
               <TabPanel key={t.id} active={t.id === tab} contextKey={selected?.id}>
                 {t.id === 'week' ? (
-                  <WeekView profile={selected} onOpenSettings={openSettings} titleSlot={weekTitleSlot} onSelectProfile={select} />
+                  <WeekView profile={selected} onOpenSettings={openSettings} titleSlot={weekTitleSlot} navSlot={weekNavSlot} onSelectProfile={select} />
                 ) : t.id === 'games' ? (
                   <GamesTab profile={selected} />
                 ) : t.id === 'analysis' ? (

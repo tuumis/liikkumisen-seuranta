@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.255',
+    date: '29.12.2026',
+    parannukset: [
+      'PC:llä Viikko-näkymän otsikko, viikon valinta ja painikkeet ovat yhdellä rivillä, joten pääkortti ja päivät näkyvät ylempänä. Kuukausinäkymässä valinnat ovat samoilla paikoilla.',
+    ],
+  },
+  {
     version: '1.1.254',
     date: '29.12.2026',
     uutta: [

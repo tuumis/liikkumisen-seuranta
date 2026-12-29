@@ -5,7 +5,8 @@
 import { Art } from '../../ui/Art';
 import { clockText } from '../../domain/clock';
 import { hhmmToMin } from '../../domain/reminders';
-import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, maxDate } from '../../domain/dates';
 import { useDayRollover } from '../../ui/today';
@@ -26,6 +27,7 @@ import { hyphenate } from '../../ui/hyphenate';
 import { TypeGlyph } from '../../ui/TypeGlyph';
 import { monthTitle } from '../games/MonthCalendar';
 import { DayRow } from './DayRow';
+import { PeriodNav } from './PeriodNav';
 import { FAMILY_CALENDAR_MAX } from '../../domain/familyLimit';
 import { useFamilyShown } from '../../ui/FamilyPicker';
 
@@ -73,7 +75,7 @@ export function MonthView({
   teamName,
   footballOn,
   actions,
-  header,
+  navSlot,
   onSelected,
 }: {
   profile: Profile;
@@ -84,8 +86,8 @@ export function MonthView({
   teamName?: (x: { teamId?: UUID; templateItemId?: UUID }, planned?: boolean) => string | undefined;
   footballOn: boolean;
   actions: MonthViewActions;
-  /** Viikko / Kuukausi -valinta ja muut painikkeet otsikkorivin oikeaan reunaan. */
-  header?: ReactNode;
+  /** PC (29.12.2026): kuukauden valinta sivun otsikkoriville, samaan paikkaan kuin viikon valinta. */
+  navSlot?: HTMLElement | null;
   /** Valittu päivä yläpalkin + -painikkeelle (24.12.2026). */
   onSelected?: (date: ISODate | undefined) => void;
 }) {
@@ -226,11 +228,24 @@ export function MonthView({
 
   // Leveä sisältöalue (27.11.2026, pienennetty sivupalkki tai iso näyttö): kalenteri ja valittu päivä rinnakkain,
   // jolloin päivää ei tarvitse vierittää esiin. Kapeammalla päivä on kalenterin alla kuten ennen.
+  const thisMonth = !current && (
+    <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={() => go(monthDiff(month, monthKeyOf(today)))}>
+      Tämä kuukausi
+    </Button>
+  );
   return (
     <div className="@container">
+    {navSlot && createPortal(
+      <div className="flex items-center gap-2">
+        <PeriodNav caption="Kuukausi" label={monthTitle(month)} prevLabel="Edellinen kuukausi" nextLabel="Seuraava kuukausi" onPrev={() => go(-1)} onNext={() => go(1)} />
+        {thisMonth}
+      </div>,
+      navSlot,
+    )}
     <div className="space-y-4 @min-[68rem]:grid @min-[68rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[68rem]:items-start @min-[68rem]:gap-5 @min-[68rem]:space-y-0">
       <Card>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          {navSlot === undefined && (
           <div className="flex flex-1 basis-full items-center gap-1 rounded-2xl bg-[var(--surface-sunk)] p-1 sm:basis-auto sm:flex-none">
             <button type="button" onClick={() => go(-1)} className="press flex size-10 items-center justify-center rounded-xl text-slate-600 hover:bg-[var(--surface-raised)] hover:text-slate-900" aria-label="Edellinen kuukausi">
               <IconChevronLeft />
@@ -242,17 +257,13 @@ export function MonthView({
               <IconChevronRight />
             </button>
           </div>
-          {!current && (
-            <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={() => go(monthDiff(month, monthKeyOf(today)))}>
-              Tämä kuukausi
-            </Button>
           )}
+          {navSlot === undefined && thisMonth}
           {canFamily && (
             <ToggleChip on={familyPref} onChange={setFamily}>
               Koko perhe
             </ToggleChip>
           )}
-          {header && <div className="ml-auto flex shrink-0 items-center gap-2">{header}</div>}
         </div>
         {family && familyPicker && <div className="mt-3">{familyPicker}</div>}
 
