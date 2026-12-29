@@ -18,6 +18,7 @@ import { useIsDark, useThemeChoice } from '../../ui/theme';
 
 type ShotName =
   | 'pc-week'
+  | 'pc-insights'
   | 'pc-analysis'
   | 'pc-calendar'
   | 'pc-football'
@@ -37,7 +38,8 @@ type ShotName =
   | 'phone-board';
 
 const SHOTS: Record<ShotName, { w: number; h: number; alt: string }> = {
-  'pc-week': { w: 1280, h: 800, alt: 'Viikkonäkymä PC:llä: viime viikon kooste ja viikon huomiot' },
+  'pc-week': { w: 1280, h: 800, alt: 'Viikkonäkymä PC:llä: viikon tilanne, liikuntatunnit ja Kuittaa kerrat -painike' },
+  'pc-insights': { w: 1280, h: 800, alt: 'Viikkonäkymä PC:llä: viime viikon kooste ja viikon huomiot' },
   'pc-analysis': { w: 1280, h: 800, alt: 'Analyysi PC:llä: kehitys kuukausittain ja lajit' },
   'pc-calendar': { w: 1280, h: 800, alt: 'Pelikalenterin kuukausinäkymä PC:llä: treenit ja pelit' },
   'pc-theme': { w: 1280, h: 800, alt: 'Kuukausinäkymä PC:llä: Emoji-kuvatyyli, Kanerva-väriteema ja nurmitausta' },
@@ -73,7 +75,7 @@ interface Scene {
 // uudelleen esimerkkitilasta (päivät ja luvut muuttuvat kuvauspäivän mukaan).
 const SCENES: Scene[] = [
   { phone: 'phone-week', pc: 'pc-week', title: 'Kuittaus yhdellä napautuksella', text: 'Viikon harrastukset ovat valmiina. Tehty treeni kuitataan, poissaolo merkitään syineen.', chips: ['Kuittaa', 'Viikkorytmi'] },
-  { phone: 'phone-add', pc: 'pc-week', title: 'Viikko ja huomiot', text: 'Näet heti, täyttyykö liikkumissuositus, ja huomiot kertovat, mikä muuttui. Muu liikunta: laji ja kesto.', chips: ['Viikon huomiot', 'Suosikkilajit ensin'] },
+  { phone: 'phone-add', pc: 'pc-insights', title: 'Viikko ja huomiot', text: 'Näet heti, täyttyykö liikkumissuositus, ja huomiot kertovat, mikä muuttui. Muu liikunta: laji ja kesto.', chips: ['Viikon huomiot', 'Suosikkilajit ensin'] },
   { phone: 'phone-analysis', pc: 'pc-analysis', title: 'Kehitys kuukausittain', text: 'Kaudet, lajit ja suositusten toteutuminen. Raportit PDF:nä.', chips: ['Kausi kerralla', 'Raportti PDF:nä'] },
   { phone: 'phone-theme', pc: 'pc-theme', title: 'Oman näköinen', text: 'Vaalea tai tumma teema, neljä väriteemaa, kolme fonttia, kuusi kuvatyyliä ja taustat, myös oma kuva.', chips: ['6 kuvatyyliä', 'Tumma teema'] },
   { phone: 'phone-football', pc: 'pc-football', title: 'Pelit ja tulokset', text: 'Seuraava peli laskurilla, pelikalenteri, turnaukset ja kauden tilastot.', chips: ['Seuraava peli', 'Omat maalit'] },

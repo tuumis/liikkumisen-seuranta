@@ -2431,3 +2431,6 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Tulokset: kun valittuna on samat pelit kuin pelaajakortissa, Kokonaisuus-kortin tilalla on Maalit ja peliaika (maalit, ei tulosta, peliaika). Rajattuna tai usealta kaudelta kaikki luvut kuten ennen.
   - Analyysi: toiminnot `ToolMenu`-osassa (puhelimella … ja alapaneeli, muuten painikkeet). Jaksaminen ja liikunta on oma kortti (`EnergyActivityCard`) unen perässä ja kuuluu samaan Uni-valintaan. Pienet selitysrivit siirtyivät `HowTip`-selitteiden taakse, ja luettavat pienet tekstit (suosituskortti, uni, selitteet) suurenivat 12 → 14 px; arkiliikunnan osuus lukee rivillä vain, kun lajissa on myös kirjattuja kertoja.
   - Raporttien, pelikalenterin ja valmentajan koosteen esikatselun tausta on peittävä.
+- **29.12.2026 (1.1.251): Etusivun kuvat ajan tasalle.** Käyttäjän pyyntö 1.1.250:n jälkeen.
+  - Uusittu: pc-week, pc-analysis, pc-football, phone-analysis, phone-football ja asennusikkunan screenshot-wide. Uusi kuva pc-insights (viime viikon kooste avattuna) esittelyn kohtaan Viikko ja huomiot.
+  - `scripts/landing-shots.mjs`: kuvauspäivän voi antaa ympäristömuuttujassa `SHOT_DATE` (nämä kuvat 2026-12-25T10:00), kun kuluva viikko on vasta alussa.

@@ -5,6 +5,7 @@
 // Aja, kun käyttöliittymä on muuttunut näkyvästi:
 //   1. npm run dev        (kehityspalvelin, oletus http://localhost:5173/)
 //   2. npm run shots      (tai: node scripts/landing-shots.mjs [osoite] [kuva,kuva])
+// Kuvauspäivä: ympäristömuuttuja SHOT_DATE (esim. 2026-12-25T10:00), jos tänään viikko on vasta alussa ja kuvat jäisivät tyhjiksi.
 // Selaimen polku: ympäristömuuttuja BROWSER, muuten Edge tai Chrome tavallisesta paikasta.
 //
 // Tarkat versiot kuvataan suoraan (PC 2x = 2560 px, puhelin 3x = 1170 px leveä) ja perusversiot pienennetään
@@ -134,6 +135,13 @@ try {
   // ---------- esimerkkitila ----------
   await send('Page.enable');
   await send('Runtime.enable');
+  if (process.env.SHOT_DATE) {
+    const shift = new Date(process.env.SHOT_DATE).getTime() - Date.now();
+    if (!Number.isFinite(shift)) throw new Error('SHOT_DATE: anna muodossa 2026-12-25T10:00');
+    await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => { const D = Date, s = ${shift}; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + s); } static now() { return D.now() + s; } }; })()`,
+    });
+  }
   await send('Page.navigate', { url: URL_ });
   await sleep(2500);
   // Esimerkin valmentajaopas (DemoCoachCard) piilotetaan, jottei se peitä Jalkapallo-kuvien kausikorttia (3.12.2026).
@@ -153,6 +161,10 @@ try {
   await role('pc');
   await open(1280, 800, false, 'week');
   await shot('pc-week', 'screenshot-wide');
+  // Viime viikon kooste ja huomiot avattuna (29.12.2026: PC:llä oletuksena yhtenä rivinä).
+  await click(`b.textContent.trim().startsWith('Viime viikon kooste')`);
+  await sleep(1500);
+  await shot('pc-insights');
   await open(1280, 800, false, 'analysis');
   await radio('Kausi');
   await sleep(2000);
