@@ -137,6 +137,7 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
     <section
       className="hero anim-rise p-5 sm:p-6 lg:p-7"
       data-hero={theme['data-hero']}
+      data-pattern={theme['data-pattern']}
       style={{ ['--i' as string]: 0, ...theme.style }}
       aria-label="Viikon tilanne"
     >

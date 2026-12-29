@@ -2442,3 +2442,6 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Uuden profiilin ja esimerkin pääkortti on tummassa teemassa Sovelluksen väri (`DEFAULT_HERO_DARK = 'app'`, aiemmin Hiili). Tallennettuja valintoja ei muuteta.
   - Kaikki kortin teemat (Viikko ja jalkapallon kausikortti): tasainen pinta ilman hehkua ja kaaria. Nurmi pitää kentän raidat, ja Kauden koosteen tarinakortti on ennallaan.
   - Alaotsikossa on tavoite ja tarvittaessa puuttuva määrä (`targetLine`); tila lukee vain merkissä.
+- **29.12.2026 (1.1.254): Pääkortin kuviot.** Käyttäjä valitsi kaikki neljä ehdotusta: Kaaret, Aallot, Pisteet ja Kenttäviivat. Oletus on edelleen tasainen.
+  - `Profile.heroPattern` (arcs, waves, dots, lines; puuttuessa ei kuviota): profiilikohtainen, sama vaaleassa ja tummassa tilassa, siirtyy synkronoinnissa ja varmuuskopiossa. Näkyy Viikon pääkortissa ja jalkapallon kausikortissa. Nurmi-teemalla on oma kuvionsa, joten valittu kuvio ei piirry sen päälle.
+  - Valinta kortin paletissa (väri ja sen alla kuvio; ikkuna on nyt kortin ulkopuolella, jottei matala kortti leikkaa sitä) ja kohdassa Asetukset → Viikko-näkymä. Kuvio piirretään CSS-maskilla kortin tekstivärillä 10–11 %:n peitolla, jotta luvut erottuvat.

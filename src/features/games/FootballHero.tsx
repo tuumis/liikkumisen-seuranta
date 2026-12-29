@@ -221,7 +221,7 @@ export function FootballHero({
   const nextTime = nextCard?.kickoff ?? next?.plan.startTime;
 
   return (
-    <section className="hero anim-rise @container/fh p-3.5 sm:p-5" data-hero={theme['data-hero']} style={theme.style} aria-label="Kauden yhteenveto">
+    <section className="hero anim-rise @container/fh p-3.5 sm:p-5" data-hero={theme['data-hero']} data-pattern={theme['data-pattern']} style={theme.style} aria-label="Kauden yhteenveto">
       <div className="relative z-10 grid gap-2.5 @min-[40rem]/fh:grid-cols-[11.5rem_minmax(0,1.25fr)_minmax(0,1.1fr)] @min-[40rem]/fh:gap-3.5 @min-[62rem]/fh:grid-cols-[12.5rem_minmax(0,1.3fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] @min-[80rem]/fh:gap-4">
         {/* Otsikko ja painikkeet */}
         <div className="flex min-w-0 items-center justify-between gap-3 @min-[40rem]/fh:flex-col @min-[40rem]/fh:items-start @min-[40rem]/fh:justify-start">

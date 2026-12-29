@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.254',
+    date: '29.12.2026',
+    uutta: [
+      'Viikon pääkorttiin voi valita värin lisäksi kuvion: kaaret, aallot, pisteet tai kenttäviivat. Valinta on kortin alakulman paletissa ja kohdassa Asetukset → Viikko-näkymä. Kuvio on profiilikohtainen ja näkyy myös jalkapallon kausikortissa.',
+    ],
+  },
+  {
     version: '1.1.253',
     date: '29.12.2026',
     parannukset: [

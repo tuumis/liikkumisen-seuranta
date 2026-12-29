@@ -541,6 +541,59 @@ html[data-bg='tint']:not(.dark) {
   background: repeating-radial-gradient(circle at 110% -10%, transparent 0 22px, rgb(255 255 255 / 0.035) 22px 23px);
 }
 
+/* Pääkortin kuviot (29.12.2026, valinnainen): haalea kuvio kortin tekstivärillä, joten se sopii myös vaaleaan Aamu-korttiin.
+   --ps = kuvion tiheys; valitsimen näytteissä (.pattern-sample) pienempi. */
+.hero[data-pattern]::after,
+.pattern-sample[data-pattern]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--hero-ink);
+  opacity: 0.1;
+}
+.hero[data-pattern] {
+  --ps: 22px;
+}
+.pattern-sample {
+  --ps: 8px;
+  position: relative;
+  overflow: hidden;
+}
+.pattern-sample[data-pattern]::after {
+  background: var(--sample-ink, #ffffff);
+  opacity: 0.6;
+}
+[data-pattern='arcs']::after {
+  -webkit-mask: repeating-radial-gradient(circle at 110% -10%, transparent 0 var(--ps), #000 calc(var(--ps) + 0.4px) calc(var(--ps) + 0.9px), transparent calc(var(--ps) + 1.3px));
+  mask: repeating-radial-gradient(circle at 110% -10%, transparent 0 var(--ps), #000 calc(var(--ps) + 0.4px) calc(var(--ps) + 0.9px), transparent calc(var(--ps) + 1.3px));
+}
+[data-pattern='waves']::after {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24'%3E%3Cpath d='M-30 12q15 14 30 0t60 0t60 0t60 0' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E") 0 0 / calc(var(--ps) * 5) var(--ps);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24'%3E%3Cpath d='M-30 12q15 14 30 0t60 0t60 0t60 0' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E") 0 0 / calc(var(--ps) * 5) var(--ps);
+}
+[data-pattern='dots']::after {
+  -webkit-mask: radial-gradient(circle, #000 1.3px, transparent 1.9px) 0 0 / var(--ps) var(--ps), radial-gradient(circle, #000 1.3px, transparent 1.9px) calc(var(--ps) / 2) calc(var(--ps) / 2) / var(--ps) var(--ps);
+  mask: radial-gradient(circle, #000 1.3px, transparent 1.9px) 0 0 / var(--ps) var(--ps), radial-gradient(circle, #000 1.3px, transparent 1.9px) calc(var(--ps) / 2) calc(var(--ps) / 2) / var(--ps) var(--ps);
+}
+/* Kenttäviivat: puolikas kenttä oikeassa reunassa; viivan paksuus ei muutu kortin koon mukana. */
+[data-pattern='lines']::after {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 300' preserveAspectRatio='xMaxYMid slice'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M300 -5V305M605 65H495V235H605M605 110H562V190H605M495 118A40 40 0 0 0 495 182' vector-effect='non-scaling-stroke'/%3E%3Ccircle cx='300' cy='150' r='62' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 300' preserveAspectRatio='xMaxYMid slice'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M300 -5V305M605 65H495V235H605M605 110H562V190H605M495 118A40 40 0 0 0 495 182' vector-effect='non-scaling-stroke'/%3E%3Ccircle cx='300' cy='150' r='62' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+.hero[data-pattern='lines']::after {
+  opacity: 0.11;
+}
+/* Näytteessä vain keskiviiva ja keskiympyrä, jotta kuvio erottuu pienenä. */
+.pattern-sample[data-pattern='lines']::after {
+  -webkit-mask:
+    linear-gradient(90deg, transparent calc(50% - 0.6px), #000 calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)),
+    radial-gradient(circle, transparent 7.4px, #000 7.9px 8.7px, transparent 9.2px);
+  mask:
+    linear-gradient(90deg, transparent calc(50% - 0.6px), #000 calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)),
+    radial-gradient(circle, transparent 7.4px, #000 7.9px 8.7px, transparent 9.2px);
+}
+
 /* Lomakekentän kuori (myös kellonaika-valitsin). */
 .field-shell {
   border-radius: var(--radius-xl);

@@ -64,6 +64,8 @@ export interface SyncFields {
 // ---------- profiili ----------
 /** Viikon pääkortin teemat: app = sovelluksen väriteema (oletus), profile = profiilin oma väri. */
 export type HeroTheme = 'app' | 'evening' | 'pitch' | 'morning' | 'graphite' | 'profile';
+/** Pääkortin kuvio värin päällä (29.12.2026): kaaret, aallot, pisteet tai kenttäviivat. */
+export type HeroPattern = 'arcs' | 'waves' | 'dots' | 'lines';
 export const HERO_THEME_IDS: readonly HeroTheme[] = ['app', 'evening', 'pitch', 'morning', 'graphite', 'profile'];
 
 export interface Profile extends SyncFields {
@@ -98,6 +100,8 @@ export interface Profile extends SyncFields {
   heroTheme?: HeroTheme;
   /** Pääkortin teema tummassa tilassa (24.11.2026); puuttuessa sama kuin heroTheme. 'app' tallennetaan erikseen. */
   heroThemeDark?: HeroTheme;
+  /** Pääkortin kuvio, sama vaaleassa ja tummassa tilassa (29.12.2026); puuttuessa tasainen. */
+  heroPattern?: HeroPattern;
   /** Pelinumero pelaajakorttiin (1.12.2026), 0–99; synkronoituu profiilin mukana. */
   shirtNumber?: number;
   /**

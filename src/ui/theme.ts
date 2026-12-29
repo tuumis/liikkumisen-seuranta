@@ -2,7 +2,7 @@
 // ei synkronoidu. public/theme-init.js asettaa teeman jo ennen Reactin käynnistystä (ei välähdystä).
 
 import { useState, useSyncExternalStore } from 'react';
-import type { HeroTheme } from '../domain/types';
+import type { HeroPattern, HeroTheme } from '../domain/types';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 const KEY = 'theme';
@@ -89,6 +89,15 @@ export const HERO_THEMES: { id: HeroTheme; label: string; text: string; swatch: 
   { id: 'morning', label: 'Aamu', text: 'Vaalea, tumma teksti', swatch: '#f2ecdf' },
   { id: 'graphite', label: 'Hiili', text: 'Grafiitti ja meripihka', swatch: '#23282b' },
   { id: 'profile', label: 'Profiilin väri', text: 'Profiilin oma väri', swatch: '' },
+];
+
+/** Pääkortin kuviot (29.12.2026), 'none' = tasainen (oletus). Piirto: index.css [data-pattern]. */
+export const HERO_PATTERNS: { id: HeroPattern | 'none'; label: string }[] = [
+  { id: 'none', label: 'Ei kuviota' },
+  { id: 'arcs', label: 'Kaaret' },
+  { id: 'waves', label: 'Aallot' },
+  { id: 'dots', label: 'Pisteet' },
+  { id: 'lines', label: 'Kenttäviivat' },
 ];
 
 /**

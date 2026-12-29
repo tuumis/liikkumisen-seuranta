@@ -2,10 +2,10 @@ import { Button, Card } from '../../ui/components';
 import { Segmented } from '../../ui/controls';
 import { playSound, soundsSupported, useSoundsEnabled } from '../../ui/sound';
 import type { Profile } from '../../domain/types';
-import { heroThemeFor, saveHeroTheme, swatchStyle } from '../week/HeroThemePicker';
+import { heroThemeFor, patternSampleProps, saveHeroPattern, saveHeroTheme, swatchStyle } from '../week/HeroThemePicker';
 import { Art } from '../../ui/Art';
 import type { ArtName } from '../../ui/artwork';
-import { ACCENT_THEMES, ART_STYLES, BACKGROUNDS, FONT_CHOICES, HERO_THEMES, useIsDark, setArtStyle, useAccent, useArtStyle, useBackground, useFontChoice, useThemeChoice, type BackgroundId, type ThemeChoice } from '../../ui/theme';
+import { ACCENT_THEMES, ART_STYLES, BACKGROUNDS, FONT_CHOICES, HERO_PATTERNS, HERO_THEMES, useIsDark, setArtStyle, useAccent, useArtStyle, useBackground, useFontChoice, useThemeChoice, type BackgroundId, type ThemeChoice } from '../../ui/theme';
 import { useRef, useState } from 'react';
 import { resizeBackground } from '../../ui/image';
 import { useToast } from '../../ui/Toast';
@@ -292,15 +292,48 @@ export function HeroThemeCard({ profile }: { profile: Profile }) {
   return (
     <Card title={`Viikon pääkortti · ${profile.name}`}>
       <p className="-mt-1 mb-3 text-sm text-slate-600">
-        Viikko-näkymän pääkortin teema tälle profiilille, erikseen vaalealle ja tummalle tilalle. Kortin kulman paletti-painike vaihtaa
-        käytössä olevan tilan teeman. Jos tummalle tilalle ei ole valittu omaa, käytetään vaalean tilan teemaa.
+        Viikko-näkymän pääkortin väri tälle profiilille, erikseen vaalealle ja tummalle tilalle, sekä kuvio, joka on sama molemmissa. Sama
+        ulkoasu on jalkapallon kausikortissa. Pikavalinta on kortin kulman paletti-painikkeessa. Jos tummalle tilalle ei ole valittu omaa
+        väriä, käytetään vaalean tilan väriä.
       </p>
       <div className="space-y-4">
         {([false, true] as const).map((d) => (
           <HeroThemeRow key={String(d)} profile={profile} dark={d} active={d === dark} />
         ))}
+        <HeroPatternRow profile={profile} dark={dark} />
       </div>
     </Card>
+  );
+}
+
+/** Kortin kuvio (29.12.2026): sama molemmissa tiloissa; näytteet käytössä olevan tilan värillä. */
+function HeroPatternRow({ profile, dark }: { profile: Profile; dark: boolean }) {
+  const theme = heroThemeFor(profile, dark);
+  const current = profile.heroPattern ?? 'none';
+  const pitch = theme === 'pitch' || heroThemeFor(profile, !dark) === 'pitch';
+  return (
+    <div>
+      <div className="mb-2 text-sm font-semibold text-slate-900">Kuvio</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 xl:grid-cols-5" role="radiogroup" aria-label={`Viikon pääkortin kuvio, ${profile.name}`}>
+        {HERO_PATTERNS.map((t) => {
+          const on = current === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => void saveHeroPattern(profile, t.id)}
+              className={`press card-interactive min-w-0 rounded-[1.25rem] p-2 text-left ${on ? 'bg-[var(--surface-raised)] shadow-md ring-2 ring-green-700' : 'card'}`}
+            >
+              <span className="pattern-sample block h-14 w-full rounded-xl" {...patternSampleProps(t.id, theme === 'pitch' ? 'app' : theme, profile)} aria-hidden />
+              <span className="mt-1.5 block px-1 text-sm font-semibold leading-tight text-slate-900">{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {pitch && <p className="mt-2 text-xs text-slate-500">Nurmi-kortissa on oma kenttäkuvionsa, joten valittu kuvio ei näy siinä.</p>}
+    </div>
   );
 }
 

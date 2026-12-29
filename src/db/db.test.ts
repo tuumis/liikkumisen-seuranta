@@ -7,6 +7,8 @@ import { AppDB } from './schema';
 import { createRepositories, type Repositories } from './repositories';
 import { BUILT_IN_ACTIVITY_TYPES } from '../seed/activityTypes';
 import { activityTypeId, sessionIdFromPlanned } from '../domain/ids';
+import { profileSchema } from '../domain/schemas';
+import { heroPatternFor } from '../features/week/HeroThemePicker';
 import type { PlannedSession, Session } from '../domain/types';
 
 let n = 0;
@@ -22,6 +24,27 @@ afterEach(async () => {
 });
 
 const base = { createdAt: 'x', updatedAt: 'x', updatedBy: 'd' };
+
+describe('pääkortin kuvio', () => {
+  it('tallentuu profiiliin, poistuu valinnalla Ei kuviota ja säilyy synkronoinnin skeemassa', async () => {
+    await repo.initialize();
+    const p = await repo.createProfile({ name: 'Aino', kind: 'child', birthYear: 2016, birthMonth: 5, color: '#0891b2' });
+    expect(p.heroPattern).toBeUndefined();
+    await repo.updateProfile(p.id, { heroPattern: 'waves' });
+    const saved = (await db.profiles.get(p.id))!;
+    expect(saved.heroPattern).toBe('waves');
+    expect(profileSchema.parse(saved)).toMatchObject({ heroPattern: 'waves' });
+    // Tuntematon arvo (uudempi versio) ei kaada tuontia.
+    expect((profileSchema.parse({ ...saved, heroPattern: 'stars' }) as { heroPattern?: string }).heroPattern).toBeUndefined();
+    await repo.updateProfile(p.id, { heroPattern: undefined });
+    expect('heroPattern' in (await db.profiles.get(p.id))!).toBe(false);
+  });
+  it('ei piirry Nurmi-teeman päälle', () => {
+    expect(heroPatternFor({ heroPattern: 'dots' }, 'app')).toBe('dots');
+    expect(heroPatternFor({ heroPattern: 'dots' }, 'pitch')).toBeUndefined();
+    expect(heroPatternFor({}, 'morning')).toBeUndefined();
+  });
+});
 
 describe('käynnistys ja siemendata', () => {
   it('luo laitetunnisteen, skeemaversion ja sisäänrakennetut lajit', async () => {

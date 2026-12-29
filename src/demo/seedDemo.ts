@@ -57,9 +57,9 @@ async function applyOwnSettings(repo: Repo): Promise<void> {
   if (!own) return;
   await repo.updateSettings(own.settings);
   for (const p of await repo.listProfiles()) {
-    // Ilman omaa tumman tilan valintaa: oma vaalean tilan teema periytyy, muuten uuden profiilin oletus (Hiili).
+    // Ilman omaa tumman tilan valintaa: oma vaalean tilan teema periytyy, muuten uuden profiilin oletus.
     const dark = own.heroThemeDark ?? (own.heroTheme ? undefined : DEFAULT_HERO_DARK);
-    await repo.updateProfile(p.id, { heroTheme: own.heroTheme, heroThemeDark: dark, insightsRec: own.insightsRec, insightsLoad: own.insightsLoad });
+    await repo.updateProfile(p.id, { heroTheme: own.heroTheme, heroThemeDark: dark, heroPattern: own.heroPattern, insightsRec: own.insightsRec, insightsLoad: own.insightsLoad });
   }
 }
 

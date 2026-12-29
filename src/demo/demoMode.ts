@@ -3,7 +3,7 @@
 // siirtymällä (seedDemo). Synkronointi, varmuuskopiointi ja PC:n ilmoitukset eivät ole esimerkissä käytössä.
 
 import Dexie from 'dexie';
-import type { HeroTheme, Settings } from '../domain/types';
+import type { HeroPattern, HeroTheme, Settings } from '../domain/types';
 
 export const DEMO_DB_NAME = 'liikkumisseuranta-esimerkki';
 const FLAG = 'demoMode';
@@ -20,6 +20,7 @@ export interface DemoOwnSettings {
   settings: Pick<Settings, 'vigorousDayMin' | 'vigorousDayRule' | 'vigorousDayByAge' | 'primaryView'>;
   heroTheme?: HeroTheme;
   heroThemeDark?: HeroTheme;
+  heroPattern?: HeroPattern;
   insightsRec?: boolean;
   insightsLoad?: boolean;
 }
@@ -45,6 +46,7 @@ async function captureOwn(): Promise<void> {
     settings: { vigorousDayMin: s.vigorousDayMin, vigorousDayRule: s.vigorousDayRule, vigorousDayByAge: s.vigorousDayByAge, primaryView: s.primaryView },
     heroTheme: p?.heroTheme,
     heroThemeDark: p?.heroThemeDark,
+    heroPattern: p?.heroPattern,
     insightsRec: p?.insightsRec,
     insightsLoad: p?.insightsLoad,
   };
