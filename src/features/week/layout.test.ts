@@ -1,7 +1,7 @@
 // Poistetun Yksinkertainen-näkymän siirto korttiasetteluun (1.12.2026).
 
 import { describe, expect, it } from 'vitest';
-import { mergedLayout } from '../../ui/cardLayout';
+import { mergedLayout, parseLayout } from '../../ui/cardLayout';
 import { simpleViewLayout, WEEK_CARDS, WEEK_DEFAULT_LAYOUT } from './layout';
 
 const ALL = WEEK_CARDS.map((c) => c.id);
@@ -21,6 +21,20 @@ describe('yksinkertaisen näkymän siirto', () => {
     expect(legacy.order).toEqual(ALL);
     expect(legacy.side).toEqual(WEEK_CARDS.filter((c) => c.side).map((c) => c.id));
     expect(ALL.filter((id) => !legacy.hidden.includes(id))).toEqual(['hero', 'days']);
+  });
+});
+
+describe('Päivä kerrallaan -kortti (30.12.2026)', () => {
+  it('on oletuksena piilossa ja sivupalstan ylimpänä', () => {
+    expect(WEEK_DEFAULT_LAYOUT.hidden).toContain('oneDay');
+    expect(WEEK_DEFAULT_LAYOUT.order.filter((id) => WEEK_DEFAULT_LAYOUT.side.includes(id))[0]).toBe('oneDay');
+  });
+
+  it('tulee tallennettuun asetteluun piilotettuna ja ensimmäiseksi; muut valinnat säilyvät', () => {
+    const order = ALL.filter((id) => id !== 'oneDay').reverse();
+    const stored = JSON.stringify({ order, hidden: ['recent'], side: ['hours'] });
+    const l = parseLayout(stored, WEEK_CARDS, WEEK_DEFAULT_LAYOUT);
+    expect(l).toEqual({ order: ['oneDay', ...order], hidden: ['recent', 'oneDay'], side: ['hours', 'oneDay'] });
   });
 });
 

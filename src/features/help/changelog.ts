@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.256',
+    date: '30.12.2026',
+    uutta: [
+      'PC:n Viikko-näkymään voi lisätä kortin Päivä kerrallaan: viikon päivät ovat yhtenä rivinä ja valittu päivä sen alla, joten esimerkiksi lauantain voi kuitata vierittämättä. Kortti otetaan käyttöön Muokkaa näkymää -painikkeesta.',
+    ],
+  },
+  {
     version: '1.1.255',
     date: '29.12.2026',
     parannukset: [

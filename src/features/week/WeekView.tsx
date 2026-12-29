@@ -46,6 +46,7 @@ import { useMediaQuery } from '../../ui/cardLayout';
 import { EditLayoutSheet } from '../../ui/EditLayoutSheet';
 import { isEstimateConfirmation } from '../../domain/hours';
 import { useWeekLayout, type WeekCardId } from './layout';
+import { openingDay } from './oneDay';
 import { HoursCard, HoursDetailCard } from './HoursCard';
 import { GettingStarted } from './GettingStarted';
 import { LastWeekCard } from './LastWeekCard';
@@ -307,6 +308,7 @@ export function WeekView({
   // Kortit, jotka eivät koske profiilin suositusryhmää (näkymän muokkauksessa himmennettyinä syineen).
   const group = report?.group.group;
   const unavailable: Partial<Record<WeekCardId, string>> = {
+    ...(isLg ? {} : { oneDay: 'Vain PC:llä: puhelimella päivät näkyvät jo päivä kerrallaan' }),
     ...(group === 'early_years' ? { rhythm: 'Ei käytössä: alle kouluikäisen suositus on päivittäinen (3 h, josta 1 h vauhdikasta), ei rasittavia eikä vahvistavia päiviä' } : {}),
   };
   const cardIds: WeekCardId[] = layoutApi.visible.filter((id) => !unavailable[id]);
@@ -355,11 +357,20 @@ export function WeekView({
   const info = report?.group;
   const go = (weeks: number) => setWeekStart((w) => addDays(w, weeks * 7));
   // + lisää kerran näkyvissä valitulle päivälle (24.12.2026): puhelimella päivänauhasta, kuukaudessa kalenterista.
-  // PC:n viikossa ei ole valittua päivää, joten tänään.
+  // PC:n viikossa valittu päivä on vain Päivä kerrallaan -kortissa; muuten tänään.
   const monthDay = useRef<ISODate | undefined>(undefined);
   const onMonthDay = useCallback((d: ISODate | undefined) => void (monthDay.current = d), []);
   const plusDay = useRef<() => ISODate | undefined>(() => undefined);
-  plusDay.current = () => (monthMode ? monthDay.current : isLg ? undefined : day);
+  const canFamilyWeek = isLg && (allProfiles?.length ?? 0) > 1;
+  const familyWeek = canFamilyWeek && weekFamilyPref;
+  // Päivä kerrallaan -kortti (30.12.2026): valittu päivä, muulla viikolla avautuva päivä. Avautuva päivä lasketaan
+  // viikkoa kohti kerran, jottei kortti hyppää toiseen päivään, kun sen viimeinen kerta kuitataan.
+  const oneDayOn = isLg && !monthMode && !familyWeek && cardIds.includes('oneDay');
+  const opening = useRef<{ key: string; day: ISODate } | null>(null);
+  const openingKey = `${profile?.id}|${weekStart}|${today}`;
+  if (unconfirmed && opening.current?.key !== openingKey) opening.current = { key: openingKey, day: openingDay(dates, today, new Set(unconfirmed.map((p) => p.date))) };
+  const cardDay = dates.includes(selDay) ? selDay : opening.current?.key === openingKey ? opening.current.day : openingDay(dates, today, new Set());
+  plusDay.current = () => (monthMode ? monthDay.current : isLg ? (oneDayOn ? cardDay : undefined) : day);
   // Pikanäppäimet, komentovalikko ja tehtäväpalkin pikakuvakkeet (SPEC 16).
   useEffect(
     () =>
@@ -511,8 +522,6 @@ export function WeekView({
     </div>
   );
 
-  const canFamilyWeek = isLg && (allProfiles?.length ?? 0) > 1;
-  const familyWeek = canFamilyWeek && weekFamilyPref;
   // Perheen viikon rivi: valitun profiilin rivi avautuu kuten päivälistassa, toisen profiilin rivi vaihtaa profiilin.
   const openFamilyItem = (pid: string | undefined, i: MonthItem) => {
     if (pid && pid !== profile?.id) return onSelectProfile?.(pid);
@@ -526,6 +535,44 @@ export function WeekView({
     const p = (plans ?? []).find((x) => x.id === i.key);
     if (p) openPlan(p);
   };
+
+  /** Päivän rivi: viikon lista, puhelimen valittu päivä ja PC:n Päivä kerrallaan -kortti. */
+  const dayRow = (d: ISODate, i: number, index: number) => profile && (
+    <DayRow
+      key={d}
+      index={index}
+      date={d}
+      isToday={d === today}
+      isFuture={d > today}
+      totals={report?.allDays[i]}
+      hours={report?.hours.days[i]}
+      sessions={(sessions ?? []).filter((s) => s.date === d)}
+      plans={(plans ?? []).filter((p) => p.date === d && p.status !== 'done')}
+      plannedById={plannedById}
+      fixtures={fixtureByPlan}
+      footballDetails={footballDetails}
+      teamName={teamName}
+      onFootball={footballOn ? setFootball : () => undefined}
+      onPlanOpen={openPlan}
+      onPlanSkip={skipPlan}
+      onPlanConfirm={(p) => void planActions.confirm(p)}
+      types={typeMap}
+      flag={flagByDate.get(d)}
+      dayName={names.get(d)}
+      sleep={sleepFor(d)}
+      barTarget={DAY_BAR_TARGET[info?.group ?? 'school_age']}
+      earlyYears={info?.group === 'early_years'}
+      schoolAge={info?.group === 'school_age'}
+      onOpenMenu={() => setDayMenu(d)}
+      onAdd={() => setQuickAdd({ date: d })}
+      onPlan={() => setQuickAdd({ date: d })}
+      onEdit={setEditing}
+      onEstimate={() => setEstimateDay(d)}
+      onEstimateConfirm={(cats) => void confirmEstimates(d, cats)}
+      notes={notesOn(d)}
+      onNoteOpen={openNote}
+    />
+  );
 
   const dayList = profile && (
     <section className="scroll-mt-6 space-y-3" aria-labelledby="days-title">
@@ -627,42 +674,7 @@ export function WeekView({
         </div>
       ) : (
       <ol className={`space-y-2.5 @min-[68rem]:grid @min-[68rem]:grid-cols-2 @min-[68rem]:gap-3 @min-[68rem]:space-y-0 ${wideDays ? 'lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0' : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} aria-label="Viikon päivät">
-        {dates.map((d, i) => (
-          <DayRow
-            key={d}
-            index={i}
-            date={d}
-            isToday={d === today}
-            isFuture={d > today}
-            totals={report?.allDays[i]}
-            hours={report?.hours.days[i]}
-            sessions={(sessions ?? []).filter((s) => s.date === d)}
-            plans={(plans ?? []).filter((p) => p.date === d && p.status !== 'done')}
-            plannedById={plannedById}
-            fixtures={fixtureByPlan}
-            footballDetails={footballDetails}
-            teamName={teamName}
-            onFootball={footballOn ? setFootball : () => undefined}
-            onPlanOpen={openPlan}
-            onPlanSkip={skipPlan}
-            onPlanConfirm={(p) => void planActions.confirm(p)}
-            types={typeMap}
-            flag={flagByDate.get(d)}
-            dayName={names.get(d)}
-            sleep={sleepFor(d)}
-            barTarget={DAY_BAR_TARGET[info?.group ?? 'school_age']}
-            earlyYears={info?.group === 'early_years'}
-            schoolAge={info?.group === 'school_age'}
-            onOpenMenu={() => setDayMenu(d)}
-            onAdd={() => setQuickAdd({ date: d })}
-            onPlan={() => setQuickAdd({ date: d })}
-            onEdit={setEditing}
-            onEstimate={() => setEstimateDay(d)}
-            onEstimateConfirm={(cats) => void confirmEstimates(d, cats)}
-            notes={notesOn(d)}
-            onNoteOpen={openNote}
-          />
-        ))}
+        {dates.map((d, i) => dayRow(d, i, i))}
       </ol>
       )}
       {familyWeek ? (
@@ -697,12 +709,14 @@ export function WeekView({
       today={today}
       selected={day}
       onSelect={setSelDay}
-      week={wk.week}
-      start={period.start}
-      end={period.end}
-      onPrev={() => go(-1)}
-      onNext={() => go(1)}
+      nav={{ week: wk.week, start: period.start, end: period.end, onPrev: () => go(-1), onNext: () => go(1) }}
     />
+  );
+  const oneDayCard = profile && (
+    <section className="space-y-2.5" aria-label="Päivä kerrallaan">
+      <DayStrip days={stripDays} today={today} selected={cardDay} onSelect={setSelDay} />
+      <ol aria-label="Valittu päivä">{dayRow(cardDay, dates.indexOf(cardDay), 0)}</ol>
+    </section>
   );
   // Unipalkki sivupalstaan PC:llä (1.1.214), kun sivupalsta on käytössä.
   const sleepSide = !!profile?.sleep && isLg && isCurrent && !monthMode && !familyWeek && sideIds.length > 0;
@@ -713,40 +727,7 @@ export function WeekView({
   const dayCard = profile && di >= 0 && (
     <div className="space-y-1.5">
       <ol aria-label="Valittu päivä" onTouchStart={onDayTouchStart} onTouchEnd={onDayTouchEnd}>
-        <DayRow
-          key={day}
-          index={0}
-          date={day}
-          isToday={day === today}
-          isFuture={day > today}
-          totals={report?.allDays[di]}
-          hours={report?.hours.days[di]}
-          sessions={(sessions ?? []).filter((s) => s.date === day)}
-          plans={(plans ?? []).filter((p) => p.date === day && p.status !== 'done')}
-          plannedById={plannedById}
-          fixtures={fixtureByPlan}
-          footballDetails={footballDetails}
-          teamName={teamName}
-          onFootball={footballOn ? setFootball : () => undefined}
-          onPlanOpen={openPlan}
-          onPlanSkip={skipPlan}
-          onPlanConfirm={(p) => void planActions.confirm(p)}
-          types={typeMap}
-          flag={flagByDate.get(day)}
-          dayName={names.get(day)}
-          sleep={sleepFor(day)}
-          barTarget={DAY_BAR_TARGET[info?.group ?? 'school_age']}
-          earlyYears={info?.group === 'early_years'}
-          schoolAge={info?.group === 'school_age'}
-          onOpenMenu={() => setDayMenu(day)}
-          onAdd={() => setQuickAdd({ date: day })}
-          onPlan={() => setQuickAdd({ date: day })}
-          onEdit={setEditing}
-          onEstimate={() => setEstimateDay(day)}
-          onEstimateConfirm={(cats) => void confirmEstimates(day, cats)}
-          notes={notesOn(day)}
-          onNoteOpen={openNote}
-        />
+        {dayRow(day, di, 0)}
       </ol>
       {gestureHint.show && (
       <p className="text-center text-xs text-slate-500">Pyyhkäise vaihtaaksesi päivää. Suunnitelman kuittaat tehdyksi pyyhkäisemällä sitä oikealle. Pitkä painallus päivään: poissaolo, esim. sairaus tai matka{profile?.sleep ? ', sekä uni' : ''}.{' '}
@@ -826,6 +807,8 @@ export function WeekView({
         const mainIds = cardIds.filter((id) => !sideIds.includes(id));
         const card = (id: WeekCardId) => {
           switch (id) {
+            case 'oneDay':
+              return oneDayCard;
             case 'hero':
               return <WeekHero report={report} profile={profile} isCurrentWeek={isCurrent} />;
             case 'daily':

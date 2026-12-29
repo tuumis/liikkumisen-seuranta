@@ -78,7 +78,16 @@ function defaults<Id extends string>(cards: CardDef<Id>[], hidden: Id[]): CardLa
 function read<Id extends string>(key: string, cards: CardDef<Id>[], hidden: Id[], preset?: CardLayout<Id>): CardLayout<Id> {
   const def = preset ?? defaults(cards, hidden);
   try {
-    const v = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<CardLayout<Id>> | null;
+    return parseLayout(localStorage.getItem(key), cards, def);
+  } catch {
+    return def;
+  }
+}
+
+/** Tallennettu asettelu (JSON) nykyisille korteille; puuttuva tai rikkinäinen = oletus. */
+export function parseLayout<Id extends string>(stored: string | null, cards: CardDef<Id>[], def: CardLayout<Id>): CardLayout<Id> {
+  try {
+    const v = JSON.parse(stored ?? 'null') as Partial<CardLayout<Id>> | null;
     if (!v || !Array.isArray(v.order)) return def;
     const known = new Set(cards.map((c) => c.id));
     const order = v.order.filter((id) => known.has(id));

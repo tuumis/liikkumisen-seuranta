@@ -3,9 +3,11 @@
 import { mergeStoredCard, useCardLayout, type CardDef, type CardLayout } from '../../ui/cardLayout';
 import { legacyDefaults } from '../../ui/theme';
 
-export type WeekCardId = 'hero' | 'daily' | 'rhythm' | 'hours' | 'hoursDetail' | 'upcoming' | 'days' | 'recent' | 'details';
+export type WeekCardId = 'oneDay' | 'hero' | 'daily' | 'rhythm' | 'hours' | 'hoursDetail' | 'upcoming' | 'days' | 'recent' | 'details';
 
 export const WEEK_CARDS: CardDef<WeekCardId>[] = [
+  // Valinnainen (30.12.2026), ensimmäisenä, jotta se tulee myös vanhoissa asetteluissa sivupalstan ylimmäksi.
+  { id: 'oneDay', title: 'Päivä kerrallaan', text: 'Viikon päivät yhtenä rivinä ja valittu päivä sen alla: kuittaa ja lisää kertoja ilman vierittämistä', side: true },
   { id: 'hero', title: 'Viikon tilanne', text: 'Reipas ja rasittava liikunta, kokonaismäärä ja viikon päivät tiiviisti' },
   { id: 'daily', title: 'Päivittäinen kaavio', text: 'Liikunta päivittäin pylväinä' },
   { id: 'rhythm', title: 'Viikon rytmi', text: 'Rasittavat sekä lihaksia ja luustoa vahvistavat päivät' },
@@ -23,9 +25,9 @@ export const WEEK_CARDS: CardDef<WeekCardId>[] = [
  * Jo käytössä olevat laitteet pitävät vanhan oletuksen (legacyDefaults).
  */
 export const WEEK_DEFAULT_LAYOUT: CardLayout<WeekCardId> = {
-  order: ['hero', 'days', 'hours', 'daily', 'rhythm', 'hoursDetail', 'upcoming', 'recent', 'details'],
-  hidden: ['rhythm', 'upcoming', 'recent', 'details'],
-  side: ['hours', 'daily', 'rhythm', 'hoursDetail', 'upcoming', 'recent', 'details'],
+  order: ['oneDay', 'hero', 'days', 'hours', 'daily', 'rhythm', 'hoursDetail', 'upcoming', 'recent', 'details'],
+  hidden: ['oneDay', 'rhythm', 'upcoming', 'recent', 'details'],
+  side: ['oneDay', 'hours', 'daily', 'rhythm', 'hoursDetail', 'upcoming', 'recent', 'details'],
 };
 
 /**
@@ -60,4 +62,4 @@ migrateSimpleView();
 // 1.1.219: Liikuntaa viikossa -mittari yhdistettiin Viikon liikuntatunteihin.
 mergeStoredCard('weekLayout', 'gauge', 'hours');
 
-export const useWeekLayout = () => useCardLayout('weekLayout', WEEK_CARDS, ['hoursDetail'], legacyDefaults() ? undefined : WEEK_DEFAULT_LAYOUT);
+export const useWeekLayout = () => useCardLayout('weekLayout', WEEK_CARDS, ['oneDay', 'hoursDetail'], legacyDefaults() ? undefined : WEEK_DEFAULT_LAYOUT);
