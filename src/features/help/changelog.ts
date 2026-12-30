@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.259',
+    date: '30.12.2026',
+    parannukset: ['Päivän Suositus-merkki on nyt pelkkä ✓, joten päivän otsikkorivi on väljempi. Selitys avautuu napauttamalla merkkiä.'],
+  },
+  {
     version: '1.1.258',
     date: '30.12.2026',
     parannukset: ['Liikuntapuistolla on uusi kuva: liukumäki. Sen tunnistaa myös pienenä, ja se vaihtuu kaikkiin kuvatyyleihin.'],

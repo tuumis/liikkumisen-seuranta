@@ -18,7 +18,7 @@ export function HowTip({ children, label = 'Miten lasketaan?', align = 'right' }
   );
 }
 
-export function InfoTip({ children, tip, className = '', align = 'right' }: { children: ReactNode; tip: ReactNode; className?: string; align?: 'left' | 'right' }) {
+export function InfoTip({ children, tip, className = '', align = 'right', skip }: { children: ReactNode; tip: ReactNode; className?: string; align?: 'left' | 'right'; /** true = tämä napautus ei avaa selitettä (esim. pitkä painallus avasi jo valikon). */ skip?: () => boolean }) {
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
@@ -80,7 +80,7 @@ export function InfoTip({ children, tip, className = '', align = 'right' }: { ch
         aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
-          setOpen((o) => !o);
+          if (!skip?.()) setOpen((o) => !o);
         }}
       >
         {children}

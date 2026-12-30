@@ -38,6 +38,27 @@ import { earlyYearsDay } from '../../domain/aggregate';
 import { DAY_TARGET, dayGoalMet } from '../../domain/dayTarget';
 import type { DayName } from '../../domain/holidays';
 
+/** Päivän suositus täyttyi: sama merkki kuin päivänauhassa, selitys napautuksella tai hiirellä (30.12.2026). */
+function GoalMark({ text, skip }: { text: string; skip: () => boolean }) {
+  return (
+    <InfoTip
+      align="left"
+      skip={skip}
+      tip={
+        <>
+          <strong className="mb-1 block text-sm">Päivän suositus täyttyi</strong>
+          Päivässä on {text}. Mukana ovat kirjatut kerrat ja arkiliikunnan arvio.
+        </>
+      }
+    >
+      <span className="flex size-5 items-center justify-center rounded-full bg-green-700 text-white">
+        <IconCheck size="0.75rem" strokeWidth={3.2} />
+      </span>
+      <span className="sr-only">Suositus täyttyi</span>
+    </InfoTip>
+  );
+}
+
 /** Päivän uni riville (15.12.2026). */
 export interface DaySleep {
   /** Lyhyt muoto merkkiin (12 h 50). */
@@ -173,37 +194,28 @@ export function DayRow({
     >
       {/* Otsikkorivi on joka kortissa samanlainen (19.11.2026): päivä, nimi ja merkit, oikealla + ja ⋯.
           Päivän luvut ovat kortin alalaidan tietorivillä. */}
-      <div {...press.handlers} className="no-callout grid select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 pb-1.5 pt-3">
+      <div {...press.handlers} className="no-callout grid select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 px-4 pb-1.5 pt-3 sm:gap-x-3">
         <div className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-2xl leading-none ${isToday ? 'bg-green-700 text-white shadow-[0_6px_14px_-6px_rgb(var(--accent-rgb)/0.7)]' : isFuture ? 'bg-[var(--surface-sunk)] text-slate-500' : 'bg-[var(--surface-sunk)] text-slate-800'}`}>
           <span className="text-2xs font-bold uppercase tracking-wider opacity-80">{weekday}</span>
           <span className="stat text-lg font-semibold">{dayNo}</span>
         </div>
         {/* Päivän nimi näkyy aina kokonaan (17.11.2026); merkki nimen vieressä, kapealla näytöllä tarvittaessa alla. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:gap-x-2">
           <div className={`whitespace-nowrap text-sm font-bold ${isToday ? 'text-green-800' : isFuture ? 'text-slate-500' : 'text-slate-900'}`}>
             {isToday ? 'Tänään' : weekdayName}
             {isToday && <span className="sr-only"> ({dayLabel(date)})</span>}
           </div>
           {flag && <span className="whitespace-nowrap inline-block rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">{FLAG_LABEL[flag.reason]}</span>}
-          {earlyYears && totals && !isFuture && !flag && earlyYearsDay(totals).met && (
-            <span className="whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-green-700 px-2 py-0.5 text-xs font-bold text-white" title="Päiväsuositus täyttyi: vähintään 3 h liikkumista, josta 1 h vauhdikasta">
-              <IconCheck size="0.75rem" strokeWidth={3} /> Suositus
-            </span>
-          )}
+          {earlyYears && totals && !isFuture && !flag && earlyYearsDay(totals).met && <GoalMark text="vähintään 3 h liikkumista, josta 1 h vauhdikasta" skip={press.consumed} />}
           {schoolAge && totals && !isFuture && !flag && dayGoalMet('school_age', totals) && (
-            <span
-              className="whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-green-700 px-2 py-0.5 text-xs font-bold text-white"
-              title={`Päivän suositus täyttyi: vähintään ${DAY_TARGET.school_age} min reipasta ja rasittavaa (kirjatut kerrat ja arkiliikunnan arvio)`}
-            >
-              <IconCheck size="0.75rem" strokeWidth={3} /> Suositus
-            </span>
+            <GoalMark text={`vähintään ${DAY_TARGET.school_age} min reipasta ja rasittavaa liikuntaa`} skip={press.consumed} />
           )}
           {dayName && (!flag || dayName.pub) && (
             <span className="inline-block max-w-full truncate rounded-full bg-[var(--surface-sunk)] px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200" title={`${dayName.label}: arkiliikunta viikonlopun arvoilla`}>
               {dayName.label}
             </span>
           )}
-          {/* Uni viimeisenä: kapealla näytöllä se rivittyy alle, ja Suositus-merkki pysyy päivän nimen vieressä. */}
+          {/* Uni viimeisenä: kapealla näytöllä se rivittyy alle, ja suosituksen merkki pysyy päivän nimen vieressä. */}
           {sleep && (
             <button
               type="button"
