@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { formatHours, hoursBand } from '../../domain/hours';
 import { DEFAULT_SETTINGS, RECOMMENDATIONS } from '../../domain/recommendations';
 import type { PeriodReport } from '../../domain/report';
-import type { DualMeasure, Measure, Profile, Settings } from '../../domain/types';
+import type { ActivityType, DualMeasure, Measure, PlannedSession, Profile, Settings, UUID } from '../../domain/types';
 import { repo } from '../../db/repositories';
 import { groupLabel } from '../../ui/labels';
 import { aboutMinutes, num1, statusShort, targetLine } from '../../ui/statusText';
@@ -16,6 +16,7 @@ import { GoalCard } from '../analysis/GoalCard';
 import { Term, type TermId } from '../../ui/glossary';
 import { Collapse, CollapseToggle, useCollapsible } from '../../ui/Collapse';
 import { Sparks, useCelebrateOnce, useMetStreak } from './celebrate';
+import { NextUp } from './NextUp';
 import { HeroThemePicker, heroThemeProps } from './HeroThemePicker';
 import { useIsDark } from '../../ui/theme';
 
@@ -120,7 +121,19 @@ const PILL = {
 } as const;
 
 /** Etusivun pääkortti: metsänvihreä pinta, animoitu rengas ja tunnusluvut. */
-export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodReport; profile: Profile; isCurrentWeek: boolean }) {
+export function WeekHero({
+  report,
+  profile,
+  isCurrentWeek,
+  types,
+  onOpenPlan,
+}: {
+  report: PeriodReport;
+  profile: Profile;
+  isCurrentWeek: boolean;
+  types: Map<UUID, ActivityType>;
+  onOpenPlan: (p: PlannedSession) => void;
+}) {
   const settings = useLiveQuery(() => repo.getSettings(), []) ?? DEFAULT_SETTINGS;
   const { main, tiles } = weekModel(report, settings);
   const ev = report.evaluation;
@@ -132,6 +145,16 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
   const streak = useMetStreak(profile, report.period.start, met);
   const party = useCelebrateOnce(profile.id, report.period.start, met && isCurrentWeek);
   const theme = heroThemeProps(profile, useIsDark());
+  // Tilan merkki: kapealla kortin yläkulmassa, leveällä tavoitteen vieressä, jolloin yläkulmassa on Seuraavaksi (31.12.2026).
+  const pill = (cls: string) =>
+    main &&
+    ev.evaluable && (
+      <span className={`anim-pop shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${PILL[main.m.status]} ${cls}`} style={{ animationDelay: '0.9s' }}>
+        {statusShort(main.m, inProgress)}
+        {met && streak >= 2 && <span className="font-semibold opacity-80"> · {streak} vk putkeen</span>}
+      </span>
+    );
+  const nextUp = isCurrentWeek && <NextUp profile={profile} types={types} onOpen={onOpenPlan} />;
 
   return (
     <section
@@ -148,18 +171,16 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
           <div className="text-2xs font-semibold uppercase tracking-[0.16em] text-[var(--hero-ink-soft)]">
             {isCurrentWeek ? 'Tämä viikko' : 'Viikon tilanne'} · {groupLabel(report.group.group, report.group.over64)}
           </div>
-          {main && ev.evaluable && (
-            <span className={`anim-pop shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${PILL[main.m.status]}`} style={{ animationDelay: '0.9s' }}>
-              {statusShort(main.m, inProgress)}
-              {met && streak >= 2 && <span className="font-semibold opacity-80"> · {streak} vk putkeen</span>}
-            </span>
-          )}
+          {pill('@xl:hidden')}
         </div>
 
         {!ev.evaluable || !main ? (
-          <div className="py-4">
-            <p className="font-display text-2xl font-semibold leading-snug">{weekPlanText(report, inProgress).title}</p>
-            <p className="mt-1 max-w-md text-sm text-[var(--hero-ink-soft)]">{weekPlanText(report, inProgress).sub}</p>
+          <div className="flex items-center justify-between gap-6 py-4">
+            <div className="min-w-0">
+              <p className="font-display text-2xl font-semibold leading-snug">{weekPlanText(report, inProgress).title}</p>
+              <p className="mt-1 max-w-md text-sm text-[var(--hero-ink-soft)]">{weekPlanText(report, inProgress).sub}</p>
+            </div>
+            {nextUp}
           </div>
         ) : (
           <div className={`mt-4 flex flex-col gap-5 @xl:flex-row @xl:items-center @xl:gap-7 ${ev.quality.lowData ? 'opacity-80' : ''}`}>
@@ -187,11 +208,17 @@ export function WeekHero({ report, profile, isCurrentWeek }: { report: PeriodRep
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="hidden @xl:block">
-                <div className="font-display text-xl font-semibold leading-snug lg:text-2xl">{main.label}</div>
-                <div className="mt-1 text-sm text-[var(--hero-ink-soft)]">{targetLine(main.m, main.target, main.shortfall, inProgress)}</div>
+              <div className="hidden items-center justify-between gap-6 @xl:flex">
+                <div className="min-w-0">
+                  <div className="font-display text-xl font-semibold leading-snug lg:text-2xl">{main.label}</div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    {pill('')}
+                    <span className="text-sm text-[var(--hero-ink-soft)]">{targetLine(main.m, main.target, main.shortfall, inProgress)}</span>
+                  </div>
+                </div>
+                {nextUp}
               </div>
-              <dl className="grid grid-cols-3 gap-2 @xl:mt-5 @xl:gap-3">
+              <dl className="grid grid-cols-3 gap-2 @xl:mt-4 @xl:gap-3">
                 {tiles.map((t, i) => (
                   <div key={t.label} className="hero-glass anim-rise rounded-2xl px-3 py-2.5" style={{ ['--i' as string]: i + 2 }}>
                     <dt className="min-h-[2lh] text-2xs font-bold uppercase leading-tight tracking-wide text-[var(--hero-ink-soft)] @xl:min-h-0">

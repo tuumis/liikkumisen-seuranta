@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameRow } from './football';
-import { countdownOf, daysUntilLabel, endMin, fixtureTitle, kickoffMin, nextFixtures, recentForm, splitMs, type UpcomingEntry } from './nextGames';
+import { countdownOf, daysUntilLabel, endMin, fixtureTitle, kickoffMin, nextFixtures, nextTimed, recentForm, splitMs, type UpcomingEntry } from './nextGames';
 import { previewCard } from './previewCard';
 import type { Fixture, PlannedSession } from './types';
 
@@ -39,6 +39,24 @@ describe('kausikortin seuraavat pelit', () => {
     expect(countdownOf(g, new Date(2026, 10, 28, 14, 30))).toEqual({ state: 'live' });
     expect(countdownOf(g, new Date(2026, 10, 28, 15, 0))).toEqual({ state: 'ended' });
     expect(countdownOf(e({ date: '2026-11-30' }), new Date(2026, 10, 27, 23, 0))).toEqual({ state: 'day', days: 3 });
+  });
+  it('seuraava kellonajallinen kerta: lähin tuleva, käynnissä oleva, päättynyt ja kellonajaton ohitetaan', () => {
+    const swim = (p: Partial<PlannedSession>) => e({ activityTypeId: 't:swim', durationMin: 45, ...p });
+    const list = [
+      swim({ id: 'ohi', date: '2026-11-28', startTime: '09:00' }),
+      swim({ id: 'ei-aikaa', date: '2026-11-28' }),
+      swim({ id: 'uinti', date: '2026-11-28', startTime: '17:30' }),
+      e({ id: 'peli', date: '2026-11-30', startTime: '10:15' }),
+    ];
+    const at = (d: number, h: number, m: number) => nextTimed(list, new Date(2026, 10, d, h, m, 30));
+    expect(at(28, 13, 48)).toMatchObject({ entry: { plan: { id: 'uinti' } }, at: '17:30', live: false, days: 0, hours: 3, minutes: 42 });
+    // Muun lajin kerta on käynnissä koko kestonsa (ei pelin lämmittelyvähennystä).
+    expect(at(28, 9, 44)).toMatchObject({ entry: { plan: { id: 'ohi' } }, live: true });
+    expect(at(28, 9, 45)).toMatchObject({ entry: { plan: { id: 'uinti' } }, live: false });
+    expect(at(28, 17, 30)).toMatchObject({ entry: { plan: { id: 'uinti' } }, live: true });
+    expect(at(28, 18, 15)).toMatchObject({ entry: { plan: { id: 'peli' } }, days: 1, hours: 16, minutes: 0 });
+    expect(at(30, 23, 0)).toBeUndefined();
+    expect(nextTimed([swim({ date: '2026-11-28', startTime: '17:30', status: 'done' })], new Date(2026, 10, 28, 8, 0))).toBeUndefined();
   });
   it('osat ja päiväteksti', () => {
     expect(splitMs((26 * 3600 + 4 * 60 + 5) * 1000 + 999)).toEqual({ days: 1, hours: 2, minutes: 4, seconds: 5 });

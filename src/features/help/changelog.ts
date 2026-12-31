@@ -15,6 +15,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.263',
+    date: '31.12.2026',
+    uutta: ['Viikon pääkortissa (PC) näkyy seuraava kerta ja aika sen alkuun, lajista riippumatta. Napautus avaa kerran tiedot.'],
+    parannukset: ['Viikon tilan merkki (esimerkiksi Tahdissa) on PC:llä tavoitteen vieressä.', 'Etusivun viikkokuvat ja asennuksen kuva vastaavat uutta pääkorttia.'],
+  },
+  {
     version: '1.1.262',
     date: '31.12.2026',
     parannukset: [

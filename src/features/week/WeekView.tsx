@@ -810,7 +810,7 @@ export function WeekView({
             case 'oneDay':
               return oneDayCard;
             case 'hero':
-              return <WeekHero report={report} profile={profile} isCurrentWeek={isCurrent} />;
+              return <WeekHero report={report} profile={profile} isCurrentWeek={isCurrent} types={typeMap} onOpenPlan={openPlan} />;
             case 'daily':
               return <DailyChart report={report} today={today} target={DAY_BAR_TARGET[info?.group ?? 'school_age']} title={chartTitle} />;
             case 'rhythm':

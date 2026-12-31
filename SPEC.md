@@ -2466,3 +2466,9 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Etusivun PC-kuvat, joissa sivupalkki näkyy, ja `screenshot-wide.png` kuvattu uudelleen.
   - Matala ikkuna (`useFit`): palkki mitataan, ja se tiivistyy portaittain (data-t1, data-t2: nimet, logo ja välit pois). Jos sekään ei riitä, palkki vierii (data-t3). Koskee sekä kavennettua että leveää palkkia.
   - Asennettu PC-sovellus: ikkunan yläpalkin tausta ja sumennus alkavat vasta sivupalkin oikealta puolelta (`.titlebar::after`), joten palkin reunaviiva ei katkea.
+- **31.12.2026 (1.1.263): Seuraavaksi-kello Viikon pääkorttiin.** Käyttäjän havainto: PC:n pääkortista puuttuu jotain, ja oikealla on tyhjää; toive kellosta. Kortin tiivistys on hylätty aiemmin, joten korkeus pidetään lähes ennallaan.
+  - `NextUp` (features/week) + `nextTimed` (domain/nextGames, testi): lähin avoin kerta, jolla on kellonaika, kaikista lajeista 14 päivän ajalta. Pelin ja turnauksen alku ja loppu kuten kausikortissa, muilla loppu = alku + kesto. Käynnissä oleva näkyy loppuunsa asti ("Käynnissä"), päättynyt ja kuittaamaton ohitetaan.
+  - Aika minuutin tarkkuudella ilman sekunteja; yli vuorokausi päivinä ja tunteina. Otsikko, lähtö kotoa, laji ja kesto. Napautus avaa kerran samaan paneeliin kuin Tulevat kerrat.
+  - Vain kuluvalla viikolla. Leveys kortin mukaan: alle 47rem piilossa (puhelin ennallaan), 47–58rem tiivis (aika ja nimi päällekkäin), siitä ylöspäin rinnakkain.
+  - Etusivun kuvat pc-week ja pc-insights sekä `screenshot-wide.png` kuvataan nyt 1440 px leveästä ikkunasta kavennetulla sivupalkilla, jotta kello mahtuu mukaan (kuvatiedostojen koko ennallaan).
+  - Tilan merkki on leveällä kortilla tavoitteen vieressä, kapealla edelleen yläkulmassa.

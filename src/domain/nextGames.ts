@@ -1,6 +1,7 @@
 // Jalkapallon kausikortin seuraavat pelit (27.11.2026): kolme seuraavaa kalenterin peliä, juokseva laskuri
 // ensimmäisen alkuun ja viimeisten pelien tulokset. Puhdas laskenta; näyttö features/games/FootballHero.
 
+import { fromMinutes } from './clock';
 import { diffDays, localDateOf, parseISODate } from './dates';
 import type { GameOutcome, GameRow } from './football';
 import { previewCard, type PreviewCard } from './previewCard';
@@ -65,6 +66,38 @@ export function countdownOf(e: UpcomingEntry, now: Date): Countdown {
   if (t < start) return { state: 'until', ms: start - t };
   const end = new Date(year, month - 1, day, 0, endMin(e) ?? k + 60).getTime();
   return t < end ? { state: 'live' } : { state: 'ended' };
+}
+
+const FIXTURE_TYPES = ['t:football_game', 't:football_tournament', 't:football_friendly'];
+
+/** Seuraava kellonajallinen kerta: alkuun jäljellä oleva aika tai live (alkanut, ei vielä päättynyt). */
+export interface NextTimed<T> {
+  entry: T;
+  /** Alkamisaika "HH:mm" (turnauksessa ensimmäisen pelin alku). */
+  at: string;
+  live: boolean;
+  days: number;
+  hours: number;
+  minutes: number;
+}
+
+/**
+ * Viikon pääkortin Seuraavaksi (31.12.2026): lähin avoin kerta, jolla on kellonaika, lajista riippumatta. Käynnissä
+ * oleva kerta näkyy loppuunsa asti; päättynyt ja kuittaamaton ohitetaan. Muilla kuin peleillä loppu = alku + kesto.
+ */
+export function nextTimed<T extends UpcomingEntry>(entries: readonly T[], now: Date): NextTimed<T> | undefined {
+  const today = localDateOf(now);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  for (const entry of nextFixtures(entries, today, Infinity)) {
+    const k = kickoffMin(entry);
+    if (k === undefined) continue;
+    const at = fromMinutes(k);
+    const left = diffDays(today, entry.plan.date) * 1440 + k - nowMin;
+    if (left > 0) return { entry, at, live: false, days: Math.floor(left / 1440), hours: Math.floor((left % 1440) / 60), minutes: left % 60 };
+    const end = FIXTURE_TYPES.includes(entry.plan.activityTypeId) ? endMin(entry)! : k + Math.max(1, entry.plan.durationMin);
+    if (nowMin < end) return { entry, at, live: true, days: 0, hours: 0, minutes: 0 };
+  }
+  return undefined;
 }
 
 /** Aika osiin: päivät, tunnit, minuutit, sekunnit (alaspäin pyöristäen). */

@@ -84,7 +84,7 @@ const STILL = `(() => { const s = document.createElement('style'); s.textContent
 const PREFS = ['theme', 'accent', 'background', 'calendarFamily', 'calendarTrainings', 'calendarMode', 'sidebarMini', 'diaryView', 'artStyle', 'daysView', 'weekMode'];
 
 async function open(width, height, phone, tab, prefs = {}) {
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: phone ? 3 : 2, mobile: phone });
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: phone ? 3 : 2560 / width, mobile: phone });
   await evaluate(`(() => { for (const k of ${JSON.stringify(PREFS)}) localStorage.removeItem(k); const o = ${JSON.stringify(prefs)}; for (const k in o) localStorage.setItem(k, o[k]); localStorage.setItem('tab', '${tab}'); return 1; })()`);
   await send('Page.reload');
   await sleep(4500);
@@ -163,7 +163,8 @@ try {
   // ---------- PC ----------
   if (wants((n) => n.startsWith('pc-') && !COACH.includes(n))) {
   await role('pc');
-  await open(1280, 800, false, 'week');
+  // Leveämpi ikkuna ja kavennettu sivupalkki, jotta pääkortin Seuraavaksi-kello mahtuu mukaan (31.12.2026).
+  await open(1440, 900, false, 'week', { sidebarMini: '1' });
   await shot('pc-week', 'screenshot-wide');
   // Viime viikon kooste ja huomiot avattuna (29.12.2026: PC:llä oletuksena yhtenä rivinä).
   await click(`b.textContent.trim().startsWith('Viime viikon kooste')`);
