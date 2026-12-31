@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.261',
+    date: '31.12.2026',
+    parannukset: ['Jalkapallon Seuraava peli -kortti on selkeämpi: laskurin numerot ovat isommat ja ilman laatikoita, ja painikkeet ovat samanlevyisinä yhdellä rivillä.'],
+  },
+  {
     version: '1.1.260',
     date: '30.12.2026',
     parannukset: ['Etusivun ja asennuksen kuvat vastaavat nykyistä ulkoasua: päivän ✓-merkki ja liikuntapuiston uusi kuva.'],

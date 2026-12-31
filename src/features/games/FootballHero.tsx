@@ -107,22 +107,29 @@ function Countdown({ e, onRecord }: { e: FixtureEntry; onRecord: () => void }) {
   return (
     // PC:llä laskurin koko seuraa Seuraava peli -laatikon leveyttä (cqi, 27.11.2026): leveänä laskuri täyttää tietojen
     // viereisen tilan (tiedoille jätetään noin 11rem), kapeana koko rivin tietojen alla. Toimii kaikilla skaalauksilla.
-    <span role="timer" aria-label={`Alkuun ${p.days} päivää ${p.hours} tuntia ${p.minutes} minuuttia`} className="flex items-start gap-1 @min-[40rem]/fh:gap-[0.2em] @min-[40rem]/fh:@max-[26rem]/nx:text-[length:clamp(24px,calc(100cqi/7.1),44px)] @min-[40rem]/fh:@min-[26rem]/nx:text-[length:clamp(26px,calc((100cqi-12.5rem)/6.9),64px)]">
+    // Numerot ovat yksi kokonaisuus ilman laatikoita, viivat välissä (31.12.2026). --w = leveys em-yksikköinä.
+    <span
+      role="timer"
+      aria-label={`Alkuun ${p.days} päivää ${p.hours} tuntia ${p.minutes} minuuttia`}
+      style={{ ['--w' as string]: p.days > 99 ? 7.4 : 6.7 }}
+      className="flex items-start text-[26px] @min-[40rem]/fh:@max-[26rem]/nx:grid @min-[40rem]/fh:@max-[26rem]/nx:w-full @min-[40rem]/fh:@max-[26rem]/nx:auto-cols-[minmax(min-content,1fr)] @min-[40rem]/fh:@max-[26rem]/nx:grid-flow-col @min-[40rem]/fh:@max-[26rem]/nx:text-[length:clamp(24px,calc(100cqi/var(--w)),46px)] @min-[40rem]/fh:@min-[26rem]/nx:text-[length:clamp(26px,calc((100cqi-12.5rem)/var(--w)),66px)]"
+    >
       {parts.map(([v, unit, cls]) => (
-        <span key={unit} className={`text-center ${cls}`} aria-hidden>
-          <span className="hero-glass stat block min-w-[2.25rem] rounded-xl px-1.5 py-1 text-[20px] font-semibold leading-none tabular-nums @min-[40rem]/fh:min-w-[1.55em] @min-[40rem]/fh:rounded-[0.3em] @min-[40rem]/fh:px-[0.14em] @min-[40rem]/fh:py-[0.14em] @min-[40rem]/fh:text-[length:1em]">
+        <span key={unit} className={`border-l border-[var(--hero-line)] px-[0.22em] text-center first:border-l-0 @min-[40rem]/fh:@min-[26rem]/nx:last:pr-0 @max-[40rem]/fh:first:pl-0 @min-[40rem]/fh:@min-[26rem]/nx:first:pl-0 ${unit === 'min' ? '@max-[40rem]/fh:pr-0' : ''} ${cls}`} aria-hidden>
+          <span className="stat block font-semibold leading-none tabular-nums">
             {unit === 'pv' ? v : String(v).padStart(2, '0')}
           </span>
-          <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-[var(--hero-ink-soft)] @min-[40rem]/fh:mt-[0.14em] @min-[40rem]/fh:text-[length:clamp(10px,0.24em,14px)]">{unit}</span>
+          <span className="mt-1 block text-[11px] font-semibold leading-none text-[var(--hero-ink-soft)] @min-[40rem]/fh:text-[length:clamp(11px,0.26em,14px)]">{unit}</span>
         </span>
       ))}
     </span>
   );
 }
 
-function Chip({ children }: { children: ReactNode }) {
-  return <span className="hero-glass whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold">{children}</span>;
-}
+/** Seuraavan pelin painikkeet (31.12.2026): samanlevyiset rivissä kortin alareunassa; PC:n kapeassa laatikossa kuvakkeina, kapealla puhelimella pelkkänä tekstinä. */
+const ACTION =
+  'press hit inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12px] font-bold hover:brightness-110 only:justify-self-start only:px-4 @max-[40rem]/fh:@max-[18.5rem]/nx:px-1.5 @max-[40rem]/fh:@max-[18.5rem]/nx:[&>svg]:hidden @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0';
+const ACTION_NOW = 'bg-[var(--hero-accent)] text-[var(--hero-accent-ink)]';
 
 /** Tulevan pelin rivi (tulevat-sarake ja "+n tulevaa" -lista); Tiedot-linkki rivin oikeassa reunassa, jos lisätty (28.11.2026). */
 function UpcomingRow({ e, today, onOpen }: { e: FixtureEntry; today: ISODate; onOpen?: (e: FixtureEntry) => void }) {
@@ -259,11 +266,9 @@ export function FootballHero({
                 <span className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[var(--hero-ink-soft)]">
                   <IconTrophy size="0.9rem" className="text-[var(--hero-accent)]" /> Seuraava peli
                 </span>
-                {/* Leveällä lajin merkit; kapeammalla tilalla "+n tulevaa" (kortti ei kasva korkeutta). */}
-                <span className="hidden min-w-0 gap-1 overflow-hidden @min-[62rem]/fh:flex">
-                  <Chip>{FIXTURE_KIND_LABEL[nextCard.kind]}</Chip>
-                  {nextCard.level && <Chip>{nextCard.level}</Chip>}
-                  {nextCard.series && <Chip>{nextCard.series}</Chip>}
+                {/* Leveällä laji, taso ja sarja tekstinä (ei painettavia); kapeammalla tilalla "+n tulevaa" (kortti ei kasva korkeutta). */}
+                <span className="hidden min-w-0 truncate text-[12px] font-semibold text-[var(--hero-ink-soft)] @min-[62rem]/fh:block">
+                  {[FIXTURE_KIND_LABEL[nextCard.kind], nextCard.level, nextCard.series].filter(Boolean).join(' · ')}
                 </span>
                 {rest.length > 0 && (
                   <button
@@ -276,9 +281,9 @@ export function FootballHero({
                   </button>
                 )}
               </div>
-              {/* Asettelu (27.11.2026): puhelimella tiedot | laskuri ja painikkeet alla; PC:llä leveänä tiedot ja painikkeet |
-                  laskuri; PC:llä kapeana tiedot | painikkeet kuvakkeina ja alla laskuri koko leveydeltä. */}
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-2 [grid-template-areas:'info_timer'_'btns_btns'] @min-[40rem]/fh:@min-[26rem]/nx:items-center @min-[40rem]/fh:@min-[26rem]/nx:[grid-template-areas:'info_timer'_'btns_timer'] @min-[40rem]/fh:@max-[26rem]/nx:items-start @min-[40rem]/fh:@max-[26rem]/nx:gap-y-2.5 @min-[40rem]/fh:@max-[26rem]/nx:[grid-template-areas:'info_btns'_'timer_timer']">
+              {/* Asettelu (27.11.2026): puhelimella tiedot | laskuri ja painikkeet alla; PC:llä leveänä samoin;
+                  PC:llä kapeana tiedot | painikkeet kuvakkeina ja alla laskuri koko leveydeltä. */}
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-2 [grid-template-areas:'info_timer'_'btns_btns'] @min-[40rem]/fh:@min-[26rem]/nx:items-center @min-[40rem]/fh:@min-[26rem]/nx:gap-y-3 @min-[40rem]/fh:@max-[26rem]/nx:items-start @min-[40rem]/fh:@max-[26rem]/nx:gap-y-2.5 @min-[40rem]/fh:@max-[26rem]/nx:[grid-template-areas:'info_btns'_'timer_timer']">
                 <span className="min-w-0 [grid-area:info]">
                 <button type="button" onClick={() => onOpen?.(next)} className="press block w-full min-w-0 text-left hover:opacity-90" aria-label={`${fixtureTitle(nextCard)}, muokkaa`}>
                   <span className="block truncate font-display text-base font-semibold leading-tight @min-[40rem]/fh:@max-[26rem]/nx:text-lg @min-[40rem]/fh:@min-[26rem]/nx:line-clamp-2 @min-[40rem]/fh:@min-[26rem]/nx:whitespace-normal @min-[40rem]/fh:@min-[26rem]/nx:text-[length:clamp(18px,4.6cqi,32px)]">{fixtureTitle(nextCard)}</span>
@@ -292,7 +297,7 @@ export function FootballHero({
                 </button>
                 </span>
                 {/* Pelin linkki (Tiedot, esim. turnaussivu; vain jos lisätty) ja otteluennakko suoraan kortista (27.11.2026). */}
-                <span className="flex flex-wrap gap-1.5 [grid-area:btns] @min-[40rem]/fh:@max-[26rem]/nx:flex-nowrap @min-[40rem]/fh:@max-[26rem]/nx:justify-end">
+                <span className="grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-1.5 [grid-area:btns] @min-[40rem]/fh:@max-[26rem]/nx:auto-cols-auto @min-[40rem]/fh:@max-[26rem]/nx:justify-end">
                   {next.fixture?.link && (
                   <a
                     href={next.fixture.link}
@@ -300,25 +305,25 @@ export function FootballHero({
                     rel="noopener noreferrer"
                     title={`Avaa ${linkHost(next.fixture.link)}`}
                     aria-label={`Tiedot: ${linkHost(next.fixture.link)} (uusi välilehti)`}
-                    className="press hit hero-glass inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-bold hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
+                    className={`${ACTION} hero-glass`}>
                     <IconExternal size="0.85rem" /> <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">Tiedot</span>
                   </a>
                   )}
                   {lineupIds && !lineupIds.has(next.plan.id) && !!coachTeams && (
-                    <button type="button" onClick={() => setLineupOpen({ entry: next, mode: 'lineup' })} title="Peluutusta ei ole vielä tehty" className="press hit inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-[var(--hero-accent)] px-2.5 text-[11.5px] font-bold text-[var(--hero-accent-ink)] hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
+                    <button type="button" onClick={() => setLineupOpen({ entry: next, mode: 'lineup' })} title="Peluutusta ei ole vielä tehty" className={`${ACTION} ${ACTION_NOW}`}>
                       <IconPlus size="0.85rem" /> <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">Tee peluutus</span>
                     </button>
                   )}
                   {lineupIds?.has(next.plan.id) && (
-                    <button type="button" onClick={() => setLineupOpen({ entry: next, mode: next.plan.date === todayFn() ? 'clock' : 'lineup' })} title={next.plan.date === todayFn() ? 'Avaa pelikello' : 'Peluutus tehty: avaa suunnitelma'} className={`press hit ${next.plan.date === todayFn() ? 'bg-[var(--hero-accent)] text-[var(--hero-accent-ink)]' : 'hero-glass'} inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-bold hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0`}>
+                    <button type="button" onClick={() => setLineupOpen({ entry: next, mode: next.plan.date === todayFn() ? 'clock' : 'lineup' })} title={next.plan.date === todayFn() ? 'Avaa pelikello' : 'Peluutus tehty: avaa suunnitelma'} className={`${ACTION} ${next.plan.date === todayFn() ? ACTION_NOW : 'hero-glass'}`}>
                       {next.plan.date === todayFn() ? <IconUsers size="0.85rem" /> : <IconCheck size="0.85rem" />} <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">{next.plan.date === todayFn() ? 'Pelikello' : 'Peluutus'}</span>
                     </button>
                   )}
-                  <button type="button" onClick={() => openPreviewShare(next.plan.id)} title="Ennakko kuvana tai videona (esim. Instagram)" className="press hit hero-glass inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-bold hover:brightness-110 @min-[40rem]/fh:@max-[26rem]/nx:size-9 @min-[40rem]/fh:@max-[26rem]/nx:gap-0 @min-[40rem]/fh:@max-[26rem]/nx:px-0">
+                  <button type="button" onClick={() => openPreviewShare(next.plan.id)} title="Ennakko kuvana tai videona (esim. Instagram)" className={`${ACTION} hero-glass`}>
                     <IconShare size="0.85rem" /> <span className="@min-[40rem]/fh:@max-[26rem]/nx:sr-only">Ennakko</span>
                   </button>
                 </span>
-                <span className="min-w-0 justify-self-end [grid-area:timer] @min-[40rem]/fh:@max-[26rem]/nx:justify-self-start">
+                <span className="min-w-0 justify-self-end [grid-area:timer] @min-[40rem]/fh:@max-[26rem]/nx:w-full @min-[40rem]/fh:@max-[26rem]/nx:justify-self-start">
                   <Countdown e={next} onRecord={() => void record(next)} />
                 </span>
               </div>
