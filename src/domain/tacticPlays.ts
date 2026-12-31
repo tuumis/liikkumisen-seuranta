@@ -76,22 +76,6 @@ export const PLAYS: TacticPlay[] = [
       { text: 'Laukaus maaliin.', move: {}, ball: { goal: [148.2, 35.4] } },
     ],
   },
-  {
-    // Käyttäjän esimerkki 1.1.2027: avaus laitaan, syöttö keskikentälle, ja KK haastaa itse.
-    id: 'mid-dribble',
-    name: 'KK haastaa',
-    intro: 'Kaksi pakkia, keskikenttä (KK) ja hyökkääjä. Avataan laidan kautta, ja KK haastaa itse.',
-    lines: { gk: 'gk', left: 'def', right: 'def', def: 'mid', fwd: 'fwd' },
-    start: { gk: [10, 39], left: [32, 15], right: [32, 63], def: [58, 39], fwd: [100, 39], o1: [140, 39], o2: [111, 39], o3: [86, 22], o4: [84, 58], o5: [67, 39] },
-    ball: 'gk',
-    steps: [
-      { text: 'Maalivahti avaa laitaan pakille.', move: { right: [38, 66], o4: [70, 62], o5: [66, 45] }, ball: 'right' },
-      { text: 'KK irtoaa vartijastaan, ja pakki syöttää hänelle.', move: { def: [58, 30], o4: [54, 64], o5: [68, 38] }, ball: 'def' },
-      { text: 'KK haastaa itse ja ohittaa vartijansa. Hyökkääjä vie puolustajan mukanaan.', move: { def: [92, 34], fwd: [112, 62], o2: [118, 54], o3: [88, 16], o5: [78, 46] }, ball: 'def' },
-      { text: 'KK kuljettaa kohti maalia.', move: { def: [122, 36], o1: [140, 43], o2: [124, 48], o3: [104, 20] }, ball: 'def' },
-      { text: 'Laukaus maaliin. Jos puolustaja ehtii eteen, syöttö hyökkääjälle.', move: {}, ball: { goal: [148.2, 35.4] } },
-    ],
-  },
 ];
 
 const LINE_SHORT: Record<FieldPosition, string> = { gk: 'MV', def: 'P', mid: 'KK', fwd: 'H' };
@@ -258,8 +242,8 @@ export function pickRole(roles: RoleMap, role: PlayRole, id: UUID): RoleMap {
 }
 
 /**
- * Pelaajat kuvion tehtäviin lähimmän paikan mukaan (1.1.268): kun tehtävät eivät ole oletuksen mukaiset (oma kuvio,
- * KK haastaa), taulun pelaajat sijoitetaan kuvion alkupaikoille niin, että matkaa tulee yhteensä vähiten.
+ * Pelaajat kuvion tehtäviin lähimmän paikan mukaan (1.1.268): kun tehtävät eivät ole oletuksen mukaiset (oma
+ * kuvio), taulun pelaajat sijoitetaan kuvion alkupaikoille niin, että matkaa tulee yhteensä vähiten.
  */
 export function rolesByStart(play: PlayData, placed: readonly PlacedPlayer[]): RoleMap {
   type Best = { n: number; cost: number; roles: RoleMap };
@@ -345,6 +329,14 @@ export function setPlayBall(play: PlayData, step: number, ball: PlayRole | 'goal
     return carry ? { ...s, ball: next } : s;
   });
   return { ...play, ...(step === 0 ? { ball: next as PlayRole } : {}), steps };
+}
+
+/** Mihin vedetty pallo osuu (1.1.269): lähin oma pelaaja tai viimeisessä vaiheessa maali; muualla ei mihinkään. */
+export function ballTarget(play: PlayData, step: number, x: number, y: number): PlayRole | 'goal' | undefined {
+  if (step > 0 && step === play.steps.length && x >= 143 && Math.abs(y - PITCH_MID) <= 9) return 'goal';
+  const f = frameAt(play, step);
+  const near = PLAY_ROLES.map((r) => ({ r, d: Math.hypot(f[r][0] - x, f[r][1] - y) })).sort((a, b) => a.d - b.d)[0];
+  return near.d <= 9 ? near.r : undefined;
 }
 
 /** Uusi vaihe loppuun; laukaus päättää kuvion. */

@@ -3,7 +3,7 @@
 
 import { useRef, useState } from 'react';
 import { TACTIC_BOARD_NAME_MAX } from '../../db/repositories';
-import { addPlayStep, canAddStep, carrierAt, MAX_PLAY_STEPS, movePlayToken, PLAY_ROLES, PLAY_TEXT_MAX, removePlayStep, setPlayBall, setStepText, stepText, type PlayData, type PlayRole, type PlayTokenId, type RoleMap } from '../../domain/tacticPlays';
+import { addPlayStep, ballTarget, canAddStep, carrierAt, MAX_PLAY_STEPS, movePlayToken, PLAY_ROLES, PLAY_TEXT_MAX, removePlayStep, setPlayBall, setStepText, stepText, type PlayData, type PlayRole, type PlayTokenId, type RoleMap } from '../../domain/tacticPlays';
 import type { UUID } from '../../domain/types';
 import { IconClose, IconPause, IconPlay, IconPlus, IconTarget, IconTrash, IconUndo, IconUsers } from '../../ui/icons';
 import type { SimPlayer } from './LineupSimulation';
@@ -46,7 +46,8 @@ export function TacticPlayEditor({
   const pb = usePlayback(last);
   const step = Math.min(pb.to, last);
   const [drag, setDrag] = useState<{ id: PlayTokenId; x: number; y: number } | null>(null);
-  const shown = drag ? movePlayToken(play, step, drag.id, drag.x, drag.y) : play;
+  const [ball, setBall] = useState<{ x: number; y: number; target?: PlayRole | 'goal' } | null>(null);
+  const shown = drag ? movePlayToken(play, step, drag.id, drag.x, drag.y) : ball?.target ? setPlayBall(play, step, ball.target) : play;
   const busy = pb.playing || pb.moving;
 
   const set = (next: PlayData) => {
@@ -92,9 +93,11 @@ export function TacticPlayEditor({
   };
   const shot = step > 0 && carrierAt(play, step) === undefined;
   const toggleShot = () => commit(setPlayBall(play, step, shot ? (carrierAt(play, step - 1) ?? 'gk') : 'goal'));
+  const giveBall = (to: PlayRole | 'goal' | undefined) => {
+    if (to && (carrierAt(play, step) ?? 'goal') !== to) commit(setPlayBall(play, step, to));
+  };
   const tap = (id: PlayTokenId) => {
-    if (busy || !(PLAY_ROLES as string[]).includes(id)) return;
-    if (carrierAt(play, step) !== id) commit(setPlayBall(play, step, id as PlayRole));
+    if (!busy && (PLAY_ROLES as string[]).includes(id)) giveBall(id as PlayRole);
   };
 
   const tab = (on: boolean) => `press min-h-10 short:min-h-8 min-w-10 rounded-full px-3 text-sm font-semibold ring-1 ${on ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white/85 ring-white/15 hover:bg-white/[0.1]'}`;
@@ -153,6 +156,7 @@ export function TacticPlayEditor({
         pb={pb}
         roles={roles}
         byId={byId}
+        ball={ball ?? undefined}
         edit={
           busy
             ? undefined
@@ -163,14 +167,23 @@ export function TacticPlayEditor({
                   commit(movePlayToken(play, step, id, x, y));
                 },
                 onTap: tap,
-                onCancel: () => setDrag(null),
+                onBall: (x, y, done) => {
+                  const target = ballTarget(play, step, x, y);
+                  if (!done) return setBall({ x, y, target });
+                  setBall(null);
+                  giveBall(target);
+                },
+                onCancel: () => {
+                  setDrag(null);
+                  setBall(null);
+                },
               }
         }
       />
 
       <div className="mx-auto w-full max-w-2xl px-3 pt-2 short:pt-1">
-        <p className="min-h-8 text-center text-xs leading-snug text-white/65 short:min-h-0 sm:min-h-4">
-          {step === 0 ? 'Vedä pelaajat alkupaikoille ja napauta sitä, jolla on pallo.' : `Vaihe ${step}: vedä pelaajaa, niin hän juoksee tai kuljettaa. Napauta pelaajaa, jolle syötetään.`}
+        <p className="min-h-8 text-center text-sm leading-snug text-white/80 short:min-h-0 short:text-xs sm:min-h-5">
+          {step === 0 ? 'Vedä pelaajat alkupaikoille ja pallo sille, joka aloittaa.' : 'Syöttö: vedä pallo pelaajalle. Juoksu tai kuljetus: vedä pelaajaa.'}
         </p>
         {step === 0 ? (
           <div className="mt-1 flex h-11 items-center justify-center text-sm font-semibold short:hidden">Alkuasetelma</div>

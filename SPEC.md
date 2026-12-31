@@ -2496,3 +2496,7 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - `TacticPlayEditor`: Alku ja enintään 8 vaihetta. Veto = juoksu tai kuljetus, napautus = syöttö, Laukaus vain viimeisessä vaiheessa. Tyhjä teksti näytetään pallon liikkeen mukaan (`stepText`). Kumoa, Toista, Vastustaja, Poista vaihe. Suljettu keskeneräinen kuvio palautuu ilmoituksen Jatka muokkausta -painikkeesta, ja poiston voi kumota.
   - Yhteinen kenttä ja toisto `PlayPitch.tsx`. Puhelimella ja matalassa ikkunassa kuvio valitaan valikosta.
   - Uusi valmis kuvio KK haastaa.
+- **01.01.2027 (1.1.269): Syöttö vetämällä palloa.** Käyttäjän havainto: oman kuvion muokkauksessa ei selvinnyt, miten syötetään.
+  - Pallo vedetään pelaajalle; kohde näkyy keltaisena renkaana ja syöttönuoli heti (`ballTarget`, testi). Muualle pudotettu pallo palaa haltijalle. Viimeisessä vaiheessa pallon voi vetää maaliin. Pelaajan napautus syöttää edelleen, ja pieni käden liike napsautuksessa ei enää tulkkaudu vedoksi.
+  - Ohjerivi näkyvämmäksi: "Syöttö: vedä pallo pelaajalle. Juoksu tai kuljetus: vedä pelaajaa."
+  - Valmis kuvio KK haastaa poistettu käyttäjän pyynnöstä.

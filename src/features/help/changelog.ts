@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.269',
+    date: '1.1.2027',
+    parannukset: [
+      'Omassa taktiikkakuviossa syötetään vetämällä pallo pelaajalle. Pelaajan napautus toimii edelleen. Viimeisessä vaiheessa pallon voi vetää myös maaliin.',
+      'Valmis kuvio KK haastaa on poistettu.',
+    ],
+  },
+  {
     version: '1.1.268',
     date: '1.1.2027',
     uutta: [

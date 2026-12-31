@@ -90,6 +90,8 @@ export interface PlayEditHandlers {
   onDrag: (id: PlayTokenId, x: number, y: number, done: boolean) => void;
   onTap: (id: PlayTokenId) => void;
   onCancel: () => void;
+  /** Pallon veto: pelaajalle (syöttö) tai maaliin (laukaus). */
+  onBall: (x: number, y: number, done: boolean) => void;
 }
 
 export function PlayPitch({
@@ -100,6 +102,7 @@ export function PlayPitch({
   byId,
   mirror = false,
   onToken,
+  ball,
   edit,
   children,
 }: {
@@ -111,6 +114,8 @@ export function PlayPitch({
   mirror?: boolean;
   /** Oman merkin napautus katselussa. */
   onToken?: () => void;
+  /** Vedettävä pallo sormen kohdalla ja pelaaja, jolle se on menossa. */
+  ball?: { x: number; y: number; target?: PlayRole | 'goal' };
   edit?: PlayEditHandlers;
   /** Kentän päälle avautuva paneeli. */
   children?: ReactNode;
@@ -139,7 +144,7 @@ export function PlayPitch({
   const editRef = useRef(edit);
   editRef.current = edit;
   /** Veto siirtää merkkiä, lyhyt napautus antaa sille pallon. Merkki seuraa sormea tarttumakohdasta. */
-  const start = (id: PlayTokenId, e: ReactPointerEvent) => {
+  const start = (id: PlayTokenId | 'ball', e: ReactPointerEvent) => {
     if (!e.isPrimary || !edit) return;
     e.preventDefault();
     e.stopPropagation();
@@ -154,7 +159,9 @@ export function PlayPitch({
     let moved = false;
     const at = (ev: PointerEvent, done: boolean) => {
       const p = point(ev);
-      if (p) editRef.current?.onDrag(id, p.x + off.x, p.y + off.y, done);
+      if (!p) return;
+      if (id === 'ball') editRef.current?.onBall(p.x + off.x, p.y + off.y, done);
+      else editRef.current?.onDrag(id, p.x + off.x, p.y + off.y, done);
     };
     const move = (ev: PointerEvent) => {
       if (!ev.isPrimary) return;
@@ -169,8 +176,13 @@ export function PlayPitch({
     const up = (ev: PointerEvent) => {
       if (!ev.isPrimary) return;
       stop();
-      if (moved) at(ev, true);
-      else editRef.current?.onTap(id);
+      const p = point(ev);
+      // Napsautuksessa käsi voi liikahtaa: alle parin yksikön siirto on napautus eikä veto.
+      if (moved && p && Math.hypot(p.x - p0.x, p.y - p0.y) >= 1.5) at(ev, true);
+      else {
+        editRef.current?.onCancel();
+        if (id !== 'ball') editRef.current?.onTap(id);
+      }
     };
     const cancel = () => {
       stop();
@@ -180,8 +192,9 @@ export function PlayPitch({
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
   };
-  const grab = (id: PlayTokenId) => (edit ? { onPointerDown: (e: ReactPointerEvent) => start(id, e), style: { cursor: 'grab' } } : {});
+  const grab = (id: PlayTokenId | 'ball') => (edit ? { onPointerDown: (e: ReactPointerEvent) => start(id, e), style: { cursor: 'grab' } } : {});
 
+  const [bx, by] = ball ? [ball.x, ball.y] : frame.ball;
   const own = (r: PlayRole, [x, y]: Pt) => {
     const p = roles[r] ? byId.get(roles[r]!) : undefined;
     const col = TOKEN_COLOR[lineOf(play, r, mirror)];
@@ -190,6 +203,7 @@ export function PlayPitch({
     return (
       <g key={r} role="img" aria-label={`${role}${p ? `: ${p.name}` : ''}`} {...(edit ? grab(r) : { onClick: onToken, style: onToken ? { cursor: 'pointer' } : undefined })}>
         <circle cx={x} cy={y} r={5} fill="transparent" />
+        {ball?.target === r && <circle cx={x} cy={y} r={5.4} fill="none" stroke={STROKE_COLOR.yellow} strokeWidth={0.8} />}
         <circle cx={x} cy={y} r={3.4} fill={col.bg} stroke="#ffffff" strokeWidth={0.55} />
         <g transform={portrait ? `rotate(90 ${x} ${y})` : undefined} style={{ pointerEvents: 'none' }}>
           <text x={x} y={y + 0.15} textAnchor="middle" dominantBaseline="central" className="clock-face" fontSize={p ? 4.4 : 3.4} fill={col.ink}>
@@ -231,9 +245,10 @@ export function PlayPitch({
               </g>
             ))}
           {PLAY_ROLES.map((r) => own(r, frame[r]))}
-          <g role="img" aria-label="Pallo" style={{ pointerEvents: 'none' }}>
-            <circle cx={frame.ball[0]} cy={frame.ball[1]} r={1.7} fill="#ffffff" stroke="#0b1712" strokeWidth={0.35} />
-            <circle cx={frame.ball[0]} cy={frame.ball[1]} r={0.6} fill="#0b1712" />
+          <g role="img" aria-label="Pallo" {...(edit ? grab('ball') : { style: { pointerEvents: 'none' as const } })}>
+            {edit && <circle cx={bx} cy={by} r={4.2} fill="transparent" />}
+            <circle cx={bx} cy={by} r={edit ? 2 : 1.7} fill="#ffffff" stroke="#0b1712" strokeWidth={0.35} />
+            <circle cx={bx} cy={by} r={0.6} fill="#0b1712" />
           </g>
         </g>
       </svg>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addPlayStep, arrowsFor, assignRoles, between, canAddStep, carrierAt, copyPlay, frameAt, lineOf, MAX_PLAY_STEPS, movePlayToken, newPlay, OPP_IDS, pickRole, PLAY_ROLES, PLAYS, removePlayStep, roleLabel, roleShort, rolesByStart, rolesFromBoard, setPlayBall, setStepText, stepText } from './tacticPlays';
+import { addPlayStep, arrowsFor, assignRoles, ballTarget, between, canAddStep, carrierAt, copyPlay, frameAt, lineOf, MAX_PLAY_STEPS, movePlayToken, newPlay, OPP_IDS, pickRole, PLAY_ROLES, PLAYS, removePlayStep, roleLabel, roleShort, rolesByStart, rolesFromBoard, setPlayBall, setStepText, stepText } from './tacticPlays';
 import type { FieldPosition } from './types';
 
 const dist = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -136,6 +136,15 @@ describe('omat kuviot', () => {
     expect(canAddStep(shot)).toBe(false);
     expect(addPlayStep(shot)).toBe(shot);
     expect(setPlayBall(shot, 3, 'left').steps[2].ball).toBe('left');
+  });
+
+  it('vedetty pallo osuu lähimpään pelaajaan tai viimeisessä vaiheessa maaliin', () => {
+    const p2 = addPlayStep(play);
+    expect(ballTarget(p2, 1, 60, 20)).toBe('left');
+    expect(ballTarget(p2, 1, 75, 39)).toBeUndefined();
+    expect(ballTarget(p2, 1, 147, 40)).toBeUndefined();
+    expect(ballTarget(p2, 2, 147, 40)).toBe('goal');
+    expect(ballTarget(p2, 0, 147, 40)).toBeUndefined();
   });
 
   it('vaiheet: enimmäismäärä, poisto ja viimeinen vaihe säilyy', () => {

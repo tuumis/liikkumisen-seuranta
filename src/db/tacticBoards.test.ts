@@ -61,7 +61,7 @@ describe('taulun tilanteet', () => {
     const p = await pc.repo.createProfile(child);
     const team = await pc.repo.saveTeam(p.id, { name: 'FC Testi P2017' });
     await pc.repo.saveTacticBoard(team.id, { name: 'KK haastaa', ...situation });
-    const a = await pc.repo.saveTacticPlay(team.id, { name: ' KK haastaa ', play: copyPlay(PLAYS[4]) });
+    const a = await pc.repo.saveTacticPlay(team.id, { name: ' KK haastaa ', play: copyPlay(PLAYS[0]) });
     expect(tacticBoardSchema.safeParse(a).success).toBe(true);
     expect(tacticBoardSchema.safeParse({ ...a, play: { ...a.play, ball: 'x' } }).success).toBe(false);
     expect(await pc.repo.listTacticBoards(team.id)).toHaveLength(1);
