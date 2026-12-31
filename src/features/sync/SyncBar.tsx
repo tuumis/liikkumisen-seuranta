@@ -146,7 +146,7 @@ export function SyncBar({ variant = 'bar', onExpand }: { variant?: 'bar' | 'side
           type="button"
           disabled={busy}
           onClick={() => (supportsFolder() && !failed ? run(actions.pcSync) : onExpand?.())}
-          className="press group relative flex size-11 items-center justify-center rounded-2xl text-[var(--side-ink-soft)] hover:bg-white/[0.06] hover:text-white disabled:opacity-60"
+          className="press group relative flex size-11 shrink-0 items-center group-data-t1/side:size-10 group-data-t2/side:size-9 justify-center rounded-2xl text-[var(--side-ink-soft)] hover:bg-white/[0.06] hover:text-white disabled:opacity-60"
           aria-label={`Synkronoi puhelimen kanssa. ${sub}`}
         >
           <IconSync size="1.25rem" className={busy ? 'animate-spin [animation-direction:reverse]' : ''} />

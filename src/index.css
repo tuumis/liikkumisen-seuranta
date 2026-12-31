@@ -1162,12 +1162,19 @@ html[data-bg='tint']:not(.dark) {
     height: env(titlebar-area-height, 33px);
     app-region: drag;
     -webkit-app-region: drag;
+  }
+  /* Tausta ja sumennus erillään vetoalueesta: PC:llä ne alkavat vasta sivupalkin oikealta puolelta. Aiemmin sumennus
+     ulottui palkin päälle, joten palkin reunaviiva katkesi ja väri levisi sen yli (31.12.2026). */
+  .titlebar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
     background: color-mix(in oklab, var(--bg) 82%, transparent);
     backdrop-filter: blur(16px);
   }
   @media (min-width: 1024px) {
-    .titlebar {
-      background: linear-gradient(90deg, transparent 0 var(--side-w), color-mix(in oklab, var(--bg) 82%, transparent) var(--side-w));
+    .titlebar::after {
+      left: max(0px, calc(var(--side-w) - env(titlebar-area-x, 0px)));
     }
   }
   /* PC-sovelluksen ikkunapainikkeet oikeassa yläkulmassa: sivupaneeli alkaa niiden alapuolelta (27.11.2026). */

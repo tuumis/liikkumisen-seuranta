@@ -59,7 +59,7 @@ export function SidebarUpdate({ mini = false }: { mini?: boolean }) {
       <button
         type="button"
         onClick={u.update}
-        className="press anim-rise group relative flex size-11 items-center justify-center rounded-2xl bg-[var(--hero-accent)] text-[var(--side-from)] shadow-md hover:brightness-105"
+        className="press anim-rise group relative flex size-11 shrink-0 items-center group-data-t1/side:size-10 group-data-t2/side:size-9 justify-center rounded-2xl bg-[var(--hero-accent)] text-[var(--side-from)] shadow-md hover:brightness-105"
         aria-label="Päivitä sovellus uuteen versioon"
       >
         <IconSparkle size="1.25rem" />

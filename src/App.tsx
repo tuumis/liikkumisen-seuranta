@@ -26,6 +26,7 @@ import { markTabSwitch, TabPanel } from './ui/TabPanel';
 import { formatDate } from './ui/format';
 import { IconBall, IconCalendarClock, IconChevronLeft, IconChevronRight, IconPlus, IconChart, IconHelp, IconLeaf, IconMoon, IconSearch, IconSettings, IconSun, IconWeek } from './ui/icons';
 import { useStoredFlag } from './ui/storedPref';
+import { useFit } from './ui/useFit';
 import { SIDE_MINI_BTN, SideTip } from './ui/SideTip';
 import { setThemeChoice, useIsDark } from './ui/theme';
 import { useUnconfirmedCounts } from './features/review/unconfirmed';
@@ -107,6 +108,7 @@ export default function App() {
   // PC:n sivupalkki pelkkinä kuvakkeina (27.11.2026): laitekohtainen valinta, ei automaattista pienennystä.
   // Leveys CSS-muuttujana (--side-w), jota sisällön reunus, ilmoitukset ja ikkunan vetoalue käyttävät.
   const [sideMini, setSideMini] = useStoredFlag('sidebarMini', false);
+  const fitSide = useFit();
   useLayoutEffect(() => {
     document.documentElement.style.setProperty('--side-w', sideMini ? '5rem' : '18rem');
   }, [sideMini]);
@@ -299,13 +301,10 @@ export default function App() {
         className={`sidebar fixed inset-y-0 left-0 z-20 hidden flex-col transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex ${sideMini ? 'w-20' : 'w-72 overflow-x-clip'}`}
       >
         {sideMini ? (
-          <div className="flex h-full w-20 flex-col items-center pb-6 pt-8">
-            <BrandMark className="size-10" />
-            <button type="button" onClick={() => setSideMini(false)} className={`${SIDE_MINI_BTN} mt-3 !size-9 text-[var(--side-muted)]`} aria-label="Suurenna valikko" aria-expanded={false}>
-              <IconChevronRight size="1.1rem" />
-              <SideTip>Suurenna valikko · Ctrl B</SideTip>
-            </button>
-            <nav className="mt-5 space-y-1" aria-label="Päävalikko">
+          // Sivujen nimet kuvakkeiden alla (31.12.2026); matalassa ikkunassa nimet ja välit tiivistyvät (useFit).
+          <div ref={fitSide} className="group/side flex h-full w-20 flex-col items-center pb-5 pt-8 data-t1:pb-3 data-t3:overflow-y-auto data-t3:overflow-x-hidden data-t3:[scrollbar-width:none] [&>*]:shrink-0">
+            <BrandMark className="size-10 group-data-t2/side:hidden" />
+            <nav className="mt-5 space-y-1 group-data-t1/side:mt-3 group-data-t2/side:mt-0" aria-label="Päävalikko">
               {tabs.map((t) => {
                 const active = tab === t.id;
                 return (
@@ -315,25 +314,29 @@ export default function App() {
                     onClick={() => setTab(t.id)}
                     aria-current={active ? 'page' : undefined}
                     aria-label={t.label}
-                    className={`press group relative flex size-12 items-center justify-center rounded-2xl ${
+                    className={`press group relative mx-auto flex h-[3.25rem] w-[4.375rem] flex-col items-center justify-center gap-1 rounded-2xl group-data-t1/side:size-11 group-data-t2/side:size-10 ${
                       active ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]' : 'text-[var(--side-ink-soft)] hover:bg-white/[0.06] hover:text-white'
                     }`}
                   >
-                    <span className={`absolute -left-4 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[var(--hero-accent)] transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} aria-hidden />
-                    <t.Icon size="1.35rem" />
-                    <SideTip>{t.label}</SideTip>
+                    <t.Icon size="1.35rem" className={active ? 'text-[var(--hero-accent)]' : ''} />
+                    <span className="whitespace-nowrap text-2xs font-semibold leading-none group-data-t1/side:hidden" aria-hidden>
+                      {t.label}
+                    </span>
+                    <span className="hidden group-data-t1/side:contents">
+                      <SideTip>{t.label}</SideTip>
+                    </span>
                   </button>
                 );
               })}
             </nav>
-            <div className="mt-4 empty:hidden">
+            <div className="mt-4 empty:hidden group-data-t1/side:mt-2">
               <StopwatchMini profiles={profiles} onExpand={() => setSideMini(false)} />
             </div>
             {pendingTotal > 0 && (
               <button
                 type="button"
                 onClick={openReview}
-                className="press anim-rise group relative mt-4 flex size-12 items-center justify-center rounded-2xl bg-[var(--hero-accent)] text-[var(--side-from)] shadow-md hover:brightness-105"
+                className="press anim-rise group relative mt-4 flex size-12 items-center justify-center rounded-2xl bg-[var(--hero-accent)] group-data-t1/side:mt-3 group-data-t1/side:size-11 group-data-t2/side:mt-2 group-data-t2/side:size-10 text-[var(--side-from)] shadow-md hover:brightness-105"
                 aria-label={`Kuittaa kerrat: ${pendingTotal} kuittaamatta. ${pendingLine}`}
               >
                 <IconCalendarClock size="1.3rem" />
@@ -344,7 +347,7 @@ export default function App() {
               </button>
             )}
             {profiles && profiles.length > 0 && (
-              <div className="mt-5 space-y-1.5 border-t border-white/10 pt-5" role="tablist" aria-label="Profiilit" aria-orientation="vertical">
+              <div className="mt-4 space-y-2 border-t border-white/10 pt-4 group-data-t1/side:mt-3 group-data-t1/side:space-y-1 group-data-t1/side:pt-3 group-data-t2/side:mt-2 group-data-t2/side:pt-2" role="tablist" aria-label="Profiilit" aria-orientation="vertical">
                 {profiles.map((p) => {
                   const active = p.id === selected?.id;
                   const n = pendingOf(p.id);
@@ -356,9 +359,15 @@ export default function App() {
                       aria-selected={active}
                       aria-label={`${p.name}${n ? `, ${n} kuittaamatta` : ''}`}
                       onClick={() => select(p.id)}
-                      className={`press group relative flex size-12 items-center justify-center rounded-2xl ${active ? 'bg-[var(--side-ink)] shadow-md' : 'hover:bg-white/[0.06]'}`}
+                      className="press group relative flex size-12 items-center justify-center rounded-full group-data-t2/side:size-11"
                     >
-                      <Avatar name={p.name} photo={p.photo} color={p.color} size="md" className={active ? '' : 'ring-2 ring-white/20'} />
+                      <Avatar
+                        name={p.name}
+                        photo={p.photo}
+                        color={p.color}
+                        size="md"
+                        className={active ? 'outline-2 outline-offset-2 outline-[var(--hero-accent)]' : 'opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100'}
+                      />
                       {n > 0 && (
                         <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--hero-accent)] px-1 text-2xs font-bold tabular-nums text-[var(--side-from)] ring-2 ring-[var(--side-from)]" aria-hidden>
                           {n}
@@ -370,7 +379,7 @@ export default function App() {
                 })}
               </div>
             )}
-            <div className="mt-auto flex flex-col items-center gap-1.5 pt-4">
+            <div className="mt-auto flex flex-col items-center gap-1 pt-4 group-data-t1/side:gap-0 group-data-t1/side:pt-2">
               <SidebarUpdate mini />
               {DEMO ? <DemoSidebar mini onExpand={() => setSideMini(false)} /> : <SyncBar variant="sidebarMini" onExpand={() => setSideMini(false)} />}
               <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))} className={SIDE_MINI_BTN} aria-label="Haku ja komennot">
@@ -382,11 +391,15 @@ export default function App() {
                 <SideTip>Ohje</SideTip>
               </button>
               <ThemeToggle mini />
+              <button type="button" onClick={() => setSideMini(false)} className={SIDE_MINI_BTN} aria-label="Suurenna valikko" aria-expanded={false}>
+                <IconChevronRight size="1.1rem" />
+                <SideTip>Suurenna valikko · Ctrl B</SideTip>
+              </button>
             </div>
           </div>
         ) : (
-        <div className="flex h-full w-72 shrink-0 flex-col">
-        <div className="flex items-center gap-3 px-6 pb-8 pt-8">
+        <div ref={fitSide} className="group/side flex h-full w-72 shrink-0 flex-col data-t3:overflow-y-auto data-t3:overflow-x-hidden data-t3:[scrollbar-width:none] [&>*]:shrink-0">
+        <div className="flex items-center gap-3 px-6 pb-8 pt-8 group-data-t1/side:pb-4 group-data-t2/side:pb-2">
           <BrandMark className="size-10" />
           <div className="leading-tight">
             <div className="font-display text-lg font-semibold leading-tight text-[var(--side-ink)]">Liikkumisen</div>
@@ -412,12 +425,11 @@ export default function App() {
                 type="button"
                 onClick={() => setTab(t.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`press group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-base font-semibold leading-snug ${
+                className={`press group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-base font-semibold leading-snug group-data-t2/side:py-2 ${
                   active ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]' : 'text-[var(--side-ink-soft)] hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
-                <span className={`absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[var(--hero-accent)] transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} aria-hidden />
-                <t.Icon size="1.35rem" />
+                <t.Icon size="1.35rem" className={active ? 'text-[var(--hero-accent)]' : ''} />
                 {t.label}
               </button>
             );
@@ -446,7 +458,7 @@ export default function App() {
           </div>
         )}
         {profiles && profiles.length > 0 && (
-          <div className={`${pendingTotal > 0 ? 'mt-8' : 'mt-10'} px-4`}>
+          <div className={`${pendingTotal > 0 ? 'mt-8' : 'mt-10'} px-4 group-data-t1/side:mt-4`}>
             <div className="px-4 pb-2 text-2xs font-semibold uppercase tracking-[0.14em] text-[var(--side-muted)]">Profiilit</div>
             <div className="space-y-1" role="tablist" aria-label="Profiilit" aria-orientation="vertical">
               {profiles.map((p) => {
@@ -458,9 +470,17 @@ export default function App() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => select(p.id)}
-                    className={`press flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold ${active ? 'bg-[var(--side-ink)] text-[var(--side-from)] shadow-md' : 'text-[var(--side-ink-soft)] hover:bg-white/[0.06]'}`}
+                    className={`press group flex w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold ${
+                      active ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]' : 'text-[var(--side-ink-soft)] hover:bg-white/[0.06] hover:text-white'
+                    }`}
                   >
-                    <Avatar name={p.name} photo={p.photo} color={p.color} size="sm" className={active ? '' : 'ring-2 ring-white/20'} />
+                    <Avatar
+                      name={p.name}
+                      photo={p.photo}
+                      color={p.color}
+                      size="sm"
+                      className={active ? 'outline-2 outline-offset-2 outline-[var(--hero-accent)]' : 'opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100'}
+                    />
                     <span className="truncate">{p.name}</span>
                     <PendingCount n={pendingOf(p.id)} className="ml-auto bg-[var(--hero-accent)] text-[var(--side-from)]" />
                   </button>
@@ -469,7 +489,8 @@ export default function App() {
             </div>
           </div>
         )}
-        <div className="mt-auto space-y-3 px-4 pb-7">
+        <div className="mt-auto px-4 pb-7 pt-4 group-data-t1/side:pb-3 group-data-t1/side:pt-3">
+        <div className="space-y-2 border-t border-white/10 pt-4 group-data-t1/side:space-y-0.5 group-data-t1/side:pt-2">
           <SidebarUpdate />
           {DEMO ? <DemoSidebar /> : <SyncBar variant="sidebar" />}
           <button
@@ -486,10 +507,11 @@ export default function App() {
             Ohje
           </button>
           <ThemeToggle />
-          <p className="flex items-start gap-2 px-4 text-2xs leading-relaxed text-[var(--side-muted)]">
-            <IconLeaf size="0.95rem" className="mt-px shrink-0" />
-            Tiedot pysyvät tällä laitteella. Ei verkkoliikennettä.
+          <p className="flex items-center gap-2 whitespace-nowrap px-4 pt-1 text-2xs leading-relaxed text-[var(--side-muted)] group-data-t1/side:hidden">
+            <IconLeaf size="0.95rem" className="shrink-0" />
+            Tiedot vain tällä laitteella
           </p>
+        </div>
         </div>
         </div>
         )}

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 /** Pienennetyn sivupalkin kuvakepainike (käytä yhdessä SideTip-vihjeen kanssa). */
 export const SIDE_MINI_BTN =
-  'press group relative flex size-11 items-center justify-center rounded-2xl text-[var(--side-ink-soft)] hover:bg-white/[0.06] hover:text-white';
+  'press group relative flex size-11 shrink-0 items-center justify-center rounded-2xl group-data-t1/side:size-10 group-data-t2/side:size-9 text-[var(--side-ink-soft)] hover:bg-white/[0.06] hover:text-white';
 
 export function SideTip({ children }: { children: ReactNode }) {
   return (

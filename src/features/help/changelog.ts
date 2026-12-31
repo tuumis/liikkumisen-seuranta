@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.262',
+    date: '31.12.2026',
+    parannukset: [
+      'PC:n kavennetussa sivupalkissa sivujen nimet näkyvät kuvakkeiden alla.',
+      'Valittu profiili ja sivu on merkitty samalla tavalla leveässä ja kavennetussa palkissa: profiililla on ohut rengas, ja sivun kuvake on värillinen.',
+      'Nuoli, jolla kavennetun palkin saa taas leveäksi, on palkin alimpana.',
+      'Etusivun ja asennuksen PC-kuvat vastaavat uutta sivupalkkia.',
+    ],
+    korjaukset: [
+      'Matalassa ikkunassa sivupalkin kaikki painikkeet mahtuvat näkyviin tai palkkia voi vierittää. Aiemmin osa jäi piiloon.',
+      'Asennetussa PC-sovelluksessa sivupalkin reuna ei enää katkea ikkunan yläreunassa.',
+    ],
+  },
+  {
     version: '1.1.261',
     date: '31.12.2026',
     parannukset: ['Jalkapallon Seuraava peli -kortti on selkeämpi: laskurin numerot ovat isommat ja ilman laatikoita, ja painikkeet ovat samanlevyisinä yhdellä rivillä.'],

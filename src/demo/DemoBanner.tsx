@@ -26,7 +26,7 @@ export function DemoSidebar({ mini = false, onExpand }: { mini?: boolean; onExpa
       <button
         type="button"
         onClick={onExpand}
-        className="press group relative flex size-11 items-center justify-center rounded-2xl bg-white/[0.06] text-[var(--hero-accent)] ring-1 ring-white/10 hover:bg-white/[0.1]"
+        className="press group relative flex size-11 shrink-0 items-center group-data-t1/side:size-10 group-data-t2/side:size-9 justify-center rounded-2xl bg-white/[0.06] text-[var(--hero-accent)] ring-1 ring-white/10 hover:bg-white/[0.1]"
         aria-label="Esimerkkitila: tiedot ovat keksittyjä. Suurenna valikko poistuaksesi."
       >
         <IconSparkle size="1.2rem" />
@@ -39,7 +39,7 @@ export function DemoSidebar({ mini = false, onExpand }: { mini?: boolean; onExpa
         <IconSparkle size="1.05rem" className="shrink-0 text-[var(--hero-accent)]" />
         Esimerkkitila
       </div>
-      <p className="mt-1 text-xs leading-snug text-[var(--side-ink-soft)]">Tiedot ovat keksittyjä. Omat tietosi eivät muutu.</p>
+      <p className="mt-1 text-xs leading-snug text-[var(--side-ink-soft)] group-data-t2/side:hidden">Tiedot ovat keksittyjä. Omat tietosi eivät muutu.</p>
       <button
         type="button"
         onClick={exitDemo}

@@ -2459,3 +2459,10 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Laskurin numerot ovat yksi kokonaisuus ilman laatikoita, ohuet viivat välissä. Koko seuraa yhä laatikon leveyttä (cqi) ja on aiempaa isompi; sekunnit vain PC:llä.
   - Painikkeet (Tiedot, Peluutus, Ennakko) ovat samanlevyisinä yhdellä rivillä alareunassa. Yksi painike ei veny koko riville. PC:n kapeassa laatikossa painikkeet ovat yhä kuvakkeina otsikon vieressä, jotta kortti ei kasva.
   - Laji, taso ja sarja ovat tekstinä (Turnaus · Elite · P9), koska niitä ei voi painaa. Korostusväri vain, kun jotain on tehtävä: Tee peluutus ja pelipäivän Pelikello.
+- **31.12.2026 (1.1.262): Kavennettu sivupalkki selkeämmäksi.** Käyttäjän kysymys kavennetusta sivupalkista; ehdotus hyväksytty.
+  - Sivujen nimet näkyvät kuvakkeiden alla (leveys edelleen 5rem). Valitun sivun kuvake on korostusvärillä, ja ikkunan reunassa ollut erillinen merkki on poistettu.
+  - Valitulla profiililla on ohut rengas valkoisen kehyksen sijaan, muut ovat himmeämpiä. Suurenna valikko -nuoli on palkin alimpana.
+  - Leveä palkki yhtenäistetty samaan: valittu profiili samalla pohjalla kuin valittu sivu ja kuvan ympärillä rengas, reunamerkki pois ja kuvake korostusvärillä, viiva työkalujen yläpuolella, alateksti "Tiedot vain tällä laitteella".
+  - Etusivun PC-kuvat, joissa sivupalkki näkyy, ja `screenshot-wide.png` kuvattu uudelleen.
+  - Matala ikkuna (`useFit`): palkki mitataan, ja se tiivistyy portaittain (data-t1, data-t2: nimet, logo ja välit pois). Jos sekään ei riitä, palkki vierii (data-t3). Koskee sekä kavennettua että leveää palkkia.
+  - Asennettu PC-sovellus: ikkunan yläpalkin tausta ja sumennus alkavat vasta sivupalkin oikealta puolelta (`.titlebar::after`), joten palkin reunaviiva ei katkea.
