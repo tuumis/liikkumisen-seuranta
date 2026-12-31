@@ -68,7 +68,8 @@ describe('taulun tilanteet', () => {
     expect((await pc.repo.listTacticPlays(team.id)).map((x) => x.name)).toEqual(['KK haastaa']);
     await expect(pc.repo.saveTacticPlay(team.id, { name: 'kk haastaa', play: a.play! })).rejects.toThrow('on jo kuvio');
     await expect(pc.repo.saveTacticPlay(team.id, { name: ' ', play: a.play! })).rejects.toThrow('Anna kuviolle nimi');
-    const b = await pc.repo.saveTacticPlay(team.id, { id: a.id, name: 'KK kuljettaa', play: { ...a.play!, noOpp: true } });
+    const b = await pc.repo.saveTacticPlay(team.id, { id: a.id, name: 'KK kuljettaa', play: { ...a.play!, noOpp: true, players: { gk: 'p1', fwd: 'p2' } } });
+    expect(tacticBoardSchema.safeParse(b).success).toBe(true);
     expect(b).toMatchObject({ id: a.id, name: 'KK kuljettaa', createdAt: a.createdAt });
     await mergeSyncFile(phone.db, toJson(await buildSyncFile(pc.db, pc.id, 'pc')), phone.id);
     expect(await phone.repo.listTacticPlays(team.id)).toMatchObject([{ id: a.id, name: 'KK kuljettaa', play: b.play }]);

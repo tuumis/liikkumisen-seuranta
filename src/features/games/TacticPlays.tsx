@@ -4,7 +4,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { repo } from '../../db/repositories';
-import { assignRoles, copyPlay, lineOf, newPlay, pickRole, PLAY_ROLES, PLAYS, roleLabel, rolesByStart, stepText, type PlacedPlayer, type PlayRole, type RoleMap, type TacticPlay } from '../../domain/tacticPlays';
+import { assignRoles, copyPlay, lineOf, newPlay, pickRole, PLAY_ROLES, PLAYS, playersToSave, roleLabel, rolesByStart, savedRoles, stepText, type PlacedPlayer, type PlayRole, type RoleMap, type TacticPlay } from '../../domain/tacticPlays';
 import type { LineupSegment } from '../../domain/lineup';
 import type { FieldPosition, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
@@ -92,7 +92,7 @@ export function TacticPlays({
   const save = async (d: PlayDraft) => {
     if (!teamId) return;
     try {
-      const row = await repo.saveTacticPlay(teamId, d);
+      const row = await repo.saveTacticPlay(teamId, { ...d, play: { ...d.play, players: playersToSave(editRoles, own.find((p) => p.id === d.id)?.players, has) } });
       setEditing(null);
       select(row.id);
       toast(`Kuvio tallennettu: ${row.name}`);
@@ -143,11 +143,30 @@ export function TacticPlays({
   const auto = rolesFor(play);
   const autoKey = PLAY_ROLES.map((r) => auto[r] ?? '').join('|');
   const pickKey = play.lines ? play.id : COMMON;
-  const custom = picks[pickKey]?.auto === autoKey;
-  const roles = custom ? picks[pickKey].roles : auto;
+  // Omassa kuviossa ovat siihen tallennetut pelaajat, samat kaikilla laitteilla. Ennen 1.1.270 tallennetussa ei ole heitä.
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
-  const choose = (role: PlayRole, id: UUID) => setPicks({ ...picks, [pickKey]: { auto: autoKey, roles: pickRole(roles, role, id) } });
-  const resetRoles = () => setPicks(Object.fromEntries(Object.entries(picks).filter(([k]) => k !== pickKey)));
+  const has = (id: UUID) => byId.has(id);
+  const custom = !play.players && picks[pickKey]?.auto === autoKey;
+  const roles = play.players ? savedRoles(play, placed, has) : custom ? picks[pickKey].roles : auto;
+  const editRoles = editing ? (editing.id === play.id ? roles : rolesFor(editing.play)) : roles;
+  const savePlayers = async (next: RoleMap) => {
+    if (!teamId) return;
+    try {
+      const { id, name, intro: _intro, ...data } = play;
+      await repo.saveTacticPlay(teamId, { id, name, play: { ...data, players: next } });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const choose = (role: PlayRole, id: UUID) => {
+    if (isOwn) void savePlayers(playersToSave(pickRole(roles, role, id), play.players, has, role));
+    else pickHere(role, id);
+  };
+  const pickHere = (role: PlayRole, id: UUID) => setPicks({ ...picks, [pickKey]: { auto: autoKey, roles: pickRole(roles, role, id) } });
+  /** Taulun pelaajat: omaan kuvioon tallennetaan, valmiissa poistetaan oma valinta. */
+  const boardDiffers = isOwn && !!play.players && placed.length > 0 && PLAY_ROLES.some((r) => auto[r] && auto[r] !== roles[r]);
+  const resetRoles = () => (isOwn ? void savePlayers(auto) : clearPicks());
+  const clearPicks = () => setPicks(Object.fromEntries(Object.entries(picks).filter(([k]) => k !== pickKey)));
 
   const small = 'press inline-flex min-h-11 short:min-h-8 shrink-0 items-center gap-1 rounded-xl bg-white/[0.07] px-2.5 text-xs font-semibold ring-1 ring-white/15 hover:bg-white/[0.1] sm:min-h-10 sm:rounded-full sm:px-4 sm:text-sm';
 
@@ -161,7 +180,7 @@ export function TacticPlays({
       {editing ? (
         <TacticPlayEditor
           initial={editing}
-          roles={editing.id === play.id ? roles : rolesFor(editing.play)}
+          roles={editRoles}
           byId={byId}
           onDraft={(d) => (draft.current = d)}
           onSave={save}
@@ -242,7 +261,7 @@ export function TacticPlays({
                   </button>
                 </div>
                 {players.length === 0 && <p className="mt-1 text-sm text-white/65">Joukkueella ei ole vielä pelaajia. Lisää heidät Pelaajat-näkymässä.</p>}
-                {players.length > 0 && <p className="mt-1 text-xs leading-snug text-white/65">Mukana ovat taululla kentällä olevat pelaajat paikkojensa mukaan. Voit vaihtaa heitä tästä.</p>}
+                {players.length > 0 && <p className="mt-1 text-xs leading-snug text-white/65">{play.players ? 'Pelaajat on tallennettu kuvioon, joten he ovat samat kaikilla laitteilla. Voit vaihtaa heitä tästä.' : 'Mukana ovat taululla kentällä olevat pelaajat paikkojensa mukaan. Voit vaihtaa heitä tästä.'}</p>}
                 <div className="mt-2 grid gap-2">
                   {PLAY_ROLES.map((r) => (
                     <label key={r} className="flex items-center gap-2.5 text-sm">
@@ -266,9 +285,9 @@ export function TacticPlays({
                     </label>
                   ))}
                 </div>
-                {custom && (
+                {(custom || boardDiffers) && (
                   <button type="button" onClick={resetRoles} className="press mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold ring-1 ring-white/15">
-                    <IconRestart size="1.1rem" /> Taulun mukaan
+                    <IconRestart size="1.1rem" /> {isOwn ? 'Vaihda taulun pelaajiin' : 'Taulun mukaan'}
                   </button>
                 )}
               </div>

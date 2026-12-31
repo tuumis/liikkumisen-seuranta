@@ -6,8 +6,7 @@
 import { clockText } from '../../domain/clock';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { seasonPeriod } from '../../domain/dates';
-import { HOME_AWAY_LABEL, footballKindOf, seasonKey, statsRows, summarizeGames } from '../../domain/football';
+import { HERO_RANGE_LABEL, HERO_RANGES, HOME_AWAY_LABEL, footballKindOf, heroPeriod, statsRows, type HeroRange, summarizeGames } from '../../domain/football';
 import {
   FIXTURE_KIND_LABEL,
   countdownOf,
@@ -21,7 +20,7 @@ import { previewCard } from '../../domain/previewCard';
 import type { ISODate, Profile, Session } from '../../domain/types';
 import { repo, type FixtureEntry } from '../../db/repositories';
 import { dayLabel } from '../../ui/format';
-import { IconCheck, IconExternal, IconEye, IconEyeOff, IconPlus, IconShare, IconSparkle, IconTrophy, IconUsers } from '../../ui/icons';
+import { IconCheck, IconChevronDown, IconExternal, IconEye, IconEyeOff, IconPlus, IconShare, IconSparkle, IconTrophy, IconUsers } from '../../ui/icons';
 import { ownTeams } from '../../domain/coachSetup';
 import { useLineupIds } from './lineupShared';
 import { LineupHost, type LineupOpen } from './GameDayCard';
@@ -37,7 +36,7 @@ import { goalsLabel } from '../../ui/labels';
 import { dispatchCommand } from '../desktop/commands';
 import { heroThemeProps } from '../week/HeroThemePicker';
 import { useIsDark } from '../../ui/theme';
-import { useStoredFlag } from '../../ui/storedPref';
+import { useStoredChoice, useStoredFlag } from '../../ui/storedPref';
 import { useToast } from '../../ui/Toast';
 import { playSound } from '../../ui/sound';
 
@@ -182,8 +181,10 @@ export function FootballHero({
   const today = todayFn();
   // Sama teema kuin Viikko-näkymän pääkortissa (profiilin valinta, vaalea / tumma tila; 24.11.2026).
   const theme = heroThemeProps(profile, useIsDark());
-  const season = seasonPeriod(today);
-  const data = useFootball(profile.id, season.start, season.end);
+  // Lukujen aikaväli (1.1.2027): oletus kuluva kausi; laitekohtainen valinta kortin otsikosta.
+  const [range, setRange] = useStoredChoice<HeroRange>('heroRange', HERO_RANGES, 'season');
+  const period = heroPeriod(range, today);
+  const data = useFootball(profile.id, period.start, period.end);
   const fixtures = useLiveQuery(() => repo.listFixtures(profile.id, today), [profile.id, today]);
   const upcoming = useMemo(() => (fixtures ? nextFixtures(fixtures, today) : undefined), [fixtures, today]);
   const next = upcoming?.[0];
@@ -232,9 +233,35 @@ export function FootballHero({
       <div className="relative z-10 grid gap-2.5 @min-[40rem]/fh:grid-cols-[11.5rem_minmax(0,1.25fr)_minmax(0,1.1fr)] @min-[40rem]/fh:gap-3.5 @min-[62rem]/fh:grid-cols-[12.5rem_minmax(0,1.3fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] @min-[80rem]/fh:gap-4">
         {/* Otsikko ja painikkeet */}
         <div className="flex min-w-0 items-center justify-between gap-3 @min-[40rem]/fh:flex-col @min-[40rem]/fh:items-start @min-[40rem]/fh:justify-start">
-          <div className="min-w-0">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--hero-ink-soft)] sm:text-[11px]">{seasonKey(today)}</div>
-            <div className="mt-0.5 font-display text-[17px] font-semibold leading-snug sm:text-xl @min-[80rem]/fh:text-2xl">Kausi tähän mennessä</div>
+          {/* Otsikko on valikko: läpinäkyvä valinta tekstin päällä, joten puhelimella avautuu laitteen oma valikko. */}
+          <div className="relative min-w-0 rounded-lg hover:opacity-90 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-current" title="Vaihda lukujen aikaväli">
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--hero-ink-soft)] sm:text-[11px]">
+              {period.note}
+              {/* Puhelimella nuoli on pienen otsikon perässä, koska painikkeiden viereen jää vähän tilaa. */}
+              <span className="whitespace-nowrap @min-[40rem]/fh:hidden" aria-hidden>
+                {'\u00a0'}
+                <IconChevronDown size="1em" className="inline-block align-[-0.1em]" />
+              </span>
+            </div>
+            <div className="mt-0.5 font-display text-[17px] font-semibold leading-snug sm:text-xl @min-[80rem]/fh:text-2xl" aria-hidden>
+              {HERO_RANGE_LABEL[range].replace('12 kk', '12\u00a0kk')}
+              <span className="hidden whitespace-nowrap @min-[40rem]/fh:inline">
+                {'\u00a0'}
+                <IconChevronDown size="0.8em" className="inline-block align-[-0.08em] text-[var(--hero-ink-soft)]" />
+              </span>
+            </div>
+            <select
+              value={range}
+              onChange={(e) => setRange(e.target.value as HeroRange)}
+              aria-label="Lukujen aikaväli"
+              className="absolute -inset-y-1 inset-x-0 h-[calc(100%+0.5rem)] w-full cursor-pointer appearance-none text-base opacity-0"
+            >
+              {HERO_RANGES.map((r) => (
+                <option key={r} value={r} className="bg-white text-slate-900">
+                  {r === 'season' || r === 'previous' ? `${HERO_RANGE_LABEL[r]} (${heroPeriod(r, today).note})` : HERO_RANGE_LABEL[r]}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 @min-[40rem]/fh:mt-1 @min-[40rem]/fh:flex-col @min-[40rem]/fh:items-start @min-[40rem]/fh:gap-2">
             <button

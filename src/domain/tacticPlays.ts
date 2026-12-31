@@ -245,14 +245,14 @@ export function pickRole(roles: RoleMap, role: PlayRole, id: UUID): RoleMap {
  * Pelaajat kuvion tehtäviin lähimmän paikan mukaan (1.1.268): kun tehtävät eivät ole oletuksen mukaiset (oma
  * kuvio), taulun pelaajat sijoitetaan kuvion alkupaikoille niin, että matkaa tulee yhteensä vähiten.
  */
-export function rolesByStart(play: PlayData, placed: readonly PlacedPlayer[]): RoleMap {
+export function rolesByStart(play: PlayData, placed: readonly PlacedPlayer[], taken: RoleMap = {}): RoleMap {
   type Best = { n: number; cost: number; roles: RoleMap };
   let best = new Map<number, Best>([[0, { n: 0, cost: 0, roles: {} }]]);
   for (const p of placed) {
     const next = new Map(best);
     for (const [mask, b] of best)
       PLAY_ROLES.forEach((r, i) => {
-        if (mask & (1 << i)) return;
+        if (mask & (1 << i) || taken[r]) return;
         // Taulun maalivahti maaliin ennen muita, ja muut mieluummin kentälle.
         const keeper = r === 'gk' ? (p.keeper ? -1000 : p.x <= 19 ? 0 : 60) : p.keeper ? 200 : 0;
         const cost = b.cost + Math.hypot(p.x - play.start[r][0], p.y - play.start[r][1]) + keeper;
@@ -262,6 +262,33 @@ export function rolesByStart(play: PlayData, placed: readonly PlacedPlayer[]): R
     best = next;
   }
   return [...best.values()].reduce((a, b) => (b.n > a.n || (b.n === a.n && b.cost < a.cost) ? b : a)).roles;
+}
+
+/**
+ * Oman kuvion pelaajat (1.1.270): kuvioon tallennetut ensin. Jos joku heistä puuttuu (`has`, esim. poissa pelistä),
+ * hänen paikalleen tulee taulun pelaaja, joka ei ole jo kuviossa.
+ */
+export function savedRoles(play: PlayData, placed: readonly PlacedPlayer[], has: (id: UUID) => boolean): RoleMap {
+  const kept: RoleMap = {};
+  // Tyhjänä tallennettu tehtävä (esim. MV) pysyy tyhjänä: vain poissa olevan paikka täytetään.
+  const closed: RoleMap = {};
+  for (const r of PLAY_ROLES) {
+    const id = play.players?.[r];
+    if (!id) closed[r] = '-';
+    else if (has(id)) kept[r] = id;
+  }
+  const used = new Set(Object.values(kept));
+  return { ...rolesByStart(play, placed.filter((p) => !used.has(p.id)), { ...closed, ...kept }), ...kept };
+}
+
+/** Tallennettavat pelaajat: poissa olevan alkuperäinen pelaaja säilyy, ellei tehtävään ole juuri valittu toista. */
+export function playersToSave(shown: RoleMap, saved: RoleMap | undefined, has: (id: UUID) => boolean, chosen?: PlayRole): RoleMap {
+  const out: RoleMap = { ...shown };
+  for (const r of PLAY_ROLES) {
+    const id = saved?.[r];
+    if (id && !has(id) && r !== chosen) out[r] = id;
+  }
+  return out;
 }
 
 // ---------- omat kuviot (1.1.268) ----------

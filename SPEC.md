@@ -2500,3 +2500,7 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Pallo vedetään pelaajalle; kohde näkyy keltaisena renkaana ja syöttönuoli heti (`ballTarget`, testi). Muualle pudotettu pallo palaa haltijalle. Viimeisessä vaiheessa pallon voi vetää maaliin. Pelaajan napautus syöttää edelleen, ja pieni käden liike napsautuksessa ei enää tulkkaudu vedoksi.
   - Ohjerivi näkyvämmäksi: "Syöttö: vedä pallo pelaajalle. Juoksu tai kuljetus: vedä pelaajaa."
   - Valmis kuvio KK haastaa poistettu käyttäjän pyynnöstä.
+- **01.01.2027 (1.1.270): Oman kuvion pelaajat tallentuvat kuvioon.** Käyttäjän havainto: puhelimeen synkronoidussa kuviossa oli eri pelaajat, koska he tulivat laitteen omalta taululta.
+  - `PlayData.players` (Player.id tehtävittäin). `savedRoles`: tallennetut ensin, poissa olevan tilalle taulun pelaaja, tyhjäksi jätetty tehtävä pysyy tyhjänä; `playersToSave` säilyttää poissa olevan alkuperäisen (testit). Pelaajat-valinta omassa kuviossa muuttaa kuviota kaikilla laitteilla, ja Vaihda taulun pelaajiin ottaa taulun pelaajat.
+  - Valmiissa kuvioissa pelaajat tulevat edelleen taululta. Ennen tätä tallennettu kuvio toimii kuten ennen, kunnes se tallennetaan uudelleen.
+  - Yläkortin lukujen aikaväli (käyttäjän havainto: luvut nollautuivat 1.1. kauden vaihtuessa): kuluva kausi (oletus), edellinen kausi, viimeiset 12 kk tai koko aika. Valikko kortin otsikossa, laitekohtainen valinta (`heroRange`, `heroPeriod`, testit). Pelaajakortin ja Tulokset-näkymän kausivalinta ennallaan.

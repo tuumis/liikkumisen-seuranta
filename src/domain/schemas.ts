@@ -297,6 +297,7 @@ const playSchema = z.looseObject({
   steps: z.array(z.looseObject({ text: z.string().max(400).optional(), move: z.looseObject(playTokens).partial(), ball: z.union([playRole, z.looseObject({ goal: playPoint })]) })).max(20),
   lines: z.looseObject({ gk: playLine, def: playLine, left: playLine, right: playLine, fwd: playLine }).optional(),
   noOpp: z.boolean().optional(),
+  players: z.looseObject({ gk: z.string(), def: z.string(), left: z.string(), right: z.string(), fwd: z.string() }).partial().optional(),
 });
 
 export const tacticBoardSchema = either(

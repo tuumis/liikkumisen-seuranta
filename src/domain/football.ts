@@ -5,7 +5,7 @@
 import { planAdherence } from './adherence';
 import { fromMinutes, toMinutes } from './clock';
 import { csvCell } from './csv';
-import { dateText, seasonPeriod, minDate } from './dates';
+import { addDays, dateText, lastDayOfMonth, parseISODate, seasonPeriod, minDate, toISODate } from './dates';
 import type {
   ActivityType,
   HomeAway,
@@ -583,6 +583,26 @@ export function seasonKey(d: ISODate): string {
   const p = seasonPeriod(d);
   const name = p.start.slice(5, 7) === '01' ? 'Kevät' : p.start.slice(5, 7) === '06' ? 'Kesä' : 'Syksy';
   return `${name} ${p.start.slice(0, 4)}`;
+}
+
+/** Jalkapallon yläkortin lukujen aikaväli (1.1.270, käyttäjän toive): kausi vaihtuu 1.1., 1.6. ja 1.9. */
+export const HERO_RANGES = ['season', 'previous', 'year', 'all'] as const;
+export type HeroRange = (typeof HERO_RANGES)[number];
+export const HERO_RANGE_LABEL: Record<HeroRange, string> = { season: 'Kausi tähän mennessä', previous: 'Edellinen kausi', year: 'Viimeiset 12 kk', all: 'Koko aika' };
+
+/** Aikavälin rajat ja pieni otsikko kortin yläreunaan. */
+export function heroPeriod(range: HeroRange, today: ISODate): { start?: ISODate; end?: ISODate; note: string } {
+  if (range === 'all') return { note: 'Kaikki kaudet' };
+  if (range === 'year') {
+    const { year, month, day } = parseISODate(today);
+    // Karkauspäivästä vuosi taaksepäin on helmikuun viimeinen; alku on seuraava päivä, jotta väli on täysi vuosi.
+    const back = minDate(toISODate(year - 1, month, Math.min(day, 28)), lastDayOfMonth(year - 1, month));
+    const start = addDays(day > 28 ? addDays(back, Math.min(day, parseISODate(lastDayOfMonth(year - 1, month)).day) - 28) : back, 1);
+    return { start, end: today, note: `${dateText(start)} alkaen` };
+  }
+  const now = seasonPeriod(today);
+  const p = range === 'previous' ? seasonPeriod(addDays(now.start, -1)) : now;
+  return { start: p.start, end: p.end, note: seasonKey(p.start) };
 }
 
 // ---------- mittarit jaksolta ----------

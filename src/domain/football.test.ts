@@ -8,6 +8,7 @@ import {
   gamesCsv,
   median,
   normalizeName,
+  heroPeriod,
   seasonKey,
   summarizeBy,
   summarizeGames,
@@ -138,6 +139,15 @@ describe('A17 pelit ja tulokset', () => {
     expect(seasonKey('2026-03-01')).toBe('Kevät 2026');
     expect(seasonKey('2026-07-01')).toBe('Kesä 2026');
     expect(seasonKey('2026-11-11')).toBe('Syksy 2026');
+  });
+  it('yläkortin aikaväli: kausi, edellinen kausi, 12 kk ja koko aika', () => {
+    expect(heroPeriod('season', '2027-01-01')).toEqual({ start: '2027-01-01', end: '2027-05-31', note: 'Kevät 2027' });
+    expect(heroPeriod('previous', '2027-01-01')).toEqual({ start: '2026-09-01', end: '2026-12-31', note: 'Syksy 2026' });
+    expect(heroPeriod('previous', '2026-07-10')).toMatchObject({ start: '2026-01-01', end: '2026-05-31' });
+    expect(heroPeriod('year', '2027-01-01')).toMatchObject({ start: '2026-01-02', end: '2027-01-01' });
+    expect(heroPeriod('year', '2028-02-29').start).toBe('2027-03-01');
+    expect(heroPeriod('year', '2027-08-31').start).toBe('2026-09-01');
+    expect(heroPeriod('all', '2027-01-01')).toEqual({ note: 'Kaikki kaudet' });
   });
 
   it('CSV: BOM, puolipisteet, yksi rivi per peli, ä ja ö säilyvät', () => {

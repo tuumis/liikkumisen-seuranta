@@ -15,6 +15,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.270',
+    date: '1.1.2027',
+    uutta: ['Jalkapallo-sivun yläkortin luvut voi näyttää kuluvalta kaudelta, edelliseltä kaudelta, viimeisiltä 12 kuukaudelta tai koko ajalta. Vaihda aikaväli napauttamalla kortin otsikkoa.'],
+    korjaukset: ['Oma taktiikkakuvio muistaa pelaajansa, joten samat pelaajat näkyvät myös toisella laitteella. Aiemmin tallennettuun kuvioon pelaajat saa mukaan avaamalla sen Muokkaa-painikkeesta ja tallentamalla uudelleen sillä laitteella, jossa pelaajat ovat oikein.'],
+  },
+  {
     version: '1.1.269',
     date: '1.1.2027',
     parannukset: [

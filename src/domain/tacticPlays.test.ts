@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addPlayStep, arrowsFor, assignRoles, ballTarget, between, canAddStep, carrierAt, copyPlay, frameAt, lineOf, MAX_PLAY_STEPS, movePlayToken, newPlay, OPP_IDS, pickRole, PLAY_ROLES, PLAYS, removePlayStep, roleLabel, roleShort, rolesByStart, rolesFromBoard, setPlayBall, setStepText, stepText } from './tacticPlays';
+import { addPlayStep, arrowsFor, assignRoles, ballTarget, between, canAddStep, carrierAt, copyPlay, frameAt, lineOf, MAX_PLAY_STEPS, movePlayToken, newPlay, OPP_IDS, pickRole, PLAY_ROLES, PLAYS, playersToSave, removePlayStep, roleLabel, roleShort, rolesByStart, rolesFromBoard, savedRoles, setPlayBall, setStepText, stepText } from './tacticPlays';
 import type { FieldPosition } from './types';
 
 const dist = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -173,6 +173,23 @@ describe('omat kuviot', () => {
     const c = movePlayToken(copyPlay(PLAYS[0]), 1, 'left', 80, 40);
     expect(c.steps[0].move.left).toEqual([80, 40]);
     expect(PLAYS[0].steps[0].move.left).toBeUndefined();
+  });
+
+  it('tallennetut pelaajat ensin; poissa olevan paikalle taulun pelaaja, ja alkuperäinen säilyy tallennuksessa', () => {
+    const players = { gk: 'g2', def: 'd2', left: 'l2', right: 'r2', fwd: 'f2' };
+    const mine = { ...play, players };
+    expect(savedRoles(mine, placed, () => true)).toEqual(players);
+    const has = (id: string) => id !== 'd2';
+    const shown = savedRoles(mine, placed, has);
+    expect(shown).toEqual({ ...players, def: 'p' });
+    expect(playersToSave(shown, players, has)).toEqual(players);
+    expect(playersToSave({ ...shown, def: 'y' }, players, has, 'def')).toEqual({ ...players, def: 'y' });
+    // Taulun pelaaja, joka on jo kuviossa, ei tule toiseen tehtävään; ilman taulun pelaajia tehtävä jää tyhjäksi.
+    const r = savedRoles({ ...play, players: { ...players, fwd: 'p' } }, placed, has);
+    expect(new Set(Object.values(r)).size).toBe(5);
+    expect(savedRoles(mine, [], has).def).toBeUndefined();
+    // Tyhjäksi jätetty maalivahdin paikka pysyy tyhjänä, vaikka taululla olisi maalivahti.
+    expect(savedRoles({ ...play, players: { def: 'd', left: 'l' } }, placed, () => true)).toEqual({ def: 'd', left: 'l' });
   });
 
   it('pelaajat lähimmän paikan mukaan: viisi, neljä ilman maalivahtia ja seitsemän', () => {

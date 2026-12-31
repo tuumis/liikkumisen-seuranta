@@ -654,6 +654,8 @@ export interface PlayData {
   lines?: Record<PlayRole, FieldPosition>;
   /** Vastustajat piilossa. */
   noOpp?: boolean;
+  /** Oman kuvion pelaajat tehtävissä (Player.id, 1.1.270): samat kaikilla laitteilla. */
+  players?: Partial<Record<PlayRole, UUID>>;
 }
 
 /** Jaksaminen päivällä (15.12.2026): 1 väsynyt, 2 ok, 3 pirteä. */
