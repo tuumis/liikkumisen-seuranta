@@ -132,7 +132,8 @@ function Palette({ ctx, onClose }: { ctx: PaletteContext; onClose: () => void })
       { id: 'sync', group: 'Toiminnot', label: 'Synkronoi puhelimen kanssa', keys: 'S', words: 'synkronointi pc puhelin icloud', run: go(() => ctx.run({ kind: 'sync' })) },
       { id: 'story', group: 'Toiminnot', label: 'Kauden kooste', keys: 'K', words: 'tarinat yhteenveto kuva jaa', run: go(() => ctx.run({ kind: 'story' })) },
       ...(ctx.football && ctx.selected?.coach
-        ? [{ id: 'players', group: 'Toiminnot', label: 'Pelaajat', words: 'joukkue pelaajat taidot vahvuudet kehityskohteet pelipaikat valmentaja', run: go(() => ctx.run({ kind: 'players' })) }]
+        ? [{ id: 'players', group: 'Toiminnot', label: 'Pelaajat', words: 'joukkue pelaajat taidot vahvuudet kehityskohteet pelipaikat valmentaja', run: go(() => ctx.run({ kind: 'players' })) },
+           { id: 'board', group: 'Toiminnot', label: 'Taktiikkataulu', words: 'taulu taktiikka kenttä piirrä kokoonpano valmentaja', run: go(() => ctx.run({ kind: 'board' })) }]
         : []),
       { id: 'thisweek', group: 'Toiminnot', label: 'Tämä viikko', keys: 'T', words: 'tänään nykyinen', run: go(() => ctx.run({ kind: 'week', delta: 0 })) },
       { id: 'prev', group: 'Toiminnot', label: 'Edellinen viikko', keys: '←', run: go(() => ctx.run({ kind: 'week', delta: -1 })) },

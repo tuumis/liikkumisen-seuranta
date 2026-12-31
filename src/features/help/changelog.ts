@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.264',
+    date: '31.12.2026',
+    uutta: [
+      'Valmentajalle: taktiikkataulu avautuu Jalkapallo-sivun Taulu-painikkeesta. Pelipäivänä avautuu päivän pelin taulu, muulloin joukkueen oma taulu. PC:llä taulu löytyy myös haulla (Ctrl K).',
+    ],
+    parannukset: [
+      'Pelikellon yläpalkissa ja joukkueiden listassa Taulu, Peluutus ja Pelaajat näkyvät puhelimellakin teksteinä, eivät pelkkinä kuvakkeina.',
+      'Etusivun jalkapallokuvat vastaavat uusia painikkeita.',
+    ],
+    korjaukset: ['Pelikellon Käynnistä-teksti mahtuu painikkeeseen myös hyvin kapealla puhelimella.'],
+  },
+  {
     version: '1.1.263',
     date: '31.12.2026',
     uutta: ['Viikon pääkortissa (PC) näkyy seuraava kerta ja aika sen alkuun, lajista riippumatta. Napautus avaa kerran tiedot.'],

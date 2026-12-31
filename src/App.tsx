@@ -221,7 +221,7 @@ export default function App() {
 
   /** Komento pikanäppäimestä, komentovalikosta tai tehtäväpalkista: Viikko-komennot avaavat Viikko-näkymän. */
   const runCommand = (cmd: AppCommand) => {
-    const to = cmd.kind === 'add' || cmd.kind === 'review' || cmd.kind === 'week' ? 'week' : cmd.kind === 'players' ? 'games' : null;
+    const to = cmd.kind === 'add' || cmd.kind === 'review' || cmd.kind === 'week' ? 'week' : cmd.kind === 'players' || cmd.kind === 'board' ? 'games' : null;
     const run = () => {
       if (to) setTab(to);
       dispatchCommand(cmd.kind === 'add' ? { ...cmd, here: tab === 'week' } : cmd);

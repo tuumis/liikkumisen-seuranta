@@ -41,6 +41,7 @@ import { TeamNameFields, useTeamNameSuggestions } from './TeamNameFields';
 import { FootballHero } from './FootballHero';
 import { GameDayCard } from './GameDayCard';
 import { FootballTabs, PositionsBadge } from './FootballTabs';
+import { useBoard } from './useBoard';
 import { missingLabel, useMissingPositions } from './useMissingPositions';
 import { TeamBreakdownCard } from '../football/TeamBreakdownCard';
 import { UnassignedTrainings } from '../football/TrainingTeam';
@@ -108,6 +109,11 @@ export function GamesTab({ profile }: { profile?: Profile }) {
   const coach = profile?.coach === true;
   const missing = useMissingPositions(profile);
   useEffect(() => subscribeCommands(['players'], () => (coach ? setPlayersPanel(true) : false)), [coach]);
+  // Taktiikkataulu suoraan sivulta (1.1.264): puhelimella Lisää kalenteriin -painikkeen vieressä, PC:llä välilehtien rivissä.
+  const board = useBoard(coach ? profile : undefined, () => setView('teams'));
+  const openBoard = useRef(board.open);
+  openBoard.current = board.open;
+  useEffect(() => subscribeCommands(['board'], () => (coach ? openBoard.current() : false)), [coach]);
   if (!profile) return <Card>Lisää profiili Asetukset-välilehdellä.</Card>;
   return (
     <div className="flex flex-col gap-5">
@@ -125,9 +131,16 @@ export function GamesTab({ profile }: { profile?: Profile }) {
 
       {/* Lisää kalenteriin -painike avaa valinnat (peli, harjoituspeli, turnaus). PC:llä painike on välilehtien rivillä
           (27.11.2026; aiemmin oma kortti), puhelimella ja tabletilla tässä. */}
-      <Button className="w-full shadow-md lg:hidden" onClick={() => setAdding(true)}>
-        <IconPlus size="1.05rem" /> Lisää kalenteriin
-      </Button>
+      <div className="flex gap-2 lg:hidden">
+        <Button className="min-w-0 flex-1 shadow-md" onClick={() => setAdding(true)}>
+          <IconPlus size="1.05rem" /> Lisää kalenteriin
+        </Button>
+        {coach && (
+          <Button variant="secondary" className="shrink-0" onClick={board.open} aria-label="Taktiikkataulu">
+            <IconBoard size="1.2rem" /> Taulu
+          </Button>
+        )}
+      </div>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Lisää kalenteriin">
         <AddChoices
           className="grid gap-2"
@@ -144,7 +157,7 @@ export function GamesTab({ profile }: { profile?: Profile }) {
         className="sticky top-[var(--mobile-header-h,0px)] z-10 order-first lg:top-[var(--titlebar-h,0px)] -mx-4 lg:order-none bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] px-4 py-2 backdrop-blur-xl lg:-mx-3 lg:rounded-b-2xl lg:px-3 lg:pb-1 lg:pt-1.5"
       >
         <div className="hidden lg:block">
-          <FootballTabs profile={profile} value={view} onChange={setView} onAdd={() => setAdding(true)} onPlayers={coach ? () => setPlayersPanel(true) : undefined} missing={missing} />
+          <FootballTabs profile={profile} value={view} onChange={setView} onAdd={() => setAdding(true)} onPlayers={coach ? () => setPlayersPanel(true) : undefined} onBoard={coach ? board.open : undefined} missing={missing} />
         </div>
         <div className="lg:hidden">
         <Segmented<View>
@@ -201,6 +214,7 @@ export function GamesTab({ profile }: { profile?: Profile }) {
 
       <FixtureSheet profile={profile} draft={draft} onClose={() => setDraft(null)} />
       {playersPanel && coach && <PlayersPanel profile={profile} onClose={() => setPlayersPanel(false)} />}
+      {board.node}
     </div>
   );
 }
@@ -796,15 +810,16 @@ function TeamsView({ profile, onPlayers }: { profile: Profile; onPlayers: () => 
                 <IconPencil size="1rem" />
               </span>
             </button>
-            <div className="ml-auto flex shrink-0 items-center gap-1">
+            {/* Kapealla puhelimella (alle 375 px) ilman kuvakkeita, jotta tekstit mahtuvat riville (1.1.264). */}
+            <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end sm:shrink-0 sm:gap-1">
             {coach && t.kind !== 'group' && !t.archived && (
               <Button variant="ghost" className="px-2" onClick={() => setPlayersOf(t)} aria-label={`Pelaajat: ${t.name}`}>
-                <IconUsers size="1rem" /> <span className="tabular-nums">{(counts?.get(t.id) ?? 0) + (t.coached ? 0 : 1)}</span>
+                <IconUsers size="1rem" className="hidden min-[375px]:block" /> <span className="sm:hidden">Pelaajat</span> <span className="tabular-nums">{(counts?.get(t.id) ?? 0) + (t.coached ? 0 : 1)}</span>
               </Button>
             )}
             {coach && t.kind !== 'group' && !t.archived && (
               <Button variant="ghost" className="px-2" onClick={() => setBoardOf(t)} aria-label={`Taktiikkataulu: ${t.name}`} title="Taktiikkataulu">
-                <IconBoard size="1.1rem" />
+                <IconBoard size="1.1rem" className="hidden min-[375px]:block" /> Taulu
               </Button>
             )}
             <Button variant="ghost" className="px-2" onClick={async () => {

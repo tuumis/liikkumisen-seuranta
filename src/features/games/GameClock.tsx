@@ -403,11 +403,12 @@ export function GameClock({
         if (lineup && view) void saveProgress(lineup, gi, view.t).catch(() => undefined);
       }}
       aria-label={running ? 'Tauko' : view && view.t > 0 ? 'Jatka' : 'Käynnistä'}
-      className={`press flex h-14 items-center justify-center gap-2 rounded-full text-lg font-bold disabled:opacity-40 ${wide ? 'min-w-0 flex-1' : 'w-14 shrink-0'} ${
+      className={`press flex h-14 items-center justify-center gap-2 rounded-full text-lg font-bold disabled:opacity-40 ${wide ? 'min-w-0 flex-1 max-[359px]:text-base' : 'w-14 shrink-0'} ${
         running ? 'bg-white/[0.08] text-white ring-1 ring-white/25' : 'bg-[#fff] text-[#07110d] shadow-[0_8px_30px_-8px_rgba(255,255,255,0.45)]'
       }`}
     >
-      {running ? <IconPause size="1.4rem" /> : <IconPlay size="1.4rem" />}
+      {/* Alle 360 px leveällä leveässä painikkeessa vain teksti, jotta se mahtuu (1.1.264). */}
+      <span className={wide ? 'hidden min-[360px]:block' : ''}>{running ? <IconPause size="1.4rem" /> : <IconPlay size="1.4rem" />}</span>
       {wide && <span>{running ? 'Tauko' : view && view.t > 0 ? 'Jatka' : 'Käynnistä'}</span>}
     </button>
   );
@@ -425,8 +426,8 @@ export function GameClock({
       }}
     >
       {/* Yläpalkki: peli, tila ja sulkeminen */}
-      <header className="flex items-center gap-2 px-4 pb-2 pt-3 lg:col-span-2 lg:px-10 lg:pt-5">
-        <label className="relative flex h-12 min-w-0 flex-1 items-center gap-2 rounded-2xl bg-white/[0.07] px-3.5 ring-1 ring-white/10 lg:max-w-md">
+      <header className="flex items-center gap-1.5 px-3 pb-2 pt-3 sm:gap-2 sm:px-4 lg:col-span-2 lg:px-10 lg:pt-5">
+        <label className="relative flex h-12 min-w-0 flex-1 items-center gap-1 rounded-2xl bg-white/[0.07] px-2.5 ring-1 sm:gap-2 sm:px-3.5 ring-white/10 lg:max-w-md">
           <span className="min-w-0 flex-1">
             {/* Puhelimella tila (Valmis, Käy …) tässä otsikkorivillä, jotta pelin nimelle jää tilaa (2.12.2026). */}
             <span className="hidden text-2xs font-bold uppercase leading-tight tracking-[0.2em] text-white/50 sm:block">Pelikello</span>
@@ -462,15 +463,15 @@ export function GameClock({
           </span>
         )}
         {game && view && (
-          <button type="button" onClick={() => setBoardOpen(true)} aria-label="Taktiikkataulu" title="Taktiikkataulu" className="press flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-white/[0.07] px-3 text-sm font-bold text-white ring-1 ring-white/15 sm:px-4">
-            <IconBoard size="1.3rem" />
-            <span className="hidden sm:inline">Taulu</span>
+          <button type="button" onClick={() => setBoardOpen(true)} aria-label="Taktiikkataulu" title="Taktiikkataulu" className="press flex h-12 min-w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl bg-white/[0.07] px-1 text-2xs font-bold leading-tight text-white ring-1 ring-white/15 sm:min-w-0 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm">
+            <IconBoard size="1.25rem" />
+            <span>Taulu</span>
           </button>
         )}
         {onLineup && (
-          <button type="button" onClick={onLineup} aria-label="Peluutus" title="Avaa peluutus" className="press flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-white/[0.07] px-3 text-sm font-bold text-white ring-1 ring-white/15 sm:px-4">
+          <button type="button" onClick={onLineup} aria-label="Peluutus" title="Avaa peluutus" className="press flex h-12 min-w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl bg-white/[0.07] px-1 text-2xs font-bold leading-tight text-white ring-1 ring-white/15 sm:min-w-0 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm">
             <IconUsers size="1.25rem" />
-            <span className="hidden sm:inline">Peluutus</span>
+            <span>Peluutus</span>
           </button>
         )}
         <button type="button" onClick={onClose} aria-label="Sulje pelikello" title="Sulje" className="press grid size-12 shrink-0 place-items-center rounded-2xl bg-white/[0.07] text-white ring-1 ring-white/15">

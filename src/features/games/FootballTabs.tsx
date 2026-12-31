@@ -10,7 +10,7 @@ import { nextFixtures } from '../../domain/nextGames';
 import { repo } from '../../db/repositories';
 import { today as todayFn } from '../../ui/today';
 import { useFootball } from '../football/useFootball';
-import { IconCalendarClock, IconNotebook, IconPlus, IconTrophy, IconUsers } from '../../ui/icons';
+import { IconBoard, IconCalendarClock, IconNotebook, IconPlus, IconTrophy, IconUsers } from '../../ui/icons';
 import { missingLabel } from './useMissingPositions';
 
 export type FootballView = 'diary' | 'calendar' | 'results' | 'teams';
@@ -36,6 +36,7 @@ export function FootballTabs({
   onChange,
   onAdd,
   onPlayers,
+  onBoard,
   missing = 0,
 }: {
   profile: Profile;
@@ -44,6 +45,8 @@ export function FootballTabs({
   onAdd: () => void;
   /** Valmentajan Pelaajat-näkymä (2.12.2026). */
   onPlayers?: () => void;
+  /** Valmentajan taktiikkataulu (1.1.264). */
+  onBoard?: () => void;
   /** Pelaajat ilman pelipaikkaa (1.1.174): määrä Pelaajat-painikkeessa. */
   missing?: number;
 }) {
@@ -114,6 +117,17 @@ export function FootballTabs({
         >
           <IconUsers size="1rem" /> Pelaajat
           {missing > 0 && <PositionsBadge n={missing} />}
+        </button>
+      )}
+      {onBoard && (
+        <button
+          type="button"
+          onClick={onBoard}
+          aria-label="Taktiikkataulu"
+          title="Taktiikkataulu"
+          className="press inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-green-800 ring-1 ring-[var(--line)] hover:bg-[var(--surface-sunk)]"
+        >
+          <IconBoard size="1.1rem" /> Taulu
         </button>
       )}
       <button

@@ -2472,3 +2472,9 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Vain kuluvalla viikolla. Leveys kortin mukaan: alle 47rem piilossa (puhelin ennallaan), 47–58rem tiivis (aika ja nimi päällekkäin), siitä ylöspäin rinnakkain.
   - Etusivun kuvat pc-week ja pc-insights sekä `screenshot-wide.png` kuvataan nyt 1440 px leveästä ikkunasta kavennetulla sivupalkilla, jotta kello mahtuu mukaan (kuvatiedostojen koko ennallaan).
   - Tilan merkki on leveällä kortilla tavoitteen vieressä, kapealla edelleen yläkulmassa.
+- **31.12.2026 (1.1.264): Taktiikkataulu helposti löydettäväksi.** Käyttäjän havainto: taulu ei löydy varsinkaan puhelimella. Työkalu on tehty vanhempivalmentajalle, joten erillistä Valmennus-välilehteä ei tehdä (käyttäjän valinta).
+  - Taulu-painike vain valmentajalle: puhelimella ja tabletilla Lisää kalenteriin -painikkeen vieressä, PC:llä välilehtien rivissä Pelaajat-painikkeen vieressä. Komentovalikossa (Ctrl K) Taktiikkataulu.
+  - `boardChoices` (domain/boardTarget, testit) + `useBoard`: tänään peli, jolla on laskettu peluutus → sen taulu; muuten joukkueen vapaa taulu. Poistettu tai väliin jäänyt peli ei avaa taulua. Useampi vaihtoehto valitaan paneelissa; ilman joukkuetta siirrytään Joukkueet-näkymään.
+  - Pelikellon yläpalkissa Taulu ja Peluutus kuvakkeen alla tekstinä puhelimella. Joukkueen rivillä Pelaajat ja Taulu teksteinä; alle 375 px leveällä ilman kuvakkeita, jotta rivi mahtuu.
+  - Käynnistä-painike alle 360 px leveällä ilman kuvaketta ja pienemmällä tekstillä.
+  - Etusivun kuvat, joissa painikkeet näkyvät, uusittu.

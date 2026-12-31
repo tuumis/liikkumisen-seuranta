@@ -10,7 +10,9 @@ export type AppCommand =
   | { kind: 'week'; delta: -1 | 0 | 1 }
   | { kind: 'story' }
   /** Pelaajat-näkymä (2.12.2026, valmentajille). */
-  | { kind: 'players' };
+  | { kind: 'players' }
+  /** Taktiikkataulu (31.12.2026, valmentajille). */
+  | { kind: 'board' };
 
 type Kind = AppCommand['kind'];
 const EVENT = 'app-command';
