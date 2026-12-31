@@ -15,6 +15,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.265',
+    date: '31.12.2026',
+    uutta: ['Taktiikkataulun Vaihtoon-painike vie kaikki omat pelaajat pois kentältä yhdellä painalluksella. Kumoa tuo heidät takaisin.'],
+    parannukset: ['Taktiikkataulussa vaihdosta kentälle tuotu pelaaja saa merkityn pelipaikkansa värin. Harmaa jää vain pelaajalle, jolle ei ole merkitty pelipaikkaa. Sama koskee taulusta jaettavaa kuvaa.', 'Etusivun kuva taktiikkataulusta vastaa uutta painiketta.'],
+  },
+  {
     version: '1.1.264',
     date: '31.12.2026',
     uutta: [

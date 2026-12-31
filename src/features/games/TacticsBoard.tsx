@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { repo, type FixtureEntry } from '../../db/repositories';
-import { roleOf, segmentStarts } from '../../domain/gameClock';
+import { segmentStarts } from '../../domain/gameClock';
 import { FIELD_COUNT, isAway } from '../../domain/lineup';
 import { displayTeamName } from '../../domain/opponent';
 import { playerName, playerNumber, sortPlayers } from '../../domain/players';
@@ -25,6 +25,7 @@ import {
   moveToken,
   PITCH_H,
   pushPoint,
+  clearOwn,
   rebase,
   resetOwn,
   saveBoard,
@@ -38,11 +39,12 @@ import {
   type OwnStart,
   type StrokeColor,
   type StrokeKind,
+  tokenRole,
 } from '../../domain/tacticsBoard';
 import type { Profile, Team } from '../../domain/types';
 import { TACTIC_BOARD_NAME_MAX } from '../../db/repositories';
 import { useBackClose } from '../../ui/backClose';
-import { IconArrow, IconArrowDashed, IconBookmark, IconClose, IconEraser, IconPencil, IconShare, IconTrash, IconUndo, IconUsers } from '../../ui/icons';
+import { IconArrow, IconArrowDashed, IconBookmark, IconClose, IconEraser, IconPencil, IconShare, IconToBench, IconTrash, IconUndo, IconUsers } from '../../ui/icons';
 import { lockScroll, unlockScroll } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 import { drawBoardImage, type BoardImageToken } from '../share/drawBoard';
@@ -164,6 +166,7 @@ export function TacticsBoard({
   const sides = free ? undefined : lineup?.sides;
   const players: SimPlayer[] = useMemo(() => pool.map((p) => ({ id: p.id, name: playerName(p, profile), number: playerNumber(p, profile), foot: p.foot, inverted: p.inverted, side: sides?.[p.id] })), [pool, profile, sides]);
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
+  const positionsOf = useMemo(() => new Map(pool.map((p) => [p.id, p.positions])), [pool]);
   const own: OwnStart[] = useMemo(() => {
     if (!segment) return players.map((p) => ({ id: p.id }));
     const order = new Map(players.map((p, i) => [p.id, i]));
@@ -373,12 +376,13 @@ export function TacticsBoard({
       if (t.kind !== 'own') return [{ kind: t.kind, x: t.x, y: t.y }];
       const p = byId.get(t.id);
       if (!p) return [];
-      return [{ kind: 'own', x: t.x, y: t.y, label: p.number !== undefined ? String(p.number) : p.name.slice(0, 1), name: shareNames ? p.name : undefined, role: segment ? roleOf(segment, t.id) : undefined }];
+      return [{ kind: 'own', x: t.x, y: t.y, label: p.number !== undefined ? String(p.number) : p.name.slice(0, 1), name: shareNames ? p.name : undefined, role: tokenRole(segment, t.id, positionsOf.get(t.id)) }];
     });
   const imageSub = [current, !free && lineup && lineup.games.length > 1 ? (labels[gi] ?? `Peli ${gi + 1}`) : undefined].filter(Boolean).join(' · ') || undefined;
   const tokens = board?.tokens ?? [];
   const bench = tokens.filter((t) => t.kind === 'own' && t.x === undefined && byId.has(t.id) && drag?.id !== t.id);
   const onPitch = tokens.filter((t) => t.x !== undefined && (t.kind !== 'opp' || board?.opp) && drag?.id !== t.id);
+  const ownOnPitch = tokens.some((t) => t.kind === 'own' && t.x !== undefined);
   const dragged = drag && drag.x !== undefined ? tokens.find((t) => t.id === drag.id) : undefined;
   const setView = (v: BoardView) => board && setBoard({ ...board, view: v });
 
@@ -405,7 +409,7 @@ export function TacticsBoard({
       );
     const p = byId.get(t.id);
     if (!p) return null;
-    const role = segment ? roleOf(segment, t.id) : undefined;
+    const role = tokenRole(segment, t.id, positionsOf.get(t.id));
     const col = TOKEN_COLOR[role ?? 'bench'];
     return (
       <g key={t.id} {...common} role="img" aria-label={p.name}>
@@ -645,7 +649,7 @@ export function TacticsBoard({
                 Väri
               </button>
             </div>
-            <div className="mt-1 grid grid-cols-4 gap-1">
+            <div className="mt-1 grid grid-cols-5 gap-1">
               <button type="button" onClick={undo} disabled={!history.current.length} className={act()}>
                 <IconUndo size="1.15rem" />
                 Kumoa
@@ -657,6 +661,10 @@ export function TacticsBoard({
               <button type="button" onClick={() => commit(resetOwn(board!, own))} className={act()} aria-label="Palauta kokoonpano">
                 <IconUsers size="1.15rem" />
                 Palauta
+              </button>
+              <button type="button" onClick={() => commit(clearOwn(board!))} disabled={!ownOnPitch} className={act()} aria-label="Kaikki pelaajat vaihtoon">
+                <IconToBench size="1.15rem" />
+                Vaihtoon
               </button>
               <button type="button" onClick={() => commit({ ...board!, strokes: [] })} disabled={!board!.strokes.length} className={act()} aria-label="Pyyhi viivat">
                 <IconTrash size="1.15rem" />
@@ -701,11 +709,15 @@ export function TacticsBoard({
               </button>
               <button type="button" onClick={() => commit({ ...board!, strokes: [] })} disabled={!board!.strokes.length} className={`${pill(false)} disabled:opacity-40`} aria-label="Pyyhi viivat" title="Pyyhi viivat">
                 <IconTrash size="1.2rem" />
-                <span className="hidden md:inline short:hidden">Pyyhi viivat</span>
+                <span className="hidden md:inline short:hidden">Pyyhi</span>
               </button>
               <button type="button" onClick={() => commit(resetOwn(board!, own))} className={pill(false)} aria-label="Palauta kokoonpano" title="Palauta kokoonpano: omat pelaajat peluutuksen paikoille">
                 <IconUsers size="1.2rem" />
                 <span className="hidden md:inline short:hidden">Palauta</span>
+              </button>
+              <button type="button" onClick={() => commit(clearOwn(board!))} disabled={!ownOnPitch} className={`${pill(false)} disabled:opacity-40`} aria-label="Kaikki pelaajat vaihtoon" title="Kaikki pelaajat pois kentältä vaihtoon">
+                <IconToBench size="1.2rem" />
+                <span className="hidden md:inline short:hidden">Vaihtoon</span>
               </button>
               <button type="button" onClick={() => commit({ ...board!, opp: !board!.opp })} aria-pressed={board!.opp} aria-label="Vastustaja" title="Vastustaja" className={pill(board!.opp)}>
                 <span className="size-3.5 rounded-full bg-[#1e293b] ring-2 ring-[#f8fafc]" /> <span className="short:hidden">Vastustaja</span>
@@ -730,7 +742,7 @@ export function TacticsBoard({
           teamName={teamRow?.name}
           layer="z-[98]"
           render={async (o) => drawBoardImage({ kicker: 'Taktiikkataulu', title, sub: imageSub, view: board.view, tokens: imageTokens(), strokes: board.strokes }, o)}
-          renderKey={JSON.stringify([board, shareNames, imageSub, title, players])}
+          renderKey={JSON.stringify([board, shareNames, imageSub, title, players, [...positionsOf]])}
           fileName={`taulu-${(current ?? title).toLocaleLowerCase('fi').replace(/[^a-z0-9åäö]+/g, '-').replace(/^-|-$/g, '') || 'taulu'}.png`}
           prefsKey="boardSharePrefs"
         >

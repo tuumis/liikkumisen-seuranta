@@ -2,6 +2,7 @@
 // piirrokset (kynä, syöttönuoli, juoksunuoli). Koordinaatit kentän yksiköissä: x 0–150 (hyökkäys oikealle),
 // y 0–78 (kenttäviivat 3–75), samat kuin peluutuksen Kenttä-näkymässä. Tila säilyy laitteella tapahtumakohtaisesti.
 
+import { roleOf } from './gameClock';
 import { FIELD_COUNT, formationsFor, hasKeeper, type LineupSegment } from './lineup';
 import type { FieldPosition, GameFormat, TacticBoard, UUID } from './types';
 
@@ -116,6 +117,11 @@ export function resetOwn(b: BoardState, own: OwnStart[]): BoardState {
   return { ...b, tokens: [...own.map<BoardToken>((o) => ({ id: o.id, kind: 'own', x: o.x, y: o.y })), ...b.tokens.filter((t) => t.kind !== 'own')] };
 }
 
+/** Kaikki omat pelaajat vaihtoon (1.1.265); vastustaja, pallo ja piirrokset pysyvät. */
+export function clearOwn(b: BoardState): BoardState {
+  return { ...b, tokens: b.tokens.map((t) => (t.kind === 'own' && t.x !== undefined ? { id: t.id, kind: t.kind } : t)) };
+}
+
 /** Merkin siirto; ilman sijaintia oma pelaaja vaihtoon (muut jäävät paikalleen). */
 export function moveToken(b: BoardState, id: string, at: { x: number; y: number } | undefined): BoardState {
   return {
@@ -223,6 +229,15 @@ export function freeSegment(players: { id: UUID; positions: FieldPosition[] }[],
     }
   for (const [pos, n] of order) while (lines[pos].length < n && rest.length) lines[pos].push(rest.shift()!.id);
   return { minutes: 0, gk, ...lines };
+}
+
+/**
+ * Merkin väri taulussa (1.1.265): kokoonpanon pelaajalla paikka kokoonpanossa, vaihdosta kentälle tuodulla ensimmäinen
+ * hänelle merkitty pelipaikka. MV tarkoittaa "voi pelata maalivahtina", joten se ratkaisee vain ainoana merkintänä.
+ * Ilman merkintää undefined = harmaa.
+ */
+export function tokenRole(segment: LineupSegment | undefined, id: UUID, positions: readonly FieldPosition[] = []): FieldPosition | undefined {
+  return (segment && roleOf(segment, id)) ?? positions.find((p) => p !== 'gk') ?? positions[0];
 }
 
 // ---------- tallennus laitteelle ----------

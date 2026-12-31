@@ -2478,3 +2478,7 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - Pelikellon yläpalkissa Taulu ja Peluutus kuvakkeen alla tekstinä puhelimella. Joukkueen rivillä Pelaajat ja Taulu teksteinä; alle 375 px leveällä ilman kuvakkeita, jotta rivi mahtuu.
   - Käynnistä-painike alle 360 px leveällä ilman kuvaketta ja pienemmällä tekstillä.
   - Etusivun kuvat, joissa painikkeet näkyvät, uusittu.
+- **31.12.2026 (1.1.265): Taktiikkataulun merkin väri pelipaikan mukaan.** Käyttäjän havainto: vaihdosta kentälle tuodut pelaajat jäivät harmaiksi.
+  - `tokenRole` (domain/tacticsBoard, testit): kokoonpanossa olevan paikka kokoonpanosta, muuten ensimmäinen pelaajalle merkitty pelipaikka. MV (voi pelata maalivahtina) vain ainoana merkintänä. Ilman merkintää harmaa.
+  - Sama väri jakokuvassa. Vaihtopenkin sirut pysyvät harmaina. Väri ei riipu merkin paikasta kentällä.
+  - Käyttäjän toive: Vaihtoon-painike vie kaikki omat pelaajat vaihtoon (`clearOwn`, testi); vastustaja, pallo ja viivat pysyvät, ja Kumoa palauttaa.

@@ -348,6 +348,12 @@ export const IconBookmark = (p: IconProps) => (
     <path d="M6.5 4.5A1.5 1.5 0 0 1 8 3h8a1.5 1.5 0 0 1 1.5 1.5V21L12 17l-5.5 4Z" />
   </svg>
 );
+/** Kentältä vaihtoon (1.1.265): nuoli alas viivalle. */
+export const IconToBench = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 20h16" />
+  </svg>
+);
 export const IconArrow = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M4.5 19.5 18 6M11 6h7v7" />

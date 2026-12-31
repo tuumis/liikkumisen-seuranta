@@ -1,6 +1,6 @@
 // Taktiikkataulu (1.1.157): merkit, piirrokset, kumi ja tallennetun taulun säilyminen.
 import { describe, expect, it } from 'vitest';
-import { addStroke, applySituation, arrowHead, basisKey, distToStroke, eraseAt, freeSegment, freshBoard, moveToken, opponentStart, parseBoard, pushPoint, rebase, resetOwn, situationOf, type BoardState } from './tacticsBoard';
+import { addStroke, applySituation, arrowHead, basisKey, clearOwn, distToStroke, eraseAt, freeSegment, freshBoard, moveToken, opponentStart, parseBoard, pushPoint, rebase, resetOwn, situationOf, tokenRole, type BoardState } from './tacticsBoard';
 
 const own = [
   { id: 'g', x: 10, y: 39 },
@@ -10,7 +10,30 @@ const own = [
   { id: 's' }, // vaihdossa
 ];
 
+describe('merkin väri', () => {
+  const seg = { minutes: 0, gk: 'g', def: ['d'], mid: ['m'], fwd: [] };
+  it('kokoonpanon paikka ensin, vaihdosta tuodulla merkitty pelipaikka', () => {
+    expect(tokenRole(seg, 'd', ['fwd'])).toBe('def');
+    expect(tokenRole(seg, 'x', ['mid', 'def'])).toBe('mid');
+    expect(tokenRole(undefined, 'x', ['fwd'])).toBe('fwd');
+  });
+  it('MV vain ainoana merkintänä, ilman merkintää harmaa', () => {
+    expect(tokenRole(seg, 'x', ['gk', 'def'])).toBe('def');
+    expect(tokenRole(seg, 'x', ['gk'])).toBe('gk');
+    expect(tokenRole(seg, 'x', [])).toBeUndefined();
+    expect(tokenRole(seg, 'x')).toBeUndefined();
+  });
+});
+
 describe('taktiikkataulu', () => {
+  it('kaikki omat vaihtoon: vastustaja, pallo ja viivat pysyvät, eikä tyhjennys peruunnu uudelleen avattaessa', () => {
+    const b = addStroke(freshBoard('0:0:x', own, 5), { kind: 'pen', color: 'white', pts: [10, 10, 30, 30] });
+    const c = clearOwn(b);
+    expect(c.tokens.filter((t) => t.kind === 'own').every((t) => t.x === undefined && t.y === undefined)).toBe(true);
+    expect(c.tokens.filter((t) => t.kind !== 'own')).toEqual(b.tokens.filter((t) => t.kind !== 'own'));
+    expect(c.strokes).toEqual(b.strokes);
+    expect(rebase(parseBoard(JSON.stringify(c)), '0:0:x', own, 5).tokens.filter((t) => t.kind === 'own' && t.x !== undefined)).toEqual([]);
+  });
   it('uusi taulu: omat merkit kokoonpanon paikoille, vastustaja peilikuvana, pallo keskellä', () => {
     const b = freshBoard('0:0:x', own, 5);
     expect(b.tokens.filter((t) => t.kind === 'own').map((t) => t.id)).toEqual(['g', 'a', 'b', 'c', 's']);
