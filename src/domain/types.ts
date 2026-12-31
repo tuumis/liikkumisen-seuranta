@@ -633,9 +633,12 @@ export interface TacticBoard extends SyncFields {
   createdAt: Timestamp;
 }
 
-/** Taktiikkakuvion viisi omaa tehtävää (1.1.266) ja viisi vastustajaa. */
-export type PlayRole = 'gk' | 'def' | 'left' | 'right' | 'fwd';
-export type PlayOppId = 'o1' | 'o2' | 'o3' | 'o4' | 'o5';
+/**
+ * Taktiikkakuvion omat tehtävät (1.1.266) ja vastustajat. 5v5: gk, def, left, right, fwd. 7v7 (1.1.271): lb, rb ja mid
+ * lisäksi, ei def-tehtävää. 8v8: kaikki.
+ */
+export type PlayRole = 'gk' | 'lb' | 'def' | 'rb' | 'left' | 'mid' | 'right' | 'fwd';
+export type PlayOppId = 'o1' | 'o2' | 'o3' | 'o4' | 'o5' | 'o6' | 'o7' | 'o8';
 export type PlayTokenId = PlayRole | PlayOppId;
 /** Kentän yksiköissä: x 0–150 (hyökkäys oikealle), y 0–78. */
 export type PlayPoint = readonly [number, number];
@@ -647,11 +650,12 @@ export interface PlayStep {
   ball: PlayRole | { goal: PlayPoint };
 }
 export interface PlayData {
-  start: Record<PlayTokenId, PlayPoint>;
+  /** Mukana olevat merkit: tehtävistä näkyy kuvion pelimuoto. */
+  start: Partial<Record<PlayTokenId, PlayPoint>>;
   ball: PlayRole;
   steps: PlayStep[];
   /** Tehtävän linja, kun se ei ole oletus (esim. keskikenttä): merkin väri ja nimi. */
-  lines?: Record<PlayRole, FieldPosition>;
+  lines?: Partial<Record<PlayRole, FieldPosition>>;
   /** Vastustajat piilossa. */
   noOpp?: boolean;
   /** Oman kuvion pelaajat tehtävissä (Player.id, 1.1.270): samat kaikilla laitteilla. */

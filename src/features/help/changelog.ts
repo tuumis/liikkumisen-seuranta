@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.271',
+    date: '1.1.2027',
+    uutta: [
+      'Taktiikat myös 7v7- ja 8v8-peleihin: kahdeksan uutta liikkuvaa kuviota, esimerkiksi Puolen vaihto, Laitapakin nousu ja Kulmapotku. Pelimuodon valitset Taktiikat-näkymän yläreunasta, ja joukkueen pelimuoto on valmiina.',
+      'Omia kuvioita voi tehdä myös 7v7- ja 8v8-pelimuodoissa. Päivitä sovellus kaikilla laitteilla ennen kuin synkronoit niitä.',
+    ],
+  },
+  {
     version: '1.1.270',
     date: '1.1.2027',
     uutta: ['Jalkapallo-sivun yläkortin luvut voi näyttää kuluvalta kaudelta, edelliseltä kaudelta, viimeisiltä 12 kuukaudelta tai koko ajalta. Vaihda aikaväli napauttamalla kortin otsikkoa.'],

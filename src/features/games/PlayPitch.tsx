@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { arrowHead, STROKE_COLOR } from '../../domain/tacticsBoard';
-import { arrowsFor, between, frameAt, lineOf, OPP_IDS, PLAY_ROLES, roleLabel, roleShort, type PlayData, type PlayRole, type PlayTokenId, type Pt, type RoleMap } from '../../domain/tacticPlays';
+import { arrowsFor, between, frameAt, lineOf, oppsOf, roleLabel, roleShort, rolesOf, type PlayData, type PlayRole, type PlayTokenId, type Pt, type RoleMap } from '../../domain/tacticPlays';
 import type { UUID } from '../../domain/types';
 import { prefersReducedMotion } from '../../ui/motion';
 import { PitchMarkings, TOKEN_COLOR, type SimPlayer } from './LineupSimulation';
@@ -238,13 +238,13 @@ export function PlayPitch({
             );
           })}
           {!play.noOpp &&
-            OPP_IDS.map((id) => (
+            oppsOf(play).map((id) => (
               <g key={id} role="img" aria-label="Vastustaja" {...grab(id)}>
                 <circle cx={frame[id][0]} cy={frame[id][1]} r={4.7} fill="transparent" />
                 <circle cx={frame[id][0]} cy={frame[id][1]} r={3.1} fill="#1e293b" stroke="#f8fafc" strokeWidth={0.5} />
               </g>
             ))}
-          {PLAY_ROLES.map((r) => own(r, frame[r]))}
+          {rolesOf(play).map((r) => own(r, frame[r]))}
           <g role="img" aria-label="Pallo" {...(edit ? grab('ball') : { style: { pointerEvents: 'none' as const } })}>
             {edit && <circle cx={bx} cy={by} r={4.2} fill="transparent" />}
             <circle cx={bx} cy={by} r={edit ? 2 : 1.7} fill="#ffffff" stroke="#0b1712" strokeWidth={0.35} />

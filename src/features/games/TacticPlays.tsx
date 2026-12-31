@@ -1,10 +1,10 @@
-// Taktiikat (1.1.266): valmiit 5v5-kuviot ja omat kuviot (1.1.268) taulun päällä. Kuvio toistetaan alusta loppuun tai
+// Taktiikat (1.1.266): valmiit kuviot (5v5, 7v7 ja 8v8) ja omat kuviot (1.1.268) taulun päällä. Kuvio toistetaan alusta loppuun tai
 // vaihe kerrallaan, ja merkeissä ovat taulun omat pelaajat (domain/tacticPlays). Oma taulu säilyy alla muuttumattomana.
 
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { repo } from '../../db/repositories';
-import { assignRoles, copyPlay, lineOf, newPlay, pickRole, PLAY_ROLES, PLAYS, playersToSave, roleLabel, rolesByStart, savedRoles, stepText, type PlacedPlayer, type PlayRole, type RoleMap, type TacticPlay } from '../../domain/tacticPlays';
+import { assignRoles, copyPlay, lineOf, newPlay, pickRole, PLAY_FORMATS, PLAY_ROLES, playFormat, PLAYS, playersToSave, playsFor, roleLabel, rolesByStart, rolesFromBoard, rolesOf, savedRoles, stepText, type PlacedPlayer, type PlayFormat, type PlayRole, type RoleMap, type TacticPlay } from '../../domain/tacticPlays';
 import type { LineupSegment } from '../../domain/lineup';
 import type { FieldPosition, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
@@ -20,7 +20,7 @@ interface Picked {
   auto: string;
   roles: RoleMap;
 }
-/** Valinnat: oletustehtävien kuvioilla yhteinen, muilla kuviokohtainen. */
+/** Valinnat: saman pelimuodon valmiilla kuvioilla yhteinen, omilla kuviokohtainen. */
 type Picks = Record<string, Picked>;
 const COMMON = 'common';
 const cleanPicks = (v: Partial<Record<string, unknown>>): Picks => {
@@ -38,7 +38,7 @@ export function TacticPlays({
   positions,
   placed,
   segment,
-  suggested,
+  format: startFormat,
   teamId,
   strip,
   onClose,
@@ -48,8 +48,8 @@ export function TacticPlays({
   /** Taululla kentällä olevat omat pelaajat. */
   placed: (PlacedPlayer & { line?: FieldPosition })[];
   segment?: LineupSegment;
-  /** Pelaajat oletustehtäviin taulun paikoista (domain/tacticPlays rolesFromBoard). */
-  suggested: RoleMap;
+  /** Pelin tai joukkueen pelimuoto: näiden kuviot avautuvat ensin. */
+  format: PlayFormat;
   teamId?: UUID;
   /** Pelikellon tila yläreunaan (kun taulu on avattu kellosta). */
   strip?: ReactNode;
@@ -58,8 +58,9 @@ export function TacticPlays({
   const toast = useToast();
   const saved = useLiveQuery(() => (teamId ? repo.listTacticPlays(teamId) : Promise.resolve([])), [teamId]);
   const own: TacticPlay[] = useMemo(() => (saved ?? []).map((b) => ({ ...b.play, id: b.id, name: b.name })), [saved]);
-  const [playId, setPlayId] = useState(PLAYS[0].id);
-  const play = [...PLAYS, ...own].find((p) => p.id === playId) ?? PLAYS[0];
+  const [playId, setPlayId] = useState(() => playsFor(startFormat)[0].id);
+  const play = [...PLAYS, ...own].find((p) => p.id === playId) ?? playsFor(startFormat)[0];
+  const format = playFormat(play);
   const isOwn = own.includes(play);
   const last = play.steps.length;
   const pb = usePlayback(last);
@@ -103,7 +104,7 @@ export function TacticPlays({
   const remove = async (id: UUID, name: string) => {
     await repo.deleteTacticBoard(id);
     setEditing(null);
-    select(PLAYS[0].id);
+    select(playsFor(format)[0].id);
     toast(`Poistettu: ${name}`, { label: 'Kumoa', run: () => repo.restoreTacticBoard(id) });
   };
   const freeName = (base: string) => {
@@ -139,10 +140,10 @@ export function TacticPlays({
     if (key) writeStoredJson(key, next);
   };
   const rolesFor = (p: TacticPlay | PlayDraft['play']): RoleMap =>
-    !p.lines ? suggested : placed.length ? rolesByStart(p, placed) : assignRoles(players.map((x) => ({ id: x.id, positions: positions.get(x.id) ?? [] })), segment, p.lines);
+    !placed.length ? assignRoles(players.map((x) => ({ id: x.id, positions: positions.get(x.id) ?? [] })), segment, p) : p.lines ? rolesByStart(p, placed) : rolesFromBoard(placed, playFormat(p));
   const auto = rolesFor(play);
-  const autoKey = PLAY_ROLES.map((r) => auto[r] ?? '').join('|');
-  const pickKey = play.lines ? play.id : COMMON;
+  const autoKey = rolesOf(play).map((r) => auto[r] ?? '').join('|');
+  const pickKey = play.lines ? play.id : format === '5v5' ? COMMON : `${COMMON}:${format}`;
   // Omassa kuviossa ovat siihen tallennetut pelaajat, samat kaikilla laitteilla. Ennen 1.1.270 tallennetussa ei ole heitä.
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const has = (id: UUID) => byId.has(id);
@@ -190,9 +191,22 @@ export function TacticPlays({
       ) : (
         <>
           <header className="flex items-center gap-2 px-3 pb-2 pt-2.5 short:pb-1 short:pt-1.5 sm:px-4">
-            <div className={`min-w-0 ${strip ? 'hidden sm:block' : 'flex-1'}`}>
-              <div className="text-2xs font-bold uppercase tracking-[0.2em] text-white/50">Taktiikat</div>
-              <div className="text-sm font-semibold leading-tight">5v5-kuviot</div>
+            {/* Pelimuoto (1.1.271). Kellosta avattuna puhelimella tilan vie pelin tila; pelimuodot ovat silloin kuviovalikossa. */}
+            <div className={`min-w-0 items-center gap-3 ${strip ? 'hidden sm:flex' : 'flex flex-1'}`}>
+              <div className="hidden text-2xs font-bold uppercase tracking-[0.2em] text-white/50 md:block">Taktiikat</div>
+              <div className="flex rounded-xl bg-white/[0.06] p-1 ring-1 ring-white/15" role="group" aria-label="Pelimuoto">
+                {PLAY_FORMATS.map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    aria-pressed={f === format}
+                    onClick={() => f !== format && select(playsFor(f)[0].id)}
+                    className={`press min-h-9 rounded-lg px-3 text-sm font-semibold short:min-h-7 ${f === format ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/80 hover:bg-white/[0.08]'}`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
             </div>
             {strip && <div className="min-w-0 flex-1">{strip}</div>}
             <button type="button" onClick={onClose} className="press inline-flex min-h-11 short:min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 text-sm font-semibold ring-1 ring-white/15">
@@ -209,21 +223,17 @@ export function TacticPlays({
               className="h-11 min-w-0 flex-1 rounded-xl bg-[#ffffff] px-2.5 text-sm font-semibold text-[#0b1712] short:block short:h-9 short:max-w-64 sm:hidden short:sm:block"
               style={{ colorScheme: 'light' }}
             >
-              <optgroup label="Valmiit">
-                {PLAYS.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </optgroup>
-              {own.length > 0 && (
-                <optgroup label="Omat">
-                  {own.map((p) => (
+              {/* Valittu pelimuoto ensin; muut ovat valikossa perässä. */}
+              {[format, ...PLAY_FORMATS.filter((f) => f !== format)].map((f) => (
+                <optgroup key={f} label={f}>
+                  {[...playsFor(f), ...own.filter((p) => playFormat(p) === f)].map((p) => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </optgroup>
-              )}
+              ))}
             </select>
             <div className="hidden max-w-full flex-wrap justify-center gap-1.5 sm:flex short:sm:hidden" role="group" aria-label="Kuvio">
-              {[...PLAYS, ...own].map((p) => (
+              {[...playsFor(format), ...own.filter((p) => playFormat(p) === format)].map((p) => (
                 <button
                   key={p.id}
                   type="button"
@@ -238,10 +248,10 @@ export function TacticPlays({
             {teamId && (
               <>
                 <button type="button" onClick={startEdit} title={isOwn ? 'Muokkaa kuviota' : 'Tee tästä oma kopio ja muokkaa sitä'} className={`${small} sm:ml-2`}>
-                  <IconPencil size="1rem" /> Muokkaa
+                  <IconPencil size="1rem" className="max-[359px]:hidden" /> Muokkaa
                 </button>
-                <button type="button" onClick={() => open({ name: '', play: newPlay(placed) })} title="Uusi oma kuvio taulun pelaajista" className={small}>
-                  <IconPlus size="1rem" /> Uusi
+                <button type="button" onClick={() => open({ name: '', play: newPlay(placed, format) })} title={`Uusi oma ${format}-kuvio taulun pelaajista`} className={small}>
+                  <IconPlus size="1rem" className="max-[359px]:hidden" /> Uusi
                 </button>
               </>
             )}
@@ -263,7 +273,7 @@ export function TacticPlays({
                 {players.length === 0 && <p className="mt-1 text-sm text-white/65">Joukkueella ei ole vielä pelaajia. Lisää heidät Pelaajat-näkymässä.</p>}
                 {players.length > 0 && <p className="mt-1 text-xs leading-snug text-white/65">{play.players ? 'Pelaajat on tallennettu kuvioon, joten he ovat samat kaikilla laitteilla. Voit vaihtaa heitä tästä.' : 'Mukana ovat taululla kentällä olevat pelaajat paikkojensa mukaan. Voit vaihtaa heitä tästä.'}</p>}
                 <div className="mt-2 grid gap-2">
-                  {PLAY_ROLES.map((r) => (
+                  {rolesOf(play).map((r) => (
                     <label key={r} className="flex items-center gap-2.5 text-sm">
                       <span className="size-3.5 shrink-0 rounded-full" style={{ background: TOKEN_COLOR[lineOf(play, r, mirror)].bg }} aria-hidden />
                       <span className="w-28 shrink-0 text-white/80">{roleLabel(play, r, mirror)}</span>

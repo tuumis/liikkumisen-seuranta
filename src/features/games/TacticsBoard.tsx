@@ -52,7 +52,7 @@ import { ShareImageSheet } from '../share/ShareSheet';
 import { Switch } from '../settings/DesktopSection';
 import { dayPointNow } from './lineupEdit';
 import { gamesOf } from './lineupShared';
-import { assignRoles, rolesFromBoard } from '../../domain/tacticPlays';
+import { playFormatFor } from '../../domain/tacticPlays';
 import { TacticPlays } from './TacticPlays';
 import { PitchMarkings, positionsFor, TOKEN_COLOR, type SimPlayer } from './LineupSimulation';
 
@@ -206,10 +206,6 @@ export function TacticsBoard({
         return [{ id: t.id, x: t.x, y: t.y, positions, line, keeper: line === 'gk' }];
       }),
     [board, byId, positionsOf, segment],
-  );
-  const playRoles = useMemo(
-    () => (placed.length ? rolesFromBoard(placed) : assignRoles(players.map((p) => ({ id: p.id, positions: positionsOf.get(p.id) ?? [] })), segment)),
-    [placed, positionsOf, segment, players],
   );
   const commit = (next: BoardState) => {
     const cur = boardRef.current;
@@ -503,7 +499,7 @@ export function TacticsBoard({
         )}
         {strip && <div className="min-w-0 flex-1">{strip}</div>}
         {ready && (
-          <button type="button" onClick={() => setLayer('plays')} title="Valmiit 5v5-kuviot liikkuvina" className={`${pill(false)} shrink-0 max-sm:hidden`}>
+          <button type="button" onClick={() => setLayer('plays')} title="Valmiit ja omat kuviot liikkuvina" className={`${pill(false)} shrink-0 max-sm:hidden`}>
             <IconPlay size="1.1rem" /> Taktiikat
           </button>
         )}
@@ -758,7 +754,7 @@ export function TacticsBoard({
           </div>
         </>
       )}
-      {layer === 'plays' && <TacticPlays players={players} positions={positionsOf} placed={placed} segment={segment} suggested={playRoles} teamId={teamId} strip={strip} onClose={() => setLayer(null)} />}
+      {layer === 'plays' && <TacticPlays players={players} positions={positionsOf} placed={placed} segment={segment} format={playFormatFor(format)} teamId={teamId} strip={strip} onClose={() => setLayer(null)} />}
       {layer === 'share' && board && (
         <ShareImageSheet
           open

@@ -6,7 +6,7 @@ import { AppDB } from './schema';
 import { createRepositories, type Repositories } from './repositories';
 import { buildSyncFile, mergeSyncFile, purgeProfile, toJson } from './backup';
 import { tacticBoardSchema } from '../domain/schemas';
-import { copyPlay, PLAYS } from '../domain/tacticPlays';
+import { copyPlay, newPlay, PLAYS, playsFor } from '../domain/tacticPlays';
 
 let n = 0;
 const dbs: AppDB[] = [];
@@ -64,6 +64,9 @@ describe('taulun tilanteet', () => {
     const a = await pc.repo.saveTacticPlay(team.id, { name: ' KK haastaa ', play: copyPlay(PLAYS[0]) });
     expect(tacticBoardSchema.safeParse(a).success).toBe(true);
     expect(tacticBoardSchema.safeParse({ ...a, play: { ...a.play, ball: 'x' } }).success).toBe(false);
+    // 7v7 ja 8v8 (1.1.271): kaikki kuviot kelpaavat; pallo ei voi olla tehtävällä, jota kuviossa ei ole.
+    for (const play of [...playsFor('7v7'), ...playsFor('8v8')].map(copyPlay).concat(newPlay([], '8v8'))) expect(tacticBoardSchema.safeParse({ ...a, play }).success).toBe(true);
+    expect(tacticBoardSchema.safeParse({ ...a, play: { ...a.play, ball: 'mid' } }).success).toBe(false);
     expect(await pc.repo.listTacticBoards(team.id)).toHaveLength(1);
     expect((await pc.repo.listTacticPlays(team.id)).map((x) => x.name)).toEqual(['KK haastaa']);
     await expect(pc.repo.saveTacticPlay(team.id, { name: 'kk haastaa', play: a.play! })).rejects.toThrow('on jo kuvio');

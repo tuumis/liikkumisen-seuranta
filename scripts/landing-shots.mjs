@@ -269,6 +269,12 @@ try {
   await sleep(900);
   await click(`b.textContent.trim().startsWith('Aloitus')`);
   await sleep(7000); // Avattu-ilmoitus ehtii poistua.
+  // Taktiikat (1.1.271): 7v7-kuvio Avaus laitaan vaiheessa, jossa keskikenttä syöttää laiturin juoksuun.
+  await click(`b.textContent.trim() === 'Taktiikat' && b.offsetParent !== null`);
+  for (let k = 0; k < 4; k++) {
+    await click(`b.getAttribute('aria-label') === 'Seuraava vaihe'`);
+    await sleep(1600);
+  }
   await shot('phone-board');
 } catch (e) {
   if (e !== DONE) throw e;

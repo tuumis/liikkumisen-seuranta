@@ -56,7 +56,7 @@ const SHOTS: Record<ShotName, { w: number; h: number; alt: string }> = {
   'phone-family': { w: 390, h: 844, alt: 'Koko perheen pelikalenteri puhelimella, päällekkäiset pelit merkitty' },
   'phone-story': { w: 390, h: 844, alt: 'Kauden kooste puhelimella: liikuntaa yhteensä' },
   'phone-clock': { w: 390, h: 844, alt: 'Pelikello puhelimella: peliaika ja seuraava vaihto' },
-  'phone-board': { w: 390, h: 844, alt: 'Taktiikkataulu puhelimella: kokoonpano kentällä ja piirretyt syötöt' },
+  'phone-board': { w: 390, h: 844, alt: 'Taktiikkataulu puhelimella: oma joukkue 7v7-kuviossa, syöttö laiturin juoksuun' },
 };
 const src = (n: ShotName) => `./landing/${n}.webp`;
 /** Tarkat versiot: PC 1280 ja 2560 px, puhelin 780 ja 1170 px leveä (2x/3x-näytöille). */
@@ -96,7 +96,7 @@ const FACTS = [
 const COACH_TOOLS = [
   { icon: IconUsers, title: 'Peluutus', text: 'Tasainen peliaika koko päivälle: vaihtovälit, muodostelmat ja lukitut paikat myös pelikohtaisesti, maalivahtikierto ja kauden tasaus. Suunnitelma tulosteena tai kuvana.' },
   { icon: IconClock, title: 'Pelikello', text: 'Kertoo vaihdot ajallaan kentän laidalla, kirjaa toteutuneet minuutit ja laskee loppupäivän uudelleen, jos joku lähtee kesken.' },
-  { icon: IconBoard, title: 'Taktiikkataulu', text: 'Oma kokoonpano kentällä, syötöt ja juoksut piirtäen, ja 5v5-kuviot liikkuvina, valmiit ja omat. Tilanteet talteen ja kuvana joukkueelle.' },
+  { icon: IconBoard, title: 'Taktiikkataulu', text: 'Oma kokoonpano kentällä, syötöt ja juoksut piirtäen. Lisäksi 5v5-, 7v7- ja 8v8-kuviot liikkuvina, valmiit ja omat. Tilanteet talteen ja kuvana joukkueelle.' },
   { icon: IconNotebook, title: 'Joukkue ja pelaajat', text: 'Pelipaikat, vahvuudet ja kehityskohteet, vahvempi jalka sekä muistiinpanot pelaajittain.' },
 ] as const;
 const DAY_STEPS = [

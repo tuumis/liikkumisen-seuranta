@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addPlayStep, arrowsFor, assignRoles, ballTarget, between, canAddStep, carrierAt, copyPlay, frameAt, lineOf, MAX_PLAY_STEPS, movePlayToken, newPlay, OPP_IDS, pickRole, PLAY_ROLES, PLAYS, playersToSave, removePlayStep, roleLabel, roleShort, rolesByStart, rolesFromBoard, savedRoles, setPlayBall, setStepText, stepText } from './tacticPlays';
+import { addPlayStep, arrowsFor, assignRoles, ballTarget, between, canAddStep, carrierAt, copyPlay, frameAt, lineOf, MAX_PLAY_STEPS, movePlayToken, newPlay, oppsOf, pickRole, PLAY_FORMATS, playFormat, playFormatFor, PLAYS, playersToSave, playsFor, removePlayStep, roleLabel, roleShort, rolesByStart, rolesFromBoard, rolesOf, savedRoles, setPlayBall, setStepText, stepText } from './tacticPlays';
 import type { FieldPosition } from './types';
 
 const dist = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -8,10 +8,10 @@ const p = (id: string, ...positions: FieldPosition[]) => ({ id, positions });
 describe('taktiikkakuviot', () => {
   for (const play of PLAYS)
     for (const mirror of [false, true])
-      it(`${play.name}${mirror ? ' (toinen laita)' : ''}: merkit kentällä ja irti toisistaan joka vaiheessa`, () => {
+      it(`${playFormat(play)} ${play.name}${mirror ? ' (toinen laita)' : ''}: merkit kentällä ja irti toisistaan joka vaiheessa`, () => {
         for (let s = 0; s <= play.steps.length; s++) {
           const f = frameAt(play, s, mirror);
-          const ids = [...PLAY_ROLES, ...OPP_IDS];
+          const ids = [...rolesOf(play), ...oppsOf(play)];
           for (const id of ids) {
             expect(f[id][0], `${id} x, vaihe ${s}`).toBeGreaterThanOrEqual(6);
             expect(f[id][0], `${id} x, vaihe ${s}`).toBeLessThanOrEqual(145);
@@ -20,7 +20,7 @@ describe('taktiikkakuviot', () => {
           }
           ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => expect(dist(f[a], f[b]), `${a}–${b}, vaihe ${s}`).toBeGreaterThanOrEqual(8)));
           // Pallo ei jää vastustajan alle.
-          for (const o of OPP_IDS) expect(dist(f.ball, f[o]), `pallo–${o}, vaihe ${s}`).toBeGreaterThanOrEqual(4.8);
+          for (const o of oppsOf(play)) expect(dist(f.ball, f[o]), `pallo–${o}, vaihe ${s}`).toBeGreaterThanOrEqual(4.8);
         }
       });
 
@@ -30,18 +30,56 @@ describe('taktiikkakuviot', () => {
       for (let s = 1; s <= play.steps.length; s++) {
         const a = frameAt(play, s - 1);
         const b = frameAt(play, s);
-        for (const o of OPP_IDS) {
+        for (const o of oppsOf(play)) {
           // Piirretty nuoli vastustajan loppupaikan kohdalla.
           for (let k = 0; k <= 40; k++) {
             const q = [a.ball[0] + ((b.ball[0] - a.ball[0]) * k) / 40, a.ball[1] + ((b.ball[1] - a.ball[1]) * k) / 40] as const;
-            if (dist(q, b[o]) < 4.8) bad.push(`${play.name} ${s}: nuoli–${o}`);
+            if (dist(q, b[o]) < 4.8) bad.push(`${play.id} ${s}: nuoli–${o}`);
             const f = between(a, b, k / 40);
-            if (dist(f.ball, f[o]) < 4.7) bad.push(`${play.name} ${s}: pallo–${o}`);
-            for (const r of PLAY_ROLES) if (dist(f[r], f[o]) < 6.5) bad.push(`${play.name} ${s}: ${r}–${o}`);
+            if (dist(f.ball, f[o]) < 4.7) bad.push(`${play.id} ${s}: pallo–${o}`);
+            for (const r of rolesOf(play)) if (dist(f[r], f[o]) < 6.5) bad.push(`${play.id} ${s}: ${r}–${o}`);
           }
+        }
+        // Uusissa kuvioissa pallo ei kulje oman pelaajankaan läpi.
+        if (playFormat(play) === '5v5') continue;
+        for (const r of rolesOf(play)) {
+          if (r === carrierAt(play, s) || r === carrierAt(play, s - 1)) continue;
+          for (let k = 0; k <= 40; k++) if (dist(between(a, b, k / 40).ball, b[r]) < 5) bad.push(`${play.id} ${s}: pallo–${r}`);
         }
       }
     expect([...new Set(bad)]).toEqual([]);
+  });
+
+  it('pelimuodot: kuvioita jokaisessa, pelaajia ja vastustajia yhtä monta, tunnisteet erillisiä', () => {
+    for (const f of PLAY_FORMATS) {
+      expect(playsFor(f).length).toBeGreaterThanOrEqual(4);
+      for (const play of playsFor(f)) expect([rolesOf(play).length, oppsOf(play).length], play.id).toEqual([parseInt(f), parseInt(f)]);
+    }
+    expect(new Set(PLAYS.map((p) => p.id)).size).toBe(PLAYS.length);
+    expect((['3v3', '5v5', '7v7', '8v8', '9v9', '11v11', undefined] as const).map(playFormatFor)).toEqual(['5v5', '5v5', '7v7', '8v8', '8v8', '8v8', '5v5']);
+  });
+
+  it('7v7 ja 8v8: syötön vastaanottaja ei ole paitsiossa syöttöhetkellä', () => {
+    const bad: string[] = [];
+    for (const play of [...playsFor('7v7'), ...playsFor('8v8')])
+      for (let s = 1; s <= play.steps.length; s++) {
+        const from = carrierAt(play, s - 1);
+        const to = carrierAt(play, s);
+        // Suorasta kulmapotkusta ei tule paitsiota.
+        if (!to || from === to || (play.id.includes('corner') && from === 'right')) continue;
+        const f = frameAt(play, s - 1);
+        const secondLast = oppsOf(play).map((o) => f[o][0]).sort((a, b) => b - a)[1];
+        if (f[to][0] > Math.max(secondLast, f.ball[0], 75)) bad.push(`${play.id} ${s}: ${to}`);
+      }
+    expect(bad).toEqual([]);
+  });
+
+  it('tehtävien nimet 7v7- ja 8v8-kuviossa', () => {
+    const [seven, eight] = [playsFor('7v7')[0], playsFor('8v8')[0]];
+    expect(rolesOf(seven).map((r) => roleShort(seven, r))).toEqual(['MV', 'VP', 'OP', 'VL', 'KK', 'OL', 'H']);
+    expect(rolesOf(eight).map((r) => roleShort(eight, r))).toEqual(['MV', 'VP', 'T', 'OP', 'VL', 'KK', 'OL', 'H']);
+    for (const play of [seven, eight]) for (const r of rolesOf(play)) expect(roleLabel(copyPlay(play), r)).toBe(roleLabel(play, r));
+    expect(frameAt(eight, 0, true).lb).toEqual([frameAt(eight, 0).rb[0], 78 - frameAt(eight, 0).rb[1]]);
   });
 
   it('jokainen kuvio päättyy maaliin, ja joka vaiheessa on teksti ja jotain liikkuu', () => {
@@ -94,6 +132,23 @@ describe('pelaajat rooleihin', () => {
     expect(r).toEqual({ gk: 'g', def: 'p1', left: 'm1', right: 'm2', fwd: 'h1' });
     expect(rolesFromBoard([])).toEqual({});
   });
+  it('7v7 ja 8v8: taulun pelaajat perusasetelman lähimmille paikoille, vajaallakin joukkueella', () => {
+    const team = [at('g', 9, 39, { keeper: true }), at('vp', 38, 20), at('op', 38, 58), at('vl', 66, 12), at('kk', 62, 40), at('ol', 66, 66), at('h', 98, 38)];
+    const seven = { gk: 'g', lb: 'vp', rb: 'op', left: 'vl', mid: 'kk', right: 'ol', fwd: 'h' };
+    expect(rolesFromBoard(team, '7v7')).toEqual(seven);
+    expect(rolesFromBoard([...team, at('t', 32, 40)], '8v8')).toEqual({ ...seven, def: 't' });
+    expect(rolesFromBoard(team.slice(1), '7v7').gk).toBeUndefined();
+    expect(rolesFromBoard([team[0], team[6]], '8v8')).toEqual({ gk: 'g', fwd: 'h' });
+    // Muodostelma 3-2-1: kaikki seitsemän saavat eri tehtävän.
+    const other = [team[0], at('a', 38, 14), at('b', 36, 39), at('c', 38, 64), at('d', 68, 26), at('e', 68, 52), team[6]];
+    expect(new Set(Object.values(rolesFromBoard(other, '7v7'))).size).toBe(7);
+  });
+  it('7v7 ja 8v8 ilman kenttäpelaajia: kokoonpanon linjat', () => {
+    const seg = { minutes: 0, gk: 'g', def: ['d1', 'd2'], mid: ['m1', 'm2', 'm3'], fwd: ['f'] };
+    const all = ['g', 'd1', 'd2', 'm1', 'm2', 'm3', 'f', 'x'].map((id) => p(id));
+    expect(assignRoles(all, seg, playsFor('7v7')[0])).toEqual({ gk: 'g', lb: 'd1', rb: 'd2', left: 'm1', mid: 'm2', right: 'm3', fwd: 'f' });
+    expect(Object.keys(assignRoles(all, seg, playsFor('8v8')[0]))).toHaveLength(8);
+  });
   it('valinta vaihtaa kahden roolin pelaajat', () => {
     expect(pickRole({ gk: 'a', def: 'b' }, 'gk', 'b')).toEqual({ gk: 'b', def: 'a' });
     expect(pickRole({ def: 'b' }, 'gk', 'b')).toEqual({ gk: 'b' });
@@ -108,12 +163,17 @@ describe('omat kuviot', () => {
 
   it('alkaa taulun paikoista, ja tehtävät nimetään pelipaikan mukaan', () => {
     expect(play.start).toMatchObject({ gk: [9, 39], def: [30, 40], left: [57, 17], right: [58, 60], fwd: [90, 38] });
-    expect(PLAY_ROLES.map((r) => roleShort(play, r))).toEqual(['MV', 'P', 'VP', 'OL', 'KK']);
+    expect(rolesOf(play).map((r) => roleShort(play, r))).toEqual(['MV', 'P', 'VP', 'OL', 'KK']);
     expect(roleLabel(play, 'left')).toBe('Vasen pakki');
     // Peilattuna laitojen tehtävät vaihtuvat, puoli pysyy.
     expect(roleLabel(play, 'left', true)).toBe('Vasen laituri');
     expect(lineOf(play, 'right', true)).toBe('def');
     expect(newPlay([]).start).toEqual(PLAYS[0].start);
+    for (const f of PLAY_FORMATS) {
+      const n = newPlay(placed, f);
+      expect(playFormat(n)).toBe(f);
+      if (f !== '5v5') expect(new Set(rolesOf(n).map((r) => roleLabel(n, r))).size).toBe(rolesOf(n).length);
+    }
   });
 
   it('siirto: alkupaikka, vaiheen liike ja liikkeen poisto; myöhemmät vaiheet seuraavat', () => {

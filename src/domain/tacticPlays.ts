@@ -1,19 +1,30 @@
-// Valmiit taktiikkakuviot tauluun (1.1.266): 5v5, vaihe kerrallaan animoituna. Koordinaatit kuten taulussa
-// (tacticsBoard): x 0–150, hyökkäys oikealle, y 0–78 (kenttäviivat 3–75). Kuviossa on viisi omaa roolia, viisi
-// vastustajaa ja pallo. Vaihe kertoo, ketkä liikkuvat ja kenellä pallo on vaiheen lopussa.
+// Valmiit taktiikkakuviot tauluun (1.1.266), vaihe kerrallaan animoituna. Koordinaatit kuten taulussa (tacticsBoard):
+// x 0–150, hyökkäys oikealle, y 0–78 (kenttäviivat 3–75). Kuviossa on pelimuodon verran omia rooleja ja vastustajia
+// (5v5, 1.1.271 myös 7v7 ja 8v8: tacticPlaysBig) ja pallo. Vaihe kertoo, ketkä liikkuvat ja kenellä pallo on vaiheen lopussa.
 
 import type { LineupSegment } from './lineup';
-import type { FieldPosition, PlayData, PlayOppId, PlayPoint, PlayRole, PlayTokenId, UUID } from './types';
+import { BIG_PLAYS } from './tacticPlaysBig';
+import type { FieldPosition, GameFormat, PlayData, PlayOppId, PlayPoint, PlayRole, PlayTokenId, UUID } from './types';
 
 export type { PlayData, PlayRole, PlayStep, PlayTokenId } from './types';
 export type Pt = PlayPoint;
 
-export const PLAY_ROLES: PlayRole[] = ['gk', 'def', 'left', 'right', 'fwd'];
-export const OPP_IDS: PlayOppId[] = ['o1', 'o2', 'o3', 'o4', 'o5'];
-export const ROLE_LABEL: Record<PlayRole, string> = { gk: 'Maalivahti', def: 'Pakki', left: 'Vasen laituri', right: 'Oikea laituri', fwd: 'Hyökkääjä' };
-export const ROLE_SHORT: Record<PlayRole, string> = { gk: 'MV', def: 'P', left: 'VL', right: 'OL', fwd: 'H' };
+export const PLAY_ROLES: PlayRole[] = ['gk', 'lb', 'def', 'rb', 'left', 'mid', 'right', 'fwd'];
+export const OPP_IDS: PlayOppId[] = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'o8'];
+
+export const PLAY_FORMATS = ['5v5', '7v7', '8v8'] as const;
+export type PlayFormat = (typeof PLAY_FORMATS)[number];
+type PlayStart = Pick<PlayData, 'start'>;
+/** Kuviossa mukana olevat tehtävät ja vastustajat. */
+export const rolesOf = (play: PlayStart): PlayRole[] => PLAY_ROLES.filter((r) => play.start[r]);
+export const oppsOf = (play: PlayStart): PlayOppId[] => OPP_IDS.filter((o) => play.start[o]);
+export const playFormat = (play: PlayStart): PlayFormat => (play.start.def ? (play.start.lb ? '8v8' : '5v5') : '7v7');
+/** Joukkueen pelimuotoa lähin kuvioiden pelimuoto. */
+export const playFormatFor = (format: GameFormat | undefined): PlayFormat => (format === '7v7' || format === '8v8' ? format : format === '9v9' || format === '11v11' ? '8v8' : '5v5');
+export const ROLE_LABEL: Record<PlayRole, string> = { gk: 'Maalivahti', lb: 'Vasen pakki', def: 'Pakki', rb: 'Oikea pakki', left: 'Vasen laituri', mid: 'Keskikenttä', right: 'Oikea laituri', fwd: 'Hyökkääjä' };
+export const ROLE_SHORT: Record<PlayRole, string> = { gk: 'MV', lb: 'VP', def: 'P', rb: 'OP', left: 'VL', mid: 'KK', right: 'OL', fwd: 'H' };
 /** Roolin linja: merkin väri ja pelaajan valinta pelipaikan mukaan. */
-export const ROLE_LINE: Record<PlayRole, FieldPosition> = { gk: 'gk', def: 'def', left: 'mid', right: 'mid', fwd: 'fwd' };
+export const ROLE_LINE: Record<PlayRole, FieldPosition> = { gk: 'gk', lb: 'def', def: 'def', rb: 'def', left: 'mid', mid: 'mid', right: 'mid', fwd: 'fwd' };
 
 export interface TacticPlay extends PlayData {
   id: string;
@@ -22,7 +33,7 @@ export interface TacticPlay extends PlayData {
   intro?: string;
 }
 
-export const PLAYS: TacticPlay[] = [
+const SMALL_PLAYS: TacticPlay[] = [
   {
     id: 'build-wide',
     name: 'Avaus laitaan',
@@ -78,46 +89,69 @@ export const PLAYS: TacticPlay[] = [
   },
 ];
 
+/** Kaikki valmiit kuviot; pelimuodon omat `playsFor`. */
+export const PLAYS: TacticPlay[] = [...SMALL_PLAYS, ...BIG_PLAYS];
+export const playsFor = (format: PlayFormat): TacticPlay[] => PLAYS.filter((p) => playFormat(p) === format);
+
+/** Perusasetelma: pelaajien ehdotus taulun paikoista ja uuden kuvion lähtöpaikat (7v7 2-3-1, 8v8 3-3-1). */
+const SHAPE: Record<PlayFormat, PlayData['start']> = {
+  '5v5': SMALL_PLAYS[0].start,
+  '7v7': { gk: [10, 39], lb: [34, 22], rb: [34, 56], left: [64, 12], mid: [58, 39], right: [64, 66], fwd: [92, 39], o1: [140, 39], o2: [114, 26], o3: [114, 52], o4: [84, 16], o5: [80, 30], o6: [84, 62], o7: [48, 30] },
+  '8v8': { gk: [10, 39], lb: [34, 14], def: [30, 39], rb: [34, 64], left: [64, 12], mid: [58, 39], right: [64, 66], fwd: [92, 39], o1: [140, 39], o2: [114, 16], o3: [116, 40], o4: [114, 62], o5: [84, 16], o6: [80, 30], o7: [84, 62], o8: [46, 28] },
+};
+
 const LINE_SHORT: Record<FieldPosition, string> = { gk: 'MV', def: 'P', mid: 'KK', fwd: 'H' };
 const LINE_NAME: Record<FieldPosition, string> = { gk: 'Maalivahti', def: 'Pakki', mid: 'Keskikenttä', fwd: 'Hyökkääjä' };
-type PlayLines = Pick<PlayData, 'lines'>;
+type PlayLines = Pick<PlayData, 'lines' | 'start'>;
 
 /** Tehtävän linja kuviossa: merkin väri. Peilatussa kuviossa laitojen linjat vaihtuvat. */
-export const lineOf = (play: PlayLines, role: PlayRole, mirror = false): FieldPosition => (play.lines ?? ROLE_LINE)[mirror ? (swap(role) as PlayRole) : role];
+export const lineOf = (play: PlayLines, role: PlayRole, mirror = false): FieldPosition => {
+  const r = mirror ? swap(role) : role;
+  return play.lines?.[r] ?? ROLE_LINE[r];
+};
+const WINGS: Partial<Record<PlayRole, 'v' | 'o'>> = { lb: 'v', left: 'v', rb: 'o', right: 'o' };
+/** Kolmen pakin keskimmäinen on toppari. */
+const isStopper = (play: PlayLines, role: PlayRole, line: FieldPosition) => role === 'def' && line === 'def' && !!play.start.lb;
 /** Tehtävän nimi ja lyhenne: laidoilla puoli mukana (Vasen pakki, VP). */
 export function roleLabel(play: PlayLines, role: PlayRole, mirror = false): string {
-  if (!play.lines) return ROLE_LABEL[role];
   const line = lineOf(play, role, mirror);
-  if (role !== 'left' && role !== 'right') return LINE_NAME[line];
-  return `${role === 'left' ? 'Vasen' : 'Oikea'} ${line === 'mid' ? 'laituri' : LINE_NAME[line].toLowerCase()}`;
+  if (isStopper(play, role, line)) return 'Toppari';
+  if (!play.lines) return ROLE_LABEL[role];
+  const side = WINGS[role];
+  if (!side) return LINE_NAME[line];
+  return `${side === 'v' ? 'Vasen' : 'Oikea'} ${line === 'mid' ? 'laituri' : LINE_NAME[line].toLowerCase()}`;
 }
 export function roleShort(play: PlayLines, role: PlayRole, mirror = false): string {
-  if (!play.lines) return ROLE_SHORT[role];
   const line = lineOf(play, role, mirror);
-  if (role !== 'left' && role !== 'right') return LINE_SHORT[line];
-  return `${role === 'left' ? 'V' : 'O'}${line === 'mid' ? 'L' : LINE_SHORT[line]}`;
+  if (isStopper(play, role, line)) return 'T';
+  if (!play.lines) return ROLE_SHORT[role];
+  const side = WINGS[role];
+  if (!side) return LINE_SHORT[line];
+  return `${side === 'v' ? 'V' : 'O'}${line === 'mid' ? 'L' : LINE_SHORT[line]}`;
 }
 
 /** Pallo on kuljettajan vierellä hyökkäyssuuntaan. */
 const BALL_AT: Pt = [4.3, 2.9];
 const PITCH_MID = 39;
 
+/** Merkkien paikat; mukana vain kuvion omat merkit (rolesOf, oppsOf). */
 export type Frame = Record<PlayTokenId | 'ball', Pt>;
 
 const flip = ([x, y]: Pt): Pt => [x, 2 * PITCH_MID - y];
-/** Toinen laita: kuvio peilataan ja laiturit vaihtavat tehtäviä, joten vasen laituri pysyy vasemmalla. */
-const swap = <T extends string>(id: T): T | PlayRole => (id === 'left' ? 'right' : id === 'right' ? 'left' : id);
+/** Toinen laita: kuvio peilataan ja laitojen pelaajat vaihtavat tehtäviä, joten vasen laituri pysyy vasemmalla. */
+const SWAP: Partial<Record<string, PlayRole>> = { left: 'right', right: 'left', lb: 'rb', rb: 'lb' };
+const swap = <T extends string>(id: T): T | PlayRole => SWAP[id] ?? id;
 
 /** Pallon haltija vaiheen lopussa (0 = alkuasetelma); undefined = maalissa. */
 export function carrierAt(play: PlayData, step: number, mirror = false): PlayRole | undefined {
   const b = step === 0 ? play.ball : play.steps[step - 1].ball;
-  return typeof b === 'object' ? undefined : mirror ? (swap(b) as PlayRole) : b;
+  return typeof b === 'object' ? undefined : mirror ? swap(b) : b;
 }
 
 /** Kaikkien merkkien paikat vaiheen lopussa (0 = alkuasetelma). */
 export function frameAt(play: PlayData, step: number, mirror = false): Frame {
-  const at: Record<string, Pt> = { ...play.start };
-  for (const s of play.steps.slice(0, step)) Object.assign(at, s.move);
+  const at = { ...play.start } as Record<string, Pt>;
+  for (const s of play.steps.slice(0, step)) for (const [id, p] of Object.entries(s.move)) if (at[id]) at[id] = p;
   const b = step === 0 ? play.ball : play.steps[step - 1].ball;
   at.ball = typeof b === 'object' ? b.goal : [at[b][0] + BALL_AT[0], at[b][1] + BALL_AT[1]];
   if (!mirror) return at as Frame;
@@ -153,7 +187,7 @@ export function arrowsFor(play: PlayData, step: number, mirror = false): PlayArr
   const a = frameAt(play, step - 1, mirror);
   const b = frameAt(play, step, mirror);
   const out: PlayArrow[] = [];
-  for (const r of PLAY_ROLES) {
+  for (const r of rolesOf(play)) {
     const pts = trimmed(a[r], b[r], 4, 4.2);
     if (pts) out.push({ kind: 'run', pts });
   }
@@ -182,9 +216,11 @@ export interface PlacedPlayer extends RolePlayer {
 /**
  * Pelaajat rooleihin taulun paikoista (1.1.267): kuviossa ovat ne, jotka ovat kentällä. Maalivahti on taulun maalivahti
  * tai oman rangaistusalueen pelaaja; ilman kumpaakin rooli jää tyhjäksi, ellei kentällä ole vähintään viisi. Muista
- * takimmainen on pakki, etummainen hyökkääjä ja reunimmaiset laitureita.
+ * takimmainen on pakki, etummainen hyökkääjä ja reunimmaiset laitureita. Isommissa pelimuodoissa pelaajat menevät
+ * perusasetelman lähimmille paikoille (1.1.271).
  */
-export function rolesFromBoard(placed: readonly PlacedPlayer[]): RoleMap {
+export function rolesFromBoard(placed: readonly PlacedPlayer[], format: PlayFormat = '5v5'): RoleMap {
+  if (format !== '5v5') return rolesByStart({ start: SHAPE[format] }, placed);
   const out: RoleMap = {};
   let rest = [...placed];
   const take = (r: PlayRole, from: readonly PlacedPlayer[], better: (a: PlacedPlayer, b: PlacedPlayer) => number) => {
@@ -211,7 +247,8 @@ export function rolesFromBoard(placed: readonly PlacedPlayer[]): RoleMap {
  * Ehdotus, kun taululla ei ole omia pelaajia kentällä: ensin kokoonpanon linjat, sitten merkityt pelipaikat ja
  * lopuksi muut järjestyksessä. Sama pelaaja on vain yhdessä roolissa; rooli jää tyhjäksi, jos pelaajat loppuvat.
  */
-export function assignRoles(players: readonly RolePlayer[], segment?: LineupSegment, lines: Record<PlayRole, FieldPosition> = ROLE_LINE): RoleMap {
+export function assignRoles(players: readonly RolePlayer[], segment?: LineupSegment, play: PlayLines = { start: SHAPE['5v5'] }): RoleMap {
+  const roles = rolesOf(play);
   const ids = new Set(players.map((p) => p.id));
   const used = new Set<UUID>();
   const out: RoleMap = {};
@@ -221,12 +258,12 @@ export function assignRoles(players: readonly RolePlayer[], segment?: LineupSegm
     used.add(id);
   };
   const line = (l: FieldPosition) => (!segment ? [] : l === 'gk' ? (segment.gk ? [segment.gk] : []) : segment[l]);
-  for (const r of PLAY_ROLES) put(r, line(lines[r]).find((id) => ids.has(id) && !used.has(id)));
-  for (const r of PLAY_ROLES) put(r, players.find((p) => !used.has(p.id) && p.positions.includes(lines[r]))?.id);
+  for (const r of roles) put(r, line(lineOf(play, r)).find((id) => ids.has(id) && !used.has(id)));
+  for (const r of roles) put(r, players.find((p) => !used.has(p.id) && p.positions.includes(lineOf(play, r)))?.id);
   // Kokoonpanossa olevat ennen vaihtopelaajia, pelkkä maalivahti viimeisenä kenttäpaikoille.
   const inTeam = (id: UUID) => (['gk', 'def', 'mid', 'fwd'] as const).some((l) => line(l).includes(id));
   const rest = [...players].sort((a, b) => Number(inTeam(b.id)) - Number(inTeam(a.id)));
-  for (const r of PLAY_ROLES) put(r, rest.find((p) => !used.has(p.id))?.id);
+  for (const r of roles) put(r, rest.find((p) => !used.has(p.id))?.id);
   return out;
 }
 
@@ -245,17 +282,19 @@ export function pickRole(roles: RoleMap, role: PlayRole, id: UUID): RoleMap {
  * Pelaajat kuvion tehtäviin lähimmän paikan mukaan (1.1.268): kun tehtävät eivät ole oletuksen mukaiset (oma
  * kuvio), taulun pelaajat sijoitetaan kuvion alkupaikoille niin, että matkaa tulee yhteensä vähiten.
  */
-export function rolesByStart(play: PlayData, placed: readonly PlacedPlayer[], taken: RoleMap = {}): RoleMap {
+export function rolesByStart(play: PlayStart, placed: readonly PlacedPlayer[], taken: RoleMap = {}): RoleMap {
+  const roles = rolesOf(play);
   type Best = { n: number; cost: number; roles: RoleMap };
   let best = new Map<number, Best>([[0, { n: 0, cost: 0, roles: {} }]]);
   for (const p of placed) {
     const next = new Map(best);
     for (const [mask, b] of best)
-      PLAY_ROLES.forEach((r, i) => {
+      roles.forEach((r, i) => {
         if (mask & (1 << i) || taken[r]) return;
+        const [x, y] = play.start[r]!;
         // Taulun maalivahti maaliin ennen muita, ja muut mieluummin kentälle.
         const keeper = r === 'gk' ? (p.keeper ? -1000 : p.x <= 19 ? 0 : 60) : p.keeper ? 200 : 0;
-        const cost = b.cost + Math.hypot(p.x - play.start[r][0], p.y - play.start[r][1]) + keeper;
+        const cost = b.cost + Math.hypot(p.x - x, p.y - y) + keeper;
         const old = next.get(mask | (1 << i));
         if (!old || cost < old.cost) next.set(mask | (1 << i), { n: b.n + 1, cost, roles: { ...b.roles, [r]: p.id } });
       });
@@ -301,27 +340,30 @@ export const GOAL_POINT: Pt = [148.2, 39];
 const clampPt = (x: number, y: number): Pt => [Math.round(Math.min(145, Math.max(5, x)) * 10) / 10, Math.round(Math.min(73, Math.max(5, y)) * 10) / 10];
 
 /**
- * Uusi kuvio taulun pelaajista: alkupaikat taululta ja tehtävien nimet pelipaikoista. Puuttuvat tehtävät ja
- * vastustajat tulevat ensimmäisen valmiin kuvion paikoille. Yksi tyhjä vaihe valmiina.
+ * Uusi kuvio taulun pelaajista: alkupaikat taululta ja 5v5:ssä tehtävien nimet pelipaikoista (isommissa perusasetelman
+ * nimet, jotta kahdella pelaajalla ei ole samaa tehtävää). Puuttuvat tehtävät ja
+ * vastustajat tulevat perusasetelman paikoille. Yksi tyhjä vaihe valmiina.
  */
-export function newPlay(placed: readonly (PlacedPlayer & { line?: FieldPosition })[]): PlayData {
-  const roles = rolesFromBoard(placed);
-  const start = { ...PLAYS[0].start };
-  const lines = { ...ROLE_LINE };
-  for (const r of PLAY_ROLES) {
+export function newPlay(placed: readonly (PlacedPlayer & { line?: FieldPosition })[], format: PlayFormat = '5v5'): PlayData {
+  const roles = rolesFromBoard(placed, format);
+  const start = { ...SHAPE[format] };
+  const lines = linesOf({ start });
+  for (const r of rolesOf({ start })) {
     const p = placed.find((o) => o.id === roles[r]);
     if (!p) continue;
     start[r] = clampPt(p.x, p.y);
-    if (r !== 'gk' && p.line && p.line !== 'gk') lines[r] = p.line;
+    if (format === '5v5' && r !== 'gk' && p.line && p.line !== 'gk') lines[r] = p.line;
   }
   return { start, lines, ball: 'gk', steps: [{ move: {}, ball: 'gk' }] };
 }
+
+const linesOf = (play: PlayLines): NonNullable<PlayData['lines']> => Object.fromEntries(rolesOf(play).map((r) => [r, lineOf(play, r)]));
 
 /** Kopio kuviosta muokattavaksi: tehtävien linjat näkyviin, tekstit mukaan. */
 export function copyPlay(play: PlayData): PlayData {
   return {
     start: { ...play.start },
-    lines: { ...(play.lines ?? ROLE_LINE) },
+    lines: linesOf(play),
     ball: play.ball,
     steps: play.steps.map((s) => ({ ...(s.text ? { text: s.text } : {}), move: { ...s.move }, ball: s.ball })),
     ...(play.noOpp ? { noOpp: true } : {}),
@@ -362,7 +404,7 @@ export function setPlayBall(play: PlayData, step: number, ball: PlayRole | 'goal
 export function ballTarget(play: PlayData, step: number, x: number, y: number): PlayRole | 'goal' | undefined {
   if (step > 0 && step === play.steps.length && x >= 143 && Math.abs(y - PITCH_MID) <= 9) return 'goal';
   const f = frameAt(play, step);
-  const near = PLAY_ROLES.map((r) => ({ r, d: Math.hypot(f[r][0] - x, f[r][1] - y) })).sort((a, b) => a.d - b.d)[0];
+  const near = rolesOf(play).map((r) => ({ r, d: Math.hypot(f[r][0] - x, f[r][1] - y) })).sort((a, b) => a.d - b.d)[0];
   return near.d <= 9 ? near.r : undefined;
 }
 
