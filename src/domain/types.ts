@@ -646,13 +646,14 @@ export interface PlayStep {
   /** Puuttuva teksti näytetään pallon liikkeen mukaan ("Syöttö: maalivahti → vasen pakki"). */
   text?: string;
   move: Partial<Record<PlayTokenId, PlayPoint>>;
-  /** Pallo vaiheen lopussa: pelaajalla tai maalissa. */
-  ball: PlayRole | { goal: PlayPoint };
+  /** Pallo vaiheen lopussa: omalla pelaajalla, vastustajalla (1.1.272) tai maalissa. */
+  ball: PlayTokenId | { goal: PlayPoint };
 }
 export interface PlayData {
   /** Mukana olevat merkit: tehtävistä näkyy kuvion pelimuoto. */
   start: Partial<Record<PlayTokenId, PlayPoint>>;
-  ball: PlayRole;
+  /** Pallo alussa; vastustajalla = puolustuskuvio. */
+  ball: PlayTokenId;
   steps: PlayStep[];
   /** Tehtävän linja, kun se ei ole oletus (esim. keskikenttä): merkin väri ja nimi. */
   lines?: Partial<Record<PlayRole, FieldPosition>>;

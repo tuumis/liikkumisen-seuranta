@@ -115,7 +115,7 @@ export function PlayPitch({
   /** Oman merkin napautus katselussa. */
   onToken?: () => void;
   /** Vedettävä pallo sormen kohdalla ja pelaaja, jolle se on menossa. */
-  ball?: { x: number; y: number; target?: PlayRole | 'goal' };
+  ball?: { x: number; y: number; target?: PlayTokenId | 'goal' };
   edit?: PlayEditHandlers;
   /** Kentän päälle avautuva paneeli. */
   children?: ReactNode;
@@ -228,10 +228,10 @@ export function PlayPitch({
             <PitchMarkings />
           </g>
           {arrows.map((a, i) => {
-            const c = a.kind === 'pass' ? STROKE_COLOR.yellow : STROKE_COLOR.white;
+            const c = a.opp ? STROKE_COLOR.red : a.kind === 'pass' ? STROKE_COLOR.yellow : STROKE_COLOR.white;
             const [x1, y1, x2, y2] = a.pts;
             return (
-              <g key={i} opacity={a.kind === 'pass' ? 1 : 0.75}>
+              <g key={i} opacity={a.kind === 'pass' || a.opp ? 1 : 0.75}>
                 <path d={`M${x1},${y1} L${x2},${y2}`} stroke={c} strokeWidth={0.85} strokeLinecap="round" strokeDasharray={a.kind === 'run' ? '2.2 1.7' : undefined} />
                 <polygon points={arrowHead([...a.pts])} fill={c} />
               </g>
@@ -240,6 +240,7 @@ export function PlayPitch({
           {!play.noOpp &&
             oppsOf(play).map((id) => (
               <g key={id} role="img" aria-label="Vastustaja" {...grab(id)}>
+                {ball?.target === id && <circle cx={frame[id][0]} cy={frame[id][1]} r={5.1} fill="none" stroke={STROKE_COLOR.yellow} strokeWidth={0.8} />}
                 <circle cx={frame[id][0]} cy={frame[id][1]} r={4.7} fill="transparent" />
                 <circle cx={frame[id][0]} cy={frame[id][1]} r={3.1} fill="#1e293b" stroke="#f8fafc" strokeWidth={0.5} />
               </g>

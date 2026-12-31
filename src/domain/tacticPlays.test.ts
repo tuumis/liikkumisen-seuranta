@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addPlayStep, arrowsFor, assignRoles, ballTarget, between, canAddStep, carrierAt, copyPlay, frameAt, lineOf, MAX_PLAY_STEPS, movePlayToken, newPlay, oppsOf, pickRole, PLAY_FORMATS, playFormat, playFormatFor, PLAYS, playersToSave, playsFor, removePlayStep, roleLabel, roleShort, rolesByStart, rolesFromBoard, rolesOf, savedRoles, setPlayBall, setStepText, stepText } from './tacticPlays';
+import { addPlayStep, arrowsFor, assignRoles, ballTarget, between, canAddStep, canShoot, carrierAt, copyPlay, frameAt, isDefence, isOppId, lineOf, MAX_PLAY_STEPS, movePlayToken, newPlay, oppHasBall, oppsOf, pickRole, PLAY_FORMATS, playFormat, playFormatFor, PLAYS, playersToSave, playsFor, removePlayStep, roleLabel, roleShort, rolesByStart, rolesFromBoard, rolesOf, savedRoles, setPlayBall, setStepText, stepText } from './tacticPlays';
 import type { FieldPosition } from './types';
 
 const dist = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -19,7 +19,7 @@ describe('taktiikkakuviot', () => {
             expect(f[id][1], `${id} y, vaihe ${s}`).toBeLessThanOrEqual(72);
           }
           ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => expect(dist(f[a], f[b]), `${a}–${b}, vaihe ${s}`).toBeGreaterThanOrEqual(8)));
-          // Pallo ei jää vastustajan alle.
+          // Pallo ei jää vastustajan alle; haltijan vierellä se on 5,2 yksikön päässä.
           for (const o of oppsOf(play)) expect(dist(f.ball, f[o]), `pallo–${o}, vaihe ${s}`).toBeGreaterThanOrEqual(4.8);
         }
       });
@@ -30,20 +30,22 @@ describe('taktiikkakuviot', () => {
       for (let s = 1; s <= play.steps.length; s++) {
         const a = frameAt(play, s - 1);
         const b = frameAt(play, s);
+        const [c0, c1] = [carrierAt(play, s - 1), carrierAt(play, s)];
         for (const o of oppsOf(play)) {
+          const hasBall = o === c0 || o === c1;
           // Piirretty nuoli vastustajan loppupaikan kohdalla.
           for (let k = 0; k <= 40; k++) {
             const q = [a.ball[0] + ((b.ball[0] - a.ball[0]) * k) / 40, a.ball[1] + ((b.ball[1] - a.ball[1]) * k) / 40] as const;
-            if (dist(q, b[o]) < 4.8) bad.push(`${play.id} ${s}: nuoli–${o}`);
+            if (!hasBall && dist(q, b[o]) < 4.8) bad.push(`${play.id} ${s}: nuoli–${o}`);
             const f = between(a, b, k / 40);
-            if (dist(f.ball, f[o]) < 4.7) bad.push(`${play.id} ${s}: pallo–${o}`);
+            if (!hasBall && dist(f.ball, f[o]) < 4.7) bad.push(`${play.id} ${s}: pallo–${o}`);
             for (const r of rolesOf(play)) if (dist(f[r], f[o]) < 6.5) bad.push(`${play.id} ${s}: ${r}–${o}`);
           }
         }
         // Uusissa kuvioissa pallo ei kulje oman pelaajankaan läpi.
-        if (playFormat(play) === '5v5') continue;
+        if (playFormat(play) === '5v5' && !isDefence(play)) continue;
         for (const r of rolesOf(play)) {
-          if (r === carrierAt(play, s) || r === carrierAt(play, s - 1)) continue;
+          if (r === c1 || r === c0) continue;
           for (let k = 0; k <= 40; k++) if (dist(between(a, b, k / 40).ball, b[r]) < 5) bad.push(`${play.id} ${s}: pallo–${r}`);
         }
       }
@@ -52,21 +54,23 @@ describe('taktiikkakuviot', () => {
 
   it('pelimuodot: kuvioita jokaisessa, pelaajia ja vastustajia yhtä monta, tunnisteet erillisiä', () => {
     for (const f of PLAY_FORMATS) {
-      expect(playsFor(f).length).toBeGreaterThanOrEqual(4);
+      expect([4, 4]).toEqual([true, false].map((d) => playsFor(f).filter((p) => isDefence(p) === d).length));
+      // Hyökkäyskuvio avautuu ensin.
+      expect(isDefence(playsFor(f)[0])).toBe(false);
       for (const play of playsFor(f)) expect([rolesOf(play).length, oppsOf(play).length], play.id).toEqual([parseInt(f), parseInt(f)]);
     }
     expect(new Set(PLAYS.map((p) => p.id)).size).toBe(PLAYS.length);
     expect((['3v3', '5v5', '7v7', '8v8', '9v9', '11v11', undefined] as const).map(playFormatFor)).toEqual(['5v5', '5v5', '7v7', '8v8', '8v8', '8v8', '5v5']);
   });
 
-  it('7v7 ja 8v8: syötön vastaanottaja ei ole paitsiossa syöttöhetkellä', () => {
+  it('syötön vastaanottaja ei ole paitsiossa syöttöhetkellä', () => {
     const bad: string[] = [];
-    for (const play of [...playsFor('7v7'), ...playsFor('8v8')])
+    for (const play of PLAYS.filter((p) => playFormat(p) !== '5v5' || isDefence(p)))
       for (let s = 1; s <= play.steps.length; s++) {
         const from = carrierAt(play, s - 1);
         const to = carrierAt(play, s);
         // Suorasta kulmapotkusta ei tule paitsiota.
-        if (!to || from === to || (play.id.includes('corner') && from === 'right')) continue;
+        if (!to || !from || isOppId(to) || isOppId(from) || from === to || (play.id.includes('corner') && from === 'right')) continue;
         const f = frameAt(play, s - 1);
         const secondLast = oppsOf(play).map((o) => f[o][0]).sort((a, b) => b - a)[1];
         if (f[to][0] > Math.max(secondLast, f.ball[0], 75)) bad.push(`${play.id} ${s}: ${to}`);
@@ -82,10 +86,11 @@ describe('taktiikkakuviot', () => {
     expect(frameAt(eight, 0, true).lb).toEqual([frameAt(eight, 0).rb[0], 78 - frameAt(eight, 0).rb[1]]);
   });
 
-  it('jokainen kuvio päättyy maaliin, ja joka vaiheessa on teksti ja jotain liikkuu', () => {
+  it('hyökkäyskuvio päättyy maaliin ja puolustuskuvio omaan pallonhallintaan, ja joka vaiheessa on teksti ja jotain liikkuu', () => {
     for (const play of PLAYS) {
-      expect(carrierAt(play, play.steps.length)).toBeUndefined();
-      expect(frameAt(play, play.steps.length).ball[0]).toBeGreaterThan(147);
+      const end = carrierAt(play, play.steps.length);
+      if (end) expect([isDefence(play), isOppId(end)], play.id).toEqual([true, false]);
+      else expect(frameAt(play, play.steps.length).ball[0]).toBeGreaterThan(147);
       play.steps.forEach((s, i) => {
         expect(s.text!.length).toBeGreaterThan(5);
         expect(arrowsFor(play, i + 1).length, `${play.name} ${i + 1}`).toBeGreaterThan(0);
@@ -205,6 +210,30 @@ describe('omat kuviot', () => {
     expect(ballTarget(p2, 1, 147, 40)).toBeUndefined();
     expect(ballTarget(p2, 2, 147, 40)).toBe('goal');
     expect(ballTarget(p2, 0, 147, 40)).toBeUndefined();
+  });
+
+  it('pallo vastustajalla: syöttö, riisto ja tekstit; vastustaja ei lauko', () => {
+    const p3 = addPlayStep(addPlayStep(setPlayBall(play, 0, 'o1')));
+    expect(p3.steps.map((s) => s.ball)).toEqual(['o1', 'o1', 'o1']);
+    expect([isDefence(p3), isDefence(play), oppHasBall(p3), oppHasBall(play)]).toEqual([true, false, true, false]);
+    // Pallo on vastustajan vierellä kohti omaa maalia.
+    expect(frameAt(p3, 0).ball[0]).toBeLessThan(frameAt(p3, 0).o1[0]);
+    expect(setPlayBall(p3, 3, 'goal')).toBe(p3);
+    const won = setPlayBall(setPlayBall(p3, 1, 'o2'), 2, 'def');
+    expect(won.steps.map((s) => s.ball)).toEqual(['o2', 'def', 'def']);
+    expect([1, 2].map((s) => stepText(won, s))).toEqual(['Vastustaja syöttää', 'Pallo riistetään: pakki']);
+    expect(stepText(setPlayBall(play, 1, 'o3'), 1)).toBe('Pallo menee vastustajalle');
+    expect(stepText(movePlayToken(p3, 1, 'o1', 120, 39), 1)).toBe('Vastustaja kuljettaa');
+    expect(arrowsFor(won, 1)).toEqual([expect.objectContaining({ kind: 'pass', opp: true })]);
+    expect(arrowsFor(movePlayToken(p3, 1, 'o1', 120, 39), 1)).toEqual([expect.objectContaining({ kind: 'run', opp: true })]);
+    const shot = setPlayBall(won, 3, 'goal');
+    expect([canShoot(won, 3), canShoot(p3, 3), canShoot(won, 2)]).toEqual([true, false, false]);
+    // Jos pallo annetaan ennen laukausta vastustajalle tai riisto poistetaan, laukaus poistuu.
+    expect(setPlayBall(shot, 2, 'o4').steps[2].ball).toBe('o4');
+    expect(removePlayStep(shot, 2).steps.map((s) => s.ball)).toEqual(['o2', 'o2']);
+    const [x, y] = frameAt(play, 1).o3;
+    expect(ballTarget(play, 1, x, y)).toBe('o3');
+    expect(ballTarget({ ...play, noOpp: true }, 1, x, y)).not.toBe('o3');
   });
 
   it('vaiheet: enimmäismäärä, poisto ja viimeinen vaihe säilyy', () => {

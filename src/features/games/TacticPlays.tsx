@@ -4,13 +4,16 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { repo } from '../../db/repositories';
-import { assignRoles, copyPlay, lineOf, newPlay, pickRole, PLAY_FORMATS, PLAY_ROLES, playFormat, PLAYS, playersToSave, playsFor, roleLabel, rolesByStart, rolesFromBoard, rolesOf, savedRoles, stepText, type PlacedPlayer, type PlayFormat, type PlayRole, type RoleMap, type TacticPlay } from '../../domain/tacticPlays';
+import { assignRoles, copyPlay, isDefence, lineOf, newPlay, pickRole, PLAY_FORMATS, PLAY_ROLES, playFormat, PLAYS, playersToSave, playsFor, roleLabel, rolesByStart, rolesFromBoard, rolesOf, savedRoles, stepText, type PlacedPlayer, type PlayFormat, type PlayRole, type RoleMap, type TacticPlay } from '../../domain/tacticPlays';
 import type { LineupSegment } from '../../domain/lineup';
 import type { FieldPosition, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
-import { IconChevronLeft, IconChevronRight, IconClose, IconPause, IconPencil, IconPlay, IconPlus, IconRestart, IconSwap, IconUsers } from '../../ui/icons';
+import { IconChevronLeft, IconChevronRight, IconClose, IconPause, IconPencil, IconPlay, IconPlus, IconRestart, IconShare, IconSwap, IconUsers } from '../../ui/icons';
 import { readStoredJson, writeStoredJson } from '../../ui/storedPref';
 import { useToast } from '../../ui/Toast';
+import { drawPlayImage, playClip, type PlayImage } from '../share/drawPlay';
+import { ShareImageSheet } from '../share/ShareSheet';
+import { Switch } from '../settings/DesktopSection';
 import { TOKEN_COLOR, type SimPlayer } from './LineupSimulation';
 import { PlayPitch, playBtn, playBtnPlain, usePlayback } from './PlayPitch';
 import { TacticPlayEditor, type PlayDraft } from './TacticPlayEditor';
@@ -41,6 +44,9 @@ export function TacticPlays({
   format: startFormat,
   teamId,
   strip,
+  teamName,
+  names,
+  onNames,
   onClose,
 }: {
   players: SimPlayer[];
@@ -53,6 +59,11 @@ export function TacticPlays({
   teamId?: UUID;
   /** Pelikellon tila yläreunaan (kun taulu on avattu kellosta). */
   strip?: ReactNode;
+  /** Jakokuvan väri muistetaan joukkueelle. */
+  teamName?: string;
+  /** Nimet jakokuvassa ja -videossa (sama valinta kuin taulussa). */
+  names: boolean;
+  onNames: (on: boolean) => void;
   onClose: () => void;
 }) {
   const toast = useToast();
@@ -67,6 +78,9 @@ export function TacticPlays({
   const step = Math.min(pb.to, last);
   const [mirror, setMirror] = useState(false);
   const [rolesOpen, setRolesOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const sharingRef = useRef(false);
+  sharingRef.current = sharing;
   const [editing, setEditing] = useState<PlayDraft | null>(null);
   const draft = useRef<PlayDraft | null>(null);
   const clean = useRef('');
@@ -124,7 +138,8 @@ export function TacticPlays({
   esc.current = () => (editing ? cancelEdit() : rolesOpen ? setRolesOpen(false) : onClose());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      // Jakopaneeli sulkee itse itsensä.
+      if (e.key !== 'Escape' || sharingRef.current) return;
       e.stopImmediatePropagation();
       esc.current();
     };
@@ -169,6 +184,16 @@ export function TacticPlays({
   const resetRoles = () => (isOwn ? void savePlayers(auto) : clearPicks());
   const clearPicks = () => setPicks(Object.fromEntries(Object.entries(picks).filter(([k]) => k !== pickKey)));
 
+  // Hyökkäys- ja puolustuskuviot erikseen; omat kuviot valmiiden perässä.
+  const groupsOf = (f: PlayFormat) => {
+    const all = [...playsFor(f), ...own.filter((p) => playFormat(p) === f)];
+    return [
+      { label: 'Hyökkäys', plays: all.filter((p) => !isDefence(p)) },
+      { label: 'Puolustus', plays: all.filter(isDefence) },
+    ];
+  };
+  const image: PlayImage = { play, mirror, roles, players: byId, names };
+
   const small = 'press inline-flex min-h-11 short:min-h-8 shrink-0 items-center gap-1 rounded-xl bg-white/[0.07] px-2.5 text-xs font-semibold ring-1 ring-white/15 hover:bg-white/[0.1] sm:min-h-10 sm:rounded-full sm:px-4 sm:text-sm';
 
   return (
@@ -201,7 +226,7 @@ export function TacticPlays({
                     type="button"
                     aria-pressed={f === format}
                     onClick={() => f !== format && select(playsFor(f)[0].id)}
-                    className={`press min-h-9 rounded-lg px-3 text-sm font-semibold short:min-h-7 ${f === format ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/80 hover:bg-white/[0.08]'}`}
+                    className={`press min-h-9 rounded-lg px-2.5 text-sm font-semibold short:min-h-7 max-[359px]:px-2 sm:px-3 ${f === format ? 'bg-[#ffffff] text-[#0b1712]' : 'text-white/80 hover:bg-white/[0.08]'}`}
                   >
                     {f}
                   </button>
@@ -209,8 +234,20 @@ export function TacticPlays({
               </div>
             </div>
             {strip && <div className="min-w-0 flex-1">{strip}</div>}
+            <button
+              type="button"
+              onClick={() => {
+                if (pb.playing) pb.toggle();
+                setRolesOpen(false);
+                setSharing(true);
+              }}
+              title="Jaa kuvio videona tai kuvana"
+              className={`press inline-flex min-h-11 short:min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 text-sm font-semibold ring-1 ring-white/15 ${strip ? 'max-[359px]:hidden' : ''}`}
+            >
+              <IconShare size="1.1rem" className="max-[399px]:hidden" /> Jaa
+            </button>
             <button type="button" onClick={onClose} className="press inline-flex min-h-11 short:min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 text-sm font-semibold ring-1 ring-white/15">
-              <IconClose size="1.2rem" /> Taululle
+              <IconClose size="1.2rem" className="max-[399px]:hidden" /> Taululle
             </button>
           </header>
 
@@ -224,25 +261,34 @@ export function TacticPlays({
               style={{ colorScheme: 'light' }}
             >
               {/* Valittu pelimuoto ensin; muut ovat valikossa perässä. */}
-              {[format, ...PLAY_FORMATS.filter((f) => f !== format)].map((f) => (
-                <optgroup key={f} label={f}>
-                  {[...playsFor(f), ...own.filter((p) => playFormat(p) === f)].map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </optgroup>
-              ))}
+              {[format, ...PLAY_FORMATS.filter((f) => f !== format)].flatMap((f) =>
+                groupsOf(f).map((g) => (
+                  <optgroup key={f + g.label} label={`${f} · ${g.label}`}>
+                    {g.plays.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </optgroup>
+                )),
+              )}
             </select>
-            <div className="hidden max-w-full flex-wrap justify-center gap-1.5 sm:flex short:sm:hidden" role="group" aria-label="Kuvio">
-              {[...playsFor(format), ...own.filter((p) => playFormat(p) === format)].map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={p === play}
-                  onClick={() => select(p.id)}
-                  className={`press min-h-10 max-w-full truncate rounded-full px-4 text-sm font-semibold ring-1 short:min-h-8 short:px-3 ${p === play ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white/85 ring-white/15 hover:bg-white/[0.1]'}`}
-                >
-                  {p.name}
-                </button>
+            <div className="hidden min-w-0 max-w-full flex-col gap-1.5 sm:flex short:sm:hidden">
+              {groupsOf(format).map((g) => (
+                <div key={g.label} className="flex items-start gap-3" role="group" aria-label={g.label}>
+                  <span className="w-20 shrink-0 pt-2.5 text-xs font-semibold text-white/60">{g.label}</span>
+                  <div className="flex min-w-0 flex-wrap gap-1.5">
+                    {g.plays.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-pressed={p === play}
+                        onClick={() => select(p.id)}
+                        className={`press min-h-9 max-w-full truncate rounded-full px-4 text-sm font-semibold ring-1 ${p === play ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white/85 ring-white/15 hover:bg-white/[0.1]'}`}
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
             {teamId && (
@@ -333,6 +379,28 @@ export function TacticPlays({
               <IconUsers size="1.2rem" /> Pelaajat
             </button>
           </div>
+          {sharing && (
+            <ShareImageSheet
+              open
+              onClose={() => setSharing(false)}
+              title="Jaa kuvio"
+              alt="Taktiikkakuvion esikatselu"
+              teamName={teamName}
+              layer="z-[98]"
+              video
+              clip={async (o) => {
+                const make = playClip(image, o);
+                return (t) => make(t.tempo);
+              }}
+              render={async (o) => drawPlayImage(image, step, o)}
+              renderKey={JSON.stringify([play, mirror, roles, names, step, players])}
+              fileName={`kuvio-${play.name.toLocaleLowerCase('fi').replace(/[^a-z0-9åäö]+/g, '-').replace(/^-|-$/g, '') || 'oma'}.png`}
+              prefsKey="boardSharePrefs"
+            >
+              <Switch on={names} onChange={onNames} label="Näytä nimet" text="Video ja kuva ovat julkisia, kun jaat ne. Ilman nimiä niissä ovat pelinumerot ja tehtävät." />
+              <p className="text-xs text-slate-500">Videossa on koko kuvio. Kuvassa on vaihe, joka oli näkyvissä: {step ? `vaihe ${step}` : 'alkuasetelma'}.</p>
+            </ShareImageSheet>
+          )}
         </>
       )}
     </div>

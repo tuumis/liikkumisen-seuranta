@@ -96,7 +96,7 @@ const FACTS = [
 const COACH_TOOLS = [
   { icon: IconUsers, title: 'Peluutus', text: 'Tasainen peliaika koko päivälle: vaihtovälit, muodostelmat ja lukitut paikat myös pelikohtaisesti, maalivahtikierto ja kauden tasaus. Suunnitelma tulosteena tai kuvana.' },
   { icon: IconClock, title: 'Pelikello', text: 'Kertoo vaihdot ajallaan kentän laidalla, kirjaa toteutuneet minuutit ja laskee loppupäivän uudelleen, jos joku lähtee kesken.' },
-  { icon: IconBoard, title: 'Taktiikkataulu', text: 'Oma kokoonpano kentällä, syötöt ja juoksut piirtäen. Lisäksi 5v5-, 7v7- ja 8v8-kuviot liikkuvina, valmiit ja omat. Tilanteet talteen ja kuvana joukkueelle.' },
+  { icon: IconBoard, title: 'Taktiikkataulu', text: 'Oma kokoonpano kentällä, syötöt ja juoksut piirtäen. Lisäksi hyökkäys- ja puolustuskuviot liikkuvina 5v5-, 7v7- ja 8v8-peleihin, valmiit ja omat. Kuvio lähtee joukkueelle videona.' },
   { icon: IconNotebook, title: 'Joukkue ja pelaajat', text: 'Pelipaikat, vahvuudet ja kehityskohteet, vahvempi jalka sekä muistiinpanot pelaajittain.' },
 ] as const;
 const DAY_STEPS = [

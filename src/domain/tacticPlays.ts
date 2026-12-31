@@ -4,6 +4,7 @@
 
 import type { LineupSegment } from './lineup';
 import { BIG_PLAYS } from './tacticPlaysBig';
+import { DEFENCE_PLAYS } from './tacticPlaysDefence';
 import type { FieldPosition, GameFormat, PlayData, PlayOppId, PlayPoint, PlayRole, PlayTokenId, UUID } from './types';
 
 export type { PlayData, PlayRole, PlayStep, PlayTokenId } from './types';
@@ -19,6 +20,11 @@ type PlayStart = Pick<PlayData, 'start'>;
 export const rolesOf = (play: PlayStart): PlayRole[] => PLAY_ROLES.filter((r) => play.start[r]);
 export const oppsOf = (play: PlayStart): PlayOppId[] => OPP_IDS.filter((o) => play.start[o]);
 export const playFormat = (play: PlayStart): PlayFormat => (play.start.def ? (play.start.lb ? '8v8' : '5v5') : '7v7');
+export const isOppId = (id: string): id is PlayOppId => (OPP_IDS as string[]).includes(id);
+/** Puolustuskuvio (1.1.272): pallo on aluksi vastustajalla. */
+export const isDefence = (play: Pick<PlayData, 'ball'>): boolean => isOppId(play.ball);
+/** Vastustajalla on pallo jossain vaiheessa: vastustajia ei voi silloin piilottaa. */
+export const oppHasBall = (play: PlayData): boolean => [play.ball, ...play.steps.map((s) => s.ball)].some((b) => typeof b === 'string' && isOppId(b));
 /** Joukkueen pelimuotoa lähin kuvioiden pelimuoto. */
 export const playFormatFor = (format: GameFormat | undefined): PlayFormat => (format === '7v7' || format === '8v8' ? format : format === '9v9' || format === '11v11' ? '8v8' : '5v5');
 export const ROLE_LABEL: Record<PlayRole, string> = { gk: 'Maalivahti', lb: 'Vasen pakki', def: 'Pakki', rb: 'Oikea pakki', left: 'Vasen laituri', mid: 'Keskikenttä', right: 'Oikea laituri', fwd: 'Hyökkääjä' };
@@ -89,8 +95,8 @@ const SMALL_PLAYS: TacticPlay[] = [
   },
 ];
 
-/** Kaikki valmiit kuviot; pelimuodon omat `playsFor`. */
-export const PLAYS: TacticPlay[] = [...SMALL_PLAYS, ...BIG_PLAYS];
+/** Kaikki valmiit kuviot; pelimuodon omat `playsFor`, hyökkäyskuviot ensin. */
+export const PLAYS: TacticPlay[] = [...SMALL_PLAYS, ...BIG_PLAYS, ...DEFENCE_PLAYS];
 export const playsFor = (format: PlayFormat): TacticPlay[] => PLAYS.filter((p) => playFormat(p) === format);
 
 /** Perusasetelma: pelaajien ehdotus taulun paikoista ja uuden kuvion lähtöpaikat (7v7 2-3-1, 8v8 3-3-1). */
@@ -130,8 +136,9 @@ export function roleShort(play: PlayLines, role: PlayRole, mirror = false): stri
   return `${side === 'v' ? 'V' : 'O'}${line === 'mid' ? 'L' : LINE_SHORT[line]}`;
 }
 
-/** Pallo on kuljettajan vierellä hyökkäyssuuntaan. */
+/** Pallo on kuljettajan vierellä hänen hyökkäyssuuntaansa. */
 const BALL_AT: Pt = [4.3, 2.9];
+const ballBeside = (id: PlayTokenId, [x, y]: Pt): Pt => [x + (isOppId(id) ? -BALL_AT[0] : BALL_AT[0]), y + BALL_AT[1]];
 const PITCH_MID = 39;
 
 /** Merkkien paikat; mukana vain kuvion omat merkit (rolesOf, oppsOf). */
@@ -142,8 +149,8 @@ const flip = ([x, y]: Pt): Pt => [x, 2 * PITCH_MID - y];
 const SWAP: Partial<Record<string, PlayRole>> = { left: 'right', right: 'left', lb: 'rb', rb: 'lb' };
 const swap = <T extends string>(id: T): T | PlayRole => SWAP[id] ?? id;
 
-/** Pallon haltija vaiheen lopussa (0 = alkuasetelma); undefined = maalissa. */
-export function carrierAt(play: PlayData, step: number, mirror = false): PlayRole | undefined {
+/** Pallon haltija vaiheen lopussa (0 = alkuasetelma), oma tai vastustaja; undefined = maalissa. */
+export function carrierAt(play: PlayData, step: number, mirror = false): PlayTokenId | undefined {
   const b = step === 0 ? play.ball : play.steps[step - 1].ball;
   return typeof b === 'object' ? undefined : mirror ? swap(b) : b;
 }
@@ -153,7 +160,7 @@ export function frameAt(play: PlayData, step: number, mirror = false): Frame {
   const at = { ...play.start } as Record<string, Pt>;
   for (const s of play.steps.slice(0, step)) for (const [id, p] of Object.entries(s.move)) if (at[id]) at[id] = p;
   const b = step === 0 ? play.ball : play.steps[step - 1].ball;
-  at.ball = typeof b === 'object' ? b.goal : [at[b][0] + BALL_AT[0], at[b][1] + BALL_AT[1]];
+  at.ball = typeof b === 'object' ? b.goal : ballBeside(b, at[b]);
   if (!mirror) return at as Frame;
   return Object.fromEntries(Object.entries(at).map(([id, p]) => [swap(id), flip(p)])) as Frame;
 }
@@ -168,6 +175,8 @@ export function between(a: Frame, b: Frame, t: number): Frame {
 
 export interface PlayArrow {
   kind: 'pass' | 'run';
+  /** Vastustajan syöttö tai kuljetus (1.1.272): eri väri. */
+  opp?: boolean;
   pts: [number, number, number, number];
 }
 
@@ -181,7 +190,7 @@ function trimmed(a: Pt, b: Pt, from: number, to: number): PlayArrow['pts'] | und
   return [r(a[0] + ux * from), r(a[1] + uy * from), r(b[0] - ux * to), r(b[1] - uy * to)];
 }
 
-/** Vaiheen nuolet kuten taulussa: syöttö yhtenäisenä, omien juoksut ja kuljetus katkoviivana. */
+/** Vaiheen nuolet kuten taulussa: syöttö yhtenäisenä, omien juoksut ja kuljetus katkoviivana. Vastustajalta vain pallollisen liike. */
 export function arrowsFor(play: PlayData, step: number, mirror = false): PlayArrow[] {
   if (step < 1) return [];
   const a = frameAt(play, step - 1, mirror);
@@ -191,9 +200,14 @@ export function arrowsFor(play: PlayData, step: number, mirror = false): PlayArr
     const pts = trimmed(a[r], b[r], 4, 4.2);
     if (pts) out.push({ kind: 'run', pts });
   }
-  if (carrierAt(play, step - 1, mirror) !== carrierAt(play, step, mirror)) {
+  const from = carrierAt(play, step - 1, mirror);
+  const opp = !!from && isOppId(from);
+  if (from !== carrierAt(play, step, mirror)) {
     const pts = trimmed(a.ball, b.ball, 2, 2);
-    if (pts) out.push({ kind: 'pass', pts });
+    if (pts) out.push({ kind: 'pass', pts, ...(opp ? { opp } : {}) });
+  } else if (opp) {
+    const pts = trimmed(a[from], b[from], 4, 4.2);
+    if (pts) out.push({ kind: 'run', pts, opp });
   }
   return out;
 }
@@ -385,10 +399,23 @@ export function movePlayToken(play: PlayData, step: number, id: PlayTokenId, x: 
   });
 }
 
+/** Vastustaja ei lauko omaan maaliinsa: jos pallo on ennen laukausta vastustajalla, laukaus poistuu. */
+function dropOppShot(play: PlayData): PlayData {
+  const n = play.steps.length;
+  const from = carrierAt(play, n - 1);
+  return from && isOppId(from) && carrierAt(play, n) === undefined ? withStep(play, n, (s) => ({ ...s, ball: from })) : play;
+}
+
+/** Laukaus viimeisessä vaiheessa, kun pallo on omalla pelaajalla. */
+export function canShoot(play: PlayData, step: number): boolean {
+  const from = step > 0 && step === play.steps.length ? carrierAt(play, step - 1) : undefined;
+  return !!from && !isOppId(from);
+}
+
 /** Pallon haltija vaiheen lopussa. Seuraavat vaiheet, joissa pallo oli samalla pelaajalla, muuttuvat mukana. */
-export function setPlayBall(play: PlayData, step: number, ball: PlayRole | 'goal'): PlayData {
+export function setPlayBall(play: PlayData, step: number, ball: PlayTokenId | 'goal'): PlayData {
   const next = ball === 'goal' ? { goal: GOAL_POINT } : ball;
-  if (ball === 'goal' && (step === 0 || step !== play.steps.length)) return play;
+  if (ball === 'goal' && !canShoot(play, step)) return play;
   const old = step === 0 ? play.ball : play.steps[step - 1].ball;
   let carry = true;
   const steps = play.steps.map((s, i) => {
@@ -397,21 +424,21 @@ export function setPlayBall(play: PlayData, step: number, ball: PlayRole | 'goal
     carry = carry && sameBall(s.ball, old);
     return carry ? { ...s, ball: next } : s;
   });
-  return { ...play, ...(step === 0 ? { ball: next as PlayRole } : {}), steps };
+  return dropOppShot({ ...play, ...(step === 0 ? { ball: next as PlayTokenId } : {}), steps });
 }
 
-/** Mihin vedetty pallo osuu (1.1.269): lähin oma pelaaja tai viimeisessä vaiheessa maali; muualla ei mihinkään. */
-export function ballTarget(play: PlayData, step: number, x: number, y: number): PlayRole | 'goal' | undefined {
-  if (step > 0 && step === play.steps.length && x >= 143 && Math.abs(y - PITCH_MID) <= 9) return 'goal';
+/** Mihin vedetty pallo osuu (1.1.269): lähin pelaaja tai vastustaja, tai viimeisessä vaiheessa maali; muualla ei mihinkään. */
+export function ballTarget(play: PlayData, step: number, x: number, y: number): PlayTokenId | 'goal' | undefined {
+  if (x >= 143 && Math.abs(y - PITCH_MID) <= 9) return canShoot(play, step) ? 'goal' : undefined;
   const f = frameAt(play, step);
-  const near = rolesOf(play).map((r) => ({ r, d: Math.hypot(f[r][0] - x, f[r][1] - y) })).sort((a, b) => a.d - b.d)[0];
+  const near = [...rolesOf(play), ...(play.noOpp ? [] : oppsOf(play))].map((r) => ({ r, d: Math.hypot(f[r][0] - x, f[r][1] - y) })).sort((a, b) => a.d - b.d)[0];
   return near.d <= 9 ? near.r : undefined;
 }
 
 /** Uusi vaihe loppuun; laukaus päättää kuvion. */
 export const canAddStep = (play: PlayData) => play.steps.length < MAX_PLAY_STEPS && carrierAt(play, play.steps.length) !== undefined;
 export const addPlayStep = (play: PlayData): PlayData => (canAddStep(play) ? { ...play, steps: [...play.steps, { move: {}, ball: carrierAt(play, play.steps.length)! }] } : play);
-export const removePlayStep = (play: PlayData, step: number): PlayData => (play.steps.length > 1 && step > 0 ? { ...play, steps: play.steps.filter((_, i) => i !== step - 1) } : play);
+export const removePlayStep = (play: PlayData, step: number): PlayData => (play.steps.length > 1 && step > 0 ? dropOppShot({ ...play, steps: play.steps.filter((_, i) => i !== step - 1) }) : play);
 export const setStepText = (play: PlayData, step: number, text: string): PlayData =>
   withStep(play, step, ({ text: _old, ...s }) => (text.trim() ? { ...s, text: text.slice(0, PLAY_TEXT_MAX) } : s));
 
@@ -423,8 +450,12 @@ export function stepText(play: PlayData, step: number, mirror = false): string {
   const b = carrierAt(play, step, mirror);
   const low = (r: PlayRole) => roleLabel(play, r, mirror).toLowerCase();
   if (!b) return 'Laukaus maaliin.';
-  if (a && a !== b) return `Syöttö: ${low(a)} → ${low(b)}`;
+  if (isOppId(b)) {
+    if (a && !isOppId(a)) return 'Pallo menee vastustajalle';
+    if (a !== b) return 'Vastustaja syöttää';
+  } else if (a && isOppId(a)) return `Pallo riistetään: ${low(b)}`;
+  else if (a && a !== b) return `Syöttö: ${low(a)} → ${low(b)}`;
   const from = frameAt(play, step - 1, mirror)[b];
   const to = frameAt(play, step, mirror)[b];
-  return Math.hypot(to[0] - from[0], to[1] - from[1]) >= 4 ? `Kuljetus: ${low(b)}` : 'Liikkuminen ilman palloa';
+  return Math.hypot(to[0] - from[0], to[1] - from[1]) >= 4 ? (isOppId(b) ? 'Vastustaja kuljettaa' : `Kuljetus: ${low(b)}`) : 'Liikkuminen ilman palloa';
 }

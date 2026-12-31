@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.272',
+    date: '1.1.2027',
+    uutta: [
+      'Taktiikkakuvion voi jakaa videona, esimerkiksi joukkueen viestiryhmään: avaa kuvio ja valitse Jaa. Videossa ovat kenttä, liikkeet ja vaiheiden tekstit, ja se kestää noin puoli minuuttia. Nimet ovat oletuksena pois. Myös yhden vaiheen voi jakaa kuvana.',
+      'Puolustuskuviot 5v5-, 7v7- ja 8v8-peleihin: Prässi avaukseen, Tiivis puolustus, Kulman puolustus ja Paluu puolustukseen.',
+      'Omassa kuviossa pallo voi olla myös vastustajalla, joten voit tehdä omia puolustuskuvioita. Päivitä sovellus kaikilla laitteilla ennen kuin synkronoit niitä.',
+    ],
+  },
+  {
     version: '1.1.271',
     date: '1.1.2027',
     uutta: [

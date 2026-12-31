@@ -134,6 +134,17 @@ export function drawFrame(ctx: CanvasRenderingContext2D, scene: VideoScene, t: n
   ctx.globalAlpha = 1;
 }
 
+/** Valmis video piirrettäväksi mihin tahansa hetkeen: ennakko ja tulos osista, taktiikkakuvio suoraan (1.1.272). */
+export interface Clip {
+  width: number;
+  height: number;
+  /** Kesto sekunteina. */
+  total: number;
+  bitrate?: number;
+  paint: (ctx: CanvasRenderingContext2D, t: number) => void;
+}
+export const sceneClip = (scene: VideoScene): Clip => ({ width: scene.width, height: scene.height, total: scene.timeline.total, paint: (ctx, t) => drawFrame(ctx, scene, t) });
+
 export interface VideoFormat {
   mime: string;
   ext: 'mp4' | 'webm';
@@ -168,20 +179,20 @@ export function pickVideoFormat(): VideoFormat | undefined {
  * Toistaa animaation näkyvällä kankaalla ja tallentaa sen samalla videoksi (30 kuvaa/s, ei ääntä).
  * Kangas on sivulla, koska osa selaimista ei tallenna piilossa olevaa kangasta.
  */
-export function recordScene(
+export function recordClip(
   canvas: HTMLCanvasElement,
-  scene: VideoScene,
+  clip: Clip,
   format: VideoFormat,
   onProgress: (share: number) => void,
   signal: AbortSignal,
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const ctx = canvas.getContext('2d')!;
-    drawFrame(ctx, scene, 0);
+    clip.paint(ctx, 0);
     const stream = canvas.captureStream(30);
     let rec: MediaRecorder;
     try {
-      rec = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: 12_000_000 });
+      rec = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: clip.bitrate ?? 12_000_000 });
     } catch (e) {
       stream.getTracks().forEach((t) => t.stop());
       reject(e instanceof Error ? e : new Error(String(e)));
@@ -214,11 +225,11 @@ export function recordScene(
     signal.addEventListener('abort', () => rec.state !== 'inactive' && rec.stop(), { once: true });
     rec.start(500);
     const t0 = performance.now();
-    const total = scene.timeline.total;
+    const { total } = clip;
     const tick = () => {
       if (signal.aborted || rec.state === 'inactive') return;
       const t = (performance.now() - t0) / 1000;
-      drawFrame(ctx, scene, t);
+      clip.paint(ctx, t);
       onProgress(Math.min(1, t / total));
       if (t >= total + 0.15) {
         rec.stop();
@@ -249,21 +260,21 @@ export async function canEncodeFrames(width: number, height: number): Promise<bo
 }
 
 /** Tekee videon kuva kerrallaan piilossa olevalla kankaalla; Mediabunny ladataan vasta tarvittaessa. */
-export async function encodeScene(scene: VideoScene, onProgress: (share: number) => void, signal: AbortSignal): Promise<Blob> {
+export async function encodeClip(clip: Clip, onProgress: (share: number) => void, signal: AbortSignal): Promise<Blob> {
   const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, Quality } = await import('mediabunny');
   const canvas = document.createElement('canvas');
-  canvas.width = scene.width;
-  canvas.height = scene.height;
+  canvas.width = clip.width;
+  canvas.height = clip.height;
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
-  const source = new CanvasSource(canvas, { codec: 'avc', quality: new Quality({ bitrate: BITRATE }), keyFrameInterval: 2 });
+  const source = new CanvasSource(canvas, { codec: 'avc', quality: new Quality({ bitrate: clip.bitrate ?? BITRATE }), keyFrameInterval: 2 });
   output.addVideoTrack(source, { frameRate: FPS });
-  const frames = Math.ceil(scene.timeline.total * FPS) + 1;
+  const frames = Math.ceil(clip.total * FPS) + 1;
   try {
     await output.start();
     for (let i = 0; i < frames; i++) {
       if (signal.aborted) throw new DOMException('Peruttu', 'AbortError');
-      drawFrame(ctx, scene, i / FPS);
+      clip.paint(ctx, i / FPS);
       await source.add(i / FPS, 1 / FPS);
       onProgress((i + 1) / frames);
       // Välillä tauko, jotta edistymispalkki ehtii piirtyä.

@@ -4,7 +4,7 @@
 
 import { arrowHead, STROKE_COLOR, VIEW_BOX, type BoardStroke, type BoardView } from '../../domain/tacticsBoard';
 import type { FieldPosition } from '../../domain/types';
-import { fit, heavyOf, PAD, rr, setup, spaced, W, wrap, type DrawOptions } from './drawResult';
+import { fit, heavyOf, PAD, rr, setup, spaced, W, wrap, type DrawOptions, type Palette } from './drawResult';
 
 export interface BoardImageToken {
   kind: 'own' | 'opp' | 'ball';
@@ -48,7 +48,26 @@ const LINES = [
   'M3 4.6 A1.6 1.6 0 0 0 4.6 3 M145.4 3 A1.6 1.6 0 0 0 147 4.6 M3 73.4 A1.6 1.6 0 0 1 4.6 75 M145.4 75 A1.6 1.6 0 0 1 147 73.4',
 ];
 
-export function drawBoardImage(img: BoardImage, opts: Pick<DrawOptions, 'size' | 'style' | 'color'>): HTMLCanvasElement {
+type Head = Pick<BoardImage, 'kicker' | 'title' | 'sub'>;
+
+/** Tausta, otsikko ja kenttä valmiina kankaalla sekä kentän koordinaatit (taulukuva ja kuviovideo, 1.1.272). */
+export interface BoardStage {
+  canvas: HTMLCanvasElement;
+  p: Palette;
+  story: boolean;
+  /** Kentän yksikkö kuvapisteinä. */
+  s: number;
+  oy: number;
+  ph: number;
+  at: (x: number, y: number) => [number, number];
+  /** Piirto rajataan kenttään. */
+  clip: (ctx: CanvasRenderingContext2D) => void;
+  /** Piirto samoilla koordinaateilla kuin taulussa. */
+  units: (ctx: CanvasRenderingContext2D) => void;
+}
+
+/** `below` = tila kentän alla (kuvion teksti). */
+export function boardStage(img: Head, view: BoardView, opts: Pick<DrawOptions, 'size' | 'style' | 'color'>, below = 0): BoardStage {
   const { canvas, ctx, p, H, story } = setup(opts);
   const heavy = heavyOf(opts.style);
   const maxW = W - PAD * 2;
@@ -78,8 +97,8 @@ export function drawBoardImage(img: BoardImage, opts: Pick<DrawOptions, 'size' |
   y += story ? 64 : 44;
   const labelH = story ? 44 : 36;
   const bottom = H - (story ? 140 : 64);
-  const availH = bottom - y - labelH;
-  const [vx, vy, vw, vh] = VIEW_BOX[img.view];
+  const availH = bottom - y - labelH - below;
+  const [vx, vy, vw, vh] = VIEW_BOX[view];
   const sLand = Math.min(maxW / vw, availH / vh);
   const sPort = Math.min(maxW / vh, availH / vw);
   const rot = sPort > sLand * 1.05;
@@ -96,13 +115,19 @@ export function drawBoardImage(img: BoardImage, opts: Pick<DrawOptions, 'size' |
   ctx.fillText(spaced(rot ? 'Hyökkäys ↑' : 'Hyökkäys →'), ox + pw, oy - (story ? 18 : 14));
   ctx.textAlign = 'left';
 
+  const clip = (c: CanvasRenderingContext2D) => {
+    rr(c, ox, oy, pw, ph, s * 1.8);
+    c.clip();
+  };
+  const units = (c: CanvasRenderingContext2D) => {
+    if (rot) c.setTransform(0, -s, s, 0, ox - vy * s, oy + (vx + vw) * s);
+    else c.setTransform(s, 0, 0, s, ox - vx * s, oy - vy * s);
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+  };
   ctx.save();
-  rr(ctx, ox, oy, pw, ph, s * 1.8);
-  ctx.clip();
-  // Kentän yksiköt: piirto samoilla koordinaateilla kuin taulussa.
-  ctx.save();
-  if (rot) ctx.setTransform(0, -s, s, 0, ox - vy * s, oy + (vx + vw) * s);
-  else ctx.setTransform(s, 0, 0, s, ox - vx * s, oy - vy * s);
+  clip(ctx);
+  units(ctx);
   for (let i = 0; i < 10; i++) {
     ctx.fillStyle = i % 2 ? '#2a7146' : '#2e7a4d';
     ctx.fillRect(i * 15, 0, 15.05, 78);
@@ -112,8 +137,6 @@ export function drawBoardImage(img: BoardImage, opts: Pick<DrawOptions, 'size' |
   vg.addColorStop(1, 'rgba(0,0,0,0.28)');
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, 150, 78);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(255,255,255,0.7)';
   ctx.lineWidth = 0.45;
   for (const d of LINES) ctx.stroke(new Path2D(d));
@@ -128,34 +151,51 @@ export function drawBoardImage(img: BoardImage, opts: Pick<DrawOptions, 'size' |
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
   }
-  for (const st of img.strokes) {
-    const c = STROKE_COLOR[st.color];
-    ctx.strokeStyle = c;
-    ctx.lineWidth = 0.85;
-    ctx.setLineDash(st.kind === 'run' ? [2.2, 1.7] : []);
-    ctx.beginPath();
-    for (let i = 0; i < st.pts.length; i += 2) (i ? ctx.lineTo : ctx.moveTo).call(ctx, st.pts[i], st.pts[i + 1]);
-    ctx.stroke();
-    const head = st.kind === 'pen' ? undefined : arrowHead(st.pts);
-    if (head) {
-      ctx.setLineDash([]);
-      ctx.fillStyle = c;
-      ctx.beginPath();
-      head.split(' ').forEach((pt, i) => {
-        const [hx, hy] = pt.split(',').map(Number);
-        if (i) ctx.lineTo(hx, hy);
-        else ctx.moveTo(hx, hy);
-      });
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-  ctx.setLineDash([]);
   ctx.restore();
+  return { canvas, p, story, s, oy, ph, at, clip, units };
+}
 
-  // Merkit kuvan koordinaateissa, jotta tekstit pysyvät pystyssä.
+/** Viiva tai nuoli kentän yksiköissä (`units`). */
+export function drawStroke(ctx: CanvasRenderingContext2D, st: BoardStroke) {
+  const c = STROKE_COLOR[st.color];
+  ctx.strokeStyle = c;
+  ctx.lineWidth = 0.85;
+  ctx.setLineDash(st.kind === 'run' ? [2.2, 1.7] : []);
+  ctx.beginPath();
+  for (let i = 0; i < st.pts.length; i += 2) (i ? ctx.lineTo : ctx.moveTo).call(ctx, st.pts[i], st.pts[i + 1]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const head = st.kind === 'pen' ? undefined : arrowHead(st.pts);
+  if (!head) return;
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  head.split(' ').forEach((pt, i) => {
+    const [hx, hy] = pt.split(',').map(Number);
+    if (i) ctx.lineTo(hx, hy);
+    else ctx.moveTo(hx, hy);
+  });
+  ctx.closePath();
+  ctx.fill();
+}
+
+export function drawBoardImage(img: BoardImage, opts: Pick<DrawOptions, 'size' | 'style' | 'color'>): HTMLCanvasElement {
+  const g = boardStage(img, img.view, opts);
+  const ctx = g.canvas.getContext('2d')!;
+  ctx.save();
+  g.clip(ctx);
+  ctx.save();
+  g.units(ctx);
+  for (const st of img.strokes) drawStroke(ctx, st);
+  ctx.restore();
   const order = { ball: 0, opp: 1, own: 2 } as const;
-  for (const t of [...img.tokens].sort((a, b) => order[a.kind] - order[b.kind])) {
+  drawTokens(ctx, g, [...img.tokens].sort((a, b) => order[a.kind] - order[b.kind]));
+  ctx.restore();
+  return g.canvas;
+}
+
+/** Merkit annetussa järjestyksessä kuvan koordinaateissa, jotta tekstit pysyvät pystyssä. */
+export function drawTokens(ctx: CanvasRenderingContext2D, { p, s, at }: Pick<BoardStage, 'p' | 's' | 'at'>, tokens: readonly BoardImageToken[]) {
+  for (const t of tokens) {
     const [cx, cy] = at(t.x, t.y);
     if (t.kind === 'ball') {
       const r = 1.7 * s;
@@ -216,6 +256,4 @@ export function drawBoardImage(img: BoardImage, opts: Pick<DrawOptions, 'size' |
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
-  ctx.restore();
-  return canvas;
 }

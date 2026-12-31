@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../ui/components';
 import { useToast } from '../../ui/Toast';
 import { HEIGHT, loadStyleFonts, W } from './drawResult';
-import { canEncodeFrames, drawFrame, encodeScene, layerCollector, pickVideoFormat, recordScene, type VideoScene } from './previewVideo';
+import { canEncodeFrames, encodeClip, layerCollector, pickVideoFormat, recordClip, sceneClip, type Clip } from './previewVideo';
 import { DEFAULT_TIMING, videoTimeline, type VideoLength, type VideoTempo, type VideoTiming } from './videoTimeline';
 import { Segmented } from '../../ui/controls';
 import type { RenderOptions } from './ShareSheet';
@@ -29,9 +29,13 @@ function loadTiming(): VideoTiming {
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Video ajoituksen mukaan: piirto tehdään kerran, ja tempo tai pituus vaihtuu ilman uutta piirtoa. */
+export type ClipMaker = (timing: VideoTiming) => Clip;
+
 export function useVideoShare({
   active,
   render,
+  clip: makeClip,
   options,
   deps,
   fileName,
@@ -39,6 +43,8 @@ export function useVideoShare({
 }: {
   active: boolean;
   render?: (o: RenderOptions) => Promise<HTMLCanvasElement | undefined>;
+  /** Oma video kuvan osista tehdyn sijaan (taktiikkakuvio): pituus tulee sisällöstä, joten sitä ei säädetä. */
+  clip?: (o: RenderOptions) => Promise<ClipMaker>;
   options: RenderOptions;
   /** Piirron riippuvuudet: muutos tekee uuden animaation ja hylkää valmiin videon. */
   deps: string;
@@ -51,7 +57,7 @@ export function useVideoShare({
   // Kuva kerrallaan (paras laatu), jos selain osaa; undefined = tarkistus kesken.
   const [frames, setFrames] = useState<boolean>();
   const [allowWebm, setAllowWebm] = useState(false);
-  const [layers, setScene] = useState<VideoScene>();
+  const [maker, setMaker] = useState<ClipMaker>();
   // Tempo ja pituus (24.11.2026): muistetaan laitteella; muutos laskee ajoituksen uudelleen ilman uutta piirtoa.
   const [timing, setTimingState] = useState<VideoTiming>(loadTiming);
   const setTiming = (change: Partial<VideoTiming>) => {
@@ -66,10 +72,7 @@ export function useVideoShare({
     });
     setState({ k: 'idle' });
   };
-  const scene = useMemo(
-    () => (layers ? { ...layers, timeline: videoTimeline(['bg', ...layers.segments.map((s) => s.name)], timing) } : undefined),
-    [layers, timing],
-  );
+  const clip = useMemo(() => maker?.(timing), [maker, timing]);
   const [state, setState] = useState<VideoState>({ k: 'idle' });
   const [playing, setPlaying] = useState(false);
   const [replay, setReplay] = useState(0);
@@ -81,14 +84,22 @@ export function useVideoShare({
   useEffect(() => {
     if (!active || !render) return;
     let cancelled = false;
-    setScene(undefined);
+    setMaker(undefined);
     setState({ k: 'idle' });
     void (async () => {
       await document.fonts?.ready;
       await loadStyleFonts(options.style);
+      if (makeClip) {
+        const next = await makeClip(options);
+        if (!cancelled) setMaker(() => next);
+        return;
+      }
       const c = layerCollector();
       await render({ ...options, mark: c.mark });
-      if (!cancelled) setScene(c.finish());
+      const layers = c.finish();
+      if (cancelled || !layers) return;
+      const names = ['bg', ...layers.segments.map((s) => s.name)];
+      setMaker(() => (t: VideoTiming) => sceneClip({ ...layers, timeline: videoTimeline(names, t) }));
     })();
     return () => {
       cancelled = true;
@@ -100,18 +111,18 @@ export function useVideoShare({
   // Esikatselu: animaatio kerran (vähennetty liike: valmis kuva), sen jälkeen "Toista".
   useEffect(() => {
     const el = canvas.current;
-    if (!active || !scene || !el) return;
+    if (!active || !clip || !el) return;
     const ctx = el.getContext('2d')!;
     if (reducedMotion() && replay === 0) {
-      drawFrame(ctx, scene, scene.timeline.total);
+      clip.paint(ctx, clip.total);
       return;
     }
     const t0 = performance.now();
     setPlaying(true);
     const tick = () => {
       const t = (performance.now() - t0) / 1000;
-      drawFrame(ctx, scene, t);
-      if (t < scene.timeline.total) raf.current = requestAnimationFrame(tick);
+      clip.paint(ctx, t);
+      if (t < clip.total) raf.current = requestAnimationFrame(tick);
       else setPlaying(false);
     };
     raf.current = requestAnimationFrame(tick);
@@ -119,7 +130,7 @@ export function useVideoShare({
       cancelAnimationFrame(raf.current);
       setPlaying(false);
     };
-  }, [active, scene, replay]);
+  }, [active, clip, replay]);
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -136,7 +147,7 @@ export function useVideoShare({
 
   async function make() {
     const el = canvas.current;
-    if (!scene || !el || frames === undefined || (!frames && !format)) return;
+    if (!clip || !el || frames === undefined || (!frames && !format)) return;
     cancelAnimationFrame(raf.current);
     setPlaying(false);
     const ctrl = new AbortController();
@@ -151,13 +162,13 @@ export function useVideoShare({
       }
     };
     try {
-      const blob = frames ? await encodeScene(scene, progress, ctrl.signal) : await recordScene(el, scene, format!, progress, ctrl.signal);
+      const blob = frames ? await encodeClip(clip, progress, ctrl.signal) : await recordClip(el, clip, format!, progress, ctrl.signal);
       const ext = frames ? 'mp4' : format!.ext;
-      setState({ k: 'ready', file: new File([blob], videoName(ext), { type: blob.type }), seconds: Math.round(scene.timeline.total) });
+      setState({ k: 'ready', file: new File([blob], videoName(ext), { type: blob.type }), seconds: Math.round(clip.total) });
     } catch (e) {
       if (ctrl.signal.aborted) {
         setState({ k: 'idle' });
-        drawFrame(el.getContext('2d')!, scene, scene.timeline.total);
+        clip.paint(el.getContext('2d')!, clip.total);
         return;
       }
       setState({ k: 'error', msg: e instanceof Error ? e.message : String(e) });
@@ -191,14 +202,14 @@ export function useVideoShare({
     <div className="relative">
       <canvas
         ref={canvas}
-        width={scene?.width ?? W}
-        height={scene?.height ?? HEIGHT[options.size]}
+        width={clip?.width ?? W}
+        height={clip?.height ?? HEIGHT[options.size]}
         role="img"
         aria-label={`${alt} (video)`}
-        className={`block h-auto w-auto max-w-full rounded-xl shadow-lg ${story ? PREVIEW_MAX_H.story : PREVIEW_MAX_H.post} ${scene ? '' : 'invisible'}`}
+        className={`block h-auto w-auto max-w-full rounded-xl shadow-lg ${story ? PREVIEW_MAX_H.story : PREVIEW_MAX_H.post} ${clip ? '' : 'invisible'}`}
       />
-      {!scene && <div className="absolute inset-0 animate-pulse rounded-xl bg-slate-200" />}
-      {scene && !playing && !recording && (
+      {!clip && <div className="absolute inset-0 animate-pulse rounded-xl bg-slate-200" />}
+      {clip && !playing && !recording && (
         <button
           type="button"
           onClick={() => setReplay((n) => n + 1)}
@@ -227,7 +238,7 @@ export function useVideoShare({
               ]}
             />
           </div>
-          <div>
+          {!makeClip && <div>
             <div className="mb-1 text-xs font-medium text-slate-600">Pituus</div>
             <Segmented<VideoLength>
               label="Videon pituus"
@@ -239,9 +250,9 @@ export function useVideoShare({
                 { value: 'long', label: 'Pitkä' },
               ]}
             />
-          </div>
+          </div>}
         </div>
-        <p className="text-xs text-slate-500">Video on noin {scene ? Math.round(scene.timeline.total) : 7} sekuntia ja ilman ääntä; pituus kertoo, kuinka kauan valmis kuva pysyy lopussa. {frames === false ? 'Teko kestää yhtä kauan kuin video.' : 'Teko kestää yleensä muutaman sekunnin.'}</p>
+        <p className="text-xs text-slate-500">Video on noin {clip ? Math.round(clip.total) : makeClip ? 25 : 7} sekuntia ja ilman ääntä{makeClip ? '.' : '; pituus kertoo, kuinka kauan valmis kuva pysyy lopussa.'} {frames === false ? 'Teko kestää yhtä kauan kuin video.' : 'Teko kestää yleensä muutaman sekunnin.'}</p>
     </div>
   );
 
@@ -311,7 +322,7 @@ export function useVideoShare({
       </div>
     );
     actions = (
-      <Button className="w-full" disabled={!scene || frames === undefined} onClick={() => void make()}>
+      <Button className="w-full" disabled={!clip || frames === undefined} onClick={() => void make()}>
         Tee video
       </Button>
     );

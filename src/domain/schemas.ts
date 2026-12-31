@@ -288,15 +288,16 @@ export const lineupSchema = either(
 const boardNum = z.number().finite();
 const playPoint = z.tuple([boardNum, boardNum]);
 const PLAY_ROLE_IDS = ['gk', 'lb', 'def', 'rb', 'left', 'mid', 'right', 'fwd'] as const;
-const playRole = z.enum(PLAY_ROLE_IDS);
+const PLAY_TOKEN_IDS = [...PLAY_ROLE_IDS, 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'o8'] as const;
+const playBall = z.enum(PLAY_TOKEN_IDS);
 const everyId = <K extends string, T>(ids: readonly K[], v: T) => Object.fromEntries(ids.map((id) => [id, v])) as Record<K, T>;
-const playTokens = everyId([...PLAY_ROLE_IDS, 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'o8'] as const, playPoint);
+const playTokens = everyId(PLAY_TOKEN_IDS, playPoint);
 const playLine = z.enum(['gk', 'def', 'mid', 'fwd']);
-/** Oma taktiikkakuvio (1.1.268; 7v7 ja 8v8 1.1.271). Pallo voi olla vain mukana olevalla pelaajalla. */
+/** Oma taktiikkakuvio (1.1.268; 7v7 ja 8v8 1.1.271; pallo vastustajalla 1.1.272). Pallo voi olla vain mukana olevalla. */
 const playSchema = z.looseObject({
   start: z.looseObject(playTokens).partial(),
-  ball: playRole,
-  steps: z.array(z.looseObject({ text: z.string().max(400).optional(), move: z.looseObject(playTokens).partial(), ball: z.union([playRole, z.looseObject({ goal: playPoint })]) })).max(20),
+  ball: playBall,
+  steps: z.array(z.looseObject({ text: z.string().max(400).optional(), move: z.looseObject(playTokens).partial(), ball: z.union([playBall, z.looseObject({ goal: playPoint })]) })).max(20),
   lines: z.looseObject(everyId(PLAY_ROLE_IDS, playLine)).partial().optional(),
   noOpp: z.boolean().optional(),
   players: z.looseObject(everyId(PLAY_ROLE_IDS, z.string())).partial().optional(),

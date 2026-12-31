@@ -3,7 +3,7 @@
 
 import { useRef, useState } from 'react';
 import { TACTIC_BOARD_NAME_MAX } from '../../db/repositories';
-import { addPlayStep, ballTarget, canAddStep, carrierAt, MAX_PLAY_STEPS, movePlayToken, PLAY_ROLES, PLAY_TEXT_MAX, removePlayStep, setPlayBall, setStepText, stepText, type PlayData, type PlayRole, type PlayTokenId, type RoleMap } from '../../domain/tacticPlays';
+import { addPlayStep, ballTarget, canAddStep, canShoot, carrierAt, isOppId, MAX_PLAY_STEPS, movePlayToken, oppHasBall, PLAY_TEXT_MAX, removePlayStep, setPlayBall, setStepText, stepText, type PlayData, type PlayTokenId, type RoleMap } from '../../domain/tacticPlays';
 import type { UUID } from '../../domain/types';
 import { IconClose, IconPause, IconPlay, IconPlus, IconTarget, IconTrash, IconUndo, IconUsers } from '../../ui/icons';
 import type { SimPlayer } from './LineupSimulation';
@@ -46,7 +46,7 @@ export function TacticPlayEditor({
   const pb = usePlayback(last);
   const step = Math.min(pb.to, last);
   const [drag, setDrag] = useState<{ id: PlayTokenId; x: number; y: number } | null>(null);
-  const [ball, setBall] = useState<{ x: number; y: number; target?: PlayRole | 'goal' } | null>(null);
+  const [ball, setBall] = useState<{ x: number; y: number; target?: PlayTokenId | 'goal' } | null>(null);
   const shown = drag ? movePlayToken(play, step, drag.id, drag.x, drag.y) : ball?.target ? setPlayBall(play, step, ball.target) : play;
   const busy = pb.playing || pb.moving;
 
@@ -91,13 +91,15 @@ export function TacticPlayEditor({
     commit(removePlayStep(play, step));
     pb.jump(step - 1);
   };
+  const oppBall = oppHasBall(play);
+  const oppNow = isOppId(carrierAt(play, Math.max(0, step - 1)) ?? '');
   const shot = step > 0 && carrierAt(play, step) === undefined;
   const toggleShot = () => commit(setPlayBall(play, step, shot ? (carrierAt(play, step - 1) ?? 'gk') : 'goal'));
-  const giveBall = (to: PlayRole | 'goal' | undefined) => {
+  const giveBall = (to: PlayTokenId | 'goal' | undefined) => {
     if (to && (carrierAt(play, step) ?? 'goal') !== to) commit(setPlayBall(play, step, to));
   };
   const tap = (id: PlayTokenId) => {
-    if (!busy && (PLAY_ROLES as string[]).includes(id)) giveBall(id as PlayRole);
+    if (!busy) giveBall(id);
   };
 
   const tab = (on: boolean) => `press min-h-10 short:min-h-8 min-w-10 rounded-full px-3 text-sm font-semibold ring-1 ${on ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white/85 ring-white/15 hover:bg-white/[0.1]'}`;
@@ -183,7 +185,7 @@ export function TacticPlayEditor({
 
       <div className="mx-auto w-full max-w-2xl px-3 pt-2 short:pt-1">
         <p className="min-h-8 text-center text-sm leading-snug text-white/80 short:min-h-0 short:text-xs sm:min-h-5">
-          {step === 0 ? 'Vedä pelaajat alkupaikoille ja pallo sille, joka aloittaa.' : 'Syöttö: vedä pallo pelaajalle. Juoksu tai kuljetus: vedä pelaajaa.'}
+          {step === 0 ? 'Vedä pelaajat alkupaikoille ja pallo sille, joka aloittaa. Puolustuskuviossa pallo on vastustajalla.' : oppNow ? 'Vastustaja syöttää tai pallo riistetään: vedä pallo pelaajalle. Liike: vedä pelaajaa.' : 'Syöttö: vedä pallo pelaajalle. Juoksu tai kuljetus: vedä pelaajaa.'}
         </p>
         {step === 0 ? (
           <div className="mt-1 flex h-11 items-center justify-center text-sm font-semibold short:hidden">Alkuasetelma</div>
@@ -213,14 +215,14 @@ export function TacticPlayEditor({
         <button
           type="button"
           onClick={toggleShot}
-          disabled={busy || step === 0 || step !== last}
+          disabled={busy || !(shot || canShoot(play, step))}
           aria-pressed={shot}
-          title={step === last ? 'Laukaus maaliin päättää kuvion' : 'Laukaus lisätään viimeiseen vaiheeseen'}
+          title={step !== last ? 'Laukaus lisätään viimeiseen vaiheeseen' : oppNow ? 'Pallo on vastustajalla' : 'Laukaus maaliin päättää kuvion'}
           className={shot ? `${playBtn} bg-white/[0.2] text-white ring-1 ring-white/50` : playBtnPlain}
         >
           <IconTarget size="1.2rem" /> Laukaus
         </button>
-        <button type="button" onClick={() => commit(play.noOpp ? (({ noOpp: _n, ...p }) => p)(play) : { ...play, noOpp: true })} aria-pressed={!play.noOpp} className={play.noOpp ? playBtnPlain : `${playBtn} bg-white/[0.2] text-white ring-1 ring-white/50`}>
+        <button type="button" onClick={() => commit(play.noOpp ? (({ noOpp: _n, ...p }) => p)(play) : { ...play, noOpp: true })} aria-pressed={!play.noOpp} disabled={oppBall && !play.noOpp} title={oppBall ? 'Pallo on vastustajalla, joten vastustajat näkyvät' : 'Näytä tai piilota vastustajat'} className={play.noOpp ? playBtnPlain : `${playBtn} bg-white/[0.2] text-white ring-1 ring-white/50`}>
           <IconUsers size="1.2rem" /> Vastustaja
         </button>
         <button type="button" onClick={remove} disabled={busy || step === 0 || last < 2} className={playBtnPlain}>

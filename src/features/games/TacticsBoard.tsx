@@ -754,7 +754,7 @@ export function TacticsBoard({
           </div>
         </>
       )}
-      {layer === 'plays' && <TacticPlays players={players} positions={positionsOf} placed={placed} segment={segment} format={playFormatFor(format)} teamId={teamId} strip={strip} onClose={() => setLayer(null)} />}
+      {layer === 'plays' && <TacticPlays players={players} positions={positionsOf} placed={placed} segment={segment} format={playFormatFor(format)} teamId={teamId} strip={strip} teamName={teamRow?.name} names={shareNames} onNames={setShareNames} onClose={() => setLayer(null)} />}
       {layer === 'share' && board && (
         <ShareImageSheet
           open

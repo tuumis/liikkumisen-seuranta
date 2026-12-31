@@ -17,7 +17,7 @@ import { clubFor, clubNameOf, useClubs } from '../../ui/TeamLogo';
 import { useToast } from '../../ui/Toast';
 import { isShareStyle, loadStyleFonts, SHARE_STYLE_LABEL, type LayerMark, type ShareSize, type ShareStyle } from './drawResult';
 import { isHexColor, isLightColor, mix, SHARE_COLORS } from './shareColors';
-import { useVideoShare } from './VideoShare';
+import { useVideoShare, type ClipMaker } from './VideoShare';
 import { IconCheck, IconClose, IconExpand, IconPlay } from '../../ui/icons';
 import { PREVIEW_MAX_H } from './previewSize';
 
@@ -52,6 +52,7 @@ export function ShareImageSheet({
   styles = DEFAULT_STYLES,
   prefsKey = PREFS,
   video = false,
+  clip,
   layer,
 }: {
   open: boolean;
@@ -73,6 +74,8 @@ export function ShareImageSheet({
   prefsKey?: string;
   /** Kuva | Video -valinta (otteluennakko ja tulos, 19.11.2026); kuva on aina oletus. */
   video?: boolean;
+  /** Oma video (taktiikkakuvio 1.1.272): Video on silloin valmiiksi valittuna. */
+  clip?: (o: RenderOptions) => Promise<ClipMaker>;
   /** z-luokka koko ruudun näkymän päälle (peluutus 1.1.153). */
   layer?: string;
 }) {
@@ -83,17 +86,19 @@ export function ShareImageSheet({
   const [color, setColor] = useState<string | undefined>(saved);
   const [src, setSrc] = useState<string>();
   const canvas = useRef<HTMLCanvasElement | null>(null);
-  const [media, setMedia] = useState<'image' | 'video'>('image');
+  const [media, setMedia] = useState<'image' | 'video'>(clip ? 'video' : 'image');
   const vid = useVideoShare({
     active: open && video && media === 'video',
     render,
+    clip,
     options: { ...prefs, color },
     deps: `${renderKey}|${prefs.size}|${prefs.style}|${color ?? ''}`,
     fileName,
     alt,
   });
   useEffect(() => {
-    if (!open) setMedia('image');
+    if (!open) setMedia(clip ? 'video' : 'image');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const isVideo = video && media === 'video';
   const previewBox = useRef<HTMLDivElement>(null);
