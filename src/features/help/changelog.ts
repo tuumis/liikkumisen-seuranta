@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.266',
+    date: '1.1.2027',
+    uutta: [
+      'Taktiikkataulun Taktiikat-painike näyttää valmiit 5v5-kuviot liikkuvina: Avaus laitaan, Seinäsyöttö, Lyhyt kulma ja Vastahyökkäys. Kuvion voi katsoa kerralla tai vaihe kerrallaan, ja jokaisesta vaiheesta on lyhyt selitys.',
+      'Kuvioissa liikkuvat oman joukkueen pelaajat numeroineen. Voit vaihtaa, kuka on missäkin tehtävässä, ja katsoa saman kuvion toiselta laidalta. Oma taulu säilyy ennallaan.',
+    ],
+    parannukset: ['Ohjeessa kerrotaan, mistä taulun Palauta-painike ottaa pelaajat.', 'Etusivun kuva ja teksti taktiikkataulusta ovat ajan tasalla.'],
+  },
+  {
     version: '1.1.265',
     date: '31.12.2026',
     uutta: ['Taktiikkataulun Vaihtoon-painike vie kaikki omat pelaajat pois kentältä yhdellä painalluksella. Kumoa tuo heidät takaisin.'],

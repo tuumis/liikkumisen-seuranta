@@ -44,7 +44,7 @@ import {
 import type { Profile, Team } from '../../domain/types';
 import { TACTIC_BOARD_NAME_MAX } from '../../db/repositories';
 import { useBackClose } from '../../ui/backClose';
-import { IconArrow, IconArrowDashed, IconBookmark, IconClose, IconEraser, IconPencil, IconShare, IconToBench, IconTrash, IconUndo, IconUsers } from '../../ui/icons';
+import { IconArrow, IconArrowDashed, IconBookmark, IconClose, IconEraser, IconPencil, IconPlay, IconShare, IconToBench, IconTrash, IconUndo, IconUsers } from '../../ui/icons';
 import { lockScroll, unlockScroll } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 import { drawBoardImage, type BoardImageToken } from '../share/drawBoard';
@@ -52,6 +52,7 @@ import { ShareImageSheet } from '../share/ShareSheet';
 import { Switch } from '../settings/DesktopSection';
 import { dayPointNow } from './lineupEdit';
 import { gamesOf } from './lineupShared';
+import { TacticPlays } from './TacticPlays';
 import { PitchMarkings, positionsFor, TOKEN_COLOR, type SimPlayer } from './LineupSimulation';
 
 type Tool = StrokeKind | 'erase';
@@ -115,7 +116,7 @@ export function TacticsBoard({
   }, [free, team]);
 
   // Tilanteet-paneeli tai jakokuva taulun päällä.
-  const [layer, setLayer] = useState<'saved' | 'share' | null>(null);
+  const [layer, setLayer] = useState<'saved' | 'share' | 'plays' | null>(null);
   const layerRef = useRef(layer);
   layerRef.current = layer;
   useBackClose(layer === 'saved', () => setLayer(null));
@@ -128,8 +129,8 @@ export function TacticsBoard({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      // Jakokuvan paneeli sulkee itse itsensä.
-      if (layerRef.current === 'share') return;
+      // Jakokuvan paneeli ja taktiikat sulkevat itse itsensä.
+      if (layerRef.current === 'share' || layerRef.current === 'plays') return;
       e.stopImmediatePropagation();
       if (layerRef.current === 'saved') setLayer(null);
       else onClose();
@@ -176,6 +177,12 @@ export function TacticsBoard({
       return at?.role ? { id: p.id, x: Math.round(at.x * 15) / 10, y: Math.round(at.y * 10) / 10 } : { id: p.id };
     });
   }, [segment, players]);
+  // Taktiikoiden laiturit samoille puolille kuin taulussa (1.1.266): keskikenttä kentän yläreunasta (vasen) alas.
+  const playSegment = useMemo(() => {
+    if (!segment) return undefined;
+    const y = new Map(own.map((o) => [o.id, o.y ?? 0]));
+    return { ...segment, mid: [...segment.mid].sort((a, b) => y.get(a)! - y.get(b)!) };
+  }, [segment, own]);
   const oppCount = format ? FIELD_COUNT[format] + 1 : Math.max(1, own.filter((o) => o.x !== undefined).length);
   const invertedIds = useMemo(() => new Set(players.filter((p) => p.inverted).map((p) => p.id)), [players]);
   const basis = free ? `free:${basisKey(0, 0, segment, invertedIds)}` : basisKey(gi, si, segment, invertedIds);
@@ -485,6 +492,11 @@ export function TacticsBoard({
           </select>
         )}
         {strip && <div className="min-w-0 flex-1">{strip}</div>}
+        {ready && (
+          <button type="button" onClick={() => setLayer('plays')} title="Valmiit 5v5-kuviot liikkuvina" className={`${pill(false)} shrink-0 max-sm:hidden`}>
+            <IconPlay size="1.1rem" /> Taktiikat
+          </button>
+        )}
         {ready && teamId && (
           <button
             type="button"
@@ -511,8 +523,8 @@ export function TacticsBoard({
 
       {/* Puhelimella näkymä on yhtenä valitsimena kentän yläpuolella (PC:llä työkalurivillä). */}
       {ready && (
-        <div className="flex justify-center px-3 pb-1.5 sm:hidden">
-          <div className="grid w-full max-w-[17rem] grid-cols-3 gap-0.5 rounded-full bg-white/[0.07] p-0.5 ring-1 ring-white/10" role="group" aria-label="Näkymä">
+        <div className="flex items-center justify-center gap-2 px-3 pb-1.5 sm:hidden">
+          <div className="grid min-w-0 max-w-[17rem] flex-1 grid-cols-3 gap-0.5 rounded-full bg-white/[0.07] p-0.5 ring-1 ring-white/10" role="group" aria-label="Näkymä">
             {VIEWS.map((v) => (
               <button
                 key={v.id}
@@ -525,6 +537,9 @@ export function TacticsBoard({
               </button>
             ))}
           </div>
+          <button type="button" onClick={() => setLayer('plays')} className="hit press inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-white/[0.07] px-2.5 text-xs font-semibold ring-1 ring-white/15">
+            <IconPlay size="0.95rem" /> Taktiikat
+          </button>
         </div>
       )}
 
@@ -733,6 +748,7 @@ export function TacticsBoard({
           </div>
         </>
       )}
+      {layer === 'plays' && <TacticPlays players={players} positions={positionsOf} segment={playSegment} teamId={teamId} strip={strip} onClose={() => setLayer(null)} />}
       {layer === 'share' && board && (
         <ShareImageSheet
           open

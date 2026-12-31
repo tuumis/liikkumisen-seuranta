@@ -2482,3 +2482,8 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - `tokenRole` (domain/tacticsBoard, testit): kokoonpanossa olevan paikka kokoonpanosta, muuten ensimmäinen pelaajalle merkitty pelipaikka. MV (voi pelata maalivahtina) vain ainoana merkintänä. Ilman merkintää harmaa.
   - Sama väri jakokuvassa. Vaihtopenkin sirut pysyvät harmaina. Väri ei riipu merkin paikasta kentällä.
   - Käyttäjän toive: Vaihtoon-painike vie kaikki omat pelaajat vaihtoon (`clearOwn`, testi); vastustaja, pallo ja viivat pysyvät, ja Kumoa palauttaa.
+- **01.01.2027 (1.1.266): Taktiikat, valmiit 5v5-kuviot liikkuvina.** Käyttäjän toive: taulusta helposti animoitavia taktiikoita. Vaihe 1; omat kuviot ja muut pelimuodot päätetään myöhemmin.
+  - `domain/tacticPlays` (testit): neljä kuviota (Avaus laitaan, Seinäsyöttö, Lyhyt kulma, Vastahyökkäys), viisi omaa roolia, viisi vastustajaa ja pallo. Vaiheessa on teksti, liikkeet ja pallon haltija. Testit varmistavat, että merkit pysyvät kentällä ja irti toisistaan eikä syöttö kulje vastustajan läpi.
+  - `TacticPlays`: Toista/Tauko, Edellinen, Seuraava, Toinen laita (peilaus) ja Pelaajat. Syöttö ja laukaus keltaisella, juoksu valkoisella katkoviivalla. Liikkeen vähennys: vaihe vaihtuu ilman animaatiota.
+  - Pelaajat rooleihin (`assignRoles`): itse valitut, sitten taulun kokoonpano, sitten merkityt pelipaikat ja muut. Valinta muistetaan laitteella joukkueittain (vain tunnisteet), ja Kokoonpanon mukaan palauttaa ehdotuksen.
+  - Taktiikat avautuu taulun päälle, eikä muuta taulua. Esc ja takaisin-ele sulkevat ensin pelaajat, sitten taktiikat. Pelikellosta avattuna kellon tila näkyy myös taktiikoissa.
