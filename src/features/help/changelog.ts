@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.268',
+    date: '1.1.2027',
+    uutta: [
+      'Taktiikoihin voi tehdä omia kuvioita. Uusi aloittaa taulun pelaajista, ja Muokkaa tekee valmiista kuviosta oman kopion. Vedä pelaajaa, niin hän juoksee tai kuljettaa, ja napauta pelaajaa, jolle syötetään.',
+      'Omat kuviot tallentuvat joukkueelle ja siirtyvät synkronoinnissa toiselle laitteelle.',
+      'Uusi valmis kuvio KK haastaa: avaus laitaan pakille, syöttö keskikentälle, ja KK haastaa itse.',
+    ],
+    parannukset: ['Puhelimella kuvio valitaan valikosta, joten kentälle jää enemmän tilaa.'],
+  },
+  {
     version: '1.1.267',
     date: '1.1.2027',
     korjaukset: ['Taktiikoissa liikkuvat nyt ne pelaajat, jotka olet laittanut taululla kentälle. Aiemmin kuvio otti pelaajat kokoonpanosta. Takimmainen on pakki, etummainen hyökkääjä ja reunimmaiset laitureita.'],

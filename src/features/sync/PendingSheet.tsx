@@ -77,7 +77,7 @@ export function PendingSheet({ open, onClose, otherRole = 'PC' }: { open: boolea
           {data?.list.map((p) => (
             <li key={`${p.table}|${p.key}`} className="rounded-2xl bg-[var(--surface-sunk)] px-3 py-2">
               <div className="flex items-baseline gap-2">
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{TABLE_LABEL[p.table]}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{p.table === 'tacticBoards' && p.row.play ? 'Taktiikkakuvio' : TABLE_LABEL[p.table]}</span>
                 <span className={`shrink-0 text-xs font-semibold ${p.row.deletedAt ? 'text-red-700' : 'text-slate-600'}`}>{stateOf(p)}</span>
               </div>
               <div className="flex items-baseline gap-2 text-xs text-slate-600">

@@ -1,75 +1,126 @@
-// Taktiikat (1.1.266): valmiit 5v5-kuviot taulun päällä. Kuvio toistetaan alusta loppuun tai vaihe kerrallaan, ja
-// merkeissä ovat joukkueen omat pelaajat (domain/tacticPlays). Oma taulu säilyy alla muuttumattomana.
+// Taktiikat (1.1.266): valmiit 5v5-kuviot ja omat kuviot (1.1.268) taulun päällä. Kuvio toistetaan alusta loppuun tai
+// vaihe kerrallaan, ja merkeissä ovat taulun omat pelaajat (domain/tacticPlays). Oma taulu säilyy alla muuttumattomana.
 
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { arrowHead, STROKE_COLOR } from '../../domain/tacticsBoard';
-import {
-  arrowsFor,
-  between,
-  frameAt,
-  OPP_IDS,
-  pickRole,
-  PLAY_ROLES,
-  PLAYS,
-  ROLE_LABEL,
-  ROLE_LINE,
-  ROLE_SHORT,
-  type PlayRole,
-  type Pt,
-  type RoleMap,
-} from '../../domain/tacticPlays';
-import type { UUID } from '../../domain/types';
+import { repo } from '../../db/repositories';
+import { assignRoles, copyPlay, lineOf, newPlay, pickRole, PLAY_ROLES, PLAYS, roleLabel, rolesByStart, stepText, type PlacedPlayer, type PlayRole, type RoleMap, type TacticPlay } from '../../domain/tacticPlays';
+import type { LineupSegment } from '../../domain/lineup';
+import type { FieldPosition, UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
-import { IconChevronLeft, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconUsers } from '../../ui/icons';
-import { prefersReducedMotion } from '../../ui/motion';
+import { IconChevronLeft, IconChevronRight, IconClose, IconPause, IconPencil, IconPlay, IconPlus, IconRestart, IconSwap, IconUsers } from '../../ui/icons';
 import { readStoredJson, writeStoredJson } from '../../ui/storedPref';
-import { PitchMarkings, TOKEN_COLOR, type SimPlayer } from './LineupSimulation';
-
-const STEP_MS = 1700;
-/** Tauko vaiheiden välissä: teksti ehditään lukea ja selittää. */
-const HOLD_MS = 1500;
+import { useToast } from '../../ui/Toast';
+import { TOKEN_COLOR, type SimPlayer } from './LineupSimulation';
+import { PlayPitch, playBtn, playBtnPlain, usePlayback } from './PlayPitch';
+import { TacticPlayEditor, type PlayDraft } from './TacticPlayEditor';
 
 /** Itse valitut tehtävät ja taulun ehdotus, jonka päälle ne valittiin: kun taulu muuttuu, valinta ei enää päde. */
 interface Picked {
   auto: string;
   roles: RoleMap;
 }
-const cleanPicked = (v: Partial<Picked>): Picked => ({
-  auto: typeof v.auto === 'string' ? v.auto : '',
-  roles: Object.fromEntries(PLAY_ROLES.filter((r) => typeof v.roles?.[r] === 'string').map((r) => [r, v.roles![r]])),
-});
-
-const NONE: Picked = { auto: '', roles: {} };
+/** Valinnat: oletustehtävien kuvioilla yhteinen, muilla kuviokohtainen. */
+type Picks = Record<string, Picked>;
+const COMMON = 'common';
+const cleanPicks = (v: Partial<Record<string, unknown>>): Picks => {
+  const out: Picks = {};
+  for (const [k, raw] of Object.entries(v)) {
+    const p = raw as Partial<Picked> | null;
+    if (!p || typeof p !== 'object' || typeof p.auto !== 'string') continue;
+    out[k] = { auto: p.auto, roles: Object.fromEntries(PLAY_ROLES.filter((r) => typeof p.roles?.[r] === 'string').map((r) => [r, p.roles![r]])) };
+  }
+  return out;
+};
 
 export function TacticPlays({
   players,
+  positions,
+  placed,
+  segment,
   suggested,
   teamId,
   strip,
   onClose,
 }: {
   players: SimPlayer[];
-  /** Pelaajat tehtäviin taulun paikoista (domain/tacticPlays rolesFromBoard). */
+  positions: ReadonlyMap<UUID, FieldPosition[]>;
+  /** Taululla kentällä olevat omat pelaajat. */
+  placed: (PlacedPlayer & { line?: FieldPosition })[];
+  segment?: LineupSegment;
+  /** Pelaajat oletustehtäviin taulun paikoista (domain/tacticPlays rolesFromBoard). */
   suggested: RoleMap;
   teamId?: UUID;
   /** Pelikellon tila yläreunaan (kun taulu on avattu kellosta). */
   strip?: ReactNode;
   onClose: () => void;
 }) {
-  const [playIndex, setPlayIndex] = useState(0);
-  const play = PLAYS[playIndex];
+  const toast = useToast();
+  const saved = useLiveQuery(() => (teamId ? repo.listTacticPlays(teamId) : Promise.resolve([])), [teamId]);
+  const own: TacticPlay[] = useMemo(() => (saved ?? []).map((b) => ({ ...b.play, id: b.id, name: b.name })), [saved]);
+  const [playId, setPlayId] = useState(PLAYS[0].id);
+  const play = [...PLAYS, ...own].find((p) => p.id === playId) ?? PLAYS[0];
+  const isOwn = own.includes(play);
   const last = play.steps.length;
+  const pb = usePlayback(last);
+  const step = Math.min(pb.to, last);
   const [mirror, setMirror] = useState(false);
-  const [move, setMove] = useState({ from: 0, to: 0, run: 0 });
-  const [t, setT] = useState(1);
-  const [playing, setPlaying] = useState(false);
   const [rolesOpen, setRolesOpen] = useState(false);
+  const [editing, setEditing] = useState<PlayDraft | null>(null);
+  const draft = useRef<PlayDraft | null>(null);
+  const clean = useRef('');
+  const select = (id: string) => {
+    setPlayId(id);
+    pb.jump(0);
+  };
+
+  // ---------- oman kuvion muokkaus ----------
+  const open = (d: PlayDraft, original = d) => {
+    draft.current = d;
+    clean.current = JSON.stringify([original.name, original.play]);
+    setRolesOpen(false);
+    setMirror(false);
+    pb.jump(0);
+    setEditing(d);
+  };
+  const cancelEdit = () => {
+    const d = draft.current;
+    const original = JSON.parse(clean.current) as [string, PlayDraft['play']];
+    setEditing(null);
+    if (d && JSON.stringify([d.name, d.play]) !== clean.current) toast('Kuviota ei tallennettu', { label: 'Jatka muokkausta', run: () => open(d, { ...d, name: original[0], play: original[1] }) });
+  };
+  const save = async (d: PlayDraft) => {
+    if (!teamId) return;
+    try {
+      const row = await repo.saveTacticPlay(teamId, d);
+      setEditing(null);
+      select(row.id);
+      toast(`Kuvio tallennettu: ${row.name}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const remove = async (id: UUID, name: string) => {
+    await repo.deleteTacticBoard(id);
+    setEditing(null);
+    select(PLAYS[0].id);
+    toast(`Poistettu: ${name}`, { label: 'Kumoa', run: () => repo.restoreTacticBoard(id) });
+  };
+  const freeName = (base: string) => {
+    const used = new Set(own.map((p) => p.name.toLocaleLowerCase('fi')));
+    let name = `${base} (oma)`;
+    for (let n = 2; used.has(name.toLocaleLowerCase('fi')); n++) name = `${base} (oma ${n})`;
+    return name;
+  };
+  const startEdit = () => open(isOwn ? { id: play.id, name: play.name, play: copyPlay(play) } : { name: freeName(play.name), play: copyPlay(play) });
+
   useBackClose(true, onClose);
   useBackClose(rolesOpen, () => setRolesOpen(false));
+  useBackClose(!!editing, cancelEdit);
 
-  // Escape sulkee ensin pelaajien valinnan, sitten taktiikat; taulu jää auki.
+  // Escape sulkee ensin muokkauksen tai pelaajien valinnan, sitten taktiikat; taulu jää auki.
   const esc = useRef(() => {});
-  esc.current = () => (rolesOpen ? setRolesOpen(false) : onClose());
+  esc.current = () => (editing ? cancelEdit() : rolesOpen ? setRolesOpen(false) : onClose());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -80,250 +131,181 @@ export function TacticPlays({
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
-  // Pelaajat rooleissa: taulun paikoista. Itse valitut muistetaan laitteella joukkueittain (vain tunnisteet, ei nimiä).
+  // Pelaajat tehtäviin taulun paikoista. Itse valitut muistetaan laitteella joukkueittain (vain tunnisteet, ei nimiä).
   const key = teamId ? `tacticRoles:${teamId}` : undefined;
-  const [picked, setPicked] = useState<Picked>(() => (key ? readStoredJson<Picked>(key, NONE, cleanPicked) : NONE));
-  const auto = PLAY_ROLES.map((r) => suggested[r] ?? '').join('|');
-  const custom = picked.auto === auto;
-  const roles = custom ? picked.roles : suggested;
-  const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
-  const choose = (role: PlayRole, id: UUID) => {
-    const next: Picked = { auto, roles: pickRole(roles, role, id) };
-    setPicked(next);
+  const [picks, setPicksState] = useState<Picks>(() => (key ? readStoredJson<Picks>(key, {}, cleanPicks) : {}));
+  const setPicks = (next: Picks) => {
+    setPicksState(next);
     if (key) writeStoredJson(key, next);
   };
+  const rolesFor = (p: TacticPlay | PlayDraft['play']): RoleMap =>
+    !p.lines ? suggested : placed.length ? rolesByStart(p, placed) : assignRoles(players.map((x) => ({ id: x.id, positions: positions.get(x.id) ?? [] })), segment, p.lines);
+  const auto = rolesFor(play);
+  const autoKey = PLAY_ROLES.map((r) => auto[r] ?? '').join('|');
+  const pickKey = play.lines ? play.id : COMMON;
+  const custom = picks[pickKey]?.auto === autoKey;
+  const roles = custom ? picks[pickKey].roles : auto;
+  const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
+  const choose = (role: PlayRole, id: UUID) => setPicks({ ...picks, [pickKey]: { auto: autoKey, roles: pickRole(roles, role, id) } });
+  const resetRoles = () => setPicks(Object.fromEntries(Object.entries(picks).filter(([k]) => k !== pickKey)));
 
-  const resetRoles = () => {
-    setPicked(NONE);
-    if (key) writeStoredJson(key, NONE);
-  };
-
-  // ---------- toisto ----------
-  const go = (to: number) => {
-    setT(prefersReducedMotion() ? 1 : 0);
-    setMove((m) => ({ from: m.to, to, run: m.run + 1 }));
-  };
-  const goRef = useRef(go);
-  goRef.current = go;
-  const reset = () => {
-    setPlaying(false);
-    setT(1);
-    setMove((m) => ({ from: 0, to: 0, run: m.run + 1 }));
-  };
-  useEffect(() => {
-    if (move.from === move.to || prefersReducedMotion()) return;
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (now: number) => {
-      const k = Math.min(1, Math.max(0, (now - t0) / STEP_MS));
-      setT(k);
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [move]);
-  const moving = t < 1;
-  useEffect(() => {
-    if (!playing || moving) return;
-    if (move.to >= last) {
-      setPlaying(false);
-      return;
-    }
-    // Alkuasetelmasta lähdetään heti, vaiheiden välissä pidetään tauko.
-    const id = window.setTimeout(() => goRef.current(move.to + 1), move.to === 0 ? 250 : HOLD_MS);
-    return () => window.clearTimeout(id);
-  }, [playing, moving, move.to, last]);
-
-  const toggle = () => {
-    if (playing) setPlaying(false);
-    else {
-      if (move.to >= last) reset();
-      setPlaying(true);
-    }
-  };
-  const stepTo = (to: number) => {
-    setPlaying(false);
-    if (to >= 0 && to <= last) go(to);
-  };
-
-  const frame = useMemo(() => between(frameAt(play, move.from, mirror), frameAt(play, move.to, mirror), t), [play, move, mirror, t]);
-  const arrows = useMemo(() => arrowsFor(play, move.to, mirror), [play, move.to, mirror]);
-
-  // Pystynäytöllä kenttä pystyyn, hyökkäys ylös (sama raja ja viive kuin taulussa).
-  const area = useRef<HTMLDivElement>(null);
-  const [portrait, setPortrait] = useState(false);
-  useEffect(() => {
-    const el = area.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => {
-      const { width: w, height: h } = e.contentRect;
-      setPortrait((was) => (was ? h > w * 0.95 : h > w * 1.15));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const own = (r: PlayRole, [x, y]: Pt) => {
-    const p = roles[r] ? byId.get(roles[r]!) : undefined;
-    const col = TOKEN_COLOR[ROLE_LINE[r]];
-    const label = p ? (p.number ?? p.name.slice(0, 1)) : ROLE_SHORT[r];
-    return (
-      <g key={r} role="img" aria-label={`${ROLE_LABEL[r]}${p ? `: ${p.name}` : ''}`} onClick={() => setRolesOpen(true)} style={{ cursor: 'pointer' }}>
-        <circle cx={x} cy={y} r={3.4} fill={col.bg} stroke="#ffffff" strokeWidth={0.55} />
-        <g transform={portrait ? `rotate(90 ${x} ${y})` : undefined} style={{ pointerEvents: 'none' }}>
-          <text x={x} y={y + 0.15} textAnchor="middle" dominantBaseline="central" className="clock-face" fontSize={p ? 4.4 : 3.4} fill={col.ink}>
-            {label}
-          </text>
-          <text x={x} y={y + 5.7} textAnchor="middle" fontSize={2.3} fontWeight={600} fill="#ffffff" stroke="#06140d" strokeWidth={0.7} strokeLinejoin="round" paintOrder="stroke">
-            {p ? p.name : ROLE_LABEL[r]}
-          </text>
-        </g>
-      </g>
-    );
-  };
-
-  const btn = 'press flex min-h-12 short:min-h-9 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-2xs font-semibold leading-tight disabled:opacity-35 sm:flex-row sm:gap-1.5 sm:px-4 sm:text-sm';
-  const plain = `${btn} bg-white/[0.06] text-white ring-1 ring-white/15 hover:bg-white/[0.1]`;
+  const small = 'press inline-flex min-h-11 short:min-h-8 shrink-0 items-center gap-1 rounded-xl bg-white/[0.07] px-2.5 text-xs font-semibold ring-1 ring-white/15 hover:bg-white/[0.1] sm:min-h-10 sm:rounded-full sm:px-4 sm:text-sm';
 
   return (
     <div
       className="absolute inset-0 z-20 flex flex-col bg-[#07110d]"
       role="dialog"
-      aria-label="Taktiikat"
+      aria-label={editing ? 'Oma kuvio' : 'Taktiikat'}
       style={{ paddingTop: 'max(env(safe-area-inset-top), var(--titlebar-h, 0px))', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <header className="flex items-center gap-2 px-3 pb-2 pt-2.5 short:pb-1 short:pt-1.5 sm:px-4">
-        <div className={`min-w-0 ${strip ? 'hidden sm:block' : 'flex-1'}`}>
-          <div className="text-2xs font-bold uppercase tracking-[0.2em] text-white/50">Taktiikat</div>
-          <div className="text-sm font-semibold leading-tight">5v5-kuviot</div>
-        </div>
-        {strip && <div className="min-w-0 flex-1">{strip}</div>}
-        <button type="button" onClick={onClose} className="press inline-flex min-h-11 short:min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 text-sm font-semibold ring-1 ring-white/15">
-          <IconClose size="1.2rem" /> Taululle
-        </button>
-      </header>
-
-      <div className="grid grid-cols-2 gap-1.5 px-3 pb-2 short:flex short:pb-1 sm:flex sm:justify-center" role="group" aria-label="Kuvio">
-        {PLAYS.map((p, i) => (
-          <button
-            key={p.id}
-            type="button"
-            aria-pressed={i === playIndex}
-            onClick={() => {
-              setPlayIndex(i);
-              reset();
-            }}
-            className={`press min-h-10 short:min-h-8 rounded-full px-3 text-sm font-semibold ring-1 sm:px-4 ${i === playIndex ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white/85 ring-white/15 hover:bg-white/[0.1]'}`}
-          >
-            {p.name}
-          </button>
-        ))}
-      </div>
-
-      <div ref={area} className="relative min-h-0 flex-1 px-2 sm:px-4">
-        <svg viewBox={portrait ? '0 0 78 150' : '0 0 150 78'} preserveAspectRatio="xMidYMid meet" className="h-full w-full select-none" aria-label={`Kenttä: ${play.name}`}>
-          <g transform={portrait ? 'matrix(0,-1,1,0,0,150)' : undefined}>
-            <clipPath id="tp-clip">
-              <rect x={0} y={0} width={150} height={78} rx={1.8} />
-            </clipPath>
-            <g clipPath="url(#tp-clip)">
-              <PitchMarkings />
-            </g>
-            {arrows.map((a, i) => {
-              const c = a.kind === 'pass' ? STROKE_COLOR.yellow : STROKE_COLOR.white;
-              const [x1, y1, x2, y2] = a.pts;
-              return (
-                <g key={i} opacity={a.kind === 'pass' ? 1 : 0.75}>
-                  <path d={`M${x1},${y1} L${x2},${y2}`} stroke={c} strokeWidth={0.85} strokeLinecap="round" strokeDasharray={a.kind === 'run' ? '2.2 1.7' : undefined} />
-                  <polygon points={arrowHead([...a.pts])} fill={c} />
-                </g>
-              );
-            })}
-            {OPP_IDS.map((id) => (
-              <circle key={id} role="img" aria-label="Vastustaja" cx={frame[id][0]} cy={frame[id][1]} r={3.1} fill="#1e293b" stroke="#f8fafc" strokeWidth={0.5} />
-            ))}
-            {PLAY_ROLES.map((r) => own(r, frame[r]))}
-            <g role="img" aria-label="Pallo" style={{ pointerEvents: 'none' }}>
-              <circle cx={frame.ball[0]} cy={frame.ball[1]} r={1.7} fill="#ffffff" stroke="#0b1712" strokeWidth={0.35} />
-              <circle cx={frame.ball[0]} cy={frame.ball[1]} r={0.6} fill="#0b1712" />
-            </g>
-          </g>
-        </svg>
-        {rolesOpen && (
-          <div
-            role="dialog"
-            aria-label="Pelaajat kuviossa"
-            className="absolute inset-x-2 bottom-2 z-10 flex max-h-full flex-col overflow-y-auto rounded-2xl bg-[#0f1d17]/95 p-4 pt-3 shadow-2xl ring-1 ring-white/15 backdrop-blur-md sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-0 sm:w-[22rem]"
-          >
-            <div className="flex items-center gap-2">
-              <div className="flex-1 text-sm font-semibold">Pelaajat kuviossa</div>
-              <button type="button" onClick={() => setRolesOpen(false)} aria-label="Sulje pelaajat" className="press grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.07] ring-1 ring-white/15">
-                <IconClose size="1.1rem" />
-              </button>
+      {editing ? (
+        <TacticPlayEditor
+          initial={editing}
+          roles={editing.id === play.id ? roles : rolesFor(editing.play)}
+          byId={byId}
+          onDraft={(d) => (draft.current = d)}
+          onSave={save}
+          onDelete={editing.id ? () => void remove(editing.id!, play.name) : undefined}
+          onCancel={cancelEdit}
+        />
+      ) : (
+        <>
+          <header className="flex items-center gap-2 px-3 pb-2 pt-2.5 short:pb-1 short:pt-1.5 sm:px-4">
+            <div className={`min-w-0 ${strip ? 'hidden sm:block' : 'flex-1'}`}>
+              <div className="text-2xs font-bold uppercase tracking-[0.2em] text-white/50">Taktiikat</div>
+              <div className="text-sm font-semibold leading-tight">5v5-kuviot</div>
             </div>
-            {players.length === 0 && <p className="mt-1 text-sm text-white/65">Joukkueella ei ole vielä pelaajia. Lisää heidät Pelaajat-näkymässä.</p>}
-            {players.length > 0 && <p className="mt-1 text-xs leading-snug text-white/65">Mukana ovat taululla kentällä olevat pelaajat paikkojensa mukaan. Voit vaihtaa heitä tästä.</p>}
-            <div className="mt-2 grid gap-2">
-              {PLAY_ROLES.map((r) => (
-                <label key={r} className="flex items-center gap-2.5 text-sm">
-                  <span className="size-3.5 shrink-0 rounded-full" style={{ background: TOKEN_COLOR[ROLE_LINE[r]].bg }} aria-hidden />
-                  <span className="w-28 shrink-0 text-white/80">{ROLE_LABEL[r]}</span>
-                  <select
-                    value={roles[r] ?? ''}
-                    disabled={!players.length}
-                    onChange={(e) => e.target.value && choose(r, e.target.value)}
-                    className="h-11 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-2 font-semibold ring-1 ring-white/15 disabled:opacity-40"
-                    style={{ colorScheme: 'dark' }}
-                  >
-                    {!roles[r] && <option value="" className="bg-[#0f1d17] text-[#ffffff]">Ei pelaajaa</option>}
-                    {players.map((p) => (
-                      <option key={p.id} value={p.id} className="bg-[#0f1d17] text-[#ffffff]">
-                        {p.number !== undefined ? `${p.number} ` : ''}
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+            {strip && <div className="min-w-0 flex-1">{strip}</div>}
+            <button type="button" onClick={onClose} className="press inline-flex min-h-11 short:min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 text-sm font-semibold ring-1 ring-white/15">
+              <IconClose size="1.2rem" /> Taululle
+            </button>
+          </header>
+
+          {/* Puhelimella valikko, jotta kentälle jää tilaa, kun omia kuvioita on useita; leveällä kaikki näkyvissä. */}
+          <div className="flex items-center gap-1.5 px-3 pb-2 short:pb-1 sm:flex-wrap sm:justify-center">
+            <select
+              value={play.id}
+              onChange={(e) => select(e.target.value)}
+              aria-label="Kuvio"
+              className="h-11 min-w-0 flex-1 rounded-xl bg-[#ffffff] px-2.5 text-sm font-semibold text-[#0b1712] short:block short:h-9 short:max-w-64 sm:hidden short:sm:block"
+              style={{ colorScheme: 'light' }}
+            >
+              <optgroup label="Valmiit">
+                {PLAYS.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </optgroup>
+              {own.length > 0 && (
+                <optgroup label="Omat">
+                  {own.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            <div className="hidden max-w-full flex-wrap justify-center gap-1.5 sm:flex short:sm:hidden" role="group" aria-label="Kuvio">
+              {[...PLAYS, ...own].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={p === play}
+                  onClick={() => select(p.id)}
+                  className={`press min-h-10 max-w-full truncate rounded-full px-4 text-sm font-semibold ring-1 short:min-h-8 short:px-3 ${p === play ? 'bg-[#ffffff] text-[#0b1712] ring-white' : 'bg-white/[0.06] text-white/85 ring-white/15 hover:bg-white/[0.1]'}`}
+                >
+                  {p.name}
+                </button>
               ))}
             </div>
-            {custom && (
-              <button type="button" onClick={resetRoles} className="press mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold ring-1 ring-white/15">
-                <IconRestart size="1.1rem" /> Taulun mukaan
-              </button>
+            {teamId && (
+              <>
+                <button type="button" onClick={startEdit} title={isOwn ? 'Muokkaa kuviota' : 'Tee tästä oma kopio ja muokkaa sitä'} className={`${small} sm:ml-2`}>
+                  <IconPencil size="1rem" /> Muokkaa
+                </button>
+                <button type="button" onClick={() => open({ name: '', play: newPlay(placed) })} title="Uusi oma kuvio taulun pelaajista" className={small}>
+                  <IconPlus size="1rem" /> Uusi
+                </button>
+              </>
             )}
           </div>
-        )}
-      </div>
 
-      <div className="px-4 pt-2 text-center short:pt-1">
-        <div className="flex justify-center gap-1.5" aria-hidden>
-          {play.steps.map((_, i) => (
-            <span key={i} className={`h-1.5 w-7 rounded-full ${i < move.to ? 'bg-[#facc15]' : 'bg-white/20'}`} />
-          ))}
-        </div>
-        <p className="mx-auto mt-1.5 flex min-h-12 max-w-2xl items-center justify-center text-base font-semibold leading-snug short:min-h-6 short:text-sm sm:min-h-8" aria-live="polite">
-          {move.to === 0 ? play.intro : play.steps[move.to - 1].text}
-        </p>
-      </div>
+          <PlayPitch play={play} name={play.name} pb={pb} roles={roles} byId={byId} mirror={mirror} onToken={() => setRolesOpen(true)}>
+            {rolesOpen && (
+              <div
+                role="dialog"
+                aria-label="Pelaajat kuviossa"
+                className="absolute inset-x-2 bottom-2 z-10 flex max-h-full flex-col overflow-y-auto rounded-2xl bg-[#0f1d17]/95 p-4 pt-3 shadow-2xl ring-1 ring-white/15 backdrop-blur-md sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-0 sm:w-[22rem]"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 text-sm font-semibold">Pelaajat kuviossa</div>
+                  <button type="button" onClick={() => setRolesOpen(false)} aria-label="Sulje pelaajat" className="press grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.07] ring-1 ring-white/15">
+                    <IconClose size="1.1rem" />
+                  </button>
+                </div>
+                {players.length === 0 && <p className="mt-1 text-sm text-white/65">Joukkueella ei ole vielä pelaajia. Lisää heidät Pelaajat-näkymässä.</p>}
+                {players.length > 0 && <p className="mt-1 text-xs leading-snug text-white/65">Mukana ovat taululla kentällä olevat pelaajat paikkojensa mukaan. Voit vaihtaa heitä tästä.</p>}
+                <div className="mt-2 grid gap-2">
+                  {PLAY_ROLES.map((r) => (
+                    <label key={r} className="flex items-center gap-2.5 text-sm">
+                      <span className="size-3.5 shrink-0 rounded-full" style={{ background: TOKEN_COLOR[lineOf(play, r, mirror)].bg }} aria-hidden />
+                      <span className="w-28 shrink-0 text-white/80">{roleLabel(play, r, mirror)}</span>
+                      <select
+                        value={roles[r] ?? ''}
+                        disabled={!players.length}
+                        onChange={(e) => e.target.value && choose(r, e.target.value)}
+                        className="h-11 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-2 font-semibold ring-1 ring-white/15 disabled:opacity-40"
+                        style={{ colorScheme: 'dark' }}
+                      >
+                        {!roles[r] && <option value="" className="bg-[#0f1d17] text-[#ffffff]">Ei pelaajaa</option>}
+                        {players.map((p) => (
+                          <option key={p.id} value={p.id} className="bg-[#0f1d17] text-[#ffffff]">
+                            {p.number !== undefined ? `${p.number} ` : ''}
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                {custom && (
+                  <button type="button" onClick={resetRoles} className="press mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold ring-1 ring-white/15">
+                    <IconRestart size="1.1rem" /> Taulun mukaan
+                  </button>
+                )}
+              </div>
+            )}
+          </PlayPitch>
 
-      <div className="grid grid-cols-5 gap-1.5 px-2 pb-2.5 pt-1.5 short:py-1 sm:flex sm:justify-center">
-        <button type="button" onClick={() => stepTo(move.to - 1)} disabled={move.to === 0} className={plain} aria-label="Edellinen vaihe">
-          <IconChevronLeft size="1.2rem" /> Edellinen
-        </button>
-        <button type="button" onClick={toggle} className={`${btn} bg-[#ffffff] text-[#0b1712]`}>
-          {playing ? <IconPause size="1.2rem" /> : move.to >= last ? <IconRestart size="1.2rem" /> : <IconPlay size="1.2rem" />}
-          {playing ? 'Tauko' : move.to >= last ? 'Uudelleen' : 'Toista'}
-        </button>
-        <button type="button" onClick={() => stepTo(move.to + 1)} disabled={move.to >= last} className={plain} aria-label="Seuraava vaihe">
-          <IconChevronRight size="1.2rem" /> Seuraava
-        </button>
-        <button type="button" onClick={() => setMirror((m) => !m)} aria-pressed={mirror} className={mirror ? `${btn} bg-white/[0.2] text-white ring-1 ring-white/50` : plain} title="Sama kuvio toisella laidalla">
-          <IconSwap size="1.2rem" /> Toinen laita
-        </button>
-        <button type="button" onClick={() => setRolesOpen((o) => !o)} aria-expanded={rolesOpen} className={plain}>
-          <IconUsers size="1.2rem" /> Pelaajat
-        </button>
-      </div>
+          <div className="px-4 pt-2 text-center short:pt-1">
+            <div className="flex justify-center gap-1.5" aria-hidden>
+              {play.steps.map((_, i) => (
+                <span key={i} className={`h-1.5 w-7 rounded-full ${i < step ? 'bg-[#facc15]' : 'bg-white/20'}`} />
+              ))}
+            </div>
+            <p className="mx-auto mt-1.5 flex min-h-12 max-w-2xl items-center justify-center text-base font-semibold leading-snug [overflow-wrap:anywhere] short:min-h-6 short:text-sm sm:min-h-8" aria-live="polite">
+              {step === 0 ? (play.intro ?? 'Alkuasetelma') : stepText(play, step, mirror)}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-5 gap-1.5 px-2 pb-2.5 pt-1.5 short:py-1 sm:flex sm:justify-center">
+            <button type="button" onClick={() => pb.stepTo(step - 1)} disabled={step === 0} className={playBtnPlain} aria-label="Edellinen vaihe">
+              <IconChevronLeft size="1.2rem" /> Edellinen
+            </button>
+            <button type="button" onClick={pb.toggle} className={`${playBtn} bg-[#ffffff] text-[#0b1712]`}>
+              {pb.playing ? <IconPause size="1.2rem" /> : step >= last ? <IconRestart size="1.2rem" /> : <IconPlay size="1.2rem" />}
+              {pb.playing ? 'Tauko' : step >= last ? 'Uudelleen' : 'Toista'}
+            </button>
+            <button type="button" onClick={() => pb.stepTo(step + 1)} disabled={step >= last} className={playBtnPlain} aria-label="Seuraava vaihe">
+              <IconChevronRight size="1.2rem" /> Seuraava
+            </button>
+            <button type="button" onClick={() => setMirror((m) => !m)} aria-pressed={mirror} className={mirror ? `${playBtn} bg-white/[0.2] text-white ring-1 ring-white/50` : playBtnPlain} title="Sama kuvio toisella laidalla">
+              <IconSwap size="1.2rem" /> Toinen laita
+            </button>
+            <button type="button" onClick={() => setRolesOpen((o) => !o)} aria-expanded={rolesOpen} className={playBtnPlain}>
+              <IconUsers size="1.2rem" /> Pelaajat
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

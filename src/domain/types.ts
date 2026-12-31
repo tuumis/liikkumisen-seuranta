@@ -628,7 +628,32 @@ export interface TacticBoard extends SyncFields {
   opp: boolean;
   tokens: BoardToken[];
   strokes: BoardStroke[];
+  /** Oma taktiikkakuvio (1.1.268): rivi on kuvio eikä tilanne. Pelaajat ovat tehtävinä, eivät tunnisteina. */
+  play?: PlayData;
   createdAt: Timestamp;
+}
+
+/** Taktiikkakuvion viisi omaa tehtävää (1.1.266) ja viisi vastustajaa. */
+export type PlayRole = 'gk' | 'def' | 'left' | 'right' | 'fwd';
+export type PlayOppId = 'o1' | 'o2' | 'o3' | 'o4' | 'o5';
+export type PlayTokenId = PlayRole | PlayOppId;
+/** Kentän yksiköissä: x 0–150 (hyökkäys oikealle), y 0–78. */
+export type PlayPoint = readonly [number, number];
+export interface PlayStep {
+  /** Puuttuva teksti näytetään pallon liikkeen mukaan ("Syöttö: maalivahti → vasen pakki"). */
+  text?: string;
+  move: Partial<Record<PlayTokenId, PlayPoint>>;
+  /** Pallo vaiheen lopussa: pelaajalla tai maalissa. */
+  ball: PlayRole | { goal: PlayPoint };
+}
+export interface PlayData {
+  start: Record<PlayTokenId, PlayPoint>;
+  ball: PlayRole;
+  steps: PlayStep[];
+  /** Tehtävän linja, kun se ei ole oletus (esim. keskikenttä): merkin väri ja nimi. */
+  lines?: Record<PlayRole, FieldPosition>;
+  /** Vastustajat piilossa. */
+  noOpp?: boolean;
 }
 
 /** Jaksaminen päivällä (15.12.2026): 1 väsynyt, 2 ok, 3 pirteä. */

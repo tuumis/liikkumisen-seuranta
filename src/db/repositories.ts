@@ -20,6 +20,7 @@ import { activeEstimate, ESTIMATE_ONLY_CATEGORIES, isDaycareLabel, isEstimateCon
 import { clubIdOf, clubKey, formatTeamName, parseTeamName, squadKey, type TeamParts } from '../domain/opponent';
 import type {
   Lineup,
+  PlayData,
   TacticBoard,
   Player,
   ActivityType,
@@ -2437,7 +2438,45 @@ export function createRepositories(db: AppDB = defaultDb) {
 
   /** Joukkueen tallennetut tilanteet nimen mukaan. */
   async function listTacticBoards(teamId: UUID): Promise<TacticBoard[]> {
-    return live(await db.tacticBoards.where('teamId').equals(teamId).toArray()).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+    return live(await db.tacticBoards.where('teamId').equals(teamId).toArray())
+      .filter((b) => !b.play)
+      .sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+  }
+
+  /** Joukkueen omat taktiikkakuviot nimen mukaan (1.1.268). */
+  async function listTacticPlays(teamId: UUID): Promise<(TacticBoard & { play: PlayData })[]> {
+    return live(await db.tacticBoards.where('teamId').equals(teamId).toArray())
+      .filter((b): b is TacticBoard & { play: PlayData } => !!b.play)
+      .sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+  }
+
+  /** Tallentaa oman kuvion; `id` = muokattava kuvio. Sama nimi toisella kuviolla estetään, jotta mitään ei korvata vahingossa. */
+  async function saveTacticPlay(teamId: UUID, input: { id?: UUID; name: string; play: PlayData }): Promise<TacticBoard> {
+    const team = await db.teams.get(teamId);
+    if (!team || team.deletedAt) throw new Error('Joukkuetta ei löydy');
+    const name = input.name.trim().slice(0, TACTIC_BOARD_NAME_MAX);
+    if (!name) throw new Error('Anna kuviolle nimi');
+    const all = await listTacticPlays(teamId);
+    if (all.some((b) => b.id !== input.id && b.name.toLocaleLowerCase('fi') === name.toLocaleLowerCase('fi'))) throw new Error(`Joukkueella on jo kuvio ${name}`);
+    const old = input.id ? all.find((b) => b.id === input.id) : undefined;
+    if (!old && all.length >= MAX_TACTIC_BOARDS) throw new Error(`Joukkueella voi olla enintään ${MAX_TACTIC_BOARDS} kuviota`);
+    const ts = nowTimestamp();
+    const row: TacticBoard = {
+      id: old?.id ?? newId(),
+      profileId: team.profileId,
+      teamId,
+      name,
+      view: 'full',
+      opp: false,
+      tokens: [],
+      strokes: [],
+      play: input.play,
+      createdAt: old?.createdAt ?? ts,
+      updatedAt: ts,
+      updatedBy: await deviceId(),
+    };
+    await db.tacticBoards.put(row);
+    return row;
   }
 
   /** Tallentaa tilanteen; sama nimi (kirjainkoosta riippumatta) korvaa joukkueen aiemman tilanteen. */
@@ -3565,6 +3604,8 @@ export function createRepositories(db: AppDB = defaultDb) {
     deleteLineup,
     listTacticBoards,
     saveTacticBoard,
+    listTacticPlays,
+    saveTacticPlay,
     deleteTacticBoard,
     restoreTacticBoard,
     listFixtures,

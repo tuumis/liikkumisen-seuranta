@@ -2490,3 +2490,9 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
 - **01.01.2027 (1.1.267): Taktiikoiden pelaajat taululta.** Käyttäjän havainto: kuvio ei käyttänyt taululle valittuja pelaajia.
   - `rolesFromBoard` (domain/tacticPlays, testit): kuviossa ovat taululla kentällä olevat. Maalivahti merkin tai maalin edustan mukaan, muista takimmainen pakki, etummainen hyökkääjä ja reunimmaiset laitureita. Puuttuva tehtävä näkyy kirjaimina (esim. MV).
   - Kokoonpano ratkaisee vain, kun taululla ei ole ketään kentällä. Itse valitut tehtävät pätevät, kunnes taulun ehdotus muuttuu; Taulun mukaan palauttaa ehdotuksen.
+- **01.01.2027 (1.1.268): Omat taktiikkakuviot.** Käyttäjän toive: omia kuvioita, esimerkkinä avaus laitaan, syöttö keskikentälle ja KK haastaa itse.
+  - Tallennus tauluun `tacticBoards` valinnaisena kenttänä `play` (PlayData), joten skeeman versio ei muutu ja synkronointi, varmuuskopio ja profiilin poisto toimivat kuten tilanteilla. `listTacticBoards` palauttaa vain tilanteet, `listTacticPlays` vain kuviot. Saman nimen toinen kuvio estetään.
+  - Pelaajat ovat kuviossa tehtävinä, eivät tunnisteina. Tehtävällä voi olla linja (`lines`: pakki, keskikenttä, hyökkääjä), josta tulevat merkin väri ja nimi. Näissä kuvioissa taulun pelaajat sijoitetaan lähimmille alkupaikoille (`rolesByStart`).
+  - `TacticPlayEditor`: Alku ja enintään 8 vaihetta. Veto = juoksu tai kuljetus, napautus = syöttö, Laukaus vain viimeisessä vaiheessa. Tyhjä teksti näytetään pallon liikkeen mukaan (`stepText`). Kumoa, Toista, Vastustaja, Poista vaihe. Suljettu keskeneräinen kuvio palautuu ilmoituksen Jatka muokkausta -painikkeesta, ja poiston voi kumota.
+  - Yhteinen kenttä ja toisto `PlayPitch.tsx`. Puhelimella ja matalassa ikkunassa kuvio valitaan valikosta.
+  - Uusi valmis kuvio KK haastaa.

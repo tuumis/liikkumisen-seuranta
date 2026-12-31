@@ -197,14 +197,20 @@ export function TacticsBoard({
   boardRef.current = board;
   const history = useRef<BoardState[]>([]);
   // Taktiikoissa liikkuvat ne pelaajat, jotka ovat taululla kentällä, paikkojensa mukaan (1.1.267).
-  const playRoles = useMemo(() => {
-    const placed = (board?.tokens ?? []).flatMap((t) => {
-      if (t.kind !== 'own' || t.x === undefined || t.y === undefined || !byId.has(t.id)) return [];
-      const positions = positionsOf.get(t.id) ?? [];
-      return [{ id: t.id, x: t.x, y: t.y, positions, keeper: tokenRole(segment, t.id, positions) === 'gk' }];
-    });
-    return placed.length ? rolesFromBoard(placed) : assignRoles(players.map((p) => ({ id: p.id, positions: positionsOf.get(p.id) ?? [] })), segment);
-  }, [board, byId, positionsOf, segment, players]);
+  const placed = useMemo(
+    () =>
+      (board?.tokens ?? []).flatMap((t) => {
+        if (t.kind !== 'own' || t.x === undefined || t.y === undefined || !byId.has(t.id)) return [];
+        const positions = positionsOf.get(t.id) ?? [];
+        const line = tokenRole(segment, t.id, positions);
+        return [{ id: t.id, x: t.x, y: t.y, positions, line, keeper: line === 'gk' }];
+      }),
+    [board, byId, positionsOf, segment],
+  );
+  const playRoles = useMemo(
+    () => (placed.length ? rolesFromBoard(placed) : assignRoles(players.map((p) => ({ id: p.id, positions: positionsOf.get(p.id) ?? [] })), segment)),
+    [placed, positionsOf, segment, players],
+  );
   const commit = (next: BoardState) => {
     const cur = boardRef.current;
     if (!cur || next === cur) return;
@@ -752,7 +758,7 @@ export function TacticsBoard({
           </div>
         </>
       )}
-      {layer === 'plays' && <TacticPlays players={players} suggested={playRoles} teamId={teamId} strip={strip} onClose={() => setLayer(null)} />}
+      {layer === 'plays' && <TacticPlays players={players} positions={positionsOf} placed={placed} segment={segment} suggested={playRoles} teamId={teamId} strip={strip} onClose={() => setLayer(null)} />}
       {layer === 'share' && board && (
         <ShareImageSheet
           open

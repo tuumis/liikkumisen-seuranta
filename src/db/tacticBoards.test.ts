@@ -6,6 +6,7 @@ import { AppDB } from './schema';
 import { createRepositories, type Repositories } from './repositories';
 import { buildSyncFile, mergeSyncFile, purgeProfile, toJson } from './backup';
 import { tacticBoardSchema } from '../domain/schemas';
+import { copyPlay, PLAYS } from '../domain/tacticPlays';
 
 let n = 0;
 const dbs: AppDB[] = [];
@@ -52,6 +53,29 @@ describe('taulun tilanteet', () => {
     expect((await repo.listTacticBoards(team.id)).map((s) => s.name)).toEqual(['Aloitus']);
     await repo.restoreTacticBoard(a.id);
     expect(await repo.listTacticBoards(team.id)).toHaveLength(2);
+  });
+
+  it('omat kuviot erillään tilanteista: tallennus, muokkaus, saman nimen esto, poisto ja synkronointi', async () => {
+    const pc = await device();
+    const phone = await device();
+    const p = await pc.repo.createProfile(child);
+    const team = await pc.repo.saveTeam(p.id, { name: 'FC Testi P2017' });
+    await pc.repo.saveTacticBoard(team.id, { name: 'KK haastaa', ...situation });
+    const a = await pc.repo.saveTacticPlay(team.id, { name: ' KK haastaa ', play: copyPlay(PLAYS[4]) });
+    expect(tacticBoardSchema.safeParse(a).success).toBe(true);
+    expect(tacticBoardSchema.safeParse({ ...a, play: { ...a.play, ball: 'x' } }).success).toBe(false);
+    expect(await pc.repo.listTacticBoards(team.id)).toHaveLength(1);
+    expect((await pc.repo.listTacticPlays(team.id)).map((x) => x.name)).toEqual(['KK haastaa']);
+    await expect(pc.repo.saveTacticPlay(team.id, { name: 'kk haastaa', play: a.play! })).rejects.toThrow('on jo kuvio');
+    await expect(pc.repo.saveTacticPlay(team.id, { name: ' ', play: a.play! })).rejects.toThrow('Anna kuviolle nimi');
+    const b = await pc.repo.saveTacticPlay(team.id, { id: a.id, name: 'KK kuljettaa', play: { ...a.play!, noOpp: true } });
+    expect(b).toMatchObject({ id: a.id, name: 'KK kuljettaa', createdAt: a.createdAt });
+    await mergeSyncFile(phone.db, toJson(await buildSyncFile(pc.db, pc.id, 'pc')), phone.id);
+    expect(await phone.repo.listTacticPlays(team.id)).toMatchObject([{ id: a.id, name: 'KK kuljettaa', play: b.play }]);
+    await pc.repo.deleteTacticBoard(a.id);
+    expect(await pc.repo.listTacticPlays(team.id)).toHaveLength(0);
+    await pc.repo.restoreTacticBoard(a.id);
+    expect(await pc.repo.listTacticPlays(team.id)).toHaveLength(1);
   });
 
   it('tilanteet synkronoituvat ja poistuvat profiilin poistossa', async () => {

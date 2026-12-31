@@ -286,6 +286,19 @@ export const lineupSchema = either(
 
 // Taktiikkataulun tallennettu tilanne (skeema v7, 2.12.2026).
 const boardNum = z.number().finite();
+const playPoint = z.tuple([boardNum, boardNum]);
+const playRole = z.enum(['gk', 'def', 'left', 'right', 'fwd']);
+const playTokens = { gk: playPoint, def: playPoint, left: playPoint, right: playPoint, fwd: playPoint, o1: playPoint, o2: playPoint, o3: playPoint, o4: playPoint, o5: playPoint };
+const playLine = z.enum(['gk', 'def', 'mid', 'fwd']);
+/** Oma taktiikkakuvio (1.1.268). */
+const playSchema = z.looseObject({
+  start: z.looseObject(playTokens),
+  ball: playRole,
+  steps: z.array(z.looseObject({ text: z.string().max(400).optional(), move: z.looseObject(playTokens).partial(), ball: z.union([playRole, z.looseObject({ goal: playPoint })]) })).max(20),
+  lines: z.looseObject({ gk: playLine, def: playLine, left: playLine, right: playLine, fwd: playLine }).optional(),
+  noOpp: z.boolean().optional(),
+});
+
 export const tacticBoardSchema = either(
   z.looseObject({
     id: z.string().min(1),
@@ -296,6 +309,7 @@ export const tacticBoardSchema = either(
     opp: z.boolean(),
     tokens: z.array(z.looseObject({ id: z.string().min(1), kind: z.enum(['own', 'opp', 'ball']), x: boardNum.optional(), y: boardNum.optional() })).max(80),
     strokes: z.array(z.looseObject({ kind: z.enum(['pen', 'pass', 'run']), color: z.enum(['white', 'yellow', 'red']), pts: z.array(boardNum).max(1200) })).max(200),
+    play: playSchema.optional(),
     createdAt: ts,
     ...sync,
   }),
