@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrowsFor, assignRoles, between, carrierAt, frameAt, OPP_IDS, pickRole, PLAY_ROLES, PLAYS } from './tacticPlays';
+import { arrowsFor, assignRoles, between, carrierAt, frameAt, OPP_IDS, pickRole, PLAY_ROLES, PLAYS, rolesFromBoard } from './tacticPlays';
 import type { FieldPosition } from './types';
 
 const dist = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -78,11 +78,21 @@ describe('pelaajat rooleihin', () => {
     expect(assignRoles(all, seg)).toEqual({ gk: 'g', def: 'd', left: 'm1', right: 'm2', fwd: 'f' });
     expect(assignRoles([p('a', 'fwd'), p('b', 'gk'), p('c')])).toEqual({ gk: 'b', def: 'c', fwd: 'a' });
   });
-  it('itse valittu säilyy, poistunut korvataan, eikä sama pelaaja ole kahdessa roolissa', () => {
-    const all = [p('a'), p('b'), p('c'), p('d'), p('e')];
-    const r = assignRoles(all, undefined, { fwd: 'a', gk: 'a', def: 'poissa' });
-    expect(r.gk).toBe('a');
-    expect(new Set(Object.values(r)).size).toBe(5);
+  const at = (id: string, x: number, y: number, more: { keeper?: boolean; positions?: FieldPosition[] } = {}) => ({ id, x, y, positions: [], ...more });
+  it('taulun paikat: neljä kenttäpelaajaa ilman maalivahtia, maalivahdin paikka jää tyhjäksi', () => {
+    expect(rolesFromBoard([at('kärki', 90, 38), at('ala', 58, 60), at('ylä', 57, 17), at('taka', 30, 40)])).toEqual({ def: 'taka', left: 'ylä', right: 'ala', fwd: 'kärki' });
+  });
+  it('taulun paikat: maalivahti merkin, maalin edustan tai viiden pelaajan mukaan', () => {
+    const four = [at('p', 30, 40), at('y', 57, 17), at('a', 58, 60), at('h', 90, 38)];
+    expect(rolesFromBoard([...four, at('g', 40, 39, { keeper: true })])).toEqual({ gk: 'g', def: 'p', left: 'y', right: 'a', fwd: 'h' });
+    expect(rolesFromBoard([...four.slice(1), at('g', 9, 39)])).toEqual({ gk: 'g', def: 'y', right: 'a', fwd: 'h' });
+    expect(rolesFromBoard([...four, at('g', 50, 39, { positions: ['gk', 'mid'] })]).gk).toBe('g');
+    expect(rolesFromBoard([...four, at('g', 25, 39)]).gk).toBe('g');
+  });
+  it('taulun paikat: isommassa kokoonpanossa viisi eri pelaajaa, tyhjällä taululla ei ketään', () => {
+    const r = rolesFromBoard([at('g', 9, 39, { keeper: true }), at('p1', 38, 25), at('p2', 38, 53), at('m1', 70, 12), at('m2', 70, 66), at('h1', 100, 26), at('h2', 100, 52)]);
+    expect(r).toEqual({ gk: 'g', def: 'p1', left: 'm1', right: 'm2', fwd: 'h1' });
+    expect(rolesFromBoard([])).toEqual({});
   });
   it('valinta vaihtaa kahden roolin pelaajat', () => {
     expect(pickRole({ gk: 'a', def: 'b' }, 'gk', 'b')).toEqual({ gk: 'b', def: 'a' });

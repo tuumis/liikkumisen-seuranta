@@ -163,11 +163,46 @@ interface RolePlayer {
   positions: readonly FieldPosition[];
 }
 
+export interface PlacedPlayer extends RolePlayer {
+  x: number;
+  y: number;
+  /** Maalivahti kokoonpanossa tai ainoana merkittynä pelipaikkana (keltainen merkki taulussa). */
+  keeper?: boolean;
+}
+
 /**
- * Pelaajat rooleihin: ensin itse valitut (`picked`), sitten taulun kokoonpanon linjat, sitten merkityt pelipaikat ja
+ * Pelaajat rooleihin taulun paikoista (1.1.267): kuviossa ovat ne, jotka ovat kentällä. Maalivahti on taulun maalivahti
+ * tai oman rangaistusalueen pelaaja; ilman kumpaakin rooli jää tyhjäksi, ellei kentällä ole vähintään viisi. Muista
+ * takimmainen on pakki, etummainen hyökkääjä ja reunimmaiset laitureita.
+ */
+export function rolesFromBoard(placed: readonly PlacedPlayer[]): RoleMap {
+  const out: RoleMap = {};
+  let rest = [...placed];
+  const take = (r: PlayRole, from: readonly PlacedPlayer[], better: (a: PlacedPlayer, b: PlacedPlayer) => number) => {
+    const p = [...from].sort(better)[0];
+    if (!p) return;
+    out[r] = p.id;
+    rest = rest.filter((o) => o.id !== p.id);
+  };
+  const mid = (p: PlacedPlayer) => Math.abs(p.y - PITCH_MID);
+  const back = (a: PlacedPlayer, b: PlacedPlayer) => a.x - b.x || mid(a) - mid(b);
+  const groups = [rest.filter((p) => p.keeper), rest.filter((p) => p.x <= 19 && mid(p) <= 17), rest.length >= 5 ? rest.filter((p) => p.positions.includes('gk')) : [], rest.length >= 5 ? rest : []];
+  take('gk', groups.find((g) => g.length) ?? [], back);
+  take('def', rest, back);
+  take('fwd', rest, (a, b) => b.x - a.x || mid(a) - mid(b));
+  if (rest.length === 1) take(rest[0].y < PITCH_MID ? 'left' : 'right', rest, back);
+  else {
+    take('left', rest, (a, b) => a.y - b.y);
+    take('right', rest, (a, b) => b.y - a.y);
+  }
+  return out;
+}
+
+/**
+ * Ehdotus, kun taululla ei ole omia pelaajia kentällä: ensin kokoonpanon linjat, sitten merkityt pelipaikat ja
  * lopuksi muut järjestyksessä. Sama pelaaja on vain yhdessä roolissa; rooli jää tyhjäksi, jos pelaajat loppuvat.
  */
-export function assignRoles(players: readonly RolePlayer[], segment?: LineupSegment, picked: RoleMap = {}): RoleMap {
+export function assignRoles(players: readonly RolePlayer[], segment?: LineupSegment): RoleMap {
   const ids = new Set(players.map((p) => p.id));
   const used = new Set<UUID>();
   const out: RoleMap = {};
@@ -176,7 +211,6 @@ export function assignRoles(players: readonly RolePlayer[], segment?: LineupSegm
     out[r] = id;
     used.add(id);
   };
-  for (const r of PLAY_ROLES) put(r, picked[r]);
   const line = (l: FieldPosition) => (!segment ? [] : l === 'gk' ? (segment.gk ? [segment.gk] : []) : segment[l]);
   for (const r of PLAY_ROLES) put(r, line(ROLE_LINE[r]).find((id) => ids.has(id) && !used.has(id)));
   for (const r of PLAY_ROLES) put(r, players.find((p) => !used.has(p.id) && p.positions.includes(ROLE_LINE[r]))?.id);

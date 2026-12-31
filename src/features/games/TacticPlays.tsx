@@ -2,11 +2,9 @@
 // merkeissä ovat joukkueen omat pelaajat (domain/tacticPlays). Oma taulu säilyy alla muuttumattomana.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { LineupSegment } from '../../domain/lineup';
 import { arrowHead, STROKE_COLOR } from '../../domain/tacticsBoard';
 import {
   arrowsFor,
-  assignRoles,
   between,
   frameAt,
   OPP_IDS,
@@ -20,7 +18,7 @@ import {
   type Pt,
   type RoleMap,
 } from '../../domain/tacticPlays';
-import type { FieldPosition, UUID } from '../../domain/types';
+import type { UUID } from '../../domain/types';
 import { useBackClose } from '../../ui/backClose';
 import { IconChevronLeft, IconChevronRight, IconClose, IconPause, IconPlay, IconRestart, IconSwap, IconUsers } from '../../ui/icons';
 import { prefersReducedMotion } from '../../ui/motion';
@@ -31,20 +29,28 @@ const STEP_MS = 1700;
 /** Tauko vaiheiden välissä: teksti ehditään lukea ja selittää. */
 const HOLD_MS = 1500;
 
-const cleanRoles = (v: Partial<RoleMap>): RoleMap => Object.fromEntries(PLAY_ROLES.filter((r) => typeof v[r] === 'string').map((r) => [r, v[r]]));
+/** Itse valitut tehtävät ja taulun ehdotus, jonka päälle ne valittiin: kun taulu muuttuu, valinta ei enää päde. */
+interface Picked {
+  auto: string;
+  roles: RoleMap;
+}
+const cleanPicked = (v: Partial<Picked>): Picked => ({
+  auto: typeof v.auto === 'string' ? v.auto : '',
+  roles: Object.fromEntries(PLAY_ROLES.filter((r) => typeof v.roles?.[r] === 'string').map((r) => [r, v.roles![r]])),
+});
+
+const NONE: Picked = { auto: '', roles: {} };
 
 export function TacticPlays({
   players,
-  positions,
-  segment,
+  suggested,
   teamId,
   strip,
   onClose,
 }: {
   players: SimPlayer[];
-  positions: ReadonlyMap<UUID, FieldPosition[]>;
-  /** Taulun kokoonpano: rooleihin ehdotetaan ensin sen pelaajia. */
-  segment?: LineupSegment;
+  /** Pelaajat tehtäviin taulun paikoista (domain/tacticPlays rolesFromBoard). */
+  suggested: RoleMap;
   teamId?: UUID;
   /** Pelikellon tila yläreunaan (kun taulu on avattu kellosta). */
   strip?: ReactNode;
@@ -74,20 +80,22 @@ export function TacticPlays({
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
-  // Pelaajat rooleissa: itse valitut muistetaan laitteella joukkueittain (vain tunnisteet, ei nimiä).
+  // Pelaajat rooleissa: taulun paikoista. Itse valitut muistetaan laitteella joukkueittain (vain tunnisteet, ei nimiä).
   const key = teamId ? `tacticRoles:${teamId}` : undefined;
-  const [picked, setPicked] = useState<RoleMap>(() => (key ? readStoredJson<RoleMap>(key, {}, cleanRoles) : {}));
-  const roles = useMemo(() => assignRoles(players.map((p) => ({ id: p.id, positions: positions.get(p.id) ?? [] })), segment, picked), [players, positions, segment, picked]);
+  const [picked, setPicked] = useState<Picked>(() => (key ? readStoredJson<Picked>(key, NONE, cleanPicked) : NONE));
+  const auto = PLAY_ROLES.map((r) => suggested[r] ?? '').join('|');
+  const custom = picked.auto === auto;
+  const roles = custom ? picked.roles : suggested;
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const choose = (role: PlayRole, id: UUID) => {
-    const next = pickRole(roles, role, id);
+    const next: Picked = { auto, roles: pickRole(roles, role, id) };
     setPicked(next);
     if (key) writeStoredJson(key, next);
   };
 
   const resetRoles = () => {
-    setPicked({});
-    if (key) writeStoredJson(key, {});
+    setPicked(NONE);
+    if (key) writeStoredJson(key, NONE);
   };
 
   // ---------- toisto ----------
@@ -254,6 +262,7 @@ export function TacticPlays({
               </button>
             </div>
             {players.length === 0 && <p className="mt-1 text-sm text-white/65">Joukkueella ei ole vielä pelaajia. Lisää heidät Pelaajat-näkymässä.</p>}
+            {players.length > 0 && <p className="mt-1 text-xs leading-snug text-white/65">Mukana ovat taululla kentällä olevat pelaajat paikkojensa mukaan. Voit vaihtaa heitä tästä.</p>}
             <div className="mt-2 grid gap-2">
               {PLAY_ROLES.map((r) => (
                 <label key={r} className="flex items-center gap-2.5 text-sm">
@@ -277,9 +286,9 @@ export function TacticPlays({
                 </label>
               ))}
             </div>
-            {Object.keys(picked).length > 0 && (
+            {custom && (
               <button type="button" onClick={resetRoles} className="press mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold ring-1 ring-white/15">
-                <IconRestart size="1.1rem" /> Kokoonpanon mukaan
+                <IconRestart size="1.1rem" /> Taulun mukaan
               </button>
             )}
           </div>

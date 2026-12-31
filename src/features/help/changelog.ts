@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.1.267',
+    date: '1.1.2027',
+    korjaukset: ['Taktiikoissa liikkuvat nyt ne pelaajat, jotka olet laittanut taululla kentälle. Aiemmin kuvio otti pelaajat kokoonpanosta. Takimmainen on pakki, etummainen hyökkääjä ja reunimmaiset laitureita.'],
+  },
+  {
     version: '1.1.266',
     date: '1.1.2027',
     uutta: [

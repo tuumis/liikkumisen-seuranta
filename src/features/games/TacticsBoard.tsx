@@ -52,6 +52,7 @@ import { ShareImageSheet } from '../share/ShareSheet';
 import { Switch } from '../settings/DesktopSection';
 import { dayPointNow } from './lineupEdit';
 import { gamesOf } from './lineupShared';
+import { assignRoles, rolesFromBoard } from '../../domain/tacticPlays';
 import { TacticPlays } from './TacticPlays';
 import { PitchMarkings, positionsFor, TOKEN_COLOR, type SimPlayer } from './LineupSimulation';
 
@@ -177,12 +178,6 @@ export function TacticsBoard({
       return at?.role ? { id: p.id, x: Math.round(at.x * 15) / 10, y: Math.round(at.y * 10) / 10 } : { id: p.id };
     });
   }, [segment, players]);
-  // Taktiikoiden laiturit samoille puolille kuin taulussa (1.1.266): keskikenttä kentän yläreunasta (vasen) alas.
-  const playSegment = useMemo(() => {
-    if (!segment) return undefined;
-    const y = new Map(own.map((o) => [o.id, o.y ?? 0]));
-    return { ...segment, mid: [...segment.mid].sort((a, b) => y.get(a)! - y.get(b)!) };
-  }, [segment, own]);
   const oppCount = format ? FIELD_COUNT[format] + 1 : Math.max(1, own.filter((o) => o.x !== undefined).length);
   const invertedIds = useMemo(() => new Set(players.filter((p) => p.inverted).map((p) => p.id)), [players]);
   const basis = free ? `free:${basisKey(0, 0, segment, invertedIds)}` : basisKey(gi, si, segment, invertedIds);
@@ -201,6 +196,15 @@ export function TacticsBoard({
   const boardRef = useRef(board);
   boardRef.current = board;
   const history = useRef<BoardState[]>([]);
+  // Taktiikoissa liikkuvat ne pelaajat, jotka ovat taululla kentällä, paikkojensa mukaan (1.1.267).
+  const playRoles = useMemo(() => {
+    const placed = (board?.tokens ?? []).flatMap((t) => {
+      if (t.kind !== 'own' || t.x === undefined || t.y === undefined || !byId.has(t.id)) return [];
+      const positions = positionsOf.get(t.id) ?? [];
+      return [{ id: t.id, x: t.x, y: t.y, positions, keeper: tokenRole(segment, t.id, positions) === 'gk' }];
+    });
+    return placed.length ? rolesFromBoard(placed) : assignRoles(players.map((p) => ({ id: p.id, positions: positionsOf.get(p.id) ?? [] })), segment);
+  }, [board, byId, positionsOf, segment, players]);
   const commit = (next: BoardState) => {
     const cur = boardRef.current;
     if (!cur || next === cur) return;
@@ -748,7 +752,7 @@ export function TacticsBoard({
           </div>
         </>
       )}
-      {layer === 'plays' && <TacticPlays players={players} positions={positionsOf} segment={playSegment} teamId={teamId} strip={strip} onClose={() => setLayer(null)} />}
+      {layer === 'plays' && <TacticPlays players={players} suggested={playRoles} teamId={teamId} strip={strip} onClose={() => setLayer(null)} />}
       {layer === 'share' && board && (
         <ShareImageSheet
           open

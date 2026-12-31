@@ -2487,3 +2487,6 @@ Käyttäjän pyynnöstä MVP:n jälkeen toteutetut muutokset. Tietomalli on nyt 
   - `TacticPlays`: Toista/Tauko, Edellinen, Seuraava, Toinen laita (peilaus) ja Pelaajat. Syöttö ja laukaus keltaisella, juoksu valkoisella katkoviivalla. Liikkeen vähennys: vaihe vaihtuu ilman animaatiota.
   - Pelaajat rooleihin (`assignRoles`): itse valitut, sitten taulun kokoonpano, sitten merkityt pelipaikat ja muut. Valinta muistetaan laitteella joukkueittain (vain tunnisteet), ja Kokoonpanon mukaan palauttaa ehdotuksen.
   - Taktiikat avautuu taulun päälle, eikä muuta taulua. Esc ja takaisin-ele sulkevat ensin pelaajat, sitten taktiikat. Pelikellosta avattuna kellon tila näkyy myös taktiikoissa.
+- **01.01.2027 (1.1.267): Taktiikoiden pelaajat taululta.** Käyttäjän havainto: kuvio ei käyttänyt taululle valittuja pelaajia.
+  - `rolesFromBoard` (domain/tacticPlays, testit): kuviossa ovat taululla kentällä olevat. Maalivahti merkin tai maalin edustan mukaan, muista takimmainen pakki, etummainen hyökkääjä ja reunimmaiset laitureita. Puuttuva tehtävä näkyy kirjaimina (esim. MV).
+  - Kokoonpano ratkaisee vain, kun taululla ei ole ketään kentällä. Itse valitut tehtävät pätevät, kunnes taulun ehdotus muuttuu; Taulun mukaan palauttaa ehdotuksen.
